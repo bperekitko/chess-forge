@@ -208,11 +208,19 @@ Source: the user's supplied 07.md specification.
 
 ### D-036 — Project Foundation
 
-**Status: Implemented, awaiting user acceptance**
+**Status: Implemented and accepted by the user**
 
 Stage 08.1 was explicitly authorized. Use same-origin serving of the built frontend through FastAPI on IPv4 loopback. Apply exact Host and Origin checks, browser Fetch Metadata checks and a per-data-directory instance lock. Store SQLite and logs in the platform user data directory. Apply the Alembic baseline at startup with foreign keys and WAL enabled. Take a consistent snapshot before upgrading an existing schema. Record compatibility and exact foundation pins in [Architecture](ARCHITECTURE.md#verified-foundation-versions).
 
-The foundation contains a live health screen and quality checks. MVP product rules and later functionality follow their own implementation stages. JSON plan details, streak edge cases, and restore/archive procedures remain TBD.
+The user successfully launched ChessForge locally and accepted 08.1. The foundation established the live health endpoint and quality checks. MVP product rules and later functionality follow their own implementation stages. JSON plan details, streak edge cases, and restore/archive procedures remain TBD.
+
+### D-037 — Application Shell
+
+**Status: Implemented, awaiting user acceptance**
+
+Stage 08.2 uses browser history and native links for Overview, Training, Library and Settings. FastAPI serves the shell on those four GET/HEAD paths and serves bundled assets under `/assets`. The API retains its routes and existing request protections. React handles the active page and moves keyboard focus to its heading after navigation. The shell uses the existing dependencies and the English copy is centralized for future localization.
+
+The connection indicator checks the same-origin `/api/health` endpoint at startup. Checks time out after four seconds and repeat five seconds after each result. Users can trigger a check immediately from the unavailable state. This stage uses empty workspaces pending the relevant feature stages. See [UX/UI design](UX_UI.md#application-shell--implemented).
 
 ## Pending Decisions
 
@@ -229,7 +237,7 @@ The foundation contains a live health screen and quality checks. MVP product rul
 | D-012 | Remaining analytical definitions and mechanisms | TBD | Import, local engine integration concept, analysis workflow, diagnostics, extraction, reports, and integrity are Approved in D-025/D-026. Exact metrics, thresholds, formulas, installation/update mechanisms, queue persistence, duplicate matching, technical integration, and schemas remain open. Apply D-028's Approved review/assessment model; exact algorithms and competency-specific criteria remain TBD. |
 | D-013 | Packaging, security, and lifecycle mechanisms | TBD | OS targets, lifecycle/security/update direction and conceptual data model are Approved in D-031–D-033. Exact launch/packaging, cross-site protections, instance control, startup sequencing, update/rollback and platform validation remain open. |
 | D-015 | Detailed setup validation and personalization | TBD | D-018 approves onboarding; D-020 approves personalization inputs and the initial import/manual approach. Detailed validation, missing-input handling, and personalization algorithms remain open; diagnostics stay outside onboarding. |
-| D-017 | Later implementation stages and releases | TBD | Stages 02–07 are completed. Stage 08.1 was separately authorized and is awaiting user acceptance. Further stages require separate instruction. MVP 0.1 is Approved; future detailed release scopes remain Proposed, with analysis before expanded gamification. Dates and later acceptance criteria remain TBD. |
+| D-017 | Later implementation stages and releases | TBD | Stages 02–07 are completed. Stage 08.1 is accepted. Stage 08.2 is implemented and awaiting user acceptance. Stage 08.3 and later stages require separate instruction. MVP 0.1 is Approved; future detailed release scopes remain Proposed, with analysis before expanded gamification. Dates and later acceptance criteria remain TBD. |
 | D-022 | Planning modes and advanced adaptation | Proposed | Manual, Guided, and Adaptive modes are a proposed planning model; the initial structured import/manual approach is Approved. Detailed personalization, priority weights, review algorithms, adaptation rules, and release assignments remain TBD. |
 | D-023 | Resource catalogue and progress mechanisms | TBD | Resource types/properties, built-in/user-defined resources, free baseline resources, book/course progress tracking, and excluding unavailable resources are Approved. Exact catalogue and tracking mechanisms remain open. |
 | D-027 | Engine depth profiles and priority scale | Proposed | Quick 14, Standard 18, Deep 24 depths await performance/reliability testing. A 0–100 training-priority scale is Proposed; formulas and confidence thresholds remain TBD. |

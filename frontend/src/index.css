@@ -1,5 +1,233 @@
 @import "tailwindcss";
 
-html {
+:root {
   color-scheme: dark;
+  --background: #111317;
+  --sidebar: #16191e;
+  --surface: #1b1e24;
+  --surface-hover: #23272e;
+  --text: #f3f0e9;
+  --text-secondary: #acb1bc;
+  --accent: #dfbd78;
+  --accent-surface: #30291f;
+  --accent-border: #6c5634;
+  --success: #8bd1ac;
+  --warning: #e0b865;
+  --error: #f0a29b;
+  --border: #343943;
+  --font-body: system-ui, sans-serif;
+  --font-heading: Georgia, "Times New Roman", serif;
+  --text-small: 0.875rem;
+  --text-base: 1rem;
+  --text-title: clamp(2.2rem, 3.5vw, 3.25rem);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --radius-control: 0.5rem;
+  --radius-card: 0.875rem;
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: clamp(11rem, 19vw, 16rem) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 1;
+  inset: var(--space-3) auto auto var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--background);
+}
+
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: auto;
+  border-inline-end: 1px solid var(--border);
+  background: var(--sidebar);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  font: 700 1.25rem/1.2 var(--font-heading);
+}
+
+.chess-mark {
+  display: inline-grid;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-control);
+  background: var(--accent-surface);
+  color: var(--accent);
+  font: 1.45rem/1 var(--font-heading);
+}
+
+.navigation {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-5) var(--space-3);
+}
+
+.navigation-item {
+  display: block;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.navigation-item:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.navigation-item[aria-current="page"] {
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: calc(var(--space-4) - 2px);
+  background: var(--accent-surface);
+  color: var(--accent);
+}
+
+.backend-status {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.status-indicator {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.status-dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--status-color);
+}
+
+.status-indicator[data-tone="success"] {
+  --status-color: var(--success);
+}
+.status-indicator[data-tone="warning"] {
+  --status-color: var(--warning);
+}
+.status-indicator[data-tone="error"] {
+  --status-color: var(--error);
+}
+
+.button {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--surface-hover);
+}
+
+.workspace {
+  width: min(100%, 74rem);
+  margin-inline: auto;
+  padding: clamp(2rem, 6vw, 5rem) clamp(1rem, 5vw, 4rem);
+}
+
+.page-header {
+  padding-bottom: var(--space-5);
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--border);
+}
+
+.page-header h1 {
+  margin-bottom: var(--space-2);
+  font: 700 var(--text-title)/1.1 var(--font-heading);
+  letter-spacing: -0.035em;
+}
+
+.page-header p,
+.empty-state p {
+  color: var(--text-secondary);
+}
+
+.card {
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.empty-state {
+  max-width: 34rem;
+}
+
+.empty-state .chess-mark {
+  margin-bottom: var(--space-5);
+}
+
+.empty-state h2 {
+  margin-bottom: var(--space-2);
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+  }
+  .brand {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    font-size: 1.1rem;
+  }
+  .navigation-item {
+    padding-inline-end: var(--space-2);
+  }
+  .backend-status {
+    padding: var(--space-3);
+  }
 }

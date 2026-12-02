@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **07 — Technical Architecture** is completed. Stage 08 is authorized for 08.1 Project Foundation. The foundation is implemented and awaiting user acceptance. See the [roadmap](ROADMAP.md) for subsequent stages.
+Stage **07 — Technical Architecture** is completed. The user accepted stage 08.1 Project Foundation. Stage 08.2 Application Shell is implemented and awaiting user acceptance. See the [roadmap](ROADMAP.md) for subsequent stages.
 
 The stack, modular-monolith architecture, platform direction, integration constraints, offline boundary, lifecycle direction, backup strategy, and [MVP 0.1](MVP.md) scope are Approved. Exact dependency versions/compatibility, detailed schemas, packaging/update mechanisms, and remaining domain algorithms are TBD. Earlier Proposed analytical depths, priority scale, and review defaults remain Proposed.
 
@@ -337,7 +337,7 @@ Document exact restore procedures, compatibility policies and archive validation
 
 ## Project Foundation — Implemented
 
-Build the React frontend with Vite during installation. FastAPI serves the built files and REST API at one origin, `http://127.0.0.1:8765` by default. This enables offline startup with a single foreground Uvicorn process. `GET /api/health` checks the database connection. The screen reports the result at page load.
+Build the React frontend with Vite during installation. FastAPI serves the built files and REST API at one origin, `http://127.0.0.1:8765` by default. This enables offline startup with a single foreground Uvicorn process. `GET /api/health` checks the database connection. The application shell reports the result and rechecks the endpoint while the page is open.
 
 The launcher binds only to IPv4 loopback, disables proxy-header trust, and holds a per-data-directory OS file lock through shutdown. The HTTP boundary validates the exact Host and any Origin, rejects foreign Fetch Metadata and requires the same Origin for write methods. Server responses restrict framing and resource loading. The server closes its database pool and releases the instance lock on shutdown.
 

@@ -83,4 +83,4 @@ npm exec --prefix frontend -- playwright install chromium
 npm --prefix frontend run test:e2e
 ```
 
-The Chromium download is a test prerequisite. The browser test launches the built app with temporary data and blocks browser requests to external origins. CI also installs the Chromium system dependencies. Automated checks and application acceptance are tracked separately.
+The Chromium download is a test prerequisite. Browser tests launch the built app with temporary data. The offline test blocks external requests and reads the real health endpoint. Other browser checks cover direct routes, refresh, history, keyboard focus, narrow desktop layout and automatic recovery after a failed health request. Backend tests verify that unknown API, asset and workspace paths retain their HTTP errors and that shell routes enforce the local request boundary. CI also installs the Chromium system dependencies. Automated checks and application acceptance are tracked separately.

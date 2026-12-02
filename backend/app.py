@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.api.health import health_router
@@ -29,5 +30,12 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
     app.middleware("http")(local_requests_only(port))
     app.include_router(health_router(engine))
     if frontend is not None:
-        app.mount("/", StaticFiles(directory=frontend, html=True), name="frontend")
+
+        async def app_shell() -> FileResponse:
+            return FileResponse(frontend / "index.html", headers={"Cache-Control": "no-cache"})
+
+        # A frontend route must be explicit. Other paths keep their normal HTTP responses.
+        for path in ("/", "/training", "/library", "/settings"):
+            app.add_api_route(path, app_shell, methods=["GET", "HEAD"], include_in_schema=False)
+        app.mount("/assets", StaticFiles(directory=frontend / "assets"), name="frontend-assets")
     return app

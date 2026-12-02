@@ -1,61 +1,65 @@
-import { useEffect, useState } from "react";
-
-const statusLabels = {
-  checking: "Checking backend connection…",
-  connected: "Backend connected",
-  unavailable: "Backend unavailable",
-};
+import { useEffect, useRef } from "react";
+import { BackendStatus } from "./shell/BackendStatus";
+import { messages } from "./shell/messages";
+import { routes, useNavigation } from "./shell/navigation";
+import { EmptyState, NavigationItem, PageHeader } from "./ui/components";
 
 export function App() {
-  const [status, setStatus] = useState<keyof typeof statusLabels>("checking");
+  const { pathname, followLink } = useNavigation();
+  const route = routes.find(({ path }) => path === pathname);
+  const page = route ? messages.pages[route.key] : undefined;
+  const title = page?.title ?? messages.missingTitle;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const previousPath = useRef(pathname);
 
   useEffect(() => {
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 5_000);
-    let active = true;
-
-    async function checkBackend() {
-      try {
-        const response = await fetch("/api/health", {
-          signal: controller.signal,
-          cache: "no-store",
-        });
-        if (!response.ok) throw new Error("Health check failed.");
-        const payload: unknown = await response.json();
-        if (
-          !payload ||
-          typeof payload !== "object" ||
-          !("status" in payload) ||
-          payload.status !== "ok"
-        ) {
-          throw new Error("Unexpected health response.");
-        }
-        if (active) setStatus("connected");
-      } catch {
-        if (active) setStatus("unavailable");
-      } finally {
-        window.clearTimeout(timeout);
-      }
+    document.title = `${title} | ${messages.brand}`;
+    if (previousPath.current !== pathname) {
+      previousPath.current = pathname;
+      heading.current?.focus();
     }
-
-    void checkBackend();
-    return () => {
-      active = false;
-      window.clearTimeout(timeout);
-      controller.abort();
-    };
-  }, []);
+  }, [pathname, title]);
 
   return (
-    <main className="grid min-h-screen place-items-center bg-zinc-950 px-6 text-zinc-100">
-      <section className="w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-900 p-8">
-        <h1 className="text-4xl font-semibold tracking-tight text-amber-300">
-          ChessForge
-        </h1>
-        <p className="mt-4 text-sm text-zinc-300" role="status">
-          {statusLabels[status]}
-        </p>
-      </section>
-    </main>
+    <div className="app-shell">
+      <a className="skip-link" href="#workspace">
+        {messages.skip}
+      </a>
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="chess-mark" aria-hidden="true">
+            ♞
+          </span>
+          <span>{messages.brand}</span>
+        </div>
+        <nav className="navigation" aria-label={messages.navigation}>
+          {routes.map(({ path, key }) => (
+            <NavigationItem
+              key={path}
+              href={path}
+              active={pathname === path}
+              onClick={(event) => followLink(event, path)}
+            >
+              {messages.pages[key].title}
+            </NavigationItem>
+          ))}
+        </nav>
+        <BackendStatus />
+      </aside>
+
+      <main className="workspace" id="workspace" tabIndex={-1}>
+        <PageHeader
+          title={title}
+          description={page?.description ?? messages.missingDescription}
+          headingRef={heading}
+        />
+        {page && (
+          <EmptyState
+            title={page.emptyTitle}
+            description={page.emptyDescription}
+          />
+        )}
+      </main>
+    </div>
   );
 }

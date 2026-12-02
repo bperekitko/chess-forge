@@ -28,6 +28,14 @@ The navigation structure is:
 
 Only modules available in the approved release scope are shown.
 
+## Application Shell — Implemented
+
+Stage 08.2 uses a persistent sidebar with ChessForge branding, a current-page indicator and the local connection status. The workspace shares a content width, page header and empty-state card. Overview (`/`), Training (`/training`), Library (`/library`) and Settings (`/settings`) explain their current availability. The approved Analysis and Skills entries are reserved for later releases.
+
+CSS custom properties in `frontend/src/index.css` define dark surfaces, secondary text, restrained gold accents, semantic colors, borders, typography, spacing and radii. System fonts and a chess knight glyph keep the shell offline. Shared components provide buttons, cards, page headers, navigation items, status indicators, empty states, loading states and error states. The shell's English copy lives in `frontend/src/shell/messages.ts` for future localization.
+
+Navigation uses native links and browser history. The skip link, visible keyboard focus, current-page semantics and heading focus on route changes support keyboard use. The sidebar stays visible at narrower desktop widths. The status shows checking, connected or unavailable from the real API response and recovers automatically. A retry button is available when the backend is unavailable.
+
 ## Dashboard — Approved
 
 - Today's training is the primary element.

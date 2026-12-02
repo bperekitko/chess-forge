@@ -16,7 +16,7 @@
 - Do not implement functionality intended for later stages without instruction.
 - Update documentation if implementation changes approved assumptions.
 - Record significant architectural decisions in [docs/DECISIONS.md](docs/DECISIONS.md).
-- Stage 08 implementation was explicitly authorized for 08.1 Project Foundation. This foundation is implemented and awaiting user acceptance. Obtain separate instruction before starting 08.2 or any later stage.
+- Stage 08.1 Project Foundation was accepted after the user launched ChessForge locally. Stage 08.2 Application Shell was explicitly authorized and is implemented awaiting user acceptance. Obtain separate instruction before starting stage 08.3 or any later stage.
 - Stage 07 — Technical Architecture is completed. The stack and MVP 0.1 scope are Approved in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/MVP.md](docs/MVP.md).
 - Before implementation, verify exact dependency versions and compatibility, then pin versions for reproducible installations. Review licensing before distribution, especially Stockfish and python-chess.
 - Read [docs/DATA_MODEL.md](docs/DATA_MODEL.md) and [docs/TESTING.md](docs/TESTING.md) for data integrity, recovery, quality gates, and Definition of Done. Implement schemas and modules incrementally within Approved release scope.

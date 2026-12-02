@@ -117,3 +117,47 @@ def test_clean_initialization_creates_only_migration_metadata(tmp_path: Path) ->
         assert not (tmp_path / "backups").exists()
     finally:
         engine.dispose()
+
+
+@pytest.mark.anyio
+async def test_frontend_fallback_is_limited_to_public_workspace_routes(tmp_path: Path) -> None:
+    frontend = tmp_path / "dist"
+    assets = frontend / "assets"
+    assets.mkdir(parents=True)
+    (frontend / "index.html").write_text("<html>ChessForge shell</html>", encoding="utf-8")
+    (assets / "app.js").write_text("export {};", encoding="utf-8")
+    app = create_app(tmp_path / "db", frontend=frontend)
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url=ORIGIN) as client,
+    ):
+        for path in ("/", "/training", "/library", "/settings"):
+            response = await client.get(path)
+            assert response.status_code == 200
+            assert "ChessForge shell" in response.text
+            assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
+            assert (await client.head(path)).content == b""
+
+        for path in (
+            "/api",
+            "/api/missing",
+            "/docs",
+            "/openapi.json",
+            "/assets/missing.js",
+            "/analysis",
+            "/skills",
+            "/missing",
+            "/index.html",
+        ):
+            response = await client.get(path)
+            assert response.status_code == 404
+            assert "ChessForge shell" not in response.text
+
+        assert (await client.get("/api/health")).json() == {"status": "ok"}
+        assert (await client.get("/assets/app.js")).text == "export {};"
+        assert (
+            await client.get("/training", headers={"origin": "http://127.0.0.1:9999"})
+        ).status_code == 403
+        assert (
+            await client.get("/library", headers={"host": "foreign.example:8765"})
+        ).status_code == 400

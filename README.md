@@ -2,7 +2,7 @@
 
 ChessForge is a personal, local chess training system intended to combine training planning, gamification, game analysis, and skill development tracking.
 
-**Stage 08.1 — Project Foundation is implemented and awaiting user acceptance.** The current build shows the ChessForge name and the live backend connection status. See the [roadmap](docs/ROADMAP.md) for subsequent stages.
+**Stage 08.2 — Application Shell is implemented and awaiting user acceptance.** The user accepted 08.1 after launching ChessForge locally. The shell provides Overview, Training, Library and Settings workspaces, with a live local connection indicator and explicit empty states. See the [roadmap](docs/ROADMAP.md) for subsequent stages.
 
 The product should remove the daily burden of deciding what and how to train, support consistency, and provide objective progress tracking. It should support actual chess training while keeping application management to a minimum.
 
