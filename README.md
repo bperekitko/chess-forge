@@ -2,7 +2,7 @@
 
 ChessForge is a personal, local chess training system intended to combine training planning, gamification, game analysis, and skill development tracking.
 
-**Stage 08.4.2 — Training Planner is implemented and awaiting user acceptance.** The user accepted 08.4.1 Training Library following code review and nine manual checks. Stage 08.2 passed code review and still awaits visual acceptance. See the [roadmap](docs/ROADMAP.md) for subsequent stages.
+**Stage 08.4.3 — Training Plan Import is implemented and awaiting code review and user acceptance.** The user accepted 08.4.2 after 11 manual tests. The user accepted 08.4.1 Training Library following code review and nine manual checks. Stage 08.2 passed code review and still awaits visual acceptance. See the [roadmap](docs/ROADMAP.md) for subsequent stages.
 
 The product should remove the daily burden of deciding what and how to train, support consistency, and provide objective progress tracking. It should support actual chess training while keeping application management to a minimum.
 
@@ -23,6 +23,7 @@ Access is single-user and localhost-only, without registration or authentication
 | [AGENTS.md](AGENTS.md) | Standing collaboration, programming, quality, and product rules |
 | [Vision](docs/VISION.md) | Product purpose, personal setup, and intended daily experience |
 | [UX/UI Design](docs/UX_UI.md) | Approved visual design, navigation, onboarding, training flow, history, progress, and settings |
+| [Training Plan Import](docs/TRAINING_PLAN_IMPORT.md) | Context export, versioned plan format, validation, preview and approval |
 | [Training Planner Design](docs/TRAINING_PLANNER.md) | Approved training hierarchy, exercise/resource systems, mission generation, and session management; Proposed planning modes and TBD algorithms |
 | [Training Library](docs/TRAINING_LIBRARY.md) | Local catalogue, resource management, verified sources, and API |
 | [Gamification Design](docs/GAMIFICATION.md) | Approved streak/XP rules, consistency metrics, levels, achievements, challenges, and exclusions; Proposed examples and TBD formulas |
@@ -62,7 +63,7 @@ bash scripts/install.sh
 bash scripts/launch.sh
 ```
 
-Open [ChessForge](http://127.0.0.1:8765) in a browser. Use **Ctrl+C** in the launch terminal to stop the server. Installation needs access to the package registries. Once installed, the launch script starts the built app offline. On first launch, complete setup. On later launches, use Settings to edit saved values. Changes save automatically when valid. Open **Library** to find free chess resources, add or edit your own, set access and availability, or archive an entry. Library management works offline. In **Training**, create a program, add missions from the weekly view, apply each mission, then save the program. Activate it from the program list to show the scheduled mission in **Overview**. Opening a provider website requires an internet connection. If you already installed ChessForge 0.1, rebuild after pulling with `npm --prefix frontend run build` and restart the launcher. Startup applies the new SQLite migration with a pre-migration snapshot.
+Open [ChessForge](http://127.0.0.1:8765) in a browser. Use **Ctrl+C** in the launch terminal to stop the server. Installation needs access to the package registries. Once installed, the launch script starts the built app offline. On first launch, complete setup. On later launches, use Settings to edit saved values. Changes save automatically when valid. Open **Library** to find free chess resources, add or edit your own, set access and availability, or archive an entry. Library management works offline. In **Training**, create a program, add missions from the weekly view, apply each mission, then save the program. Activate it from the program list to show the scheduled mission in **Overview**. **Export Training Context** downloads saved context, and **Import Training Plan** validates and previews a JSON program before saving it as inactive. Opening a provider website requires an internet connection. If you already installed ChessForge 0.1, rebuild after pulling with `npm --prefix frontend run build` and restart the launcher. Startup applies the new SQLite migration with a pre-migration snapshot.
 
 The database and logs default to `${XDG_DATA_HOME:-$HOME/.local/share}/ChessForge` on Ubuntu. To use a separate data directory or an alternate loopback port, run:
 

@@ -98,6 +98,7 @@ class PlannerStore:
         return TrainingPlan(
             name=version.name,
             description=version.description,
+            rationale=version.rationale,
             objective=version.objective,
             starts_on=version.starts_on,
             ends_on=version.ends_on,

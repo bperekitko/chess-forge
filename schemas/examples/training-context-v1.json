@@ -1,0 +1,48 @@
+{
+  "document_type": "chessforge.training_context",
+  "schema_version": 1,
+  "exported_at": "2027-01-04T10:00:00Z",
+  "profile": { "rating": null },
+  "schedule": {
+    "days": ["wednesday"],
+    "session_minutes": 30,
+    "weekly_budget_minutes": 30
+  },
+  "campaign": null,
+  "resources": [
+    {
+      "id": "03319b77-a09e-5b3b-b6d5-993c019e6b30",
+      "name": "Lichess Puzzles",
+      "description": "Solve tactical puzzles from real games.",
+      "resource_type": "platform",
+      "category": "Tactics",
+      "competency_labels": [],
+      "recommended_level": null,
+      "difficulty": null,
+      "access_model": "free",
+      "availability": "available",
+      "access_status": "unknown",
+      "eligibility": "allowed"
+    }
+  ],
+  "exercise_templates": [
+    {
+      "id": "a4713d26-e485-4b6a-9b76-856e6ec747ca",
+      "revision": 1,
+      "name": "Tactical warm-up",
+      "exercise_type": "time",
+      "minutes": 10,
+      "category": "Tactics",
+      "competency_labels": [],
+      "difficulty": null,
+      "tool": null,
+      "resource_id": "03319b77-a09e-5b3b-b6d5-993c019e6b30",
+      "instructions": "Solve tactical puzzles. Check the opponent's best reply.",
+      "completion_criteria": "",
+      "result_metrics": "",
+      "repetition_rules": "",
+      "eligibility": "allowed"
+    }
+  ],
+  "active_plan": null
+}

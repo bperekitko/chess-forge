@@ -8,7 +8,7 @@ The seven resource types are training platform, book, course, personal material,
 
 Availability and access or ownership are recorded separately in `resource_access`. The user can set availability to available, unavailable, or unknown. Access status is unknown, has access, owned, or no access. No access makes the resource unavailable for display and availability filtering. An unknown value means the user has not supplied that information. The provider's access model is independent: free, partially free, paid, or unspecified.
 
-Both built-in and personal entries can be edited. Archiving retains the definition, UUID, and preferences and removes the entry from active listings. An explicit archived view supports inspection. UUID lookups continue to work after archive. Restoration and permanent deletion are outside this stage. The stable UUID is available for future planner references, while the JSON interchange format and reference-validation rules remain **TBD**.
+Both built-in and personal entries can be edited. Archiving retains the definition, UUID, and preferences and removes the entry from active listings. An explicit archived view supports inspection. UUID lookups continue to work after archive. Restoration and permanent deletion are outside this stage. Planner and v1 training-plan import reference resources through their stable UUIDs. Import eligibility is defined in [Training Plan Import](TRAINING_PLAN_IMPORT.md).
 
 ## Built-in catalogue
 
@@ -45,4 +45,4 @@ These endpoints use the existing same-origin localhost protections and `Cache-Co
 | `PUT /api/resources/{id}` | Replace editable fields of an active resource atomically and return the saved record. |
 | `POST /api/resources/{id}/archive` | Archive the record and return HTTP 204. |
 
-See the [SQLite schema and migration](DATA_MODEL.md#stage-0841-training-library-schema). Progress records, the extended catalogue, and planner/import integration remain future work.
+See the [SQLite schema and migration](DATA_MODEL.md#stage-0841-training-library-schema). Progress records and the extended catalogue remain future work.

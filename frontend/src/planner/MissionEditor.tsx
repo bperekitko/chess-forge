@@ -111,6 +111,8 @@ export function MissionEditor({
     }
     onApply({
       ...draft,
+      adjustment_approved_for:
+        adjusting && draft.adjusted_minutes ? draft.day : undefined,
       exercises: draft.exercises.map((exercise) => ({
         ...exercise,
         competency_labels: exercise.competency_labels

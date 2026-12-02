@@ -23,6 +23,7 @@ from backend.modules.planner.rules import (
     PlannerNotFound,
     base_minutes,
     budget_issue,
+    mission_locations,
     missions,
     resource_issue,
     validate_structure,
@@ -138,81 +139,96 @@ class TrainingPlanner:
             return result
 
     def save(self, data: TrainingPlan, plan_id: UUID | None = None) -> SavedPlan:
-        # The first statement is a write so validation observes current settings and resources
-        # under the same SQLite write lock as the plan update.
+        with self.engine.begin() as connection:
+            return self.save_in_transaction(connection, data, plan_id)
+
+    def save_in_transaction(
+        self,
+        connection: sa.Connection,
+        data: TrainingPlan,
+        plan_id: UUID | None = None,
+        *,
+        new_plan_id: UUID | None = None,
+    ) -> SavedPlan:
+        # Claim the write lock before reading current settings and references.
         validate_structure(data)
         plans = self.store.plans
-        with self.engine.begin() as connection:
-            previous = None
-            if plan_id is None:
-                plan_id = uuid4()
-                revision = 1
-                connection.execute(
-                    plans.insert().values(
-                        id=plan_id,
-                        revision=revision,
-                        status="inactive",
-                    )
-                )
-                if data.status == "archived":
-                    raise InvalidPlan("Create an inactive or active plan first.")
-            else:
-                if not isinstance(data, PlanEdit):
-                    raise InvalidPlan("A plan update requires its revision.")
-                revision = data.revision + 1
-                actual_status = connection.execute(
-                    plans.update()
-                    .where(
-                        plans.c.id == plan_id,
-                        plans.c.revision == data.revision,
-                        plans.c.status != "archived",
-                    )
-                    .values(revision=revision)
-                    .returning(plans.c.status)
-                ).scalar_one_or_none()
-                if actual_status is None:
-                    raise PlannerConflict(
-                        "This plan has changed or is archived. Reload your plans."
-                    )
-                previous = self.store.read(connection, plan_id, data.revision, actual_status)
-                if data.status == "archived" and data.model_dump(
-                    exclude={"status", "revision"}
-                ) != previous.model_dump(exclude={"status"}):
-                    raise InvalidPlan("Save edits before archiving the plan.")
-            context = self._context(connection)
-            if (
-                data.campaign_id is not None
-                and data.campaign_id != context.campaign_id
-                and (previous is None or data.campaign_id != previous.campaign_id)
-            ):
-                raise InvalidPlan("Only the current campaign can be attached to a plan.")
-            if (
-                data.status == "active"
-                and connection.execute(
-                    sa.select(plans.c.id).where(
-                        plans.c.status == "active",
-                        plans.c.id != plan_id,
-                    )
-                ).first()
-            ):
-                raise PlannerConflict("Deactivate the current active plan first.")
-            resources = self._resources(connection, data)
-            self._validate_assignments(connection, data, previous, context, resources)
+        previous = None
+        if plan_id is None:
+            plan_id = new_plan_id or uuid4()
+            revision = 1
             connection.execute(
-                plans.update().where(plans.c.id == plan_id).values(status=data.status)
+                plans.insert().values(
+                    id=plan_id,
+                    revision=revision,
+                    status="inactive",
+                )
             )
-            plan = TrainingPlan.model_validate(data.model_dump(exclude={"revision"}))
-            self.store.append(connection, plan_id, revision, plan)
-            saved = self.store.read(connection, plan_id, revision, plan.status)
-            return SavedPlan(
-                **saved.model_dump(),
-                id=plan_id,
-                revision=revision,
-                campaign_goal=self._campaign_goal(connection, saved.campaign_id),
-                warnings=warnings(saved, context.schedule, resources),
+            if data.status == "archived":
+                raise InvalidPlan("Create an inactive or active plan first.")
+        else:
+            if not isinstance(data, PlanEdit):
+                raise InvalidPlan("A plan update requires its revision.")
+            revision = data.revision + 1
+            actual_status = connection.execute(
+                plans.update()
+                .where(
+                    plans.c.id == plan_id,
+                    plans.c.revision == data.revision,
+                    plans.c.status != "archived",
+                )
+                .values(revision=revision)
+                .returning(plans.c.status)
+            ).scalar_one_or_none()
+            if actual_status is None:
+                raise PlannerConflict("This plan has changed or is archived. Reload your plans.")
+            previous = self.store.read(connection, plan_id, data.revision, actual_status)
+            if data.status == "archived" and data.model_dump(
+                exclude={"status", "revision"}
+            ) != previous.model_dump(exclude={"status"}):
+                raise InvalidPlan("Save edits before archiving the plan.")
+        context = self._context(connection)
+        self.validate_campaign(data, previous, context)
+        if (
+            data.status == "active"
+            and connection.execute(
+                sa.select(plans.c.id).where(
+                    plans.c.status == "active",
+                    plans.c.id != plan_id,
+                )
+            ).first()
+        ):
+            raise PlannerConflict("Deactivate the current active plan first.")
+        resources = self._resources(connection, data)
+        self.validate_assignments(connection, data, previous, context, resources)
+        connection.execute(plans.update().where(plans.c.id == plan_id).values(status=data.status))
+        plan = TrainingPlan.model_validate(data.model_dump(exclude={"revision"}))
+        self.store.append(connection, plan_id, revision, plan)
+        saved = self.store.read(connection, plan_id, revision, plan.status)
+        return SavedPlan(
+            **saved.model_dump(),
+            id=plan_id,
+            revision=revision,
+            campaign_goal=self._campaign_goal(connection, saved.campaign_id),
+            warnings=warnings(saved, context.schedule, resources),
+        )
+
+    @staticmethod
+    def validate_campaign(
+        data: TrainingPlan,
+        previous: TrainingPlan | None,
+        context: PlannerContext,
+    ) -> None:
+        if (
+            data.campaign_id is not None
+            and data.campaign_id != context.campaign_id
+            and (previous is None or data.campaign_id != previous.campaign_id)
+        ):
+            raise InvalidPlan(
+                "Only the current campaign can be attached to a plan.", "/campaign_id"
             )
 
-    def _validate_assignments(
+    def validate_assignments(
         self,
         connection: sa.Connection,
         plan: TrainingPlan,
@@ -253,9 +269,18 @@ class TrainingPlanner:
                 retained(week.id, week.id in week_ids)
 
         activating = plan.status == "active" and (previous is None or previous.status != "active")
-        for mission in missions(plan):
+        for path, mission in mission_locations(plan):
             original = old_missions.get(mission.id)
             retained(mission.id, original is not None)
+            moved = original is not None and original.day != mission.day
+            if (
+                moved
+                and mission.adjusted_minutes is not None
+                and (mission.adjustment_approved_for != mission.day)
+            ):
+                raise InvalidPlan(
+                    "Approve a fresh budget adjustment for the destination date.", path
+                )
             changed_workload = (
                 original is None
                 or original.day != mission.day
@@ -264,11 +289,14 @@ class TrainingPlanner:
             )
             if plan.status != "archived" and (activating or changed_workload):
                 if issue := budget_issue(context.schedule, mission):
-                    raise InvalidPlan(f"{mission.day}: {issue}")
-            for exercise in mission.exercises:
+                    raise InvalidPlan(f"{mission.day}: {issue}", path)
+            for index, exercise in enumerate(mission.exercises):
+                exercise_path = f"{path}/exercises/{index}"
                 prior = old_exercises.get(exercise.id)
                 retained(exercise.id, prior is not None)
-                previous_exercise = prior[1] if prior and prior[0] == mission.id else None
+                previous_exercise = (
+                    prior[1] if prior and prior[0] == mission.id and not moved else None
+                )
                 if (
                     exercise.template_id is not None
                     and exercise.template_id not in active_templates
@@ -277,19 +305,29 @@ class TrainingPlanner:
                         or previous_exercise.template_id != exercise.template_id
                     )
                 ):
-                    raise InvalidPlan("An archived or unknown template cannot be assigned.")
+                    raise InvalidPlan(
+                        f"{mission.day} · {exercise.name}: "
+                        "An archived or unknown template cannot be assigned.",
+                        f"{exercise_path}/template_id",
+                    )
                 if exercise.resource_id is None:
                     continue
                 resource = resources.get(exercise.resource_id)
                 if resource is None:
-                    raise InvalidPlan("A referenced resource does not exist.")
+                    raise InvalidPlan(
+                        f"{mission.day} · {exercise.name}: A referenced resource does not exist.",
+                        f"{exercise_path}/resource_id",
+                    )
                 if (
                     previous_exercise is None
                     or previous_exercise.resource_id != exercise.resource_id
                     or previous_exercise.confirm_access != exercise.confirm_access
                 ):
                     if issue := resource_issue(resource, exercise):
-                        raise InvalidPlan(f"{mission.day}: {issue}")
+                        raise InvalidPlan(
+                            f"{mission.day} · {exercise.name}: {issue}",
+                            f"{exercise_path}/resource_id",
+                        )
 
     def today(self, day: date) -> TodayMission:
         with self.engine.connect() as connection:

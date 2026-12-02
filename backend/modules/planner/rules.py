@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from datetime import date
 from uuid import UUID
 
@@ -13,7 +13,9 @@ from backend.modules.profile.schema import WEEKDAYS, TrainingSchedule
 
 
 class InvalidPlan(Exception):
-    pass
+    def __init__(self, message: str, path: str = "") -> None:
+        super().__init__(message)
+        self.path = path
 
 
 class PlannerConflict(Exception):
@@ -45,6 +47,13 @@ def resource_issue(resource: Resource, exercise: ScheduledExercise) -> str | Non
     return None
 
 
+def mission_locations(plan: TrainingPlan) -> Iterator[tuple[str, DailyMission]]:
+    for p, phase in enumerate(plan.phases):
+        for w, week in enumerate(phase.weeks):
+            for m, mission in enumerate(week.missions):
+                yield f"/phases/{p}/weeks/{w}/missions/{m}", mission
+
+
 def missions(plan: TrainingPlan) -> list[DailyMission]:
     return [mission for phase in plan.phases for week in phase.weeks for mission in week.missions]
 
@@ -66,7 +75,7 @@ def warnings(
 
 def validate_structure(plan: TrainingPlan) -> None:
     if plan.starts_on > plan.ends_on:
-        raise InvalidPlan("The plan end date must be on or after its start date.")
+        raise InvalidPlan("The plan end date must be on or after its start date.", "/end_date")
     seen_ids: set[UUID] = set()
     seen_days: set[date] = set()
 
@@ -77,33 +86,44 @@ def validate_structure(plan: TrainingPlan) -> None:
             seen_ids.add(identity)
 
     previous_end = None
-    for phase in plan.phases:
+    for phase_index, phase in enumerate(plan.phases):
+        phase_path = f"/phases/{phase_index}"
         unique_id(phase.id)
         if not plan.starts_on <= phase.starts_on <= phase.ends_on <= plan.ends_on:
-            raise InvalidPlan("Each phase must be inside the plan date range.")
+            raise InvalidPlan("Each phase must be inside the plan date range.", phase_path)
         if previous_end is not None and phase.starts_on <= previous_end:
-            raise InvalidPlan("Phases must be chronological and may not overlap.")
+            raise InvalidPlan("Phases must be chronological and may not overlap.", phase_path)
         previous_end = phase.ends_on
         previous_week = None
-        for week in phase.weeks:
+        for week_index, week in enumerate(phase.weeks):
+            week_path = f"{phase_path}/weeks/{week_index}"
             unique_id(week.id)
             monday = week.starts_on
             if monday.weekday() or monday > phase.ends_on or (phase.starts_on - monday).days > 6:
-                raise InvalidPlan("A week must start on a Monday and intersect its phase.")
+                raise InvalidPlan(
+                    "A week must start on a Monday and intersect its phase.", week_path
+                )
             if previous_week is not None and monday <= previous_week:
-                raise InvalidPlan("Weeks within a phase must be unique and chronological.")
+                raise InvalidPlan(
+                    "Weeks within a phase must be unique and chronological.", week_path
+                )
             previous_week = monday
-            for mission in week.missions:
+            for mission_index, mission in enumerate(week.missions):
+                mission_path = f"{week_path}/missions/{mission_index}"
                 unique_id(mission.id)
                 if (
                     not phase.starts_on <= mission.day <= phase.ends_on
                     or not 0 <= (mission.day - monday).days <= 6
                 ):
-                    raise InvalidPlan("Each mission date must be within its phase and week.")
+                    raise InvalidPlan(
+                        "Each mission date must be within its phase and week.", mission_path
+                    )
                 if mission.day in seen_days:
-                    raise InvalidPlan("A plan may contain only one mission per date.")
+                    raise InvalidPlan("A plan may contain only one mission per date.", mission_path)
                 if not mission.exercises:
-                    raise InvalidPlan("Each scheduled mission requires at least one exercise.")
+                    raise InvalidPlan(
+                        "Each scheduled mission requires at least one exercise.", mission_path
+                    )
                 seen_days.add(mission.day)
                 for exercise in mission.exercises:
                     unique_id(exercise.id)

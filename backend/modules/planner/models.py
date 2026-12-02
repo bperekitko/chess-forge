@@ -57,6 +57,7 @@ class DailyMission(Model):
     day: CalendarDate
     objective: Notes = ""
     adjusted_minutes: Minutes | None = None
+    adjustment_approved_for: CalendarDate | None = Field(default=None, exclude=True)
     exercises: list[ScheduledExercise] = Field(default_factory=list, max_length=1440)
 
     @property
@@ -82,6 +83,7 @@ class TrainingPhase(Model):
 class TrainingPlan(Model):
     name: Name
     description: Notes = ""
+    rationale: Notes = ""
     objective: Notes = ""
     starts_on: CalendarDate
     ends_on: CalendarDate

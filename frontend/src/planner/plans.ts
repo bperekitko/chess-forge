@@ -40,6 +40,7 @@ export type Mission = {
   day: string;
   objective: string;
   adjusted_minutes: number | null;
+  adjustment_approved_for?: string;
   exercises: ScheduledExercise[];
 };
 export type Week = {
@@ -58,6 +59,7 @@ export type Phase = {
 export type Plan = {
   name: string;
   description: string;
+  rationale?: string;
   objective: string;
   starts_on: string;
   ends_on: string;

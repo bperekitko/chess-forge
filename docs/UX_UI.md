@@ -123,7 +123,7 @@ Game Analyzer measurement areas, evidence requirements, report types, and analyt
 
 ## Training Planner — Implemented
 
-Training contains a program list and a reusable template editor. The weekly view shows seven dates, work and rest days, planned minutes, available minutes and schedule or resource warnings. Open a day to write the mission objective, add or customize ordered exercises, move the mission or approve a one-day adjustment. Apply an edit to the program draft, then save the program. Activate a program explicitly to show its scheduled mission in Overview. See [Manual Planner](TRAINING_PLANNER.md#stage-0842-manual-planner--implemented).
+Training contains a program list and a reusable template editor. The weekly view shows seven dates, work and rest days, planned minutes, available minutes and schedule or resource warnings. Open a day to write the mission objective, add or customize ordered exercises, move the mission or approve a one-day adjustment. Apply an edit to the program draft, then save the program. Activate a program explicitly to show its scheduled mission in Overview. One-click context export and validated plan import are available from the program list. The import preview presents exercise order, budgets, resources and per-assignment confirmation. Approval opens the saved inactive plan. See [Manual Planner](TRAINING_PLANNER.md#stage-0842-manual-planner--implemented).
 
 ## Training Library — Implemented
 

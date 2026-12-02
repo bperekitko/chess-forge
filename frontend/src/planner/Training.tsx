@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { listResources, type Resource } from "../library/resources";
 import { Button, Card, LoadingState } from "../ui/components";
+import { PlanImport } from "./PlanImport";
 import { PlanEditor } from "./PlanEditor";
 import { Templates } from "./Templates";
 import {
@@ -23,6 +24,7 @@ export function Training() {
   const [data, setData] = useState<Data>();
   const [attempt, setAttempt] = useState(0);
   const [view, setView] = useState<"programs" | "templates">("programs");
+  const [importOpen, setImportOpen] = useState(false);
   const [editorId, setEditorId] = useState<string | null>();
   const [showArchived, setShowArchived] = useState(false);
   const [archive, setArchive] = useState<SavedPlan>();
@@ -107,6 +109,19 @@ export function Training() {
       </Card>
     );
 
+  if (importOpen)
+    return (
+      <PlanImport
+        onCancel={() => setImportOpen(false)}
+        onSaved={(plan) => {
+          updatePlan(plan);
+          setEditorId(plan.id);
+          setImportOpen(false);
+          setAttempt((value) => value + 1);
+        }}
+      />
+    );
+
   if (editorId !== undefined)
     return (
       <PlanEditor
@@ -152,13 +167,28 @@ export function Training() {
         <Card>
           <div className="planner-heading">
             <h2 className="configuration-heading">Training programs</h2>
-            <Button
-              className="button button-primary"
-              disabled={Boolean(archive)}
-              onClick={() => setEditorId(null)}
-            >
-              Create Training Plan
-            </Button>
+            <div className="planner-actions">
+              <a
+                className="button"
+                href="/api/planner/training-context"
+                download
+              >
+                Export Training Context
+              </a>
+              <Button
+                disabled={Boolean(archive)}
+                onClick={() => setImportOpen(true)}
+              >
+                Import Training Plan
+              </Button>
+              <Button
+                className="button button-primary"
+                disabled={Boolean(archive)}
+                onClick={() => setEditorId(null)}
+              >
+                Create Training Plan
+              </Button>
+            </div>
           </div>
           <label className="planner-check">
             <input

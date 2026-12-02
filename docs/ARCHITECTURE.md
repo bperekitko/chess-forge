@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **07 — Technical Architecture** is completed. The user accepted stage 08.1 Project Foundation. Stage 08.2 passed code review and awaits visual acceptance. Stage 08.3 was accepted by the user. Stage 08.4.1 Training Library was accepted by the user after code review and nine manual checks. Stage 08.4.2 Training Planner is implemented and awaiting user acceptance. See the [roadmap](ROADMAP.md) for subsequent stages.
+Stage **07 — Technical Architecture** is completed. The user accepted stage 08.1 Project Foundation. Stage 08.2 passed code review and awaits visual acceptance. Stage 08.3 was accepted by the user. Stage 08.4.1 Training Library was accepted by the user after code review and nine manual checks. Stage 08.4.2 Training Planner passed all 11 manual acceptance tests and was accepted by the user. Stage 08.4.3 Training Plan Import is implemented and awaiting code review and user acceptance. See the [roadmap](ROADMAP.md) for subsequent stages.
 
 The stack, modular-monolith architecture, platform direction, integration constraints, offline boundary, lifecycle direction, backup strategy, and [MVP 0.1](MVP.md) scope are Approved. Exact dependency versions/compatibility, detailed schemas, packaging/update mechanisms, and remaining domain algorithms are TBD. Earlier Proposed analytical depths, priority scale, and review defaults remain Proposed.
 
@@ -330,7 +330,7 @@ Document exact restore procedures, compatibility policies and archive validation
 - Startup migrates SQLite before serving the browser. The browser loads configuration from the local API and opens onboarding only when the API confirms setup is incomplete. See [Local configuration](CONFIGURATION.md).
 - Exact API contracts, adapter retries/rate limits, graphical packaging, updates, rollback, restore validation, and backup compatibility policies remain TBD. Foundation launch, request protections, instance control and logging are implemented as described below.
 - MVP approval includes streak behavior, but completion-percentage calculation, daily aggregation, week boundaries, and detailed rescheduling edge cases remain open from Gamification Design. Resolve relevant acceptance-critical details before implementing those rules; do not silently invent them.
-- Versioned JSON plan interchange is Approved, including validation, preview, and user approval. The exact schema, version compatibility, reference handling, and validation rules remain TBD. Automated diagnostic reports are unavailable in 0.1; importing a ChatGPT-prepared plan does not require them.
+- Versioned JSON plan interchange is Approved, including validation, preview, and user approval. The [v1 context and plan contracts](TRAINING_PLAN_IMPORT.md) define reference handling and validation. Future schema compatibility remains TBD. Automated diagnostic reports are unavailable in 0.1; importing a ChatGPT-prepared plan does not require them.
 - Full backup defaults describe the target strategy. Basic backup/restore is mandatory in 0.1; exact delivery boundaries for advanced automation and the full management UI remain TBD.
 - Preserve the Approved weekly training hierarchy even though the conceptual entity table does not prescribe a separate WeeklyPlan entity. Exact mapping, cardinalities, and constraints remain TBD in DATA_MODEL.md.
 
@@ -349,7 +349,7 @@ The Training Library module runs in the existing FastAPI process and uses the sa
 
 ### Training Planner — Implemented
 
-The planner is an application service inside the existing local FastAPI process. It validates calendar structure, the latest profile availability, and Library references before appending an immutable plan revision in one SQLite transaction. REST handlers call the service without owning scheduling rules. The next import stage can map an external file into this internal aggregate and reuse validation and persistence. See [Training Planner](TRAINING_PLANNER.md#stage-0842-manual-planner--implemented) and [Data Model](DATA_MODEL.md#stage-0842-training-planner-schema).
+The planner is an application service inside the existing local FastAPI process. It validates calendar structure, the latest profile availability, and Library references before appending an immutable plan revision in one SQLite transaction. REST handlers call the service without owning scheduling rules. The import service maps v1 documents into this aggregate and reuses planner validation and transactional persistence. See [Training Planner](TRAINING_PLANNER.md#stage-0842-manual-planner--implemented) and [Data Model](DATA_MODEL.md#stage-0842-training-planner-schema).
 
 ### Verified Foundation Versions
 

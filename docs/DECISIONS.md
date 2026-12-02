@@ -242,9 +242,17 @@ The user split stage 08.4 into Training Library, Training Planner, and Training 
 
 ### D-040 — Manual Training Planner
 
-**Status: Implemented, awaiting user acceptance**
+**Status: Implemented and accepted by the user**
 
 Stage 08.4.2 stores each save as an immutable version of an optional-campaign training program. Reused templates are copied into scheduled exercises with durable resource and template references. Plan saves use optimistic revisions and a write transaction. The provisional MVP policy permits one active plan, with other plans retained as inactive or archived. Use Monday-to-Sunday dates in the planning editor, the current availability for recurring budgets, and explicit per-date overrides. Changes in availability generate warnings for retained missions. Streak and completion semantics remain TBD. See the [planner's validation and API](TRAINING_PLANNER.md#stage-0842-manual-planner--implemented).
+
+The user accepted 08.4.2 after all 11 manual acceptance tests passed.
+
+### D-041 — Versioned Training Plan Import and Context Export
+
+**Status: Implemented, awaiting code review and user acceptance**
+
+Stage 08.4.3 uses v1 UTF-8 JSON files, a read-only preview tied to the document and relevant saved context, per-assignment access confirmations, and a transactional inactive program save with a retry receipt. Import v1 uses the recurring budget and the existing Planner validation. Manual mission moves revalidate assignment eligibility and require approval for a destination-date override. See [Training Plan Import](TRAINING_PLAN_IMPORT.md).
 
 ## Pending Decisions
 
@@ -257,11 +265,11 @@ Stage 08.4.2 stores each save as an immutable version of an optional-campaign tr
 | D-008 | Exact competency assessment and progress metrics | TBD | D-028 approves six mastery levels and Knowledge/Practical/Retention Tests plus Game Evidence. Exact passing thresholds, samples, intervals, weighting, downgrade criteria, and remaining metric/baseline/aggregation definitions remain open. Diagnostic weaknesses may suggest assessment but cannot automatically reduce mastery. |
 | D-009 | Detailed campaign planning | TBD | Optional editable setup with goal, target date, and preferred time control is Approved. Milestone behavior, training plans, and success criteria remain open; specific goals and dates are user-provided. |
 | D-010 | Offline validation details | TBD | The offline/online boundary is Approved in ARCHITECTURE.md, applied by release. Exact failure/retry mechanisms and validation cases remain open. |
-| D-011 | Interchange schemas and restore procedures | TBD | Game sources/analytical export formats, versioned JSON plan interchange/validation-preview-approval, and SQLite Backup API/ZIP strategy are Approved. Exact schemas/version handling, reference validation, remaining exports, restore/archive compatibility procedures and automation boundaries remain open. |
+| D-011 | Interchange schemas and restore procedures | TBD | Game sources/analytical export formats, versioned JSON plan interchange/validation-preview-approval, and SQLite Backup API/ZIP strategy are Approved. The v1 training interchange is implemented in D-041. Future versions, remaining exports, restore/archive compatibility procedures and automation boundaries remain open. |
 | D-012 | Remaining analytical definitions and mechanisms | TBD | Import, local engine integration concept, analysis workflow, diagnostics, extraction, reports, and integrity are Approved in D-025/D-026. Exact metrics, thresholds, formulas, installation/update mechanisms, queue persistence, duplicate matching, technical integration, and schemas remain open. Apply D-028's Approved review/assessment model; exact algorithms and competency-specific criteria remain TBD. |
 | D-013 | Packaging, security, and lifecycle mechanisms | TBD | OS targets, lifecycle/security/update direction and conceptual data model are Approved in D-031–D-033. Exact launch/packaging, cross-site protections, instance control, startup sequencing, update/rollback and platform validation remain open. |
 | D-015 | Detailed setup validation and personalization | TBD | D-018 approves onboarding; D-020 approves personalization inputs and the initial import/manual approach. D-038 records the implemented profile validation. Planning-specific validation, missing-input handling, and personalization algorithms remain open; diagnostics stay outside onboarding. |
-| D-017 | Later implementation stages and releases | TBD | Stages 02–07 are completed. Stage 08.1 is accepted. Stage 08.2 passed code review and awaits visual acceptance. The user accepted 08.3. The user accepted 08.4.1. Stage 08.4.2 is implemented and awaits user acceptance. Stage 08.4.3 and later require separate instruction. MVP 0.1 is Approved; future detailed release scopes remain Proposed, with analysis before expanded gamification. Dates and later acceptance criteria remain TBD. |
+| D-017 | Later implementation stages and releases | TBD | Stages 02–07 are completed. Stage 08.1 is accepted. Stage 08.2 passed code review and awaits visual acceptance. The user accepted 08.3. The user accepted 08.4.1. The user accepted 08.4.2. Stage 08.4.3 is implemented and awaits code review and user acceptance. Stage 08.5 and later require separate instruction. MVP 0.1 is Approved; future detailed release scopes remain Proposed, with analysis before expanded gamification. Dates and later acceptance criteria remain TBD. |
 | D-022 | Planning modes and advanced adaptation | Proposed | Manual, Guided, and Adaptive modes are a proposed planning model; the initial structured import/manual approach is Approved. Detailed personalization, priority weights, review algorithms, adaptation rules, and release assignments remain TBD. |
 | D-023 | Resource catalogue and progress mechanisms | TBD | Resource types/properties, built-in/user-defined resources, free baseline resources, book/course progress tracking, and excluding unavailable resources are Approved. The basic catalogue is implemented in D-039. Future catalogue expansion and tracking mechanisms remain open. |
 | D-027 | Engine depth profiles and priority scale | Proposed | Quick 14, Standard 18, Deep 24 depths await performance/reliability testing. A 0–100 training-priority scale is Proposed; formulas and confidence thresholds remain TBD. |

@@ -255,6 +255,19 @@ export function PlanEditor({
                 }
               />
             </label>
+            {saved?.rationale && (
+              <label className="planner-wide">
+                Rationale
+                <textarea
+                  rows={2}
+                  maxLength={4000}
+                  value={draft.rationale ?? ""}
+                  onChange={(event) =>
+                    setDraft({ ...draft, rationale: event.target.value })
+                  }
+                />
+              </label>
+            )}
             <label className="planner-wide">
               Description
               <textarea

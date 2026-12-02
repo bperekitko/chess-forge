@@ -1,0 +1,40 @@
+{
+  "document_type": "chessforge.training_plan",
+  "schema_version": 1,
+  "name": "Example weekly plan",
+  "objective": "Practice evaluating candidate moves.",
+  "rationale": "One short exercise fits the example profile's daily budget.",
+  "campaign_id": null,
+  "start_date": "2027-01-04",
+  "end_date": "2027-01-10",
+  "phases": [
+    {
+      "name": "Calculation fundamentals",
+      "objective": "Compare forcing lines.",
+      "start_date": "2027-01-04",
+      "end_date": "2027-01-10",
+      "weeks": [
+        {
+          "starts_on": "2027-01-04",
+          "missions": [
+            {
+              "day": "2027-01-06",
+              "objective": "List candidate moves before calculating.",
+              "exercises": [
+                {
+                  "name": "Candidates in a study position",
+                  "exercise_type": "study",
+                  "minutes": 15,
+                  "category": "Calculation",
+                  "competency_labels": ["Candidate Moves"],
+                  "instructions": "Choose a position from your notes and compare three moves.",
+                  "completion_criteria": "Explain why one candidate is preferable."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

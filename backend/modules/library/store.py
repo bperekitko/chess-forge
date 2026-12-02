@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
@@ -72,6 +73,12 @@ class ResourceStore:
             return {}
         rows = connection.execute(self.selection.where(self.resource.c.id.in_(ids))).mappings()
         return {row.id: Resource.model_validate(row) for row in rows}
+
+    def read_active(self, connection: sa.Connection) -> Sequence[Resource]:
+        rows = connection.execute(
+            self.selection.where(self.resource.c.archived.is_(False))
+        ).mappings()
+        return [Resource.model_validate(row) for row in rows]
 
     def create(self, data: ResourceInput) -> Resource:
         resource = Resource(**data.model_dump(), id=uuid4(), origin="user_defined", archived=False)

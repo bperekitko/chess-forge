@@ -1,0 +1,67 @@
+# Training Plan Import
+
+Stage 08.4.3 implements offline file interchange for the Approved MVP workflow. Delivery awaits code review and user acceptance. The Training workspace can download the saved context and import a separate plan JSON after review and approval. The resulting program is inactive and opens in the existing planner.
+
+## Files and Workflow
+
+| Document | Version 1 schema | Demonstration fixture |
+| --- | --- | --- |
+| `chessforge.training_context` | [Context schema](../schemas/training-context-v1.schema.json) | [Example context](../schemas/examples/training-context-v1.json) |
+| `chessforge.training_plan` | [Plan schema](../schemas/training-plan-v1.schema.json) | [Example plan](../schemas/examples/training-plan-v1.json) |
+
+1. In Training, choose **Export Training Context**. ChessForge downloads `chessforge-training-context-YYYY-MM-DD.json` using the UTC export date.
+2. Review the exported file before sharing it. Supply the context, the plan schema and, if useful, the demonstration plan to ChatGPT manually. Save the returned JSON as a local UTF-8 `.json` file.
+3. Choose **Import Training Plan**, select the file and choose **Validate and preview**. Review the phases, weeks, missions, ordered exercises, resource usage and budgets. Resolve any errors, then confirm access for each listed exercise assignment.
+4. Choose **Approve and save inactive plan**. The planner opens the new program. Edit or activate it using the existing planner controls. Cancel closes the preview without writing a program.
+
+### Prompt for ChatGPT
+
+> Return only a UTF-8 JSON object conforming to the attached ChessForge training-plan v1 schema. Use the exported weekdays and daily minutes. Schedule missions only on those weekdays and keep each mission within its daily budget. Include an objective and rationale for the program. Use calendar dates, Monday week starts and non-overlapping phases. Use only campaign, resource and template UUIDs present in the context. Prefer allowed resources and omit resources that are unnecessary. Avoid blocked resources. A resource requiring confirmation can only be approved later in ChessForge. Include the exercise definition, instructions and completion criteria for every scheduled exercise, even if it references a template. Do not include confirmation flags, budget adjustments, generated entity IDs or markdown fences.
+
+## Context Contract
+
+The export reads persisted profile, schedule, campaign, library, templates and active plan in one SQLite read transaction. The top-level marker and integer version are `document_type: "chessforge.training_context"` and `schema_version: 1`. The file includes a UTC `exported_at`, optional rating as a nullable value, training weekdays, session minutes and their derived weekly budget. A current campaign includes its UUID, goal, target date and time control. The active plan summary contains UUID, revision, inclusive dates, objective, rationale and phase summaries. Absent campaign and active plan values are null.
+
+The resource section includes non-archived library records with UUIDs, descriptive metadata, access model, availability and access status. The template section includes non-archived definitions and their current revisions and linked resource UUIDs. Eligibility is `allowed`, `confirmation_required` or `blocked`. A template's eligibility reflects its currently linked resource and is `allowed` when it has none.
+
+The export omits the display name, Chess.com username, resource URLs and text references, and unrelated application records. It redacts common explicit filesystem paths, URLs and credential patterns in included descriptions. Free-form notes can still contain private information, so inspect the exported file before supplying it to anyone else.
+
+## Plan Contract and Validation
+
+The file marker is `document_type: "chessforge.training_plan"` with integer `schema_version: 1`. The program defines `name`, `objective`, `rationale`, `start_date`, `end_date` and `phases`. Its optional or null `campaign_id` references the currently active campaign. A phase has `name`, `objective`, `start_date`, `end_date` and `weeks`. Each week has `starts_on` and `missions`. Each mission has `day`, `objective` and `exercises`. Array order defines exercise order.
+
+An exercise uses the Planner's `name`, `exercise_type`, `minutes`, `instructions` and `completion_criteria`. Optional fields are `category`, `competency_labels`, `difficulty`, `tool`, `resource_id`, `template_id`, `result_metrics` and `repetition_rules`. A template UUID is provenance. The file's exercise definition and explicit resource UUID are authoritative for that scheduled snapshot. A template's current fields are never copied over the imported definition.
+
+Files are limited to 1 MiB. The parser rejects malformed UTF-8 JSON, duplicate keys, unexpected fields, wrong document markers and versions, invalid types, invalid calendar dates, and bad UUIDs. The Planner also validates inclusive date ranges, phase and week order, mission placement and uniqueness, non-empty exercise lists, and positive whole-minute durations. A mission must fit the current recurring daily limit on a training day. A v1 file cannot carry a budget override. A plan may leave training dates unscheduled. An import never changes availability.
+
+Referenced resources must exist and be non-archived, available or explicitly confirmed, and accessible to the user. An unknown resource requires a separate checkbox for every scheduled exercise using it. Missing, archived, unavailable and no-access resources block the file. Template references must exist and be non-archived. The backend assigns all new IDs. File payloads have no approval fields and a submitted confirmation flag is rejected.
+
+## Local API and Persistence
+
+| Endpoint | Contract |
+| --- | --- |
+| `GET /api/planner/training-context` | Returns the versioned UTF-8 context JSON as an attachment. |
+| `POST /api/planner/imports/preview` | Reads the raw plan JSON. Produces a read-only preview and a token, or errors with JSON Pointer paths. HTTP 413 indicates an oversized file. HTTP 422 indicates invalid content. |
+| `POST /api/planner/imports/commit` | Accepts `{"token":"<preview UUID>","confirmations":["<assignment JSON Pointer>"]}`. The confirmation list must exactly match all requested paths. HTTP 201 returns the saved inactive program. HTTP 409 requires renewed preview or approval. |
+
+The server holds up to 32 previews in memory for up to 15 minutes. Restart, expiry or eviction requires a new preview. The token binds the document, assignment-specific confirmation paths, current recurring schedule, associated campaign and referenced library and template records. Commit verifies those records and reuses the Planner validation and write transaction. Changing relevant saved context after a preview requires approval of a new preview. Successful saves record a receipt in SQLite for idempotent retry, including across restart. Previewing a file again creates a distinct token for a deliberate new import.
+
+Migration `0005_plan_import` adds a separate rationale field to plan versions and a committed import receipt table. Program objective and rationale are saved separately. Receipt and complete plan commit atomically. Training execution and later workflow semantics remain **TBD**.
+
+## Manual Acceptance Checklist
+
+Use an isolated demonstration profile with Wednesday available for 30 minutes and keep a previously active program for the final preservation check.
+
+| Check | Expected result |
+| --- | --- |
+| Download context | The filename contains the UTC date. The document matches v1 and reflects saved values, current eligibility, and active program metadata. |
+| Preview the example plan | The preview shows a 15-minute mission and a 30-minute weekly budget. The program list remains unchanged. |
+| Cancel a valid preview | The editor closes and no new program appears. |
+| Try a malformed or mismatched file | Errors name the affected field or assignment and approval is unavailable. |
+| Add one unknown resource to two exercises | Two confirmations appear. Approving just one keeps the save button disabled. |
+| Try an archived resource, rest day or excess minutes | Preview blocks approval and identifies the offending mission or exercise. |
+| Change a referenced resource or the saved schedule in another tab after preview | Approval reports a stale preview. A fresh preview uses the new saved context. |
+| Approve twice or retry the same commit | One inactive program is added and the editor opens it. A separately previewed and approved import can create another program. |
+| Verify preservation | The prior active program stays active. Imported objective, rationale, exercise order and exercise definitions remain after reload. |
+| Move a saved mission linked to an unavailable resource | Moving is rejected. An unchanged assignment remains editable with a warning. |
+| Move an adjusted mission to another rest day | The previous override does not carry over. A new adjustment approved for the destination date allows the save. |
