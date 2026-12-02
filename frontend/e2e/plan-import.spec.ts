@@ -21,7 +21,7 @@ test("exports local context and explicitly approves a previewed file offline", a
     headers: { Origin: origin },
     data: {
       profile: { display_name: "Import demo", rating: 1350 },
-      schedule: { days: ["wednesday"], session_minutes: 30 },
+      schedule: { days: ["wednesday", "friday"], session_minutes: 30 },
     },
   });
   expect(result.ok()).toBeTruthy();
@@ -34,7 +34,7 @@ test("exports local context and explicitly approves a previewed file offline", a
   );
   const exported = JSON.parse(await text(await download.createReadStream()));
   expect(exported.profile).toEqual({ rating: 1350 });
-  expect(exported.schedule.weekly_budget_minutes).toBe(30);
+  expect(exported.schedule.weekly_budget_minutes).toBe(60);
   expect(exported.active_plan).toBeNull();
 
   const file = JSON.parse(
@@ -67,7 +67,7 @@ test("exports local context and explicitly approves a previewed file offline", a
   await upload(file);
   await visualize.click();
   await expect(
-    page.getByText("15 min planned / 30 min available"),
+    page.getByText("15 min planned / 60 min available"),
   ).toBeVisible();
   await expect(approve).toBeDisabled();
   await page.getByRole("button", { name: "Cancel import" }).click();
@@ -87,6 +87,19 @@ test("exports local context and explicitly approves a previewed file offline", a
     page.getByRole("heading", { name: "Example weekly plan" }),
   ).toBeVisible();
   await expect(page.getByLabel("Rationale")).toHaveValue(file.rationale);
+  await page
+    .getByRole("button", { name: "Edit mission on 2027-01-06" })
+    .click();
+  const confirmation = page.getByRole("checkbox", {
+    name: "Confirm I can use Chess.com Puzzles",
+  });
+  await expect(confirmation).toBeChecked();
+  await page.getByLabel("Mission date").fill("2027-01-08");
+  await expect(confirmation).not.toBeChecked();
+  await confirmation.check();
+  await page.getByRole("button", { name: "Apply mission" }).click();
+  await page.getByRole("button", { name: "Save training plan" }).click();
+  await expect(page.getByText("Plan saved.")).toBeVisible();
   await page.getByRole("button", { name: "Back to programs" }).click();
   await expect(
     page.getByRole("heading", { name: /Example weekly plan inactive/ }),

@@ -133,6 +133,28 @@
           ],
           "title": "Difficulty"
         },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Url"
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reference"
+        },
         "access_model": {
           "anyOf": [
             {
@@ -187,6 +209,8 @@
         "competency_labels",
         "recommended_level",
         "difficulty",
+        "url",
+        "reference",
         "access_model",
         "availability",
         "access_status",
@@ -453,6 +477,18 @@
           "title": "Rationale",
           "type": "string"
         },
+        "campaign_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Campaign Id"
+        },
         "phases": {
           "items": {
             "$ref": "#/$defs/PhaseSummary"
@@ -469,6 +505,7 @@
         "id",
         "revision",
         "rationale",
+        "campaign_id",
         "phases"
       ],
       "title": "PlanSummary",

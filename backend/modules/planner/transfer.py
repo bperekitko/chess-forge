@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from threading import Lock
 from time import monotonic
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
@@ -71,17 +72,51 @@ def eligibility(resource: Resource | None) -> Eligibility:
     return "confirmation_required" if resource.effective_availability == "unknown" else "allowed"
 
 
-# External destinations and local references are excluded altogether. These patterns also
-# remove common explicit paths and credentials embedded in exported descriptive text.
+# Preserve known material selectors and drop arbitrary query values and fragments.
+MATERIAL_SELECTORS = {"id", "v", "list", "chapter", "lesson", "course", "p", "page", "t", "start"}
+SELECTOR_VALUE = re.compile(r"[a-zA-Z0-9._~-]{1,80}")
+
+
+def export_url(url: str | None) -> str | None:
+    if url is None:
+        return None
+    try:
+        parsed = urlsplit(url)
+        if parsed.scheme not in {"https", "http"} or not parsed.hostname:
+            return None
+        query = urlencode(
+            [
+                (key, value)
+                for key, value in parse_qsl(parsed.query)
+                if key.casefold() in MATERIAL_SELECTORS and SELECTOR_VALUE.fullmatch(value)
+            ]
+        )
+    except ValueError:
+        return None
+    return urlunsplit((parsed.scheme, parsed.netloc.rsplit("@", 1)[-1], parsed.path, query, ""))
+
+
 PRIVATE_TEXT = re.compile(
-    r"(?i)(?:\b(?:https?|file)://[^\s]+|(?<!\w)(?:[a-z]:[\\/]|\\\\|~/|/)[^\s]+"
-    r"|\b(?:password|passwd|secret|api[_ -]?key|token)\s*[:=]\s*(?:\"[^\"]*\"|'[^']*'|[^\s,;]+)"
+    r"(?i)(?:\b(?:https?|file)://[^\s\"'<>]+"
+    r"|[\"'](?:[a-z]:[\\/]|\\\\|~/|/|\.\.?[\\/])[^\"']+[\"']"
+    r"|(?<!\w)(?:[a-z]:[\\/]|\\\\|~/|/|\.\.?[\\/]|[\w.-]+[\\/](?=[\w.-]+[\\/.]))"
+    r"[^\s\"'<>;,]+"
+    r"|\b(?:password|passwd|secret|api[_ -]?key|(?:access[_ -]?|refresh[_ -]?)?token|"
+    r"session[_ -]?id)\s*[:=]\s*(?:\"[^\"]*\"|'[^']*'|[^\s,;]+)"
     r"|\bbearer\s+[^\s,;]+)"
 )
 
 
 def export_text(text: str | None) -> str:
     return PRIVATE_TEXT.sub("…", text or "")
+
+
+def export_reference(reference: str | None) -> str | None:
+    def replace(match: re.Match[str]) -> str:
+        return export_url(match.group()) or "…"
+
+    sanitized = PRIVATE_TEXT.sub(replace, reference or "")
+    return sanitized if sanitized.strip(" …") else None
 
 
 def export_template(template: Template, resources: dict[UUID, Resource]) -> ExportedTemplate:
@@ -140,6 +175,7 @@ class PlanTransfer:
                     name=export_text(plan.name),
                     objective=export_text(plan.objective),
                     rationale=export_text(plan.rationale),
+                    campaign_id=plan.campaign_id,
                     start_date=plan.starts_on,
                     end_date=plan.ends_on,
                     phases=[
@@ -185,6 +221,8 @@ class PlanTransfer:
                         difficulty=export_text(item.difficulty)
                         if item.difficulty is not None
                         else None,
+                        url=export_url(item.url),
+                        reference=export_reference(item.reference),
                         availability=item.availability,
                         access_status=item.access_status,
                         access_model=item.access_model,

@@ -95,6 +95,8 @@ class ExportedResource(Model):
     competency_labels: list[str]
     recommended_level: str | None
     difficulty: str | None
+    url: str | None
+    reference: str | None
     access_model: AccessModel | None
     availability: Availability
     access_status: AccessStatus
@@ -118,6 +120,7 @@ class PlanSummary(PhaseSummary):
     id: UUID
     revision: Revision
     rationale: str
+    campaign_id: UUID | None
     phases: list[PhaseSummary]
 
 

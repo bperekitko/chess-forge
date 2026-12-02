@@ -20,11 +20,11 @@ Stage 08.4.3 implements offline file interchange for the Approved MVP workflow. 
 
 ## Context Contract
 
-The export reads persisted profile, schedule, campaign, library, templates and active plan in one SQLite read transaction. The top-level marker and integer version are `document_type: "chessforge.training_context"` and `schema_version: 1`. The file includes a UTC `exported_at`, optional rating as a nullable value, training weekdays, session minutes and their derived weekly budget. A current campaign includes its UUID, goal, target date and time control. The active plan summary contains UUID, revision, inclusive dates, objective, rationale and phase summaries. Absent campaign and active plan values are null.
+The export reads persisted profile, schedule, campaign, library, templates and active plan in one SQLite read transaction. The top-level marker and integer version are `document_type: "chessforge.training_context"` and `schema_version: 1`. The file includes a UTC `exported_at`, optional rating as a nullable value, training weekdays, session minutes and their derived weekly budget. A current campaign includes its UUID, goal, target date and time control. The active plan summary contains UUID, revision, inclusive dates, objective, rationale, phase summaries and its own `campaign_id`. The ID is the saved association, including a campaign that has since been deactivated, and is null for an unassociated plan. Absent current campaign and active plan values are null.
 
 The resource section includes non-archived library records with UUIDs, descriptive metadata, access model, availability and access status. The template section includes non-archived definitions and their current revisions and linked resource UUIDs. Eligibility is `allowed`, `confirmation_required` or `blocked`. A template's eligibility reflects its currently linked resource and is `allowed` when it has none.
 
-The export omits the display name, Chess.com username, resource URLs and text references, and unrelated application records. It redacts common explicit filesystem paths, URLs and credential patterns in included descriptions. Free-form notes can still contain private information, so inspect the exported file before supplying it to anyone else.
+The export includes nullable `url` and `reference` fields for library resources. A URL keeps its public path and recognized material selectors with simple values (`id`, `v`, `list`, `chapter`, `lesson`, `course`, `p`, `page`, `t`, `start`). It drops URL credentials, fragments and other query parameters. URLs in textual references use the same policy. The export redacts common explicit filesystem paths and credential patterns in resource text, and omits the display name, Chess.com username, and unrelated application records. Inspect free-form notes and links before sharing the file. Links that require authentication or rely on removed parameters may need to be opened from the local library.
 
 ## Plan Contract and Validation
 
@@ -65,3 +65,4 @@ Use an isolated demonstration profile with Wednesday available for 30 minutes an
 | Verify preservation | The prior active program stays active. Imported objective, rationale, exercise order and exercise definitions remain after reload. |
 | Move a saved mission linked to an unavailable resource | Moving is rejected. An unchanged assignment remains editable with a warning. |
 | Move an adjusted mission to another rest day | The previous override does not carry over. A new adjustment approved for the destination date allows the save. |
+| Move a mission whose unknown resource was previously confirmed | Access must be confirmed again for the destination date. Editing the existing assignment in place keeps its confirmation. |

@@ -19,6 +19,8 @@
       "competency_labels": [],
       "recommended_level": null,
       "difficulty": null,
+      "url": "https://lichess.org/training",
+      "reference": "Puzzle themes: tactical patterns",
       "access_model": "free",
       "availability": "available",
       "access_status": "unknown",
@@ -44,5 +46,22 @@
       "eligibility": "allowed"
     }
   ],
-  "active_plan": null
+  "active_plan": {
+    "id": "8d71b066-35c4-47f3-9881-5089b567769c",
+    "revision": 2,
+    "name": "Example weekly plan",
+    "objective": "Practice evaluating candidate moves.",
+    "rationale": "One short exercise fits the available time.",
+    "campaign_id": "05d5eb53-c131-44e1-b355-1baa83a93715",
+    "start_date": "2027-01-04",
+    "end_date": "2027-01-10",
+    "phases": [
+      {
+        "name": "Calculation fundamentals",
+        "objective": "Compare forcing lines.",
+        "start_date": "2027-01-04",
+        "end_date": "2027-01-10"
+      }
+    ]
+  }
 }

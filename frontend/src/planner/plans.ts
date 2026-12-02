@@ -34,6 +34,7 @@ export type ScheduledExercise = Exercise & {
   id?: string | null;
   template_id: string | null;
   confirm_access: boolean;
+  access_confirmed_for?: string;
 };
 export type Mission = {
   id?: string | null;

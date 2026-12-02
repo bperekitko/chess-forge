@@ -252,7 +252,7 @@ The user accepted 08.4.2 after all 11 manual acceptance tests passed.
 
 **Status: Implemented, awaiting code review and user acceptance**
 
-Stage 08.4.3 uses v1 UTF-8 JSON files, a read-only preview tied to the document and relevant saved context, per-assignment access confirmations, and a transactional inactive program save with a retry receipt. Import v1 uses the recurring budget and the existing Planner validation. Manual mission moves revalidate assignment eligibility and require approval for a destination-date override. See [Training Plan Import](TRAINING_PLAN_IMPORT.md).
+Stage 08.4.3 uses v1 UTF-8 JSON files, a read-only preview tied to the document and relevant saved context, per-assignment access confirmations, and a transactional inactive program save with a retry receipt. Import v1 uses the recurring budget and the existing Planner validation. Manual mission moves revalidate assignment eligibility, require fresh destination-date access confirmation for unknown resources, and require approval for a destination-date budget override. Context exports the active plan’s saved campaign association and sanitized resource URLs and textual references. See [Training Plan Import](TRAINING_PLAN_IMPORT.md).
 
 ## Pending Decisions
 

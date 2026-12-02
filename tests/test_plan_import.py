@@ -75,7 +75,7 @@ async def test_saved_context_eligibility_and_privacy(tmp_path: Path) -> None:
                 "resource_type": "book",
                 "availability": "available",
                 "access_status": "no_access",
-                "url": "https://example.com",
+                "url": "https://example.com/course?chapter=2&access%5Ftoken=secret#private-fragment",
             },
             headers=HEADERS,
         )
@@ -90,6 +90,13 @@ async def test_saved_context_eligibility_and_privacy(tmp_path: Path) -> None:
         assert data.active_plan and str(data.active_plan.id) == active["id"]
         assert data.active_plan.revision == active["revision"]
         assert data.active_plan.phases[0].name == "First phase"
+        assert data.active_plan.campaign_id is None
+        notes = next(item for item in data.resources if item.name == "Private notes")
+        assert notes.url == "https://example.com/course?chapter=2"
+        assert notes.reference is None
+        puzzle = next(item for item in data.resources if item.name == "Lichess Puzzles")
+        assert puzzle.url == "https://lichess.org/training"
+        assert puzzle.reference is None
         assert {item.name: item.eligibility for item in data.resources} == {
             "Private notes": "blocked",
             "Lichess Practice": "allowed",
@@ -109,7 +116,10 @@ async def test_saved_context_eligibility_and_privacy(tmp_path: Path) -> None:
                 "/home/demo",
                 "/tmp/confidential",
                 "hidden",
-                "https://example.com",
+                "access_token",
+                "access%5Ftoken",
+                "secret",
+                "private-fragment",
                 "Users",
             )
         )
@@ -350,3 +360,82 @@ async def test_import_migration_preserves_existing_plan(tmp_path: Path) -> None:
         assert connection.execute("SELECT name FROM training_plan_version").fetchone() == (
             previous["name"],
         )
+
+
+@pytest.mark.anyio
+async def test_context_retains_the_active_plans_own_campaign(tmp_path: Path) -> None:
+    async with run_app(tmp_path / "import.sqlite3") as client:
+        await setup(client)
+        context = (await client.get(f"{ROOT}/training-context")).json()
+        campaign_id = context["campaign"]["id"]
+        assert (await save(client, plan(campaign_id=campaign_id))).is_success
+        configuration = (await client.get("/api/configuration")).json()["configuration"]
+        response = await client.put(
+            "/api/configuration", json=configuration | {"campaign": None}, headers=HEADERS
+        )
+        assert response.is_success
+        exported = (await client.get(f"{ROOT}/training-context")).json()
+        assert exported["campaign"] is None
+        assert exported["active_plan"]["campaign_id"] == campaign_id
+
+
+@pytest.mark.anyio
+async def test_context_preserves_material_references_while_redacting_secrets(
+    tmp_path: Path,
+) -> None:
+    async with run_app(tmp_path / "import.sqlite3") as client:
+        await setup(client)
+        resource = await client.post(
+            "/api/resources",
+            json={
+                "name": "Endgame manual",
+                "resource_type": "book",
+                "reference": (
+                    "Endgame Manual, chapter 4; ./notes/private.pgn; "
+                    "'/Users/Example User/secret.pdf'; "
+                    "https://user:password@example.com/watch?v=public123&key=secret#credential; "
+                    "refresh_token=private"
+                ),
+            },
+            headers=HEADERS,
+        )
+        assert resource.is_success
+        data = (await client.get(f"{ROOT}/training-context")).json()
+        manual = next(item for item in data["resources"] if item["id"] == resource.json()["id"])
+        reference = manual["reference"]
+        assert "Endgame Manual, chapter 4" in reference
+        assert "https://example.com/watch?v=public123" in reference
+        for secret in ("user:", "password", "private", "Example User", "secret", "credential"):
+            assert secret not in reference
+        assert manual["url"] is None
+
+
+@pytest.mark.anyio
+async def test_moving_a_confirmed_unknown_resource_requires_the_new_date(tmp_path: Path) -> None:
+    async with run_app(tmp_path / "import.sqlite3") as client:
+        await setup(client)
+        resources = (await client.get("/api/resources")).json()
+        unknown = next(item for item in resources if item["name"] == "Chess.com Puzzles")
+        created = await save(
+            client, plan(exercises=[exercise(resource_id=unknown["id"], confirm_access=True)])
+        )
+        assert created.is_success
+        saved = created.json()
+        unchanged = await save(client, saved | {"objective": "Edited objective"}, saved)
+        assert unchanged.is_success
+        saved = unchanged.json()
+        original = mission(saved)
+        destination = "2026-12-11"
+        original["day"] = destination
+        assignment = original["exercises"][0]
+        for stale_date in (None, "2026-12-09"):
+            assignment["access_confirmed_for"] = stale_date
+            rejected = await save(client, saved, saved)
+            assert rejected.status_code == 422
+            assert "Confirm access to Chess.com Puzzles for the destination date" in rejected.text
+        assignment["access_confirmed_for"] = destination
+        accepted = await save(client, saved, saved)
+        assert accepted.is_success, accepted.text
+        persisted = mission(accepted.json())["exercises"][0]
+        assert persisted["confirm_access"] is True
+        assert "access_confirmed_for" not in persisted

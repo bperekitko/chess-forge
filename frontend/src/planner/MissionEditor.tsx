@@ -145,9 +145,23 @@ export function MissionEditor({
               max={maximum}
               value={draft.day}
               onChange={(e) => {
+                const day = e.target.value;
                 setDraft({
                   ...draft,
-                  day: e.target.value,
+                  day,
+                  exercises: draft.exercises.map((exercise) => {
+                    const resource = resources.find(
+                      ({ id }) => id === exercise.resource_id,
+                    );
+                    return day !== draft.day &&
+                      resource?.availability === "unknown"
+                      ? {
+                          ...exercise,
+                          confirm_access: false,
+                          access_confirmed_for: undefined,
+                        }
+                      : exercise;
+                  }),
                   adjusted_minutes:
                     e.target.value === selectedDay
                       ? (mission?.adjusted_minutes ?? null)
@@ -224,6 +238,10 @@ export function MissionEditor({
                         confirm_access:
                           value.resource_id === exercise.resource_id &&
                           value.confirm_access,
+                        access_confirmed_for:
+                          value.resource_id === exercise.resource_id
+                            ? value.access_confirmed_for
+                            : undefined,
                       })
                     }
                     resources={resources}
@@ -238,6 +256,9 @@ export function MissionEditor({
                             editExercise(index, {
                               ...exercise,
                               confirm_access: e.target.checked,
+                              access_confirmed_for: e.target.checked
+                                ? draft.day
+                                : undefined,
                             })
                           }
                         />

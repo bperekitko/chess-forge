@@ -241,7 +241,7 @@ class TrainingPlanner:
         week_ids = {week.id for phase in old_phases for week in phase.weeks}
         old_missions = {mission.id: mission for mission in missions(previous)} if previous else {}
         old_exercises = {
-            exercise.id: (mission.id, exercise)
+            exercise.id: (mission, exercise)
             for mission in old_missions.values()
             for exercise in mission.exercises
         }
@@ -292,10 +292,17 @@ class TrainingPlanner:
                     raise InvalidPlan(f"{mission.day}: {issue}", path)
             for index, exercise in enumerate(mission.exercises):
                 exercise_path = f"{path}/exercises/{index}"
-                prior = old_exercises.get(exercise.id)
-                retained(exercise.id, prior is not None)
+                prior_mission, prior_exercise = old_exercises.get(exercise.id, (None, None))
+                retained(exercise.id, prior_mission is not None)
+                changed_date = moved or (
+                    prior_mission is not None and prior_mission.day != mission.day
+                )
                 previous_exercise = (
-                    prior[1] if prior and prior[0] == mission.id and not moved else None
+                    prior_exercise
+                    if prior_mission is not None
+                    and prior_mission.id == mission.id
+                    and not changed_date
+                    else None
                 )
                 if (
                     exercise.template_id is not None
@@ -316,6 +323,19 @@ class TrainingPlanner:
                 if resource is None:
                     raise InvalidPlan(
                         f"{mission.day} · {exercise.name}: A referenced resource does not exist.",
+                        f"{exercise_path}/resource_id",
+                    )
+                if (
+                    changed_date
+                    and resource.effective_availability == "unknown"
+                    and not resource.archived
+                    and (
+                        not exercise.confirm_access or exercise.access_confirmed_for != mission.day
+                    )
+                ):
+                    raise InvalidPlan(
+                        f"{mission.day} · {exercise.name}: "
+                        f"Confirm access to {resource.name} for the destination date.",
                         f"{exercise_path}/resource_id",
                     )
                 if (

@@ -50,6 +50,7 @@ class ScheduledExercise(ExerciseDefinition):
     id: UUID | None = None
     template_id: UUID | None = None
     confirm_access: bool = False
+    access_confirmed_for: CalendarDate | None = Field(default=None, exclude=True)
 
 
 class DailyMission(Model):
