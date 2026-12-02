@@ -28,6 +28,18 @@ Initially support structured ChatGPT plan imports and manual configuration. Sepa
 
 Technical schemas, import validation, detailed generation/adaptation algorithms, and release assignments remain TBD or Proposed as documented in the planner design.
 
+## Game Analysis Boundaries and Integration — Approved
+
+[Game Analyzer Design](GAME_ANALYZER.md) defines Game Importer, Game Database, Analysis Engine, Performance Analyzer, Time Analyzer, Weakness Detector, and Training Extractor as functional boundaries, not deployment units. Keep the chess Analysis Engine distinct from the program-generating Training Engine.
+
+Use local Stockfish via UCI. Detect an existing installation, allow downloads from an official source if unavailable, support updates in settings, configure CPU threads/memory, and respect engine licensing. Analysis works offline after installation without mandatory external analysis services or paid APIs. Exact installation/update and technical integration mechanisms remain TBD; do not install Stockfish during this stage.
+
+Approved game sources are the Chess.com public API, Lichess integration, and PGN files including over-the-board games. Separate import/synchronization from analysis; preserve existing data on failed imports and detect duplicates. Separate statistics by time control and online/over-the-board play.
+
+Provide background analysis without blocking training, a persistent pause/resume queue, explicit reanalysis, and avoidance of redundant analysis under equivalent settings. Record engine versions/parameters, normalize player perspective, handle mate scores, and compare comparable analysis settings. Initially require user verification of diagnostic recommendations; later pass validated priorities to the Training Engine.
+
+Quick/Standard/Deep depths of 14/18/24 and a 0–100 priority scale are Proposed. Exact thresholds, analytical formulas, priority/confidence rules, persistence/queue mechanisms, and export schemas remain TBD. This approved integration concept does not finalize the frontend/backend/storage stack.
+
 ## Candidate Technologies — Proposed
 
 | Area | Candidate | Intended role |
@@ -36,10 +48,8 @@ Technical schemas, import validation, detailed generation/adaptation algorithms,
 | Backend | Python and FastAPI | Local application services |
 | Storage | SQLite | Local persistent data |
 | Chess tooling | python-chess | Chess-related processing |
-| Analysis engine | Stockfish | Game and position analysis |
-| External game source | Public Chess.com API | Import games from Chess.com |
 
-These are candidates supplied in the brief, not approved dependencies. Availability, compatibility, API behavior, and suitability have not been evaluated in this documentation task.
+These remain candidates supplied in the brief, not approved dependencies. Stockfish/UCI and the game-source integration concepts are Approved separately above; their technical integration remains TBD. Availability, compatibility, API behavior, and suitability have not been evaluated in this documentation task.
 
 ## Data and Analysis Boundaries — Approved Principles
 
@@ -52,7 +62,7 @@ These are candidates supplied in the brief, not approved dependencies. Availabil
 
 ## Open Architecture Questions — TBD
 
-- Final frontend, backend, storage, and chess-tooling choices.
+- Final frontend, backend, storage, and supporting chess-library choices. Stockfish/UCI is the Approved analysis integration concept.
 - Supported operating systems, local startup, packaging, and process lifecycle.
 - Storage and use of the approved initial setup fields; detailed validation and persistence rules.
 - Technical mechanisms for localhost-only access, automatic settings saving, history preservation, and future localization.
@@ -60,9 +70,10 @@ These are candidates supplied in the brief, not approved dependencies. Availabil
 - Technical mechanisms for local mission generation, resource-availability checks, and book/course progress tracking.
 - Technical mechanisms for reward deduplication, correction-triggered XP recalculation, and lifetime progression; exact correction/overlap rules and progression formulas remain TBD.
 - Offline data availability and handling of unavailable external resources.
-- Chess.com and PGN import behavior, including repeated imports and error handling.
+- Detailed Chess.com/Lichess/PGN synchronization, duplicate detection, and error-handling mechanisms within the Approved importer behavior.
 - Training-plan import format, validation, and handling of invalid input.
-- Data export format and backup/restore strategy.
-- Stockfish integration, analysis settings, execution model, and result storage.
+- Analytical export schemas, remaining/full-data export formats, and backup/restore strategy; Markdown/JSON/CSV/PGN analytical formats are Approved.
+- Exact Stockfish installation/update and UCI integration mechanisms, analysis queue persistence, result storage, and equivalent-setting detection. Depth profiles remain Proposed.
+- Detailed metric/threshold formulas, analytical export schemas, and traceability from reports/exercises to source games and positions.
 
 Record significant approved architecture choices in [Decisions](DECISIONS.md). No architecture choice here authorizes implementation.

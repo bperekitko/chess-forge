@@ -37,7 +37,7 @@ Prioritize regular, sustainable training over occasional sessions lasting many h
 
 ### 3. Evidence-Based Training
 
-Base training priorities on objective game analysis, identified weaknesses, and periodic progress verification. Base position and variation evaluations on verified engine analysis. Distinguish engine results and other established facts from heuristics and hypotheses about the causes of mistakes. Do not fabricate evaluations or missing evidence.
+Base training priorities on objective game analysis, identified weaknesses, and periodic progress verification. Base position and variation evaluations on verified engine analysis. Distinguish engine results and other established facts from heuristics and hypotheses about the causes of mistakes. Do not fabricate evaluations or missing evidence. [Game Analyzer Design](GAME_ANALYZER.md) approves local Stockfish/UCI analysis and traceable diagnostics with initial user verification of recommendations. WDL is an engine-model estimate; correlation is not proof of causation. Diagnostic priorities remain separate from competency levels and XP.
 
 ### 4. Mastery Over XP
 
@@ -45,7 +45,7 @@ Gamification supports consistency; actual chess improvement remains the priority
 
 ### 5. Own Your Data
 
-Training data stays under the user's control and is stored locally, with export and backup capabilities. Basic functions should work offline without mandatory cloud services or paid APIs. Exact formats, backup/restore behavior, and the offline baseline remain **TBD**.
+Training data stays under the user's control and is stored locally, with export and backup capabilities. Basic functions should work offline without mandatory cloud services or paid APIs. Analytical export formats are Approved in GAME_ANALYZER.md; exact schemas, remaining/full-data formats, backup/restore behavior, and the offline baseline remain **TBD**.
 
 ### Applying the Principles
 
@@ -55,7 +55,7 @@ Evaluate each proposed feature by its contribution to real chess improvement, co
 
 The target concept includes a dashboard, training planner, habit tracking, gamification, game analysis, a skill tree, a training library, a puzzle bank, spaced repetition, progress tracking, and campaigns.
 
-Approved functional concepts for the Training Planner, local Training Engine, exercise system, and Training Library are recorded in TRAINING_PLANNER.md. Approved gamification rules and concepts are recorded in [Gamification Design](GAMIFICATION.md), with illustrative achievements Proposed and exact progression/catalogue details TBD. The broader module list remains a long-term concept, not an approved MVP. See [Requirements](REQUIREMENTS.md) for their intended responsibilities.
+Approved functional concepts for the Training Planner, local Training Engine, exercise system, and Training Library are recorded in TRAINING_PLANNER.md. Approved gamification rules and concepts are recorded in [Gamification Design](GAMIFICATION.md), with illustrative achievements Proposed and exact progression/catalogue details TBD. Approved import, analysis, diagnostic, extraction, and reporting concepts are recorded in GAME_ANALYZER.md; profile depths and the priority scale remain Proposed, and detailed metrics remain TBD. The broader module list remains a long-term concept, not an approved MVP. See [Requirements](REQUIREMENTS.md) for their intended responsibilities.
 
 ## Success Definition — TBD
 

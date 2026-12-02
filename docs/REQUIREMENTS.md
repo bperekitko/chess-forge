@@ -18,7 +18,7 @@ Status definitions are maintained in the [README](../README.md#status-convention
 | R-04 | Support the daily flow: view what to train, for how long, and with which tool or material; open the resource, complete training, record results, and update progress. |
 | R-05 | Use the training availability supplied by each user rather than a fixed training duration or weekday schedule. Keep training time separate from time spent playing games. |
 | R-06 | Minimize actions needed to start and finish training. |
-| R-07 | Support data import and export. Formats and scope are TBD. |
+| R-07 | Support data import and export. Game import sources and analytical export formats are Approved in GAME_ANALYZER.md; exact schemas, remaining formats, and full-data interchange scope are TBD. |
 | R-08 | Support backups. The backup and restore mechanism is TBD. |
 | R-09 | Support importing training plans prepared in ChatGPT in a structured format. The format and validation rules are TBD. |
 | R-10 | Do not prescribe a shared first campaign. Campaign setup is optional and covers the user's goal, target date, and preferred time control. Detailed campaign behavior is TBD. |
@@ -73,9 +73,27 @@ Stage **04 — Gamification Design** is completed. [Gamification Design](GAMIFIC
 | GM-07 | Challenges | Optional/personalized; at most three active; automatic progress; no failure penalties; prefer existing training budget and require no extra time. Do not reward excessive games or artificially easy exercises. Initial XP: Weekly 100, Skill 150, Focus 200, Monthly 300, Boss Battle 500. Tournaments may be campaign Boss Battles. Definitions, eligibility, completion criteria, and overlapping rewards remain TBD. |
 | GM-08 | Exclusions | No virtual currencies, virtual shops, social leaderboards, randomized rewards, or paid streak protection. |
 
+## Game Analyzer Requirements — Approved
+
+Stage **05 — Game Analyzer Design** is completed. [Game Analyzer Design](GAME_ANALYZER.md) is the detailed specification. Functional approval does not approve delivery versions or MVP scope. Depth profiles and a 0–100 priority scale are **Proposed**; exact metrics, thresholds, schemas, and installation mechanisms remain **TBD**.
+
+| ID | Area | Approved requirement |
+| --- | --- | --- |
+| GA-01 | Functional boundaries | Game Importer, Game Database, Analysis Engine, Performance Analyzer, Time Analyzer, Weakness Detector, Training Extractor. These are responsibilities, not deployment decisions. |
+| GA-02 | Import and storage | Chess.com public API, Lichess, and PGN including over-the-board games. Configurable initial sample, default latest 100 rated Rapid games; incremental startup/manual synchronization; duplicates, filters, and per-game diagnostic exclusions. Store original PGN/moves and available metadata/clock/notes. Separate import from analysis, preserve data on failure, and separate statistics by time control and online/over-the-board play. |
+| GA-03 | Local engine | Stockfish via UCI; detect existing installation, allow official-source download if absent, updates in settings, CPU/memory controls, offline analysis after installation, licensing compliance, no mandatory external analysis services or paid APIs. Exact installation/integration mechanisms TBD. |
+| GA-04 | Analysis workflow | Standard analysis, critical-position detection, deeper MultiPV verification, validated results. Record evaluations, best move/PV, selected MultiPV, centipawn loss, WDL, classification, phase, available clocks/thinking time. Background processing, persistent pause/resume queue, explicit reanalysis, equivalent-setting reuse, engine version/parameters, player-perspective normalization, mate handling, and comparable-setting comparisons. Prefer WDL-change classification supplemented by centipawns; WDL is an engine-model estimate. |
+| GA-05 | Performance | Measure centipawn loss, WDL deterioration, errors, opening snapshots/errors, middlegame/endgame quality, conversion, recovery, opponent-relative results, and trends. Phase classification uses position/material rather than move number alone. Compare compatible controls/settings, account for sample size/error opportunities, distinguish quality from results, avoid unsupported conclusions, and expose supporting evidence. Exact metrics/formulas TBD. |
+| GA-06 | Time management | Analyze move/phase/critical-position time, pressure/prolonged/rapid-decision errors, time-quality relationships, and forfeits. Account for increments, time control, complexity, WDL/evaluation; exclude missing/unreliable clocks. Provide move-by-move clock visualization with significant errors. Separate observations from cognitive/psychological hypotheses; thresholds/classifications TBD. |
+| GA-07 | Weaknesses | Evaluate tactical awareness, calculation, openings, strategy, endgames, time management, conversion, and defense using frequency, severity, confidence, trainability, trend, and evidence. Rank priorities with explanations, samples, confidence, and position links. No cognitive diagnosis from engine evaluations alone; initially require user verification, later supply validated priorities to Training Engine. Priority scores are not competency levels. |
+| GA-08 | Training extraction | Verify critical positions with deeper analysis, generate exercises, store in personal Puzzle Bank, assign through Training Engine, record performance/reviews. Preserve FEN/game/original move/variations/evaluations/available clocks. Accept equivalent solutions, reject ambiguous automatic tactics, hide mistakes/solutions during training, prioritize weaknesses, record accuracy/time/reviews, and support manual creation/editing/approval. Require human verification for unreliable strategic explanations. Review algorithms/mastery criteria TBD for Skill Tree Design. |
+| GA-09 | Analysis UI | Within Analysis: Overview, Games, Performance, Weaknesses, Reports. Counts, queue/progress, profile, priorities, filterable games, interactive board, move analysis, evidence drill-down, historical comparisons, report generation/export. Hide unavailable statistics. |
+| GA-10 | Reports | Initial Audit, Monthly Review, Campaign Review, Tournament Review, Custom Report. Export Markdown for ChatGPT, JSON analytical data, CSV statistics, PGN games/positions with variations. Include methodology, samples, engine version/settings, and limitations; compare historical reports and initially require approval of recommendations. Exact schemas TBD. |
+| GA-11 | Integrity | Distinguish engine results, heuristics, and hypotheses; trace evidence to source games/positions; never fabricate data/evaluations; correlation is not causation. Keep diagnostic priority, competence, and XP distinct and preserve earlier design constraints. |
+
 ## Module Catalogue — Proposed Delivery Scope
 
-The table retains the target module catalogue. Training Planner and Training Library concepts are Approved in TP-01–TP-07; UX behavior in UX-01–UX-07; gamification rules and concepts in GM-01–GM-08. The catalogue does not approve any module's delivery version or the MVP scope.
+The table retains the target module catalogue. Training Planner and Training Library concepts are Approved in TP-01–TP-07; UX behavior in UX-01–UX-07; gamification in GM-01–GM-08; Game Analyzer concepts in GA-01–GA-11. The catalogue does not approve any module's delivery version or the MVP scope.
 
 | Module | Intended responsibility |
 | --- | --- |
@@ -83,7 +101,7 @@ The table retains the target module catalogue. Training Planner and Training Lib
 | Training Planner | Approved hierarchy: optional campaign, training phase, weekly plan, daily mission, exercise; annual/monthly planning views remain Proposed |
 | Habit Tracker | Activity calendar, training streaks, and consistency |
 | Gamification | Approved streaks, consistency metrics, XP, levels, achievements, optional challenges, and milestones; exact catalogues and progression formulas remain TBD |
-| Game Analyzer | Import Chess.com games and PGN files; analyze games with Stockfish |
+| Game Analyzer | Approved Chess.com/Lichess/PGN import, Stockfish/UCI analysis, performance/time diagnostics, weakness priorities, exercise extraction, and reports |
 | Skill Tree | Develop and verify individual chess competencies |
 | Training Library | Books, courses, tools, materials, and links |
 | Puzzle Bank | Training positions, including positions generated from the user's own games |
@@ -95,14 +113,14 @@ The [Roadmap](ROADMAP.md#working-release-plan--proposed) proposes release assign
 
 ## Additional Roadmap Capabilities — Proposed
 
-The supplied roadmap also proposes a skill audit, analysis diagnostics and reports, and an adaptive training program. The three planning modes (Manual, Guided, Adaptive) are **Proposed**; the initial import/manual approach is **Approved**. Detailed algorithms, acceptance criteria, and final delivery scope remain **TBD**. Session controls and time accounting are now Approved in TP-06, while their delivery version remains unresolved.
+An adaptive training program and the three planning modes (Manual, Guided, Adaptive) remain **Proposed**; the initial import/manual approach is **Approved**. Initial Audit, analysis diagnostics, reports, and exercise extraction are now Approved functional concepts in GA-01–GA-11. Quick/Standard/Deep depths of 14/18/24 and a 0–100 priority scale are **Proposed**. Detailed algorithms, analytical thresholds, acceptance criteria, and final delivery scope remain **TBD**. Session controls and time accounting are Approved in TP-06, while their delivery version remains unresolved.
 
 ## Product Integrity — Approved
 
 Apply the five overarching principles in [Vision](VISION.md#overarching-product-principles--approved).
 
 - Prefer regular, sustainable training according to the user's availability over occasional intense sessions.
-- Base training priorities on objective game analysis, identified weaknesses, and periodic progress verification. Detailed mechanisms and delivery stages remain Proposed or TBD.
+- Base training priorities on objective game analysis, identified weaknesses, and periodic progress verification. Apply Approved analytical integrity and initially user-verified recommendations in GAME_ANALYZER.md; detailed formulas and delivery stages remain TBD or Proposed.
 - Reward training value; keep consistency XP separate from actual competence.
 - Do not infer skill mastery from training time alone.
 - Do not penalize planned rest or require weekend activity.
@@ -123,13 +141,14 @@ Apply the five overarching principles in [Vision](VISION.md#overarching-product-
 - Exact XP progression formula and rank names; final achievement catalogue/thresholds/rewards; detailed challenge definitions, eligibility, completion criteria, and reward overlap.
 - Reward deduplication and historical correction rules; recalculation on correction and no duplicate rewards remain Approved obligations.
 - Competency verification and remaining consistency/progress metric definitions and aggregation. Monthly Consistency retains the approved completed-scheduled-sessions measure.
-- Book/course progress-tracking mechanisms, skill-audit criteria, diagnostic reports, and detailed persistence/recovery mechanisms for approved session behavior.
+- Book/course progress-tracking mechanisms, exact diagnostic/audit criteria, analytical formulas, and detailed persistence/recovery mechanisms for approved session behavior.
 - Campaign planning, milestone behavior, and success criteria; actual goals, dates, and preferred time controls are user-provided configuration.
-- Baseline definitions, analytical metrics, and report export formats.
+- Baseline definitions, exact analytical metrics/thresholds/aggregation, priority/confidence formulas, time-pressure classifications, and analytical export schemas. Markdown/JSON/CSV/PGN analytical export formats are Approved.
 - Offline baseline and behavior for features that require external resources.
 - Import/export formats, plan validation, and backup/restore behavior.
-- Scope and analytical settings of game analysis and puzzle extraction.
+- Technical Stockfish detection/download/update/integration mechanisms, import synchronization/deduplication, persistent analysis queues, and equivalent-setting detection.
+- Validation of Proposed depth profiles and the priority scale; spaced repetition algorithms and mastery criteria for extracted exercises remain TBD for Skill Tree Design.
 
 ## Current Limitations
 
-There is no application to run or test. UX/UI, Training Planner, and Gamification behavior are Approved as specified in their design documents. Remaining algorithms, technical schemas, data formats, catalogue details, quantitative success criteria, and release assignments remain unresolved. No specific user profile, schedule, or campaign is established as a product default.
+There is no application to run or test. UX/UI, Training Planner, Gamification, and Game Analyzer behavior are Approved as specified in their design documents. Remaining algorithms, technical schemas, data formats, catalogue details, quantitative success criteria, and release assignments remain unresolved. Proposed engine depths have not been performance/reliability tested. No specific user profile, schedule, or campaign is established as a product default.

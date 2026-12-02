@@ -55,5 +55,5 @@ Apply the five approved principles in [docs/VISION.md](docs/VISION.md#overarchin
 - Do not require daily use on weekends.
 - Do not generate chess position evaluations without a reliable analytical basis.
 - Distinguish engine results, heuristics, and hypotheses about the causes of mistakes.
-- Base training priorities on objective game analysis, identified weaknesses, and periodic progress verification; the delivery stage and detailed mechanisms remain Proposed or TBD as documented.
+- Base training priorities on objective game analysis, identified weaknesses, and periodic progress verification. Apply Approved integrity rules in [docs/GAME_ANALYZER.md](docs/GAME_ANALYZER.md), including traceability, initial user verification of recommendations, and separation of diagnostic priority, competence, and XP; exact formulas and release assignments remain TBD or Proposed.
 - Keep training data local and under the user's control, with export and backup capabilities. Basic functions must work offline without mandatory cloud services or paid APIs.

@@ -106,28 +106,55 @@ XP is independent of rating and demonstrated competence and persists across camp
 
 Exact progression formulas/rank names, final achievement catalogue/thresholds/rewards, challenge definitions and reward overlap, completion-percentage calculation, daily aggregation, rescheduling edge cases, correction/deduplication details, and competency verification remain TBD. Example achievements are Proposed. No MVP scope, release assignment, or technology is approved by this decision.
 
-The next stage is **05 — Game Analyzer Design**.
+The subsequent completion of stage 05 and next-stage status are recorded in D-025.
 
 Source: the user's approved stage 04 Gamification decisions.
+
+### D-025 — Completed Game Analyzer Design
+
+**Status: Approved**
+
+Stage **05 — Game Analyzer Design** is completed. Adopt the seven functional boundaries, Chess.com/Lichess/PGN import, local game/analysis storage, performance/time diagnostics, evidence-backed weakness priorities, verified exercise extraction, Analysis workspace, and diagnostic reports in [Game Analyzer Design](GAME_ANALYZER.md).
+
+The configurable initial import sample defaults to the latest 100 rated Rapid games. Keep import separate from analysis, preserve existing data on failure, separate statistics by time control and online/over-the-board play, and never fabricate missing data. Diagnostics require evidence, traceability, sample-size awareness, and initial user verification/approval of recommendations. Later supply validated priorities to Training Engine without approving adaptive planning algorithms.
+
+Analytical exports are Markdown, JSON, CSV, and PGN; exact schemas remain TBD. Quick/Standard/Deep depths of 14/18/24 and a 0–100 priority scale remain Proposed. Exact metrics, thresholds, aggregation/priority/confidence formulas, and competency verification remain TBD. Diagnostic priorities, competence, and XP must remain distinct.
+
+The next stage is **06 — Skill Tree Design**, including spaced repetition algorithms and mastery criteria. This approval preserves earlier UX/UI, Training Planner, and Gamification decisions and does not approve MVP boundaries, final release assignments, or the complete stack.
+
+Source: the user's approved stage 05 Game Analyzer decisions.
+
+### D-026 — Local Stockfish/UCI Integration Concept
+
+**Status: Approved**
+
+Use locally installed Stockfish through UCI. Detect an existing engine, allow an official-source download if absent, support updates through settings, configure CPU/memory, work offline after installation, and respect licensing. No mandatory external analysis services or paid APIs.
+
+Run analysis in the background without blocking training with a persistent pause/resume queue, avoid redundant analysis under equivalent settings, allow explicit reanalysis, and retain engine version/parameters. Normalize player perspective, handle mate scores, and compare comparable analysis settings. Prefer WDL-change classification supplemented by centipawns; WDL is an engine-model estimate, not a calibrated individual outcome prediction.
+
+Exact installation/update, queue/storage, equivalence, and technical integration mechanisms remain TBD. Do not install Stockfish during this documentation task. This decision does not select frontend, backend, storage, or supporting libraries.
+
+Source: the user's approved stage 05 engine integration and operational requirements.
 
 ## Pending Decisions
 
 | ID | Topic | Status | Current position |
 | --- | --- | --- | --- |
 | D-004 | MVP scope | TBD | The module list is a target concept. The working 0.1–1.0 release plan is Proposed; MVP boundaries and their relationship to 0.1 require approval. |
-| D-005 | Technology stack | Proposed | React, TypeScript, Python, FastAPI, SQLite, python-chess, Stockfish, and the public Chess.com API are candidates. |
+| D-005 | Remaining technology stack | Proposed | React, TypeScript, Python, FastAPI, SQLite, and python-chess remain candidates. Stockfish/UCI is Approved in D-026; Chess.com/Lichess/PGN source concepts are Approved in D-025. Exact integration and the complete stack remain unresolved. |
 | D-006 | Detailed training algorithms and schemas | TBD | D-020 approves initial import/manual execution, mission constraints, per-exercise timing excluding pauses, overtime, confirmation/criteria-based completion, recovery, skips, and plan preservation. Detailed selection/review algorithms, exercise-specific criteria/metrics, technical schemas, and state transitions remain open. |
 | D-007 | Remaining calendar and gamification details | TBD | D-024 approves streak event effects, consistency metric names and monthly measure, XP values, lifetime progression concepts, challenge reward values, and exclusions. Completion-percentage calculation, daily aggregation, state mapping, rescheduling edge cases, exact progression/rank names, final catalogue/thresholds/rewards, challenge definitions/overlap, and correction/deduplication details remain open. |
-| D-008 | Competence and progress assessment | TBD | Three separate progress areas, rating history, comparisons, filters, report export, automatic updates, and hiding unavailable metrics are Approved. Verification methods, metric/baseline definitions, and analytical interpretation remain open. |
+| D-008 | Competence and progress assessment | TBD | Three separate progress areas and the Game Analyzer's performance/time measurement areas and integrity rules are Approved. Exact metric/baseline definitions, thresholds, aggregation, and competency verification remain open; diagnostic priorities are not competency levels. |
 | D-009 | Detailed campaign planning | TBD | Optional editable setup with goal, target date, and preferred time control is Approved. Milestone behavior, training plans, and success criteria remain open; specific goals and dates are user-provided. |
 | D-010 | Offline boundary | TBD | Which basic functions must work offline and how external resources behave are unspecified. |
-| D-011 | Data interchange and recovery | TBD | Import/export formats, ChatGPT plan format, validation, and backup/restore mechanism are unspecified. |
-| D-012 | Game analysis | TBD | Import scope, engine integration, analysis settings, and puzzle extraction behavior are unspecified. |
+| D-011 | Data interchange and recovery | TBD | Game sources and Markdown/JSON/CSV/PGN analytical export formats are Approved in D-025. Exact analytical export schemas, remaining/full-data formats, ChatGPT plan format/validation, and backup/restore mechanism remain open. |
+| D-012 | Remaining analytical definitions and mechanisms | TBD | Import, local engine integration concept, analysis workflow, diagnostics, extraction, reports, and integrity are Approved in D-025/D-026. Exact metrics, thresholds, formulas, installation/update mechanisms, queue persistence, duplicate matching, technical integration, and schemas remain open. Review algorithms and mastery criteria are deferred to Skill Tree Design. |
 | D-013 | Local application operation | TBD | Supported operating systems, startup, packaging, process lifecycle, and data model are unspecified. |
 | D-015 | Detailed setup validation and personalization | TBD | D-018 approves onboarding; D-020 approves personalization inputs and the initial import/manual approach. Detailed validation, missing-input handling, and personalization algorithms remain open; diagnostics stay outside onboarding. |
-| D-017 | Remaining design stages and release sequence | Proposed | Stages 02–04 are completed and Approved; stage 05 is the agreed next stage. Remaining future stage scopes and working releases 0.1–1.0 remain Proposed, with analysis before expanded gamification. Final delivery scopes, dates, and acceptance criteria remain TBD. |
+| D-017 | Remaining design stages and release sequence | Proposed | Stages 02–05 are completed and Approved; stage 06 is the agreed next stage. Remaining future stage scopes and working releases 0.1–1.0 remain Proposed, with analysis before expanded gamification. Final delivery scopes, dates, and acceptance criteria remain TBD. |
 | D-022 | Planning modes and advanced adaptation | Proposed | Manual, Guided, and Adaptive modes are a proposed planning model; the initial structured import/manual approach is Approved. Detailed personalization, priority weights, review algorithms, adaptation rules, and release assignments remain TBD. |
 | D-023 | Resource catalogue and progress mechanisms | TBD | Resource types/properties, built-in/user-defined resources, free baseline resources, book/course progress tracking, and excluding unavailable resources are Approved. Exact catalogue and tracking mechanisms remain open. |
+| D-027 | Engine depth profiles and priority scale | Proposed | Quick 14, Standard 18, Deep 24 depths await performance/reliability testing. A 0–100 training-priority scale is Proposed; formulas and confidence thresholds remain TBD. |
 
 The source for D-017 is the user's supplied CHESSFORGE_ROADMAP.md. Its user-specific profile, fixed schedule, and tournament target are superseded by D-014. The responsibility split is Proposed; no implementation work is authorized by the roadmap.
 

@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **02 — UX/UI Design** is completed. This document records the user-approved design decisions. Stage **03 — Training Planner Design** is also completed; see [Training Planner Design](TRAINING_PLANNER.md). Stage **04 — Gamification Design** is completed in [Gamification Design](GAMIFICATION.md). The next design stage is **05 — Game Analyzer Design**.
+Stage **02 — UX/UI Design** is completed. This document records the user-approved design decisions. Stage **03 — Training Planner Design** is also completed; see [Training Planner Design](TRAINING_PLANNER.md). Stage **04 — Gamification Design** is completed in [Gamification Design](GAMIFICATION.md). Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). The next design stage is **06 — Skill Tree Design**.
 
 UX approval does not constitute MVP scope approval, select technology, or authorize implementation. Module availability depends on approved release scope. The working release plan remains **Proposed**. Streak event effects, XP values, consistency metric names, and lifetime progression concepts are now Approved in GAMIFICATION.md; detailed aggregation, progression formulas, competency metrics, and analytical definitions remain **TBD**.
 
@@ -51,6 +51,12 @@ Apply the unavailable-data rule in the progress overview: hide unavailable metri
 
 The approved [Training Planner design](TRAINING_PLANNER.md#session-management--approved) adds per-exercise timers, exclusion of paused time, overtime without automatic termination, confirmation or defined completion criteria, interruption saving, resume from the last exercise, recorded skips, in-session modification, and preservation of original plans and actual execution. Detailed selection algorithms, exercise-specific criteria/metrics, and technical schemas remain **TBD**.
 
+## Analysis Workspace — Approved
+
+Within the existing Analysis sidebar entry, use Overview, Games, Performance, Weaknesses, and Reports as specified in [Game Analyzer Design](GAME_ANALYZER.md#user-interface--approved). Show imported/analyzed counts, queue/progress, active profile, priorities, filterable games, an interactive board, move-by-move analysis, evidence drill-down, historical comparisons, and report generation/export.
+
+Analysis runs in the background without blocking training. Hide unavailable statistics. Initial diagnostic recommendations require user verification/approval; skill diagnostics remain outside onboarding.
+
 ## Onboarding — Approved
 
 Use a four-step setup with a target duration of **under two minutes**:
@@ -97,7 +103,7 @@ Keep three areas separate:
 
 Include rating history, baseline comparisons, period filters, and report export. Update statistics automatically when relevant data becomes available. Hide unavailable metrics rather than fabricate values.
 
-Detailed competency metrics, baseline definitions, analytical definitions, and report formats remain **TBD**. Keep consistency rewards separate from actual skill development.
+Game Analyzer measurement areas, evidence requirements, report types, and analytical export formats (Markdown, JSON, CSV, PGN) are Approved in GAME_ANALYZER.md. Exact metric/baseline definitions, thresholds, aggregation formulas, competency verification, and export schemas remain **TBD**. Keep consistency rewards separate from actual skill development.
 
 ## Settings — Approved
 
@@ -120,5 +126,5 @@ Save settings automatically. Configuration changes must preserve training histor
 - **Approved:** gamification streak event effects, XP/reward values, consistency metric names, and level/achievement concepts in GAMIFICATION.md. Display current level, lifetime XP, and progress toward the next level separately from rating and demonstrated competencies.
 - **TBD:** XP progression formula, rank names, aggregation and rescheduling edge cases, competency metrics, and analytical definitions.
 - **Approved:** functional Training Planner behavior in TRAINING_PLANNER.md, including the initial import/manual approach and session controls.
-- **TBD:** detailed planning/review/adaptation algorithms, setup validation, report/data formats, completion-percentage calculation, reward deduplication/overlap, and historical correction rules. History corrections must trigger XP recalculation under the approved gamification rules.
+- **TBD:** detailed planning/review/adaptation algorithms, setup validation, analytical export schemas, remaining data formats, completion-percentage calculation, reward deduplication/overlap, and historical correction rules. History corrections must trigger XP recalculation under the approved gamification rules.
 - **TBD:** supported operating systems and technology stack. Desktop-first is a UX direction, not a platform or framework selection.

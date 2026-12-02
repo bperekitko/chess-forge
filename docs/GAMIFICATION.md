@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **04 — Gamification Design** is completed. This document records approved rules and functional concepts, illustrative achievement proposals, and unresolved details. The next design stage is **05 — Game Analyzer Design**.
+Stage **04 — Gamification Design** is completed. This document records approved rules and functional concepts, illustrative achievement proposals, and unresolved details. Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). The next design stage is **06 — Skill Tree Design**.
 
 Gamification approval does not approve MVP boundaries, release assignments, technology, or implementation. The [working release plan](ROADMAP.md#working-release-plan--proposed) remains **Proposed**. Preserve the approved [UX/UI design](UX_UI.md) and [Training Planner design](TRAINING_PLANNER.md).
 

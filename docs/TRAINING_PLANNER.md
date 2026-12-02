@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **03 — Training Planner Design** is completed. This document records approved functional concepts and constraints. Stage **04 — Gamification Design** is also completed; see [Gamification Design](GAMIFICATION.md). The next design stage is **05 — Game Analyzer Design**.
+Stage **03 — Training Planner Design** is completed. This document records approved functional concepts and constraints. Stage **04 — Gamification Design** is also completed; see [Gamification Design](GAMIFICATION.md). Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). The next design stage is **06 — Skill Tree Design**.
 
 Training Planner approval does not constitute MVP scope or technology approval and does not authorize implementation. Release assignments remain **Proposed**, while detailed algorithms and technical schemas remain **TBD**. Preserve the approved [UX/UI design](UX_UI.md).
 
@@ -131,7 +131,7 @@ Generation rules:
 - Provide a brief explanation of exercise assignment.
 - Preserve historical sessions when plans change.
 
-Initially execute imported or manually defined programs. Advanced exercise selection and adaptation belong to subsequent development stages; their approaches and release assignments remain **Proposed**. Priority weights, review algorithms, and adaptation rules remain **TBD**.
+Initially execute imported or manually defined programs. Advanced exercise selection and adaptation belong to subsequent development stages; their approaches and release assignments remain **Proposed**. Priority weights, review algorithms, and adaptation rules remain **TBD**. [Game Analyzer Design](GAME_ANALYZER.md) approves evidence-backed exercise extraction and initially user-verified diagnostic recommendations, with later validated priorities supplied to the Training Engine. This does not change the initial import/manual approach or approve adaptive planning algorithms.
 
 ## Session Management — Approved
 
@@ -170,7 +170,8 @@ The [approved gamification rules](GAMIFICATION.md) now define streak effects: co
 - **Approved:** no mandatory cloud services, paid APIs, or runtime AI APIs.
 - **Approved:** preserve training history, original plans, and actual execution when configuration or sessions change.
 - **Proposed:** the three planning modes, advanced selection/adaptation approaches, and release assignments in the [Roadmap](ROADMAP.md#working-release-plan--proposed).
-- **TBD:** personalization algorithms, priority weights, review algorithms, adaptation rules, and competency assessment algorithms.
+- **Approved:** evidence-backed extraction into the personal Puzzle Bank and subsequent assignment through the Training Engine, as specified in GAME_ANALYZER.md; extraction categories complement existing exercise types.
+- **TBD:** personalization algorithms, priority weights, review algorithms, adaptation rules, and competency assessment algorithms. Spaced repetition and mastery criteria are deferred to Skill Tree Design.
 - **TBD:** technical schemas, structured plan-import format and validation, exact resource catalogue, and book/course progress-tracking mechanisms.
 - **Approved:** streak event effects, proportional daily XP, weekly/achievement/challenge reward values, and lifetime progression concepts in GAMIFICATION.md. No rewards for artificially extended sessions or duplicate rewards for the same event; historical corrections trigger XP recalculation.
 - **TBD:** detailed session-state transitions/calendar mapping, completion-percentage calculation, daily aggregation, rescheduling edge cases, XP progression formula, reward deduplication, historical correction details, and overlapping rewards.
