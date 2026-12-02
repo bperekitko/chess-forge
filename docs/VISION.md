@@ -6,21 +6,13 @@ ChessForge will be a personal, local chess training system combining planning, g
 
 It should remove the need to decide every day what and how to train, support consistent practice, and enable objective monitoring of progress. Managing the application should not displace actual chess training.
 
-## User Profile — Approved Context
+## Audience and Initial Setup — Approved
 
-The following information was supplied by the user and is not independently verified or live data:
+ChessForge is intended for anyone who wants to organize their own chess training locally. Each user provides their own information during initial setup, and the application is designed around that user's context.
 
-| Attribute | Context |
-| --- | --- |
-| Chess.com username | ZiomStefan |
-| Chess.com Rapid rating | Approximately 2000 |
-| Latest reported Bielsko-Biała championship | 16th of 95 participants, 5/7 points |
-| Target tournament time control | 15+5 |
-| Training availability | 30 minutes per weekday, independent of playing games |
-| Environment | Ubuntu |
-| First campaign | Road to Championship 2027 |
+No specific account, rating, tournament result, target time control, training availability, or campaign is prescribed by the product.
 
-The campaign's name is established; its target event, dates, success criteria, and detailed training plan are **TBD**.
+The exact setup fields, required versus optional information, and how that information influences training are **TBD**. The intended audience does not establish a supported operating-system list; platform support is **TBD**.
 
 ## Intended Daily Experience — Approved
 

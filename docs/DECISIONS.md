@@ -16,7 +16,7 @@ Source: the user's project initialization brief.
 
 **Status: Approved**
 
-ChessForge is a personal, local browser-based chess training application for an Ubuntu user. Basic functions should work offline. Cloud services and paid APIs must not be mandatory. Data import/export, backups, and structured ChatGPT training-plan imports are part of the intended direction; details and delivery stages are TBD.
+ChessForge is a local browser-based application for personal chess training. Supported operating systems are TBD. Basic functions should work offline. Cloud services and paid APIs must not be mandatory. Data import/export, backups, and structured ChatGPT training-plan imports are part of the intended direction; details and delivery stages are TBD.
 
 Source: the user's project initialization brief.
 
@@ -24,11 +24,21 @@ Source: the user's project initialization brief.
 
 **Status: Approved**
 
-Training availability is 30 minutes each weekday, separate from playing games. Planned rest must not be penalized, and weekend use must not be mandatory. Consistency XP and actual competence must remain separate. Chess analysis must distinguish engine results, heuristics, and hypotheses.
+Training availability is supplied by each user rather than fixed by the product. Training time remains separate from playing games. Planned rest must not be penalized, and weekend use must not be mandatory. Consistency XP and actual competence must remain separate. Chess analysis must distinguish engine results, heuristics, and hypotheses.
 
-The first campaign is Road to Championship 2027; its detailed goals and plan are TBD.
+Campaign goals and plans depend on each user. There is no prescribed first campaign.
 
-Source: the user's project initialization brief.
+Source: the user's project initialization brief, revised by the subsequent instruction to remove user-specific assumptions.
+
+### D-014 — User-Supplied Initial Setup
+
+**Status: Approved**
+
+Design ChessForge so anyone can use it by supplying their own information during initial setup. Remove specific user details from product documentation and do not hardcode accounts, ratings, tournament history, time controls, training schedules, or campaigns.
+
+Rationale: the product should adapt to each user's context. Exact setup fields, required versus optional information, and their effect on training remain TBD.
+
+Source: the user's instruction to generalize the product and collect each user's information at the beginning.
 
 ## Pending Decisions
 
@@ -43,7 +53,8 @@ Source: the user's project initialization brief.
 | D-010 | Offline boundary | TBD | Which basic functions must work offline and how external resources behave are unspecified. |
 | D-011 | Data interchange and recovery | TBD | Import/export formats, ChatGPT plan format, validation, and backup/restore mechanism are unspecified. |
 | D-012 | Game analysis | TBD | Import scope, engine integration, analysis settings, and puzzle extraction behavior are unspecified. |
-| D-013 | Local application operation | TBD | Startup, packaging, process lifecycle, and data model are unspecified. |
+| D-013 | Local application operation | TBD | Supported operating systems, startup, packaging, process lifecycle, and data model are unspecified. |
+| D-015 | Initial setup details | TBD | Exact fields, required versus optional information, validation, and their effect on training are unspecified. |
 
 ## Recording Future Decisions
 

@@ -12,16 +12,17 @@ Status definitions are maintained in the [README](../README.md#status-convention
 
 | ID | Requirement |
 | --- | --- |
-| R-01 | Provide a personal, local web application accessible through a browser on the user's Ubuntu environment. |
+| R-01 | Provide a local web application for personal chess training, accessible through a browser. Supported operating systems are TBD. |
 | R-02 | Follow a local-first approach: basic functions must work without internet access. Which functions constitute the offline baseline is TBD. |
 | R-03 | Do not require cloud services or paid APIs. |
 | R-04 | Support the daily flow: view training, open a tool or material, complete training, record results, and update progress. |
-| R-05 | Account for 30 minutes of training per day, Monday through Friday, separately from playing games. |
+| R-05 | Use the training availability supplied by each user rather than a fixed training duration or weekday schedule. Keep training time separate from time spent playing games. |
 | R-06 | Minimize actions needed to start and finish training. |
 | R-07 | Support data import and export. Formats and scope are TBD. |
 | R-08 | Support backups. The backup and restore mechanism is TBD. |
 | R-09 | Support importing training plans prepared in ChatGPT in a structured format. The format and validation rules are TBD. |
-| R-10 | Use Road to Championship 2027 as the first training campaign. Detailed campaign requirements are TBD. |
+| R-10 | Do not prescribe a shared first campaign. Campaign goals and plans depend on the user; configuration details are TBD. |
+| R-11 | Let each user supply their own information during initial setup. Exact fields, required versus optional information, and their effect on training are TBD. |
 
 These constraints describe the intended product; delivery stages are unresolved.
 
@@ -56,6 +57,8 @@ Inclusion, priority, dependencies, and delivery stage for every module are **TBD
 ## Open Requirements — TBD
 
 - MVP boundaries and acceptance criteria.
+- Initial setup fields, required versus optional information, and how user information affects training.
+- Supported operating systems.
 - Initial training content and how daily sessions are selected.
 - Completion criteria, result fields, missed-session handling, calendar rules, and streak rules.
 - XP rules, competence verification, and progress metrics.
@@ -66,4 +69,4 @@ Inclusion, priority, dependencies, and delivery stage for every module are **TBD
 
 ## Current Limitations
 
-There is no application to run or test. Module behavior, data formats, and quantitative success criteria are not yet specified. The reported rating and tournament result are user context, not live integrations.
+There is no application to run or test. Module behavior, data formats, and quantitative success criteria are not yet specified. No specific user profile, schedule, or campaign is established as a product default.

@@ -7,7 +7,7 @@ This document records approved technical constraints and proposed implementation
 ## Technical Direction — Approved
 
 - A local web application accessed through a browser.
-- The user's environment is Ubuntu.
+- Each user supplies their own information during initial setup. Supported operating systems are TBD.
 - Local-first operation, with basic functions available offline.
 - No mandatory cloud services or paid APIs.
 - Support for data import/export, backups, and structured training-plan imports from ChatGPT.
@@ -31,6 +31,7 @@ These are candidates supplied in the brief, not approved dependencies. Availabil
 ## Data and Analysis Boundaries — Approved Principles
 
 - Keep real user data separate from demonstration data.
+- Do not hardcode a specific account, rating, training schedule, tournament goal, or campaign.
 - Preserve the distinction between engine analysis, heuristic interpretation, and hypotheses about mistakes.
 - Never fabricate missing data or unsupported position evaluations.
 - Keep consistency rewards separate from competence assessment.
@@ -38,7 +39,8 @@ These are candidates supplied in the brief, not approved dependencies. Availabil
 ## Open Architecture Questions — TBD
 
 - Final frontend, backend, storage, and chess-tooling choices.
-- Local startup, packaging, and process lifecycle on Ubuntu.
+- Supported operating systems, local startup, packaging, and process lifecycle.
+- Storage and use of information supplied during initial setup; exact fields and validation rules.
 - Data model and boundaries between the proposed modules.
 - Offline data availability and handling of unavailable external resources.
 - Chess.com and PGN import behavior, including repeated imports and error handling.

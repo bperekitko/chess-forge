@@ -7,7 +7,7 @@ Product design, documentation, and collaboration rules only.
 Deliverables:
 
 - Root collaboration guidelines and project overview.
-- Product vision and user context.
+- Product vision and initial personal setup.
 - Requirements separated into approved direction, proposals, and open questions.
 - Candidate architecture and decision register.
 - A roadmap that leaves the MVP and implementation scope open.
@@ -20,8 +20,8 @@ The following sequence is a discussion proposal. It is not an approved implement
 
 | Stage | Intended outcome | Decisions required |
 | --- | --- | --- |
-| Product definition | Agree on the first usable training experience | MVP boundaries, training content, completion/results workflow, campaign success criteria |
-| Technical definition | Agree on how the approved scope will work locally | Stack, offline baseline, data formats, persistence, backup/restore, analysis scope |
+| Product definition | Agree on the first usable training experience | MVP boundaries, initial setup, training content, completion/results workflow, campaign success criteria |
+| Technical definition | Agree on how the approved scope will work locally | Stack, supported platforms, offline baseline, data formats, persistence, backup/restore, analysis scope |
 | MVP implementation | Build and validate the approved first version | Explicit implementation instruction and approved scope |
 | Further development | Consider additional target modules | User-approved priorities and scope for each subsequent stage |
 
@@ -33,4 +33,4 @@ No module has been assigned to the MVP or a later release. The list order does n
 
 ## Campaign Planning — TBD
 
-The first campaign is **Road to Championship 2027**. The target tournament, dates, milestones, training schedule contents, and review criteria are not yet agreed. No delivery deadlines are inferred from the campaign name.
+Campaigns should reflect each user's own goals and context. There is no prescribed first campaign or tournament. Campaign configuration, dates, milestones, training plan contents, and review criteria are TBD.

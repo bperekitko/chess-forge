@@ -42,6 +42,7 @@
 
 ## Product Principles
 
+- Design for users who supply their own information during initial setup; do not hardcode a specific user profile, schedule, or campaign.
 - Minimize the actions required to start and finish training.
 - Prioritize real improvement in chess skills.
 - Do not reward activities without training value.

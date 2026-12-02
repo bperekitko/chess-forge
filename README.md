@@ -6,22 +6,18 @@ ChessForge is a personal, local chess training system intended to combine traini
 
 The product should remove the daily burden of deciding what and how to train, support consistency, and provide objective progress tracking. It should support actual chess training while keeping application management to a minimum.
 
-## User Context
+## Personal Setup — Approved
 
-- Chess.com account: **ZiomStefan**.
-- Chess.com Rapid rating: approximately **2000**, as supplied by the user; not a live rating.
-- Latest Bielsko-Biała championship result reported by the user: **16th of 95**, **5/7 points**.
-- Target tournament time control: **15+5**.
-- Training availability: **30 minutes per day, Monday through Friday**, separate from time spent playing games.
-- User environment: **Ubuntu**.
-- First training campaign: **Road to Championship 2027**.
+ChessForge is intended for anyone who wants to organize their personal chess training locally. Each user supplies their own information during initial setup.
+
+The application must not assume a specific account, rating, tournament history, time control, training schedule, or campaign. The exact setup fields, which are required or optional, and how they influence training are **TBD**. Supported operating systems are also **TBD**.
 
 ## Documentation
 
 | Document | Purpose |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Standing collaboration, programming, quality, and product rules |
-| [Vision](docs/VISION.md) | Product purpose, user context, and intended daily experience |
+| [Vision](docs/VISION.md) | Product purpose, personal setup, and intended daily experience |
 | [Requirements](docs/REQUIREMENTS.md) | Approved constraints, proposed modules, and unresolved requirements |
 | [Architecture](docs/ARCHITECTURE.md) | Technical direction, candidate technologies, and open architecture questions |
 | [Roadmap](docs/ROADMAP.md) | Current scope and proposed progression toward implementation |
