@@ -271,3 +271,7 @@ Exact export schemas remain **TBD**. Stage 07 separately approves versioned JSON
 - **TBD:** exact engine installation/update mechanisms, technical integration, duplicate matching, queue persistence, and analytical-setting equivalence rules.
 - **TBD:** analytical export schemas, exact spaced repetition/interval/forgetting-risk algorithms, and competency-specific passing/mastery/downgrade criteria.
 - **Approved:** stack and MVP 0.1 exclusions in ARCHITECTURE.md and MVP.md; this module is later-release work. Exact versions/compatibility and later detailed release assignments remain TBD or Proposed.
+
+## Standalone Diagnostic CLI
+
+The separate [diagnostic CLI](../tools/diagnostics/README.md) provides an evidence-gathering workflow for completed games using local Stockfish. Its standalone thresholds and report format are documented with the tool. Application integration and production analytical rules remain **TBD**.
