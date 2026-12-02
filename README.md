@@ -2,7 +2,7 @@
 
 ChessForge is a personal, local chess training system intended to combine training planning, gamification, game analysis, and skill development tracking.
 
-**Current stage: product design and documentation only.** Stages **02 — UX/UI Design** and **03 — Training Planner Design** are completed and Approved; **04 — Gamification Design** is next. No application implementation has started. The MVP scope and technology stack remain unapproved.
+**Current stage: product design and documentation only.** Stages **02 — UX/UI Design**, **03 — Training Planner Design**, and **04 — Gamification Design** are completed and Approved; **05 — Game Analyzer Design** is next. No application implementation has started. The MVP scope and technology stack remain unapproved.
 
 The product should remove the daily burden of deciding what and how to train, support consistency, and provide objective progress tracking. It should support actual chess training while keeping application management to a minimum.
 
@@ -24,6 +24,7 @@ Access is single-user and localhost-only, without registration or authentication
 | [Vision](docs/VISION.md) | Product purpose, personal setup, and intended daily experience |
 | [UX/UI Design](docs/UX_UI.md) | Approved visual design, navigation, onboarding, training flow, history, progress, and settings |
 | [Training Planner Design](docs/TRAINING_PLANNER.md) | Approved training hierarchy, exercise/resource systems, mission generation, and session management; Proposed planning modes and TBD algorithms |
+| [Gamification Design](docs/GAMIFICATION.md) | Approved streak/XP rules, consistency metrics, levels, achievements, challenges, and exclusions; Proposed examples and TBD formulas |
 | [Requirements](docs/REQUIREMENTS.md) | Approved constraints, proposed modules, and unresolved requirements |
 | [Architecture](docs/ARCHITECTURE.md) | Technical direction, candidate technologies, and open architecture questions |
 | [Roadmap](docs/ROADMAP.md) | Current scope and proposed progression toward implementation |

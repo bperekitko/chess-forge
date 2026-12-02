@@ -56,18 +56,33 @@ Stage **03 — Training Planner Design** is completed. [Training Planner Design]
 | TP-04 | Training Library | Support platforms, books, courses, personal materials, positions, local tools, and videos with category, competencies, skill level, link/reference, availability, free/paid status, and ownership/access data. Support built-in/user resources and book/course progress. Provide a free baseline library; never assign unavailable resources. Exact catalogue and tracking mechanisms are TBD. |
 | TP-05 | Daily missions | Use available time, phase, priorities, scheduled reviews, resources, history, and competency level. Prepare missions on scheduled days within budget; allow shortening, rescheduling, and manual changes. Explain assignments, avoid unjustified random selection, preserve history, and do not accumulate missed sessions. Initially execute imported/manual programs; advanced selection and adaptation are later-stage proposals. |
 | TP-06 | Session execution | One-click start; per-exercise timers excluding pauses; overtime without automatic termination; completion by user confirmation or defined criteria. Save on interruption, resume from the last exercise, record skips, allow in-session modification and optional difficulty/notes, and preserve original plans and actual execution. |
-| TP-07 | Session statuses | Planned, In progress, Completed, Partial, Missed, Rescheduled. Calendar activity states remain separately defined in UX-05. Detailed mapping and effects of partial/missed/rescheduled sessions on streaks and XP are TBD for Gamification Design. |
+| TP-07 | Session statuses | Planned, In progress, Completed, Partial, Missed, Rescheduled. Calendar activity states remain separately defined in UX-05. Streak event effects and proportional daily XP are Approved in GAMIFICATION.md; detailed mapping, completion-percentage calculation, daily aggregation, and rescheduling edge cases remain TBD. |
+
+## Gamification Requirements — Approved
+
+Stage **04 — Gamification Design** is completed. [Gamification Design](GAMIFICATION.md) is the detailed specification. These rules and concepts do not approve delivery versions or MVP scope. Example achievements are **Proposed**; exact formulas, catalogue details, and edge cases remain **TBD**.
+
+| ID | Area | Approved requirement |
+| --- | --- | --- |
+| GM-01 | Principles | Reward meaningful consistency without mandatory additional training time. Keep XP and gamification levels independent of chess rating and demonstrated competence; preserve all five product principles. |
+| GM-02 | Streaks | Completed session: +1 training day. Partial completion at least 50%: preserve without incrementing; below 50% or missed training: break. Scheduled rest/vacation: preserve. Additional completed training on rest: +1 day. Same-week rescheduling: preserve upon completion. No purchasable/unlockable freezes; streak loss does not reset XP, levels, or achievements. |
+| GM-03 | Consistency metrics | Current Streak, Longest Streak, Weekly Completion, Monthly Consistency, Perfect Weeks, Total Training Time, Lifetime Sessions. Monthly Consistency measures completed scheduled sessions relative to scheduled sessions. Detailed aggregation remains TBD. |
+| GM-04 | XP | Daily XP proportional to completion: 100/75/50/25 XP for 100/75/50/25%. Full weekly plan: +100; achievement/milestone: +50–500. Ordinary competitive games and rest: 0. Persist across campaigns; no extra XP for artificially extended sessions or XP loss from streak loss. Recalculate after historical corrections and prevent duplicate rewards for the same event. Detailed correction/deduplication/overlap rules remain TBD. |
+| GM-05 | Levels | Lifetime XP determines levels with progressively increasing requirements and no campaign resets. Display level, lifetime XP, and next-level progress. Levels are not competence or official titles; formula and rank names remain TBD. |
+| GM-06 | Achievements | Consistency, Dedication, Chess Mastery, Campaign. Evidence-based automatic unlocking; one-time/multi-tier awards; additional XP; cross-campaign persistence; personalized milestones; extensible catalogue. Mastery requires verified competence. Exact catalogue, thresholds, rewards, and verification remain TBD. |
+| GM-07 | Challenges | Optional/personalized; at most three active; automatic progress; no failure penalties; prefer existing training budget and require no extra time. Do not reward excessive games or artificially easy exercises. Initial XP: Weekly 100, Skill 150, Focus 200, Monthly 300, Boss Battle 500. Tournaments may be campaign Boss Battles. Definitions, eligibility, completion criteria, and overlapping rewards remain TBD. |
+| GM-08 | Exclusions | No virtual currencies, virtual shops, social leaderboards, randomized rewards, or paid streak protection. |
 
 ## Module Catalogue — Proposed Delivery Scope
 
-The table retains the target module catalogue. Training Planner and Training Library functional concepts are now Approved in TP-01–TP-07; approved UX behavior is recorded in UX-01–UX-07. The catalogue does not approve any module's delivery version or the MVP scope.
+The table retains the target module catalogue. Training Planner and Training Library concepts are Approved in TP-01–TP-07; UX behavior in UX-01–UX-07; gamification rules and concepts in GM-01–GM-08. The catalogue does not approve any module's delivery version or the MVP scope.
 
 | Module | Intended responsibility |
 | --- | --- |
 | Dashboard | Today's training, progress, calendar, and key statistics |
 | Training Planner | Approved hierarchy: optional campaign, training phase, weekly plan, daily mission, exercise; annual/monthly planning views remain Proposed |
 | Habit Tracker | Activity calendar, training streaks, and consistency |
-| Gamification | XP, levels, achievements, missions, and milestones |
+| Gamification | Approved streaks, consistency metrics, XP, levels, achievements, optional challenges, and milestones; exact catalogues and progression formulas remain TBD |
 | Game Analyzer | Import Chess.com games and PGN files; analyze games with Stockfish |
 | Skill Tree | Develop and verify individual chess competencies |
 | Training Library | Books, courses, tools, materials, and links |
@@ -104,8 +119,10 @@ Apply the five overarching principles in [Vision](VISION.md#overarching-product-
 - Supported operating systems.
 - Exact training/resource catalogue, personalization algorithms, priority weights, scheduled-review algorithms, and advanced exercise-selection/adaptation rules within the approved mission constraints.
 - Exercise-specific completion criteria and result metrics, competency assessment algorithms, and technical template/execution schemas.
-- Detailed session-state transitions and mapping to calendar activity states; streak calculations and effects of partial, missed, and rescheduled sessions on XP/streaks for Gamification Design.
-- XP rules, competence verification, and progress metrics.
+- Detailed session-state transitions/calendar mapping, completion-percentage calculation, daily aggregation, and rescheduling edge cases within the Approved streak event rules.
+- Exact XP progression formula and rank names; final achievement catalogue/thresholds/rewards; detailed challenge definitions, eligibility, completion criteria, and reward overlap.
+- Reward deduplication and historical correction rules; recalculation on correction and no duplicate rewards remain Approved obligations.
+- Competency verification and remaining consistency/progress metric definitions and aggregation. Monthly Consistency retains the approved completed-scheduled-sessions measure.
 - Book/course progress-tracking mechanisms, skill-audit criteria, diagnostic reports, and detailed persistence/recovery mechanisms for approved session behavior.
 - Campaign planning, milestone behavior, and success criteria; actual goals, dates, and preferred time controls are user-provided configuration.
 - Baseline definitions, analytical metrics, and report export formats.
@@ -115,4 +132,4 @@ Apply the five overarching principles in [Vision](VISION.md#overarching-product-
 
 ## Current Limitations
 
-There is no application to run or test. UX/UI and Training Planner functional behavior are Approved in UX_UI.md and TRAINING_PLANNER.md. Detailed algorithms, technical schemas, data formats, quantitative success criteria, and release assignments remain unresolved. No specific user profile, schedule, or campaign is established as a product default.
+There is no application to run or test. UX/UI, Training Planner, and Gamification behavior are Approved as specified in their design documents. Remaining algorithms, technical schemas, data formats, catalogue details, quantitative success criteria, and release assignments remain unresolved. No specific user profile, schedule, or campaign is established as a product default.

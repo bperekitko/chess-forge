@@ -47,7 +47,8 @@ These are candidates supplied in the brief, not approved dependencies. Availabil
 - Do not hardcode a specific account, rating, training schedule, tournament goal, or campaign.
 - Preserve the distinction between engine analysis, heuristic interpretation, and hypotheses about mistakes.
 - Never fabricate missing data or unsupported position evaluations.
-- Keep consistency rewards separate from competence assessment.
+- Keep consistency rewards and gamification levels separate from rating and competence assessment.
+- Apply approved event/reward rules in [Gamification Design](GAMIFICATION.md). Historical corrections trigger XP recalculation; prevent duplicate rewards for the same event. Keep lifetime XP, levels, and achievements across campaigns; streak loss does not reset them.
 
 ## Open Architecture Questions — TBD
 
@@ -57,6 +58,7 @@ These are candidates supplied in the brief, not approved dependencies. Availabil
 - Technical mechanisms for localhost-only access, automatic settings saving, history preservation, and future localization.
 - Technical data model for the approved training hierarchy, template/execution separation, original-plan preservation, and session recovery; remaining module boundaries.
 - Technical mechanisms for local mission generation, resource-availability checks, and book/course progress tracking.
+- Technical mechanisms for reward deduplication, correction-triggered XP recalculation, and lifetime progression; exact correction/overlap rules and progression formulas remain TBD.
 - Offline data availability and handling of unavailable external resources.
 - Chess.com and PGN import behavior, including repeated imports and error handling.
 - Training-plan import format, validation, and handling of invalid input.

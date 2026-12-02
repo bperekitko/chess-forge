@@ -33,7 +33,7 @@ On launch, the user should immediately know what to train, for how long, and wit
 
 ### 2. Consistency Over Intensity
 
-Prioritize regular, sustainable training over occasional sessions lasting many hours. The schedule and session duration depend on each user's availability. Weekends and planned rest days should not break a training streak; weekend use must not be mandatory. Exact calendar and streak rules remain **TBD**.
+Prioritize regular, sustainable training over occasional sessions lasting many hours. The schedule and session duration depend on each user's availability. Weekends and planned rest days should not break a training streak; weekend use must not be mandatory. Streak event effects are Approved in [Gamification Design](GAMIFICATION.md#streak-system--approved); detailed aggregation, completion-percentage calculation, and rescheduling edge cases remain **TBD**.
 
 ### 3. Evidence-Based Training
 
@@ -41,7 +41,7 @@ Base training priorities on objective game analysis, identified weaknesses, and 
 
 ### 4. Mastery Over XP
 
-Gamification supports consistency; actual chess improvement remains the priority. Separate XP for regular practice from competence demonstrated through tests and quality of play. Do not reward activities without training value or equate training duration with mastery. Specific tests, metrics, and mastery criteria remain **TBD**.
+Gamification supports consistency; actual chess improvement remains the priority. Separate XP for regular practice from competence demonstrated through tests and quality of play. Do not reward activities without training value or equate training duration with mastery. Lifetime XP and levels remain independent of rating, official chess titles, and demonstrated competence. Mastery achievements require verified competence. Specific tests, competency metrics, and mastery criteria remain **TBD**.
 
 ### 5. Own Your Data
 
@@ -55,7 +55,7 @@ Evaluate each proposed feature by its contribution to real chess improvement, co
 
 The target concept includes a dashboard, training planner, habit tracking, gamification, game analysis, a skill tree, a training library, a puzzle bank, spaced repetition, progress tracking, and campaigns.
 
-Approved functional concepts for the Training Planner, local Training Engine, exercise system, and Training Library are recorded in TRAINING_PLANNER.md. The broader module list remains a long-term concept, not an approved MVP. See [Requirements](REQUIREMENTS.md) for their intended responsibilities.
+Approved functional concepts for the Training Planner, local Training Engine, exercise system, and Training Library are recorded in TRAINING_PLANNER.md. Approved gamification rules and concepts are recorded in [Gamification Design](GAMIFICATION.md), with illustrative achievements Proposed and exact progression/catalogue details TBD. The broader module list remains a long-term concept, not an approved MVP. See [Requirements](REQUIREMENTS.md) for their intended responsibilities.
 
 ## Success Definition — TBD
 

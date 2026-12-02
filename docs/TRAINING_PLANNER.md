@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **03 — Training Planner Design** is completed. This document records approved functional concepts and constraints. The next design stage is **04 — Gamification Design**.
+Stage **03 — Training Planner Design** is completed. This document records approved functional concepts and constraints. Stage **04 — Gamification Design** is also completed; see [Gamification Design](GAMIFICATION.md). The next design stage is **05 — Game Analyzer Design**.
 
 Training Planner approval does not constitute MVP scope or technology approval and does not authorize implementation. Release assignments remain **Proposed**, while detailed algorithms and technical schemas remain **TBD**. Preserve the approved [UX/UI design](UX_UI.md).
 
@@ -160,7 +160,7 @@ Respecting the planned budget does not automatically terminate a session when th
 
 These are session statuses. The approved calendar activity states remain **completed**, **partial**, **missed**, **planned**, and **rest**. Detailed mapping between session statuses and calendar activity states remains **TBD**; a rest day is not an additional session status.
 
-The effects of partial, missed, and rescheduled sessions on streaks and XP remain **TBD** for Gamification Design. Planned rest days continue to preserve streaks under the approved product principles.
+The [approved gamification rules](GAMIFICATION.md) now define streak effects: completed sessions add one training day; partial completion of at least 50% preserves the streak without incrementing; partial completion below 50% and missed training break it. Scheduled rest/vacation preserves the streak, additional completed training on rest days adds one training day, and same-week rescheduling preserves the streak upon completion. Daily XP is proportional to plan completion; ordinary competitive games and rest earn 0 XP. Completion-percentage calculation, daily aggregation, detailed rescheduling edge cases, and reward interactions remain **TBD**.
 
 ## Constraints and Open Details
 
@@ -172,5 +172,6 @@ The effects of partial, missed, and rescheduled sessions on streaks and XP remai
 - **Proposed:** the three planning modes, advanced selection/adaptation approaches, and release assignments in the [Roadmap](ROADMAP.md#working-release-plan--proposed).
 - **TBD:** personalization algorithms, priority weights, review algorithms, adaptation rules, and competency assessment algorithms.
 - **TBD:** technical schemas, structured plan-import format and validation, exact resource catalogue, and book/course progress-tracking mechanisms.
-- **TBD:** detailed session-state transitions and calendar mapping, scoring, streak calculations, and effects of partial, missed, and rescheduled sessions on XP and streaks.
+- **Approved:** streak event effects, proportional daily XP, weekly/achievement/challenge reward values, and lifetime progression concepts in GAMIFICATION.md. No rewards for artificially extended sessions or duplicate rewards for the same event; historical corrections trigger XP recalculation.
+- **TBD:** detailed session-state transitions/calendar mapping, completion-percentage calculation, daily aggregation, rescheduling edge cases, XP progression formula, reward deduplication, historical correction details, and overlapping rewards.
 - **TBD:** MVP boundaries, final delivery scopes, and technology choices.

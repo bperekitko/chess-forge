@@ -2,9 +2,9 @@
 
 ## Status and Scope — Approved
 
-Stage **02 — UX/UI Design** is completed. This document records the user-approved design decisions. Stage **03 — Training Planner Design** is also completed; see [Training Planner Design](TRAINING_PLANNER.md). The next design stage is **04 — Gamification Design**.
+Stage **02 — UX/UI Design** is completed. This document records the user-approved design decisions. Stage **03 — Training Planner Design** is also completed; see [Training Planner Design](TRAINING_PLANNER.md). Stage **04 — Gamification Design** is completed in [Gamification Design](GAMIFICATION.md). The next design stage is **05 — Game Analyzer Design**.
 
-UX approval does not constitute MVP scope approval, select technology, or authorize implementation. Module availability depends on approved release scope. The working release plan remains **Proposed**; detailed scoring, streak calculations, competency metrics, and analytical definitions remain **TBD**.
+UX approval does not constitute MVP scope approval, select technology, or authorize implementation. Module availability depends on approved release scope. The working release plan remains **Proposed**. Streak event effects, XP values, consistency metric names, and lifetime progression concepts are now Approved in GAMIFICATION.md; detailed aggregation, progression formulas, competency metrics, and analytical definitions remain **TBD**.
 
 ## Visual Design — Approved
 
@@ -85,7 +85,7 @@ Single-user access does not prescribe a specific player: each installation uses 
 - Current streak, longest streak, and consistency metrics.
 - Planned rest days do not break streaks.
 
-Calendar activity states are distinct from the session statuses in [Training Planner Design](TRAINING_PLANNER.md#session-statuses--approved). Detailed state classification/mapping, streak calculations, and consistency formulas remain **TBD**. Existing principles concerning weekends and planned rest continue to apply.
+Calendar activity states are distinct from the session statuses in [Training Planner Design](TRAINING_PLANNER.md#session-statuses--approved). Streak event effects and consistency metrics are Approved in [Gamification Design](GAMIFICATION.md#streak-system--approved). Detailed state classification/mapping, daily aggregation, completion-percentage calculation, and rescheduling edge cases remain **TBD**. Existing principles concerning weekends and planned rest continue to apply.
 
 ## Progress Overview — Approved
 
@@ -117,7 +117,8 @@ Save settings automatically. Configuration changes must preserve training histor
 - **Approved:** show only modules available in the approved release scope.
 - **Proposed:** version assignments in the [Roadmap](ROADMAP.md#working-release-plan--proposed).
 - **TBD:** MVP boundaries, final release assignments, and acceptance criteria.
-- **TBD:** detailed scoring, streak calculations, competency metrics, and analytical definitions.
+- **Approved:** gamification streak event effects, XP/reward values, consistency metric names, and level/achievement concepts in GAMIFICATION.md. Display current level, lifetime XP, and progress toward the next level separately from rating and demonstrated competencies.
+- **TBD:** XP progression formula, rank names, aggregation and rescheduling edge cases, competency metrics, and analytical definitions.
 - **Approved:** functional Training Planner behavior in TRAINING_PLANNER.md, including the initial import/manual approach and session controls.
-- **TBD:** detailed planning/review/adaptation algorithms, setup validation, report/data formats, and the effects of partial, missed, and rescheduled sessions on streaks and XP.
+- **TBD:** detailed planning/review/adaptation algorithms, setup validation, report/data formats, completion-percentage calculation, reward deduplication/overlap, and historical correction rules. History corrections must trigger XP recalculation under the approved gamification rules.
 - **TBD:** supported operating systems and technology stack. Desktop-first is a UX direction, not a platform or framework selection.

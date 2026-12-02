@@ -48,10 +48,10 @@ Apply the five approved principles in [docs/VISION.md](docs/VISION.md#overarchin
 - Minimize the actions required to start and finish training.
 - Prioritize real improvement in chess skills.
 - Do not reward activities without training value.
-- Separate XP for consistency from actual competence levels.
+- Separate XP and gamification levels from chess rating and actual competence levels. Do not require additional training time for rewards.
 - Do not equate time spent training with mastery.
 - Do not penalize planned rest days.
-- Weekends and planned rest days must not break training streaks; detailed calendar rules remain TBD.
+- Weekends and planned rest days must not break training streaks. Apply Approved event effects and XP rules in [docs/GAMIFICATION.md](docs/GAMIFICATION.md); completion-percentage calculation, daily aggregation, and rescheduling edge cases remain TBD.
 - Do not require daily use on weekends.
 - Do not generate chess position evaluations without a reliable analytical basis.
 - Distinguish engine results, heuristics, and hypotheses about the causes of mistakes.
