@@ -7,6 +7,9 @@ This document records approved technical constraints and proposed implementation
 ## Technical Direction — Approved
 
 - A local web application accessed through a browser.
+- Single-user, localhost-only access without registration or authentication.
+- Local data storage.
+- Automatically saved configuration changes must preserve training history.
 - Each user supplies their own information during initial setup. Supported operating systems are TBD.
 - Local-first operation, with basic functions available offline.
 - No mandatory cloud services or paid APIs.
@@ -15,7 +18,7 @@ This document records approved technical constraints and proposed implementation
 
 The exact offline baseline and operational details remain **TBD**. External game retrieval and online learning resources need an explicit distinction from offline functionality.
 
-The approved **Own Your Data** principle requires locally stored training data under the user's control. The other overarching principles are defined in [Vision](VISION.md#overarching-product-principles--approved). The [Roadmap](ROADMAP.md) proposes design stages and release scopes; these do not select a stack or approve implementation contracts.
+The approved **Own Your Data** principle requires locally stored training data under the user's control. The other overarching principles are defined in [Vision](VISION.md#overarching-product-principles--approved). Stage 02 is completed; [UX/UI Design](UX_UI.md) records approved interaction and access constraints, including an English-first interface with future localization support. The [Roadmap](ROADMAP.md) retains Proposed future release scopes; neither document selects a stack or approves implementation contracts.
 
 ## Candidate Technologies — Proposed
 
@@ -42,7 +45,8 @@ These are candidates supplied in the brief, not approved dependencies. Availabil
 
 - Final frontend, backend, storage, and chess-tooling choices.
 - Supported operating systems, local startup, packaging, and process lifecycle.
-- Storage and use of information supplied during initial setup; exact fields and validation rules.
+- Storage and use of the approved initial setup fields; detailed validation and persistence rules.
+- Technical mechanisms for localhost-only access, automatic settings saving, history preservation, and future localization.
 - Data model and boundaries between the proposed modules.
 - Offline data availability and handling of unavailable external resources.
 - Chess.com and PGN import behavior, including repeated imports and error handling.

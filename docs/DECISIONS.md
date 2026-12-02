@@ -36,7 +36,7 @@ Source: the user's project initialization brief, revised by the subsequent instr
 
 Design ChessForge so anyone can use it by supplying their own information during initial setup. Remove specific user details from product documentation and do not hardcode accounts, ratings, tournament history, time controls, training schedules, or campaigns.
 
-Rationale: the product should adapt to each user's context. Exact setup fields, required versus optional information, and their effect on training remain TBD.
+Rationale: the product should adapt to each user's context. Setup fields and optionality are now Approved in D-018 and UX_UI.md; detailed validation and their effect on training remain TBD.
 
 Source: the user's instruction to generalize the product and collect each user's information at the beginning.
 
@@ -50,22 +50,44 @@ Rationale: prioritize real chess improvement, sustainable practice, reliable evi
 
 Source: the user's request to incorporate CHESSFORGE_PRINCIPLES.md while retaining a generalized application and explicit decision statuses.
 
+### D-018 — Completed UX/UI Design
+
+**Status: Approved**
+
+Stage 02 is completed. Adopt the visual design, sidebar navigation, dashboard, sequential training-session flow, editable four-step onboarding, calendar/history, separated progress areas, and automatically saved settings documented in [UX/UI Design](UX_UI.md).
+
+The interface is desktop-first, defaults to dark with gold accents, and starts in English with future localization support. Hide unavailable modules and metrics. Settings changes must preserve training history. Stage **03 — Training Planner Design** is next; detailed planner rules remain TBD.
+
+Rationale: prioritize Zero Decision Fatigue while separating consistency rewards from actual skill development. UX approval does not approve MVP scope, release assignments, analytical definitions, or technology choices.
+
+Source: the user's approved stage 02 UX/UI decisions and instruction to identify stage 03 as next.
+
+### D-019 — Application Access Boundary
+
+**Status: Approved**
+
+Use a local-first, single-user application with localhost-only access, local data storage, no registration or authentication, and no mandatory cloud services. Each user supplies their own configuration; no specific profile or schedule is prescribed.
+
+Consequences: future architecture must respect this access boundary. Technical enforcement, supported operating systems, and stack remain TBD.
+
+Source: the user's approved stage 02 application-access decisions.
+
 ## Pending Decisions
 
 | ID | Topic | Status | Current position |
 | --- | --- | --- | --- |
 | D-004 | MVP scope | TBD | The module list is a target concept. The working 0.1–1.0 release plan is Proposed; MVP boundaries and their relationship to 0.1 require approval. |
 | D-005 | Technology stack | Proposed | React, TypeScript, Python, FastAPI, SQLite, python-chess, Stockfish, and the public Chess.com API are candidates. |
-| D-006 | Daily training workflow | TBD | Session content, selection, completion criteria, and result fields are unspecified. |
-| D-007 | Calendar and gamification rules | TBD | Rest handling, missed sessions, streaks, XP, and levels require agreement. |
-| D-008 | Competence and progress assessment | TBD | Verification methods, metrics, and interpretation require agreement. |
-| D-009 | Campaign definition | TBD | Target event, dates, milestones, and success criteria are unspecified. |
+| D-006 | Detailed training logic | TBD | UX flow, timer controls, automatic recording, and optional feedback are Approved in D-018. Exercise selection, completion criteria, timer accounting, and detailed result definitions remain open. |
+| D-007 | Detailed calendar and gamification rules | TBD | Views, activity-state names, history corrections, and preservation of streaks across planned rest are Approved. Detailed state classification, streak calculations, consistency metrics, XP, and levels require agreement. |
+| D-008 | Competence and progress assessment | TBD | Three separate progress areas, rating history, comparisons, filters, report export, automatic updates, and hiding unavailable metrics are Approved. Verification methods, metric/baseline definitions, and analytical interpretation remain open. |
+| D-009 | Detailed campaign planning | TBD | Optional editable setup with goal, target date, and preferred time control is Approved. Milestone behavior, training plans, and success criteria remain open; specific goals and dates are user-provided. |
 | D-010 | Offline boundary | TBD | Which basic functions must work offline and how external resources behave are unspecified. |
 | D-011 | Data interchange and recovery | TBD | Import/export formats, ChatGPT plan format, validation, and backup/restore mechanism are unspecified. |
 | D-012 | Game analysis | TBD | Import scope, engine integration, analysis settings, and puzzle extraction behavior are unspecified. |
 | D-013 | Local application operation | TBD | Supported operating systems, startup, packaging, process lifecycle, and data model are unspecified. |
-| D-015 | Initial setup details | TBD | Exact fields, required versus optional information, validation, and their effect on training are unspecified. |
-| D-017 | Design stages and release sequence | Proposed | Adopt the supplied stages 00–09 and working releases 0.1–1.0 as documented in the roadmap, with game analysis before expanded gamification. Final scopes, dates, and acceptance criteria remain TBD. |
+| D-015 | Detailed setup validation and personalization | TBD | Four steps, fields and optionality, under-two-minute target, editability, and exclusion of diagnostics are Approved in D-018. Detailed validation and the effect on training remain open. |
+| D-017 | Remaining design stages and release sequence | Proposed | Stage 02 is completed and Approved; stage 03 is the agreed next stage. Remaining future stage scopes and working releases 0.1–1.0 remain Proposed, with analysis before expanded gamification. Final delivery scopes, dates, and acceptance criteria remain TBD. |
 
 The source for D-017 is the user's supplied CHESSFORGE_ROADMAP.md. Its user-specific profile, fixed schedule, and tournament target are superseded by D-014. The responsibility split is Proposed; no implementation work is authorized by the roadmap.
 

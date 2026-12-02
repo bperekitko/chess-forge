@@ -2,7 +2,7 @@
 
 ChessForge is a personal, local chess training system intended to combine training planning, gamification, game analysis, and skill development tracking.
 
-**Current stage: product design and documentation only.** No application implementation has started. The MVP scope and technology stack remain unapproved.
+**Current stage: product design and documentation only.** Stage **02 — UX/UI Design** is completed and approved; **03 — Training Planner Design** is next. No application implementation has started. The MVP scope and technology stack remain unapproved.
 
 The product should remove the daily burden of deciding what and how to train, support consistency, and provide objective progress tracking. It should support actual chess training while keeping application management to a minimum.
 
@@ -12,7 +12,9 @@ The five approved principles are **Zero Decision Fatigue**, **Consistency Over I
 
 ChessForge is intended for anyone who wants to organize their personal chess training locally. Each user supplies their own information during initial setup.
 
-The application must not assume a specific account, rating, tournament history, time control, training schedule, or campaign. The exact setup fields, which are required or optional, and how they influence training are **TBD**. Supported operating systems are also **TBD**.
+The application must not assume a specific account, rating, tournament history, time control, training schedule, or campaign. The approved four-step onboarding covers a player profile, configurable training schedule, optional campaign, and configuration summary; all configuration stays editable. See [UX/UI Design](docs/UX_UI.md#onboarding--approved). Detailed validation and training personalization remain **TBD**. Supported operating systems are also **TBD**.
+
+Access is single-user and localhost-only, without registration or authentication. Training data is stored locally. The approved interface is desktop-first, defaults to a dark theme with gold accents, and starts in English with future localization support.
 
 ## Documentation
 
@@ -20,6 +22,7 @@ The application must not assume a specific account, rating, tournament history, 
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Standing collaboration, programming, quality, and product rules |
 | [Vision](docs/VISION.md) | Product purpose, personal setup, and intended daily experience |
+| [UX/UI Design](docs/UX_UI.md) | Approved visual design, navigation, onboarding, training flow, history, progress, and settings |
 | [Requirements](docs/REQUIREMENTS.md) | Approved constraints, proposed modules, and unresolved requirements |
 | [Architecture](docs/ARCHITECTURE.md) | Technical direction, candidate technologies, and open architecture questions |
 | [Roadmap](docs/ROADMAP.md) | Current scope and proposed progression toward implementation |

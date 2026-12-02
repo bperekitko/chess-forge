@@ -4,20 +4,22 @@
 
 Work is limited to product design, documentation, and collaboration rules. Application implementation, dependency installation, and framework initialization are outside this stage. The technology stack and MVP scope remain unapproved.
 
+Stage **02 — UX/UI Design** is **completed and Approved**, as recorded in [UX/UI Design](UX_UI.md). The next stage is **03 — Training Planner Design**. Its detailed outcomes remain TBD; this task records the completed UX/UI stage without starting further design or implementation.
+
 This roadmap incorporates the supplied CHESSFORGE_ROADMAP.md and the principles in [Vision](VISION.md#overarching-product-principles--approved). The source's specific account context, tournament goal, and fixed training schedule are not product requirements. Each user supplies their own information during initial setup.
 
 **Approved** identifies established direction. **Proposed** identifies a working plan awaiting approval. **TBD** identifies unresolved details. Listing a stage or release does not authorize implementation or approve its features as MVP requirements.
 
 ## Design and Delivery Stages
 
-The numbering follows the supplied roadmap. Design order does not determine implementation order. The scope of stages 02–09 is **Proposed**; their detailed requirements and acceptance criteria are **TBD**.
+The numbering follows the supplied roadmap. Design order does not determine implementation order. Stage 02 is completed with Approved UX/UI decisions. Stage 03 is the agreed next design stage; its detailed planner rules remain TBD. Remaining future stage scopes and the release plan are **Proposed**; final delivery acceptance criteria remain **TBD**.
 
 | Stage | Focus | Scope and intended outcome | Status |
 | --- | --- | --- | --- |
 | 00 | Product identity and vision | Establish ChessForge's name, purpose, audience, and overarching principles. Users supply their own context and goals. | Approved: name and product direction established; detailed success criteria TBD. |
 | 01 | Project documentation | Maintain AGENTS.md, README.md, vision, requirements, architecture, roadmap, and decision register. Keep approved direction distinct from proposals and open questions. | Approved: documentation exists; this task updates it. |
-| 02 | UX/UI design | Define dashboard, navigation, visual style, and the training-session flow. Include initial personal setup in the user experience; exact fields remain TBD. | Proposed; design details TBD. |
-| 03 | Training Planner design | Define user-specific schedules, daily missions, a timer, and the materials library. Specify how users start training and record results. | Proposed; scheduling and completion rules TBD. |
+| 02 | UX/UI Design | Approved visual design, navigation, dashboard, active session, onboarding, local access, calendar/history, progress overview, and settings; see UX_UI.md. | Approved; completed. UX approval does not approve MVP scope. |
+| 03 | Training Planner Design | Next: define user-specific schedules, daily missions, exercise selection, and detailed timer/completion rules within the approved UX. The materials library remains part of the proposed design scope. | Approved as the next stage; detailed planner rules TBD and remaining scope Proposed. |
 | 04 | Gamification design | Define the activity calendar, streaks, XP, levels, and achievements. Preserve planned rest and separate consistency rewards from mastery. | Proposed; calendar and scoring rules TBD. |
 | 05 | Game Analyzer design | Define Chess.com API and PGN imports, Stockfish analysis, diagnostics, reports, and training positions from the user's own games. Distinguish analytical evidence from interpretation. | Proposed; integration and analysis behavior TBD. |
 | 06 | Skill Tree design | Define competencies, tests, mastery criteria, and reviews. Specify how competence is verified independently of XP. | Proposed; assessment and review rules TBD. |
@@ -31,7 +33,7 @@ The version scopes below reproduce the supplied working plan in generalized form
 
 | Version | Proposed scope | Open details — TBD |
 | --- | --- | --- |
-| 0.1 | Dashboard, calendar, daily training, timer, and streaks | First-use setup scope; daily-session behavior; calendar, timer, and streak rules; MVP boundaries. |
+| 0.1 | Dashboard, calendar, daily training, timer, and streaks | Delivery scope for approved onboarding and session UX; detailed calendar, timer, and streak calculations; MVP boundaries. |
 | 0.2 | Game analyzer, Stockfish analysis, and a skill audit | Import scope, analysis settings, diagnostic evidence, reports, and audit criteria. |
 | 0.3 | XP, achievements, and the materials library | Reward rules, achievement criteria, and library organization. |
 | 0.4 | Personal position bank and spaced repetition | Position sourcing, review scheduling, and result recording. |
@@ -52,7 +54,7 @@ The target modules remain Dashboard, Training Planner, Habit Tracker, Gamificati
 
 ## Campaign Planning — TBD
 
-Campaigns reflect each user's own goals and context. There is no prescribed first campaign or tournament. Campaign configuration, dates, milestones, training content, and review criteria remain TBD.
+Campaigns reflect each user's own goals and context. There is no prescribed first campaign or tournament. Optional campaign setup fields are Approved: goal, target date, and preferred time control; all remain editable. Detailed campaign planning, milestone behavior, training content, validation, and review criteria remain TBD.
 
 ## Proposed Collaboration Responsibilities
 

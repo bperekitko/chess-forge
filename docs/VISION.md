@@ -12,7 +12,7 @@ ChessForge is intended for anyone who wants to organize their own chess training
 
 No specific account, rating, tournament result, target time control, training availability, or campaign is prescribed by the product.
 
-The exact setup fields, required versus optional information, and how that information influences training are **TBD**. The intended audience does not establish a supported operating-system list; platform support is **TBD**.
+The approved four-step setup covers a player profile, configurable training schedule, optional campaign, and configuration summary. All configuration remains editable. See [UX/UI Design](UX_UI.md#onboarding--approved) for fields and optionality. Detailed validation and how configuration influences training remain **TBD**. Each installation is single-user, with localhost-only access and no registration or authentication. Platform support remains **TBD**.
 
 ## Intended Daily Experience — Approved
 
@@ -23,7 +23,7 @@ The exact setup fields, required versus optional information, and how that infor
 5. Record the result.
 6. Update progress and statistics.
 
-The number of actions required to start and finish a session should be kept low. The precise recording and update workflow is **TBD**.
+The number of actions required to start and finish a session should be kept low. The approved [UX/UI design](UX_UI.md) specifies one-click start, sequential exercises, timer controls, automatic recording, optional feedback, and partial completion. Detailed exercise selection, completion criteria, and time accounting remain **TBD** for Training Planner Design.
 
 ## Overarching Product Principles — Approved
 

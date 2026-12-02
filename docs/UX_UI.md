@@ -1,0 +1,122 @@
+# UX/UI Design
+
+## Status and Scope — Approved
+
+Stage **02 — UX/UI Design** is completed. This document records the user-approved design decisions. The next design stage is **03 — Training Planner Design**.
+
+UX approval does not constitute MVP scope approval, select technology, or authorize implementation. Module availability depends on approved release scope. The working release plan remains **Proposed**; detailed scoring, streak calculations, competency metrics, and analytical definitions remain **TBD**.
+
+## Visual Design — Approved
+
+- Desktop-first interface.
+- Default dark theme with a gold accent color.
+- Minimalist, professional presentation with subtle RPG elements.
+- English as the initial interface language, with future localization support.
+- Persistent sidebar navigation.
+- Hide modules unavailable in the current release.
+
+## Navigation — Approved
+
+The navigation structure is:
+
+1. Overview
+2. Training
+3. Analysis
+4. Skills
+5. Library
+6. Settings
+
+Only modules available in the approved release scope are shown.
+
+## Dashboard — Approved
+
+- Today's training is the primary element.
+- Show the active campaign.
+- Show the current rating, training streak, and weekly goal.
+- Include an annual GitHub-style activity heatmap.
+- Provide training instructions, planned duration, and required resources.
+- Allow training to start with one click.
+
+Apply the unavailable-data rule in the progress overview: hide unavailable metrics rather than fabricate values.
+
+## Active Training Session — Approved
+
+- Present exercises sequentially.
+- Provide a timer with pause, resume, and early completion.
+- Provide direct links to external training resources.
+- Automatically record training duration and completed exercises.
+- Allow optional notes and subjective difficulty assessment.
+- Support partial session completion.
+- Minimize manual data entry.
+
+Exercise selection, completion criteria, timer accounting, and detailed result rules are **TBD** for Training Planner Design.
+
+## Onboarding — Approved
+
+Use a four-step setup with a target duration of **under two minutes**:
+
+| Step | Content |
+| --- | --- |
+| 1. Player profile | Display name, optional Chess.com username and optional rating. |
+| 2. Training schedule | Configurable training days and session duration. |
+| 3. Optional campaign | Goal, target date, and preferred time control. |
+| 4. Configuration summary | Summary of the supplied configuration. |
+
+All configuration remains editable. Do not hardcode a user profile or training schedule. Skill diagnostics are outside onboarding. Detailed validation rules remain **TBD**.
+
+## Application Access — Approved
+
+- Local-first operation.
+- Single-user application.
+- No registration or authentication.
+- Localhost-only access.
+- Local data storage.
+- No mandatory cloud services.
+
+Single-user access does not prescribe a specific player: each installation uses the information supplied by its user.
+
+## Calendar and Training History — Approved
+
+- Weekly and monthly views.
+- Annual activity heatmap.
+- Detailed session history.
+- Activity states: **completed**, **partial**, **missed**, **planned**, and **rest**.
+- Clickable days with session details and correction capability.
+- Current streak, longest streak, and consistency metrics.
+- Planned rest days do not break streaks.
+
+Detailed state classification, streak calculations, and consistency formulas remain **TBD**. Existing principles concerning weekends and planned rest continue to apply.
+
+## Progress Overview — Approved
+
+Keep three areas separate:
+
+1. Training consistency.
+2. Competitive performance and game quality.
+3. Demonstrated chess competencies.
+
+Include rating history, baseline comparisons, period filters, and report export. Update statistics automatically when relevant data becomes available. Hide unavailable metrics rather than fabricate values.
+
+Detailed competency metrics, baseline definitions, analytical definitions, and report formats remain **TBD**. Keep consistency rewards separate from actual skill development.
+
+## Settings — Approved
+
+- Player profile.
+- Training schedule and planned breaks.
+- Campaign.
+- Appearance and language.
+- Engine and integrations.
+- Data management, import, export, backup, and restore.
+
+Save settings automatically. Configuration changes must preserve training history. English is the initial interface language; future localization support does not establish additional launch languages.
+
+## Design Constraints and Open Details
+
+- **Approved:** prioritize **Zero Decision Fatigue** and the other principles in [Vision](VISION.md#overarching-product-principles--approved).
+- **Approved:** separate consistency rewards from actual skill development.
+- **Approved:** show only modules available in the approved release scope.
+- **Proposed:** version assignments in the [Roadmap](ROADMAP.md#working-release-plan--proposed).
+- **TBD:** MVP boundaries, final release assignments, and acceptance criteria.
+- **TBD:** detailed scoring, streak calculations, competency metrics, and analytical definitions.
+- **TBD:** detailed Training Planner behavior, setup validation, and report/data formats.
+- **TBD:** supported operating systems and technology stack. Desktop-first is a UX direction, not a platform or framework selection.
