@@ -6,6 +6,8 @@ ChessForge is a personal, local chess training system intended to combine traini
 
 The product should remove the daily burden of deciding what and how to train, support consistency, and provide objective progress tracking. It should support actual chess training while keeping application management to a minimum.
 
+The five approved principles are **Zero Decision Fatigue**, **Consistency Over Intensity**, **Evidence-Based Training**, **Mastery Over XP**, and **Own Your Data**; see [Vision](docs/VISION.md#overarching-product-principles--approved). The [Roadmap](docs/ROADMAP.md) contains detailed design stages and a **Proposed** release plan for 0.1–1.0; it does not approve the MVP or authorize implementation.
+
 ## Personal Setup — Approved
 
 ChessForge is intended for anyone who wants to organize their personal chess training locally. Each user supplies their own information during initial setup.

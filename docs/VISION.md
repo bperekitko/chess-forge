@@ -25,15 +25,31 @@ The exact setup fields, required versus optional information, and how that infor
 
 The number of actions required to start and finish a session should be kept low. The precise recording and update workflow is **TBD**.
 
-## Product Principles — Approved
+## Overarching Product Principles — Approved
 
-- Real chess improvement is the priority.
-- Activities without training value should not earn rewards.
-- Consistency XP and demonstrated competence must remain distinct.
-- Training duration alone does not demonstrate mastery.
-- Planned rest days must not be penalized; weekend use must not be mandatory.
-- Chess evaluations must have a reliable analytical basis.
-- Engine results, heuristics, and hypotheses about mistake causes must be distinguished.
+### 1. Zero Decision Fatigue
+
+On launch, the user should immediately know what to train, for how long, and with which tool or material. Minimize decisions and actions needed to start and finish a session. Training should reflect the user's own setup and availability.
+
+### 2. Consistency Over Intensity
+
+Prioritize regular, sustainable training over occasional sessions lasting many hours. The schedule and session duration depend on each user's availability. Weekends and planned rest days should not break a training streak; weekend use must not be mandatory. Exact calendar and streak rules remain **TBD**.
+
+### 3. Evidence-Based Training
+
+Base training priorities on objective game analysis, identified weaknesses, and periodic progress verification. Base position and variation evaluations on verified engine analysis. Distinguish engine results and other established facts from heuristics and hypotheses about the causes of mistakes. Do not fabricate evaluations or missing evidence.
+
+### 4. Mastery Over XP
+
+Gamification supports consistency; actual chess improvement remains the priority. Separate XP for regular practice from competence demonstrated through tests and quality of play. Do not reward activities without training value or equate training duration with mastery. Specific tests, metrics, and mastery criteria remain **TBD**.
+
+### 5. Own Your Data
+
+Training data stays under the user's control and is stored locally, with export and backup capabilities. Basic functions should work offline without mandatory cloud services or paid APIs. Exact formats, backup/restore behavior, and the offline baseline remain **TBD**.
+
+### Applying the Principles
+
+Evaluate each proposed feature by its contribution to real chess improvement, consistency, and simple daily use. Avoid expanding application management at the expense of training time. These principles guide product decisions; delivery scope and implementation choices still require agreement.
 
 ## Target Product Concept — Proposed
 

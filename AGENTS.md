@@ -42,6 +42,8 @@
 
 ## Product Principles
 
+Apply the five approved principles in [docs/VISION.md](docs/VISION.md#overarching-product-principles--approved): **Zero Decision Fatigue**, **Consistency Over Intensity**, **Evidence-Based Training**, **Mastery Over XP**, and **Own Your Data**. Evaluate new features by their contribution to chess improvement, consistency, and simple daily use.
+
 - Design for users who supply their own information during initial setup; do not hardcode a specific user profile, schedule, or campaign.
 - Minimize the actions required to start and finish training.
 - Prioritize real improvement in chess skills.
@@ -49,6 +51,9 @@
 - Separate XP for consistency from actual competence levels.
 - Do not equate time spent training with mastery.
 - Do not penalize planned rest days.
+- Weekends and planned rest days must not break training streaks; detailed calendar rules remain TBD.
 - Do not require daily use on weekends.
 - Do not generate chess position evaluations without a reliable analytical basis.
 - Distinguish engine results, heuristics, and hypotheses about the causes of mistakes.
+- Base training priorities on objective game analysis, identified weaknesses, and periodic progress verification; the delivery stage and detailed mechanisms remain Proposed or TBD as documented.
+- Keep training data local and under the user's control, with export and backup capabilities. Basic functions must work offline without mandatory cloud services or paid APIs.

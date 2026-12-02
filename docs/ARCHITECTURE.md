@@ -15,6 +15,8 @@ This document records approved technical constraints and proposed implementation
 
 The exact offline baseline and operational details remain **TBD**. External game retrieval and online learning resources need an explicit distinction from offline functionality.
 
+The approved **Own Your Data** principle requires locally stored training data under the user's control. The other overarching principles are defined in [Vision](VISION.md#overarching-product-principles--approved). The [Roadmap](ROADMAP.md) proposes design stages and release scopes; these do not select a stack or approve implementation contracts.
+
 ## Candidate Technologies — Proposed
 
 | Area | Candidate | Intended role |
