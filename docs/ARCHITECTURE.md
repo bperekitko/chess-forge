@@ -20,6 +20,14 @@ The exact offline baseline and operational details remain **TBD**. External game
 
 The approved **Own Your Data** principle requires locally stored training data under the user's control. The other overarching principles are defined in [Vision](VISION.md#overarching-product-principles--approved). Stage 02 is completed; [UX/UI Design](UX_UI.md) records approved interaction and access constraints, including an English-first interface with future localization support. The [Roadmap](ROADMAP.md) retains Proposed future release scopes; neither document selects a stack or approves implementation contracts.
 
+## Training Responsibilities and Data Boundaries — Approved
+
+[Training Planner Design](TRAINING_PLANNER.md) separates program management, scheduling, and session execution (Training Planner) from generation and personalization (Training Engine). The engine must operate locally without mandatory AI APIs. These responsibilities do not select services, processes, frameworks, or a stack.
+
+Initially support structured ChatGPT plan imports and manual configuration. Separate reusable exercise templates from individual executions and store execution results independently. Preserve training history, original plans, and actual execution when plans or sessions change. Campaigns are optional; general improvement must work without one.
+
+Technical schemas, import validation, detailed generation/adaptation algorithms, and release assignments remain TBD or Proposed as documented in the planner design.
+
 ## Candidate Technologies — Proposed
 
 | Area | Candidate | Intended role |
@@ -47,7 +55,8 @@ These are candidates supplied in the brief, not approved dependencies. Availabil
 - Supported operating systems, local startup, packaging, and process lifecycle.
 - Storage and use of the approved initial setup fields; detailed validation and persistence rules.
 - Technical mechanisms for localhost-only access, automatic settings saving, history preservation, and future localization.
-- Data model and boundaries between the proposed modules.
+- Technical data model for the approved training hierarchy, template/execution separation, original-plan preservation, and session recovery; remaining module boundaries.
+- Technical mechanisms for local mission generation, resource-availability checks, and book/course progress tracking.
 - Offline data availability and handling of unavailable external resources.
 - Chess.com and PGN import behavior, including repeated imports and error handling.
 - Training-plan import format, validation, and handling of invalid input.

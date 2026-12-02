@@ -12,7 +12,7 @@ ChessForge is intended for anyone who wants to organize their own chess training
 
 No specific account, rating, tournament result, target time control, training availability, or campaign is prescribed by the product.
 
-The approved four-step setup covers a player profile, configurable training schedule, optional campaign, and configuration summary. All configuration remains editable. See [UX/UI Design](UX_UI.md#onboarding--approved) for fields and optionality. Detailed validation and how configuration influences training remain **TBD**. Each installation is single-user, with localhost-only access and no registration or authentication. Platform support remains **TBD**.
+The approved four-step setup covers a player profile, configurable training schedule, optional campaign, and configuration summary. All configuration remains editable. See [UX/UI Design](UX_UI.md#onboarding--approved) for fields and optionality. Detailed validation and personalization algorithms remain **TBD**; [Training Planner Design](TRAINING_PLANNER.md) approves the initial structured import/manual approach, user-defined availability, and support for improvement without a campaign. Each installation is single-user, with localhost-only access and no registration or authentication. Platform support remains **TBD**.
 
 ## Intended Daily Experience — Approved
 
@@ -23,7 +23,7 @@ The approved four-step setup covers a player profile, configurable training sche
 5. Record the result.
 6. Update progress and statistics.
 
-The number of actions required to start and finish a session should be kept low. The approved [UX/UI design](UX_UI.md) specifies one-click start, sequential exercises, timer controls, automatic recording, optional feedback, and partial completion. Detailed exercise selection, completion criteria, and time accounting remain **TBD** for Training Planner Design.
+The number of actions required to start and finish a session should be kept low. The approved [UX/UI design](UX_UI.md) specifies one-click start, sequential exercises, timer controls, automatic recording, optional feedback, and partial completion. The approved [Training Planner design](TRAINING_PLANNER.md) specifies per-exercise timing excluding pauses, optional overtime, confirmation or defined completion criteria, interruption recovery, and original-plan/execution preservation. Detailed exercise-selection and assessment algorithms remain **TBD**.
 
 ## Overarching Product Principles — Approved
 
@@ -55,7 +55,7 @@ Evaluate each proposed feature by its contribution to real chess improvement, co
 
 The target concept includes a dashboard, training planner, habit tracking, gamification, game analysis, a skill tree, a training library, a puzzle bank, spaced repetition, progress tracking, and campaigns.
 
-These modules are a long-term concept, not an approved MVP. See [Requirements](REQUIREMENTS.md) for their intended responsibilities.
+Approved functional concepts for the Training Planner, local Training Engine, exercise system, and Training Library are recorded in TRAINING_PLANNER.md. The broader module list remains a long-term concept, not an approved MVP. See [Requirements](REQUIREMENTS.md) for their intended responsibilities.
 
 ## Success Definition — TBD
 

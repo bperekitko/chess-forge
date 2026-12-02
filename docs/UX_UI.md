@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **02 — UX/UI Design** is completed. This document records the user-approved design decisions. The next design stage is **03 — Training Planner Design**.
+Stage **02 — UX/UI Design** is completed. This document records the user-approved design decisions. Stage **03 — Training Planner Design** is also completed; see [Training Planner Design](TRAINING_PLANNER.md). The next design stage is **04 — Gamification Design**.
 
 UX approval does not constitute MVP scope approval, select technology, or authorize implementation. Module availability depends on approved release scope. The working release plan remains **Proposed**; detailed scoring, streak calculations, competency metrics, and analytical definitions remain **TBD**.
 
@@ -49,7 +49,7 @@ Apply the unavailable-data rule in the progress overview: hide unavailable metri
 - Support partial session completion.
 - Minimize manual data entry.
 
-Exercise selection, completion criteria, timer accounting, and detailed result rules are **TBD** for Training Planner Design.
+The approved [Training Planner design](TRAINING_PLANNER.md#session-management--approved) adds per-exercise timers, exclusion of paused time, overtime without automatic termination, confirmation or defined completion criteria, interruption saving, resume from the last exercise, recorded skips, in-session modification, and preservation of original plans and actual execution. Detailed selection algorithms, exercise-specific criteria/metrics, and technical schemas remain **TBD**.
 
 ## Onboarding — Approved
 
@@ -85,7 +85,7 @@ Single-user access does not prescribe a specific player: each installation uses 
 - Current streak, longest streak, and consistency metrics.
 - Planned rest days do not break streaks.
 
-Detailed state classification, streak calculations, and consistency formulas remain **TBD**. Existing principles concerning weekends and planned rest continue to apply.
+Calendar activity states are distinct from the session statuses in [Training Planner Design](TRAINING_PLANNER.md#session-statuses--approved). Detailed state classification/mapping, streak calculations, and consistency formulas remain **TBD**. Existing principles concerning weekends and planned rest continue to apply.
 
 ## Progress Overview — Approved
 
@@ -118,5 +118,6 @@ Save settings automatically. Configuration changes must preserve training histor
 - **Proposed:** version assignments in the [Roadmap](ROADMAP.md#working-release-plan--proposed).
 - **TBD:** MVP boundaries, final release assignments, and acceptance criteria.
 - **TBD:** detailed scoring, streak calculations, competency metrics, and analytical definitions.
-- **TBD:** detailed Training Planner behavior, setup validation, and report/data formats.
+- **Approved:** functional Training Planner behavior in TRAINING_PLANNER.md, including the initial import/manual approach and session controls.
+- **TBD:** detailed planning/review/adaptation algorithms, setup validation, report/data formats, and the effects of partial, missed, and rescheduled sessions on streaks and XP.
 - **TBD:** supported operating systems and technology stack. Desktop-first is a UX direction, not a platform or framework selection.

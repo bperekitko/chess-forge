@@ -1,0 +1,176 @@
+# Training Planner Design
+
+## Status and Scope — Approved
+
+Stage **03 — Training Planner Design** is completed. This document records approved functional concepts and constraints. The next design stage is **04 — Gamification Design**.
+
+Training Planner approval does not constitute MVP scope or technology approval and does not authorize implementation. Release assignments remain **Proposed**, while detailed algorithms and technical schemas remain **TBD**. Preserve the approved [UX/UI design](UX_UI.md).
+
+## Training Architecture — Approved
+
+| Component | Responsibility |
+| --- | --- |
+| Training Planner | Program management, scheduling, and session execution. |
+| Training Engine | Generation and personalization of training programs. |
+
+The Training Engine must operate locally without mandatory AI APIs. These are functional responsibilities, not selected technologies or deployment units.
+
+Campaigns are optional and user-defined. Support general chess improvement without a specific campaign. Respect each user's availability, training priorities, and goals.
+
+## Training Plan Hierarchy — Approved
+
+1. Campaign (optional).
+2. Training Phase.
+3. Weekly Plan.
+4. Daily Mission.
+5. Exercise.
+
+Do not automatically increase the training budget or accumulate missed sessions. Plan updates must preserve training history.
+
+## Personalization
+
+### Inputs and Initial Approach — Approved
+
+Personalization inputs are:
+
+- Player rating and skill level.
+- Training goals.
+- Available training time.
+- Target date.
+- Competency profile and identified weaknesses.
+
+Initially use structured training-plan import from ChatGPT and manual configuration. Execute imported or manually defined programs before introducing advanced selection and adaptation. ChatGPT-prepared imports do not require a runtime AI API integration.
+
+These inputs do not make optional onboarding fields mandatory or add skill diagnostics to onboarding. Detailed handling of unavailable personalization inputs remains **TBD**; do not fabricate missing data.
+
+### Planning Modes — Proposed
+
+| Mode | Proposed approach |
+| --- | --- |
+| Manual | Manually defined or imported training programs. |
+| Guided | Rule-based personalization using training templates. |
+| Adaptive | Adjustments based on game analysis and competency assessments. |
+
+The three-mode model and release assignments remain **Proposed**. Detailed personalization algorithms remain **TBD**. The approved initial import/manual approach does not approve the full mode model or its delivery schedule.
+
+## Exercise System — Approved
+
+Separate reusable exercise templates from individual exercise executions. Support built-in and user-defined templates. Store execution results independently from templates.
+
+Exercise properties:
+
+- Name.
+- Category.
+- Target competency.
+- Difficulty.
+- Planned duration.
+- Tool.
+- Training resource.
+- Instructions.
+- Completion criteria.
+- Result metrics.
+- Repetition rules.
+
+Supported exercise types:
+
+- Time-based.
+- Quantity-based.
+- Mastery-based.
+- Study-based.
+- Analysis-based.
+- Review-based.
+- Assessment-based.
+
+Technical schemas and competency assessment algorithms remain **TBD**. Completing an exercise does not by itself establish demonstrated mastery.
+
+## Training Library — Approved
+
+Supported resource types:
+
+- Training platforms.
+- Books.
+- Courses.
+- Personal materials.
+- Training positions.
+- Local tools.
+- Videos.
+
+Resource properties:
+
+- Category.
+- Related competencies.
+- Recommended skill level.
+- Resource link or reference.
+- Availability.
+- Free or paid access.
+- User ownership or access status.
+
+Support built-in recommended resources, user-defined resources, and progress tracking for books and courses. Provide a baseline library of free training resources. Never assign exercises requiring resources unavailable to the user.
+
+Tracking an optionally available paid resource does not introduce mandatory paid APIs or services. The exact resource catalogue and progress-tracking mechanisms remain **TBD**.
+
+## Daily Mission Generator — Approved Functional Concept
+
+Generation inputs:
+
+- Available training time.
+- Current training phase.
+- Training priorities.
+- Scheduled reviews.
+- Available resources.
+- Training history.
+- Competency level.
+
+Generation rules:
+
+- Automatically prepare missions for scheduled training days.
+- Respect the user's training budget.
+- Allow shortening, rescheduling, and manual modification.
+- Do not automatically accumulate missed sessions.
+- Avoid unjustified random exercise selection.
+- Provide a brief explanation of exercise assignment.
+- Preserve historical sessions when plans change.
+
+Initially execute imported or manually defined programs. Advanced exercise selection and adaptation belong to subsequent development stages; their approaches and release assignments remain **Proposed**. Priority weights, review algorithms, and adaptation rules remain **TBD**.
+
+## Session Management — Approved
+
+- One-click start from the dashboard.
+- An individual timer for each exercise.
+- Exclude paused time from training duration.
+- Allow overtime without automatic termination.
+- Require user confirmation or satisfaction of defined completion criteria to complete an exercise.
+- Automatically save progress when interrupted.
+- Resume from the last exercise.
+- Allow skipping exercises and record skips.
+- Allow session modification during training.
+- Allow optional difficulty assessment and notes.
+- Preserve both the original plan and actual execution.
+
+Respecting the planned budget does not automatically terminate a session when the user chooses to continue into overtime.
+
+### Session Statuses — Approved
+
+- Planned.
+- In progress.
+- Completed.
+- Partial.
+- Missed.
+- Rescheduled.
+
+These are session statuses. The approved calendar activity states remain **completed**, **partial**, **missed**, **planned**, and **rest**. Detailed mapping between session statuses and calendar activity states remains **TBD**; a rest day is not an additional session status.
+
+The effects of partial, missed, and rescheduled sessions on streaks and XP remain **TBD** for Gamification Design. Planned rest days continue to preserve streaks under the approved product principles.
+
+## Constraints and Open Details
+
+- **Approved:** apply all five principles in [Vision](VISION.md#overarching-product-principles--approved): Zero Decision Fatigue, Consistency Over Intensity, Evidence-Based Training, Mastery Over XP, and Own Your Data.
+- **Approved:** preserve approved UX/UI behavior and generalize the application for different users.
+- **Approved:** separate training activity from demonstrated mastery.
+- **Approved:** no mandatory cloud services, paid APIs, or runtime AI APIs.
+- **Approved:** preserve training history, original plans, and actual execution when configuration or sessions change.
+- **Proposed:** the three planning modes, advanced selection/adaptation approaches, and release assignments in the [Roadmap](ROADMAP.md#working-release-plan--proposed).
+- **TBD:** personalization algorithms, priority weights, review algorithms, adaptation rules, and competency assessment algorithms.
+- **TBD:** technical schemas, structured plan-import format and validation, exact resource catalogue, and book/course progress-tracking mechanisms.
+- **TBD:** detailed session-state transitions and calendar mapping, scoring, streak calculations, and effects of partial, missed, and rescheduled sessions on XP and streaks.
+- **TBD:** MVP boundaries, final delivery scopes, and technology choices.

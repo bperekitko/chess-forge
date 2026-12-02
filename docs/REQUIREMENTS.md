@@ -25,6 +25,8 @@ Status definitions are maintained in the [README](../README.md#status-convention
 | R-11 | Use the approved four-step onboarding: player profile, configurable training schedule, optional campaign, and summary. Target under two minutes; keep all configuration editable and exclude skill diagnostics. Detailed validation and training personalization are TBD. |
 | R-12 | Keep training data stored locally and under the user's control. |
 | R-13 | Provide single-user, localhost-only access, without registration or authentication. |
+| R-14 | Run the Training Engine locally without mandatory AI APIs. |
+| R-15 | Respect user-defined training availability, priorities, and goals. Do not automatically increase the training budget or accumulate missed sessions; preserve history when plans change. |
 
 These constraints describe the intended product; delivery stages are unresolved.
 
@@ -42,12 +44,28 @@ Stage **02 — UX/UI Design** is completed. [UX/UI Design](UX_UI.md) is the deta
 | UX-06 | Progress | Separate consistency, competitive performance/game quality, and demonstrated competencies. Include rating history, baseline comparisons, period filters, and report export. Automatically update statistics when data becomes available; hide unavailable metrics. |
 | UX-07 | Settings | Profile, schedule/planned breaks, campaign, appearance/language, engine/integrations, and data management including import/export/backup/restore. Save automatically and preserve history when configuration changes. |
 
-## Target Modules — Proposed
+## Training Planner Requirements — Approved
+
+Stage **03 — Training Planner Design** is completed. [Training Planner Design](TRAINING_PLANNER.md) is the detailed specification. These functional approvals do not approve MVP inclusion, release assignments, algorithms, or technology choices.
+
+| ID | Area | Approved requirement |
+| --- | --- | --- |
+| TP-01 | Responsibilities and hierarchy | Planner manages programs, schedules, and execution; Engine generates/personalizes programs locally. Hierarchy: optional Campaign, Training Phase, Weekly Plan, Daily Mission, Exercise. Support general improvement without a campaign. |
+| TP-02 | Personalization inputs and initial approach | Inputs: rating/skill level, goals, available time, target date, competency profile, and weaknesses. Initially use structured ChatGPT plan imports and manual configuration. Missing-data handling and detailed personalization algorithms are TBD; optional onboarding fields remain optional. |
+| TP-03 | Exercise system | Separate reusable built-in/user-defined templates from executions and store results independently. Support the approved properties and time-, quantity-, mastery-, study-, analysis-, review-, and assessment-based types. Technical schemas and assessment algorithms are TBD. |
+| TP-04 | Training Library | Support platforms, books, courses, personal materials, positions, local tools, and videos with category, competencies, skill level, link/reference, availability, free/paid status, and ownership/access data. Support built-in/user resources and book/course progress. Provide a free baseline library; never assign unavailable resources. Exact catalogue and tracking mechanisms are TBD. |
+| TP-05 | Daily missions | Use available time, phase, priorities, scheduled reviews, resources, history, and competency level. Prepare missions on scheduled days within budget; allow shortening, rescheduling, and manual changes. Explain assignments, avoid unjustified random selection, preserve history, and do not accumulate missed sessions. Initially execute imported/manual programs; advanced selection and adaptation are later-stage proposals. |
+| TP-06 | Session execution | One-click start; per-exercise timers excluding pauses; overtime without automatic termination; completion by user confirmation or defined criteria. Save on interruption, resume from the last exercise, record skips, allow in-session modification and optional difficulty/notes, and preserve original plans and actual execution. |
+| TP-07 | Session statuses | Planned, In progress, Completed, Partial, Missed, Rescheduled. Calendar activity states remain separately defined in UX-05. Detailed mapping and effects of partial/missed/rescheduled sessions on streaks and XP are TBD for Gamification Design. |
+
+## Module Catalogue — Proposed Delivery Scope
+
+The table retains the target module catalogue. Training Planner and Training Library functional concepts are now Approved in TP-01–TP-07; approved UX behavior is recorded in UX-01–UX-07. The catalogue does not approve any module's delivery version or the MVP scope.
 
 | Module | Intended responsibility |
 | --- | --- |
 | Dashboard | Today's training, progress, calendar, and key statistics |
-| Training Planner | Annual, monthly, weekly, and daily plans |
+| Training Planner | Approved hierarchy: optional campaign, training phase, weekly plan, daily mission, exercise; annual/monthly planning views remain Proposed |
 | Habit Tracker | Activity calendar, training streaks, and consistency |
 | Gamification | XP, levels, achievements, missions, and milestones |
 | Game Analyzer | Import Chess.com games and PGN files; analyze games with Stockfish |
@@ -62,7 +80,7 @@ The [Roadmap](ROADMAP.md#working-release-plan--proposed) proposes release assign
 
 ## Additional Roadmap Capabilities — Proposed
 
-The supplied roadmap also proposes a skill audit, analysis diagnostics and reports, and an adaptive training program. Their provisional release assignments are recorded in the roadmap. Behavior, acceptance criteria, and final scope remain **TBD**; these are not additional approved MVP requirements. Session timer controls are now Approved UX behavior in UX-03, while their delivery version and detailed time accounting remain unresolved.
+The supplied roadmap also proposes a skill audit, analysis diagnostics and reports, and an adaptive training program. The three planning modes (Manual, Guided, Adaptive) are **Proposed**; the initial import/manual approach is **Approved**. Detailed algorithms, acceptance criteria, and final delivery scope remain **TBD**. Session controls and time accounting are now Approved in TP-06, while their delivery version remains unresolved.
 
 ## Product Integrity — Approved
 
@@ -84,10 +102,11 @@ Apply the five overarching principles in [Vision](VISION.md#overarching-product-
 - MVP boundaries and acceptance criteria.
 - Detailed validation of approved onboarding fields and how user information affects training.
 - Supported operating systems.
-- Initial training content and how daily sessions are selected.
-- Exercise completion criteria and detailed result definitions within the approved session flow; detailed activity-state classification, missed-session handling, calendar rules, and streak calculations.
+- Exact training/resource catalogue, personalization algorithms, priority weights, scheduled-review algorithms, and advanced exercise-selection/adaptation rules within the approved mission constraints.
+- Exercise-specific completion criteria and result metrics, competency assessment algorithms, and technical template/execution schemas.
+- Detailed session-state transitions and mapping to calendar activity states; streak calculations and effects of partial, missed, and rescheduled sessions on XP/streaks for Gamification Design.
 - XP rules, competence verification, and progress metrics.
-- Timer accounting within approved pause/resume/early-completion controls; skill-audit criteria, diagnostic reports, and adaptive training rules.
+- Book/course progress-tracking mechanisms, skill-audit criteria, diagnostic reports, and detailed persistence/recovery mechanisms for approved session behavior.
 - Campaign planning, milestone behavior, and success criteria; actual goals, dates, and preferred time controls are user-provided configuration.
 - Baseline definitions, analytical metrics, and report export formats.
 - Offline baseline and behavior for features that require external resources.
@@ -96,4 +115,4 @@ Apply the five overarching principles in [Vision](VISION.md#overarching-product-
 
 ## Current Limitations
 
-There is no application to run or test. UX/UI behavior is approved in UX_UI.md; detailed training logic, data formats, quantitative success criteria, and release assignments remain unresolved. No specific user profile, schedule, or campaign is established as a product default.
+There is no application to run or test. UX/UI and Training Planner functional behavior are Approved in UX_UI.md and TRAINING_PLANNER.md. Detailed algorithms, technical schemas, data formats, quantitative success criteria, and release assignments remain unresolved. No specific user profile, schedule, or campaign is established as a product default.

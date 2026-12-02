@@ -56,7 +56,7 @@ Source: the user's request to incorporate CHESSFORGE_PRINCIPLES.md while retaini
 
 Stage 02 is completed. Adopt the visual design, sidebar navigation, dashboard, sequential training-session flow, editable four-step onboarding, calendar/history, separated progress areas, and automatically saved settings documented in [UX/UI Design](UX_UI.md).
 
-The interface is desktop-first, defaults to dark with gold accents, and starts in English with future localization support. Hide unavailable modules and metrics. Settings changes must preserve training history. Stage **03 — Training Planner Design** is next; detailed planner rules remain TBD.
+The interface is desktop-first, defaults to dark with gold accents, and starts in English with future localization support. Hide unavailable modules and metrics. Settings changes must preserve training history. The subsequent completion of stage 03 and next-stage status are recorded in D-020.
 
 Rationale: prioritize Zero Decision Fatigue while separating consistency rewards from actual skill development. UX approval does not approve MVP scope, release assignments, analytical definitions, or technology choices.
 
@@ -72,13 +72,35 @@ Consequences: future architecture must respect this access boundary. Technical e
 
 Source: the user's approved stage 02 application-access decisions.
 
+### D-020 — Completed Training Planner Design
+
+**Status: Approved**
+
+Stage **03 — Training Planner Design** is completed. Adopt the functional concepts in [Training Planner Design](TRAINING_PLANNER.md): the optional Campaign → Training Phase → Weekly Plan → Daily Mission → Exercise hierarchy, personalization inputs, reusable templates separated from executions, resource availability constraints, mission-generation rules, and session management.
+
+Initially use structured training-plan import from ChatGPT and manual configuration. Do not automatically expand training budgets or accumulate missed sessions. Preserve history, original plans, and actual execution. Session timers are per exercise, exclude pauses, and allow overtime without automatic termination. Completion requires confirmation or defined criteria; support interruption recovery, recorded skips, and in-session modification.
+
+Session statuses are Planned, In progress, Completed, Partial, Missed, and Rescheduled. They are distinct from calendar activity states; detailed mapping and effects of partial/missed/rescheduled sessions on streaks and XP remain TBD.
+
+The next stage is **04 — Gamification Design**. Manual/Guided/Adaptive planning modes and release assignments remain Proposed; algorithms, schemas, the exact resource catalogue, and progress-tracking mechanisms remain TBD. This approval preserves the approved UX/UI and does not approve MVP scope or technology.
+
+Source: the user's approved stage 03 Training Planner decisions.
+
+### D-021 — Planner and Local Engine Responsibilities
+
+**Status: Approved**
+
+Separate Training Planner responsibilities (program management, scheduling, session execution) from Training Engine responsibilities (program generation and personalization). The engine must operate locally without mandatory AI APIs. Campaigns are optional; support general improvement without one. These functional boundaries do not select services or technologies.
+
+Source: the user's approved stage 03 training architecture.
+
 ## Pending Decisions
 
 | ID | Topic | Status | Current position |
 | --- | --- | --- | --- |
 | D-004 | MVP scope | TBD | The module list is a target concept. The working 0.1–1.0 release plan is Proposed; MVP boundaries and their relationship to 0.1 require approval. |
 | D-005 | Technology stack | Proposed | React, TypeScript, Python, FastAPI, SQLite, python-chess, Stockfish, and the public Chess.com API are candidates. |
-| D-006 | Detailed training logic | TBD | UX flow, timer controls, automatic recording, and optional feedback are Approved in D-018. Exercise selection, completion criteria, timer accounting, and detailed result definitions remain open. |
+| D-006 | Detailed training algorithms and schemas | TBD | D-020 approves initial import/manual execution, mission constraints, per-exercise timing excluding pauses, overtime, confirmation/criteria-based completion, recovery, skips, and plan preservation. Detailed selection/review algorithms, exercise-specific criteria/metrics, technical schemas, and state transitions remain open. |
 | D-007 | Detailed calendar and gamification rules | TBD | Views, activity-state names, history corrections, and preservation of streaks across planned rest are Approved. Detailed state classification, streak calculations, consistency metrics, XP, and levels require agreement. |
 | D-008 | Competence and progress assessment | TBD | Three separate progress areas, rating history, comparisons, filters, report export, automatic updates, and hiding unavailable metrics are Approved. Verification methods, metric/baseline definitions, and analytical interpretation remain open. |
 | D-009 | Detailed campaign planning | TBD | Optional editable setup with goal, target date, and preferred time control is Approved. Milestone behavior, training plans, and success criteria remain open; specific goals and dates are user-provided. |
@@ -86,8 +108,10 @@ Source: the user's approved stage 02 application-access decisions.
 | D-011 | Data interchange and recovery | TBD | Import/export formats, ChatGPT plan format, validation, and backup/restore mechanism are unspecified. |
 | D-012 | Game analysis | TBD | Import scope, engine integration, analysis settings, and puzzle extraction behavior are unspecified. |
 | D-013 | Local application operation | TBD | Supported operating systems, startup, packaging, process lifecycle, and data model are unspecified. |
-| D-015 | Detailed setup validation and personalization | TBD | Four steps, fields and optionality, under-two-minute target, editability, and exclusion of diagnostics are Approved in D-018. Detailed validation and the effect on training remain open. |
-| D-017 | Remaining design stages and release sequence | Proposed | Stage 02 is completed and Approved; stage 03 is the agreed next stage. Remaining future stage scopes and working releases 0.1–1.0 remain Proposed, with analysis before expanded gamification. Final delivery scopes, dates, and acceptance criteria remain TBD. |
+| D-015 | Detailed setup validation and personalization | TBD | D-018 approves onboarding; D-020 approves personalization inputs and the initial import/manual approach. Detailed validation, missing-input handling, and personalization algorithms remain open; diagnostics stay outside onboarding. |
+| D-017 | Remaining design stages and release sequence | Proposed | Stages 02 and 03 are completed and Approved; stage 04 is the agreed next stage. Remaining future stage scopes and working releases 0.1–1.0 remain Proposed, with analysis before expanded gamification. Final delivery scopes, dates, and acceptance criteria remain TBD. |
+| D-022 | Planning modes and advanced adaptation | Proposed | Manual, Guided, and Adaptive modes are a proposed planning model; the initial structured import/manual approach is Approved. Detailed personalization, priority weights, review algorithms, adaptation rules, and release assignments remain TBD. |
+| D-023 | Resource catalogue and progress mechanisms | TBD | Resource types/properties, built-in/user-defined resources, free baseline resources, book/course progress tracking, and excluding unavailable resources are Approved. Exact catalogue and tracking mechanisms remain open. |
 
 The source for D-017 is the user's supplied CHESSFORGE_ROADMAP.md. Its user-specific profile, fixed schedule, and tournament target are superseded by D-014. The responsibility split is Proposed; no implementation work is authorized by the roadmap.
 
