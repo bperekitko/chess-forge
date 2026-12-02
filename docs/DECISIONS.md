@@ -104,7 +104,7 @@ Completed sessions add one training day; partial completion of at least 50% pres
 
 XP is independent of rating and demonstrated competence and persists across campaigns. Historical corrections require XP recalculation; prevent duplicate rewards for the same event. No extra XP for artificially extended sessions; ordinary competitive games and rest earn 0 XP. Challenges are optional, limited to three active at once, and must not require additional training time or penalize failure. Mastery achievements require verified competence.
 
-Exact progression formulas/rank names, final achievement catalogue/thresholds/rewards, challenge definitions and reward overlap, completion-percentage calculation, daily aggregation, rescheduling edge cases, correction/deduplication details, and competency verification remain TBD. Example achievements are Proposed. No MVP scope, release assignment, or technology is approved by this decision.
+Exact progression formulas/rank names, final achievement catalogue/thresholds/rewards, challenge definitions and reward overlap, completion-percentage calculation, daily aggregation, rescheduling edge cases, and correction/deduplication details remain TBD. D-028 now approves the assessment model; exact competency-specific verification thresholds remain TBD. Example achievements are Proposed. No MVP scope, release assignment, or technology is approved by this decision.
 
 The subsequent completion of stage 05 and next-stage status are recorded in D-025.
 
@@ -118,9 +118,9 @@ Stage **05 — Game Analyzer Design** is completed. Adopt the seven functional b
 
 The configurable initial import sample defaults to the latest 100 rated Rapid games. Keep import separate from analysis, preserve existing data on failure, separate statistics by time control and online/over-the-board play, and never fabricate missing data. Diagnostics require evidence, traceability, sample-size awareness, and initial user verification/approval of recommendations. Later supply validated priorities to Training Engine without approving adaptive planning algorithms.
 
-Analytical exports are Markdown, JSON, CSV, and PGN; exact schemas remain TBD. Quick/Standard/Deep depths of 14/18/24 and a 0–100 priority scale remain Proposed. Exact metrics, thresholds, aggregation/priority/confidence formulas, and competency verification remain TBD. Diagnostic priorities, competence, and XP must remain distinct.
+Analytical exports are Markdown, JSON, CSV, and PGN; exact schemas remain TBD. Quick/Standard/Deep depths of 14/18/24 and a 0–100 priority scale remain Proposed. Exact analytical metrics, thresholds, aggregation/priority/confidence formulas remain TBD; competency assessment concepts are now Approved in D-028, with exact verification criteria TBD. Diagnostic priorities, competence, and XP must remain distinct.
 
-The next stage is **06 — Skill Tree Design**, including spaced repetition algorithms and mastery criteria. This approval preserves earlier UX/UI, Training Planner, and Gamification decisions and does not approve MVP boundaries, final release assignments, or the complete stack.
+The subsequent completion of stage 06 and next-stage status are recorded in D-028. This approval preserves earlier UX/UI, Training Planner, and Gamification decisions and does not approve MVP boundaries, final release assignments, or the complete stack.
 
 Source: the user's approved stage 05 Game Analyzer decisions.
 
@@ -136,6 +136,22 @@ Exact installation/update, queue/storage, equivalence, and technical integration
 
 Source: the user's approved stage 05 engine integration and operational requirements.
 
+### D-028 — Completed Skill Tree Design
+
+**Status: Approved**
+
+Stage **06 — Skill Tree Design** is completed. Adopt the eight branches, Branch → Category → Competency hierarchy, six mastery levels, four assessment methods, review constraints/adaptation directions, feedback loop and selection factors, Skills UI, and extensible catalogue/conceptual model in [Skill Tree Design](SKILL_TREE.md).
+
+Keep mastery, diagnostic priority, competitive rating, and XP independent. Allow direct higher qualification and evidence-based reassessment reductions, but do not lower mastery automatically from diagnostic weakness alone. Distinguish insufficient evidence from low proficiency; do not require rare positions to occur in games for mastery. Prerequisites guide learning without hard-locking material.
+
+Automatically integrate separate position and competency reviews into Daily Missions; use novel positions, respect rest/training budgets, preserve history, and avoid mandatory review debt or queue administration. Preserve stable competency IDs and historical progress across catalogue changes, many-to-many exercise relationships, and separation of definitions from mastery/evidence/review records.
+
+Initially use ChatGPT-interpreted reports and structured imported/manual plans; later integrate validated diagnostic priorities, competency evidence, and reviews into the local Training Engine. Advanced planning algorithms and factor weights remain TBD or Proposed.
+
+The next stage is **07 — Technical Architecture**. Exact assessment thresholds, sample sizes, intervals, evidence weighting, downgrade criteria, review algorithms, schemas, and persistence remain TBD. Initial catalogue examples and review defaults remain Proposed. This approval does not finalize MVP scope, release assignments, or technology.
+
+Source: the user's approved stage 06 Skill Tree decisions.
+
 ## Pending Decisions
 
 | ID | Topic | Status | Current position |
@@ -144,17 +160,19 @@ Source: the user's approved stage 05 engine integration and operational requirem
 | D-005 | Remaining technology stack | Proposed | React, TypeScript, Python, FastAPI, SQLite, and python-chess remain candidates. Stockfish/UCI is Approved in D-026; Chess.com/Lichess/PGN source concepts are Approved in D-025. Exact integration and the complete stack remain unresolved. |
 | D-006 | Detailed training algorithms and schemas | TBD | D-020 approves initial import/manual execution, mission constraints, per-exercise timing excluding pauses, overtime, confirmation/criteria-based completion, recovery, skips, and plan preservation. Detailed selection/review algorithms, exercise-specific criteria/metrics, technical schemas, and state transitions remain open. |
 | D-007 | Remaining calendar and gamification details | TBD | D-024 approves streak event effects, consistency metric names and monthly measure, XP values, lifetime progression concepts, challenge reward values, and exclusions. Completion-percentage calculation, daily aggregation, state mapping, rescheduling edge cases, exact progression/rank names, final catalogue/thresholds/rewards, challenge definitions/overlap, and correction/deduplication details remain open. |
-| D-008 | Competence and progress assessment | TBD | Three separate progress areas and the Game Analyzer's performance/time measurement areas and integrity rules are Approved. Exact metric/baseline definitions, thresholds, aggregation, and competency verification remain open; diagnostic priorities are not competency levels. |
+| D-008 | Exact competency assessment and progress metrics | TBD | D-028 approves six mastery levels and Knowledge/Practical/Retention Tests plus Game Evidence. Exact passing thresholds, samples, intervals, weighting, downgrade criteria, and remaining metric/baseline/aggregation definitions remain open. Diagnostic weaknesses may suggest assessment but cannot automatically reduce mastery. |
 | D-009 | Detailed campaign planning | TBD | Optional editable setup with goal, target date, and preferred time control is Approved. Milestone behavior, training plans, and success criteria remain open; specific goals and dates are user-provided. |
 | D-010 | Offline boundary | TBD | Which basic functions must work offline and how external resources behave are unspecified. |
 | D-011 | Data interchange and recovery | TBD | Game sources and Markdown/JSON/CSV/PGN analytical export formats are Approved in D-025. Exact analytical export schemas, remaining/full-data formats, ChatGPT plan format/validation, and backup/restore mechanism remain open. |
-| D-012 | Remaining analytical definitions and mechanisms | TBD | Import, local engine integration concept, analysis workflow, diagnostics, extraction, reports, and integrity are Approved in D-025/D-026. Exact metrics, thresholds, formulas, installation/update mechanisms, queue persistence, duplicate matching, technical integration, and schemas remain open. Review algorithms and mastery criteria are deferred to Skill Tree Design. |
+| D-012 | Remaining analytical definitions and mechanisms | TBD | Import, local engine integration concept, analysis workflow, diagnostics, extraction, reports, and integrity are Approved in D-025/D-026. Exact metrics, thresholds, formulas, installation/update mechanisms, queue persistence, duplicate matching, technical integration, and schemas remain open. Apply D-028's Approved review/assessment model; exact algorithms and competency-specific criteria remain TBD. |
 | D-013 | Local application operation | TBD | Supported operating systems, startup, packaging, process lifecycle, and data model are unspecified. |
 | D-015 | Detailed setup validation and personalization | TBD | D-018 approves onboarding; D-020 approves personalization inputs and the initial import/manual approach. Detailed validation, missing-input handling, and personalization algorithms remain open; diagnostics stay outside onboarding. |
-| D-017 | Remaining design stages and release sequence | Proposed | Stages 02–05 are completed and Approved; stage 06 is the agreed next stage. Remaining future stage scopes and working releases 0.1–1.0 remain Proposed, with analysis before expanded gamification. Final delivery scopes, dates, and acceptance criteria remain TBD. |
+| D-017 | Remaining design stages and release sequence | Proposed | Stages 02–06 are completed and Approved; stage 07 — Technical Architecture is the agreed next stage. Remaining future stage scopes and working releases 0.1–1.0 remain Proposed, with analysis before expanded gamification. Final delivery scopes, dates, and acceptance criteria remain TBD. |
 | D-022 | Planning modes and advanced adaptation | Proposed | Manual, Guided, and Adaptive modes are a proposed planning model; the initial structured import/manual approach is Approved. Detailed personalization, priority weights, review algorithms, adaptation rules, and release assignments remain TBD. |
 | D-023 | Resource catalogue and progress mechanisms | TBD | Resource types/properties, built-in/user-defined resources, free baseline resources, book/course progress tracking, and excluding unavailable resources are Approved. Exact catalogue and tracking mechanisms remain open. |
 | D-027 | Engine depth profiles and priority scale | Proposed | Quick 14, Standard 18, Deep 24 depths await performance/reliability testing. A 0–100 training-priority scale is Proposed; formulas and confidence thresholds remain TBD. |
+| D-029 | Initial review defaults | Proposed | Days 1/3/7/14/30/90 relative to initial learning and a default 25% of available training time for reviews, adaptable to individual needs. Values require validation; exact scheduling, interval, forgetting-risk, and budget-adaptation algorithms remain TBD. |
+| D-030 | Initial competency catalogue examples | Proposed | Category and individual competency examples in SKILL_TREE.md illustrate the Approved eight-branch extensible structure. The final catalogue and competency-specific criteria remain TBD; historical progress must survive catalogue changes. |
 
 The source for D-017 is the user's supplied CHESSFORGE_ROADMAP.md. Its user-specific profile, fixed schedule, and tournament target are superseded by D-014. The responsibility split is Proposed; no implementation work is authorized by the roadmap.
 

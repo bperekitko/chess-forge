@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **05 — Game Analyzer Design** is completed. This document records approved functional and analytical concepts. The next design stage is **06 — Skill Tree Design**.
+Stage **05 — Game Analyzer Design** is completed. This document records approved functional and analytical concepts. Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). The next stage is **07 — Technical Architecture**.
 
 The Quick/Standard/Deep profile depths and 0–100 priority scale are **Proposed**. Exact metrics, thresholds, formulas, installation mechanisms, and export schemas remain **TBD**. Approval does not approve MVP scope, release assignments, the complete technology stack, or implementation. Do not install Stockfish during this documentation stage.
 
@@ -213,7 +213,7 @@ Rules:
 - Support manual creation, editing, and approval.
 - Require additional human verification when strategic explanations cannot be reliably generated.
 
-Spaced repetition algorithms and mastery criteria remain **TBD** for Skill Tree Design. Extraction categories describe exercise content; they do not replace the exercise types or template/execution separation in TRAINING_PLANNER.md.
+[Skill Tree Design](SKILL_TREE.md) now approves competency mastery-level meanings, assessment methods, review constraints, and performance-based interval adaptation directions. Separate position and competency review schedules, use novel positions, respect training budgets, and create no mandatory accumulated review debt. Exact repetition algorithms, thresholds, evidence weighting, and downgrade criteria remain **TBD**; initial review days and budget allocation are Proposed. Diagnostic weaknesses may suggest assessment but must not automatically reduce mastery. Extraction categories describe exercise content; they do not replace the exercise types or template/execution separation in TRAINING_PLANNER.md.
 
 ## User Interface — Approved
 
@@ -266,7 +266,8 @@ Exact export schemas remain **TBD**. Approved analytical export formats do not d
 - **Proposed:** Quick/Standard/Deep depths of 14/18/24, subject to performance and reliability testing.
 - **Proposed:** a 0–100 training-priority scale.
 - **TBD:** classification thresholds, critical-position criteria, metric definitions, aggregation formulas, phase classification details, time-pressure thresholds, and thinking-time classifications.
-- **TBD:** priority formulas, confidence thresholds, and competency verification.
+- **Approved:** competency assessment methods, mastery-level meanings, and review constraints in SKILL_TREE.md; diagnostic scores remain separate and cannot automatically reduce mastery.
+- **TBD:** priority/confidence formulas and exact competency-specific verification thresholds/evidence rules.
 - **TBD:** exact engine installation/update mechanisms, technical integration, duplicate matching, queue persistence, and analytical-setting equivalence rules.
-- **TBD:** analytical export schemas, spaced repetition algorithms, and mastery criteria.
+- **TBD:** analytical export schemas, exact spaced repetition/interval/forgetting-risk algorithms, and competency-specific passing/mastery/downgrade criteria.
 - **Proposed/TBD:** release assignments; MVP scope and complete technology stack remain unapproved.

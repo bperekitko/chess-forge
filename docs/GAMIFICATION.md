@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **04 — Gamification Design** is completed. This document records approved rules and functional concepts, illustrative achievement proposals, and unresolved details. Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). The next design stage is **06 — Skill Tree Design**.
+Stage **04 — Gamification Design** is completed. This document records approved rules and functional concepts, illustrative achievement proposals, and unresolved details. Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). The next stage is **07 — Technical Architecture**.
 
 Gamification approval does not approve MVP boundaries, release assignments, technology, or implementation. The [working release plan](ROADMAP.md#working-release-plan--proposed) remains **Proposed**. Preserve the approved [UX/UI design](UX_UI.md) and [Training Planner design](TRAINING_PLANNER.md).
 
@@ -111,7 +111,7 @@ These are examples from the approved design brief. Their names and thresholds ar
 | Battle Tested | Participate in an over-the-board tournament. |
 | Mission Accomplished | Achieve a campaign goal. |
 
-The exact achievement catalogue, thresholds, rewards, and competency-verification methods remain **TBD**. A time-based dedication achievement is not evidence of chess mastery. An illustrative tournament achievement does not change the rule that ordinary competitive games earn 0 XP.
+The exact achievement catalogue, thresholds, and rewards remain **TBD**. [Skill Tree Design](SKILL_TREE.md) approves mastery-level meanings and four assessment methods; competency-specific passing thresholds, evidence weighting, and downgrade criteria remain **TBD**. A time-based dedication achievement is not evidence of chess mastery. An illustrative tournament achievement does not change the rule that ordinary competitive games earn 0 XP.
 
 ## Challenges — Approved
 
@@ -152,7 +152,7 @@ Detailed challenge eligibility, completion criteria, and interactions with overl
 - Detailed consistency metric definitions and aggregation.
 - Calendar state aggregation, session/calendar mapping, and rescheduling edge cases.
 - Reward deduplication, reward overlap, and historical correction rules.
-- Competency verification.
+- Competency-specific verification thresholds, evidence weighting, and downgrade criteria within the Approved Skill Tree assessment model.
 - Release assignments and MVP boundaries.
 
 These open details do not reopen the approved event effects, reward values, persistence rules, or excluded mechanics. No implementation or technology choice is authorized by this document.

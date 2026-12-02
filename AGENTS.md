@@ -49,7 +49,8 @@ Apply the five approved principles in [docs/VISION.md](docs/VISION.md#overarchin
 - Prioritize real improvement in chess skills.
 - Do not reward activities without training value.
 - Separate XP and gamification levels from chess rating and actual competence levels. Do not require additional training time for rewards.
-- Do not equate time spent training with mastery.
+- Do not equate time spent training with mastery. Apply Approved assessment and review rules in [docs/SKILL_TREE.md](docs/SKILL_TREE.md): keep mastery, diagnostic priority, rating, and XP independent; diagnostic weaknesses may trigger assessment but must not automatically reduce mastery.
+- Respect the user's training budget, reschedule rest-day reviews, and do not create mandatory accumulated review debt.
 - Do not penalize planned rest days.
 - Weekends and planned rest days must not break training streaks. Apply Approved event effects and XP rules in [docs/GAMIFICATION.md](docs/GAMIFICATION.md); completion-percentage calculation, daily aggregation, and rescheduling edge cases remain TBD.
 - Do not require daily use on weekends.

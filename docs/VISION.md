@@ -41,7 +41,7 @@ Base training priorities on objective game analysis, identified weaknesses, and 
 
 ### 4. Mastery Over XP
 
-Gamification supports consistency; actual chess improvement remains the priority. Separate XP for regular practice from competence demonstrated through tests and quality of play. Do not reward activities without training value or equate training duration with mastery. Lifetime XP and levels remain independent of rating, official chess titles, and demonstrated competence. Mastery achievements require verified competence. Specific tests, competency metrics, and mastery criteria remain **TBD**.
+Gamification supports consistency; actual chess improvement remains the priority. Separate XP for regular practice from competence demonstrated through tests and quality of play. Do not reward activities without training value or equate training duration with mastery. Lifetime XP and levels remain independent of rating, official chess titles, and demonstrated competence. Mastery achievements require verified competence. [Skill Tree Design](SKILL_TREE.md) approves eight branches, mastery levels 0–5, and Knowledge/Practical/Retention Tests plus Game Evidence. Mastery, diagnostic priority, rating, and XP remain independent. Insufficient evidence differs from low proficiency; diagnostic weaknesses do not automatically lower mastery. Exact competency-specific tests, thresholds, evidence weighting, and downgrade criteria remain **TBD**.
 
 ### 5. Own Your Data
 
@@ -55,8 +55,8 @@ Evaluate each proposed feature by its contribution to real chess improvement, co
 
 The target concept includes a dashboard, training planner, habit tracking, gamification, game analysis, a skill tree, a training library, a puzzle bank, spaced repetition, progress tracking, and campaigns.
 
-Approved functional concepts for the Training Planner, local Training Engine, exercise system, and Training Library are recorded in TRAINING_PLANNER.md. Approved gamification rules and concepts are recorded in [Gamification Design](GAMIFICATION.md), with illustrative achievements Proposed and exact progression/catalogue details TBD. Approved import, analysis, diagnostic, extraction, and reporting concepts are recorded in GAME_ANALYZER.md; profile depths and the priority scale remain Proposed, and detailed metrics remain TBD. The broader module list remains a long-term concept, not an approved MVP. See [Requirements](REQUIREMENTS.md) for their intended responsibilities.
+Approved functional concepts for the Training Planner, local Training Engine, exercise system, and Training Library are recorded in TRAINING_PLANNER.md. Approved gamification rules and concepts are recorded in [Gamification Design](GAMIFICATION.md), with illustrative achievements Proposed and exact progression/catalogue details TBD. Approved import, analysis, diagnostic, extraction, and reporting concepts are recorded in GAME_ANALYZER.md; profile depths and the priority scale remain Proposed, and detailed metrics remain TBD. Approved Skill Tree and review concepts are recorded in SKILL_TREE.md; initial catalogue examples/review defaults are Proposed and exact algorithms remain TBD. The broader module list remains a long-term concept, not an approved MVP. See [Requirements](REQUIREMENTS.md) for their intended responsibilities.
 
 ## Success Definition — TBD
 
-The desired outcomes are easier daily training decisions, consistency, and objectively observable improvement. Specific metrics, baselines, competence verification methods, and campaign success criteria require agreement with the user.
+The desired outcomes are easier daily training decisions, consistency, and objectively observable improvement. Specific metrics, baselines, competency-specific verification thresholds, and campaign success criteria require agreement with the user; the four assessment methods and mastery-level meanings are Approved in SKILL_TREE.md.

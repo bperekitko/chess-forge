@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **03 — Training Planner Design** is completed. This document records approved functional concepts and constraints. Stage **04 — Gamification Design** is also completed; see [Gamification Design](GAMIFICATION.md). Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). The next design stage is **06 — Skill Tree Design**.
+Stage **03 — Training Planner Design** is completed. This document records approved functional concepts and constraints. Stage **04 — Gamification Design** is also completed; see [Gamification Design](GAMIFICATION.md). Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). The next stage is **07 — Technical Architecture**.
 
 Training Planner approval does not constitute MVP scope or technology approval and does not authorize implementation. Release assignments remain **Proposed**, while detailed algorithms and technical schemas remain **TBD**. Preserve the approved [UX/UI design](UX_UI.md).
 
@@ -81,7 +81,7 @@ Supported exercise types:
 - Review-based.
 - Assessment-based.
 
-Technical schemas and competency assessment algorithms remain **TBD**. Completing an exercise does not by itself establish demonstrated mastery.
+Assessment methods and mastery-level meanings are Approved in [Skill Tree Design](SKILL_TREE.md); exact thresholds, evidence weighting, and competency-specific algorithms remain **TBD**, as do technical schemas. Exercises and competencies have many-to-many relationships. Completing an exercise does not by itself establish demonstrated mastery.
 
 ## Training Library — Approved
 
@@ -133,6 +133,12 @@ Generation rules:
 
 Initially execute imported or manually defined programs. Advanced exercise selection and adaptation belong to subsequent development stages; their approaches and release assignments remain **Proposed**. Priority weights, review algorithms, and adaptation rules remain **TBD**. [Game Analyzer Design](GAME_ANALYZER.md) approves evidence-backed exercise extraction and initially user-verified diagnostic recommendations, with later validated priorities supplied to the Training Engine. This does not change the initial import/manual approach or approve adaptive planning algorithms.
 
+## Competency and Review Integration — Approved
+
+[Skill Tree Design](SKILL_TREE.md) defines the feedback loop from Game Analyzer and Assessment System through Skill Tree and Training Engine to Daily Mission and performance feedback. Selection considers weakness priority, competency level, retention risk, campaign relevance, prerequisites, available resources, and training budget. Allow manual priority adjustments; initially use ChatGPT-interpreted reports and structured imported/manual plans, with later local integration of validated priorities, competency evidence, and review schedules.
+
+Automatically include reviews within Daily Missions, with separate position and competency schedules. Reschedule rest-day reviews, preserve review history, stay within the training budget, and create no mandatory accumulated review debt. Use novel positions for transferable understanding and periodic reassessment for mastered competencies. Review-result adaptation directions are Approved; initial days 1/3/7/14/30/90 and a 25% review allocation are Proposed and require validation. Exact scheduling, forgetting-risk, interval, budget-adaptation, and advanced planning algorithms/weights remain TBD.
+
 ## Session Management — Approved
 
 - One-click start from the dashboard.
@@ -171,7 +177,9 @@ The [approved gamification rules](GAMIFICATION.md) now define streak effects: co
 - **Approved:** preserve training history, original plans, and actual execution when configuration or sessions change.
 - **Proposed:** the three planning modes, advanced selection/adaptation approaches, and release assignments in the [Roadmap](ROADMAP.md#working-release-plan--proposed).
 - **Approved:** evidence-backed extraction into the personal Puzzle Bank and subsequent assignment through the Training Engine, as specified in GAME_ANALYZER.md; extraction categories complement existing exercise types.
-- **TBD:** personalization algorithms, priority weights, review algorithms, adaptation rules, and competency assessment algorithms. Spaced repetition and mastery criteria are deferred to Skill Tree Design.
+- **Approved:** competency structure, mastery-level meanings, assessment methods, review constraints/adaptation directions, and integration factors in SKILL_TREE.md.
+- **Proposed:** initial review schedule and review-budget allocation; advanced automated planning and release assignments.
+- **TBD:** exact personalization/factor weights, review/forgetting-risk/interval algorithms, assessment thresholds/evidence weighting, and downgrade criteria.
 - **TBD:** technical schemas, structured plan-import format and validation, exact resource catalogue, and book/course progress-tracking mechanisms.
 - **Approved:** streak event effects, proportional daily XP, weekly/achievement/challenge reward values, and lifetime progression concepts in GAMIFICATION.md. No rewards for artificially extended sessions or duplicate rewards for the same event; historical corrections trigger XP recalculation.
 - **TBD:** detailed session-state transitions/calendar mapping, completion-percentage calculation, daily aggregation, rescheduling edge cases, XP progression formula, reward deduplication, historical correction details, and overlapping rewards.

@@ -40,6 +40,14 @@ Provide background analysis without blocking training, a persistent pause/resume
 
 Quick/Standard/Deep depths of 14/18/24 and a 0–100 priority scale are Proposed. Exact thresholds, analytical formulas, priority/confidence rules, persistence/queue mechanisms, and export schemas remain TBD. This approved integration concept does not finalize the frontend/backend/storage stack.
 
+## Competency Definitions and Evidence — Approved
+
+[Skill Tree Design](SKILL_TREE.md) defines Branch → Category → Competency, stable identifiers, an extensible built-in/user-defined catalogue, cross-branch/prerequisite relationships without hard access locks, and many-to-many exercise/competency relationships. Keep competency definitions separate from user-specific mastery records, assessment evidence, and review histories; preserve historical progress across catalogue changes.
+
+The six mastery levels and Knowledge/Practical/Retention Tests plus Game Evidence are functional concepts. Support direct qualification and justified evidence-based reductions, but never lower mastery automatically from diagnostic weakness alone. Material difficulty, mastery, priority, rating, and XP remain separate.
+
+Maintain separate position/competency review schedules integrated with Daily Missions, preserve review history, respect rest and available training time, and avoid mandatory review debt. Initial review days and the 25% budget allocation remain Proposed. Technical schemas/persistence, exact assessment/review algorithms and thresholds, and advanced automated planning weights remain TBD. This does not select technology or change the initial structured import/manual approach.
+
 ## Candidate Technologies — Proposed
 
 | Area | Candidate | Intended role |
@@ -67,6 +75,8 @@ These remain candidates supplied in the brief, not approved dependencies. Stockf
 - Storage and use of the approved initial setup fields; detailed validation and persistence rules.
 - Technical mechanisms for localhost-only access, automatic settings saving, history preservation, and future localization.
 - Technical data model for the approved training hierarchy, template/execution separation, original-plan preservation, and session recovery; remaining module boundaries.
+- Competency catalogue/identifier persistence, many-to-many exercise relationships, separate mastery/evidence/review records, and preservation of history across catalogue changes.
+- Exact assessment thresholds, evidence weighting/downgrade rules, review/forgetting-risk algorithms, interval calculations, and review-budget adaptation.
 - Technical mechanisms for local mission generation, resource-availability checks, and book/course progress tracking.
 - Technical mechanisms for reward deduplication, correction-triggered XP recalculation, and lifetime progression; exact correction/overlap rules and progression formulas remain TBD.
 - Offline data availability and handling of unavailable external resources.

@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **02 — UX/UI Design** is completed. This document records the user-approved design decisions. Stage **03 — Training Planner Design** is also completed; see [Training Planner Design](TRAINING_PLANNER.md). Stage **04 — Gamification Design** is completed in [Gamification Design](GAMIFICATION.md). Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). The next design stage is **06 — Skill Tree Design**.
+Stage **02 — UX/UI Design** is completed. This document records the user-approved design decisions. Stage **03 — Training Planner Design** is also completed; see [Training Planner Design](TRAINING_PLANNER.md). Stage **04 — Gamification Design** is completed in [Gamification Design](GAMIFICATION.md). Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). The next stage is **07 — Technical Architecture**.
 
 UX approval does not constitute MVP scope approval, select technology, or authorize implementation. Module availability depends on approved release scope. The working release plan remains **Proposed**. Streak event effects, XP values, consistency metric names, and lifetime progression concepts are now Approved in GAMIFICATION.md; detailed aggregation, progression formulas, competency metrics, and analytical definitions remain **TBD**.
 
@@ -57,6 +57,14 @@ Within the existing Analysis sidebar entry, use Overview, Games, Performance, We
 
 Analysis runs in the background without blocking training. Hide unavailable statistics. Initial diagnostic recommendations require user verification/approval; skill diagnostics remain outside onboarding.
 
+## Skills Workspace — Approved
+
+Within the existing Skills sidebar entry, provide **Skills Overview**, **Competency Details**, and **Review Queue**, as specified in [Skill Tree Design](SKILL_TREE.md#skill-tree-ui--approved).
+
+Overview shows the eight branches, hierarchical navigation, assessment coverage, and filters by mastery, priority, and review date. Distinguish unassessed from poorly mastered competencies. Details show the competency description, mastery, priority, last assessment/next review, history/available metrics, supporting positions, exercises, resources, and direct assessment/exercise access. The queue shows upcoming reviews/assessments, type, date, and estimated duration, integrated with Daily Mission without mandatory manual queue management.
+
+Do not present a single aggregate percentage as overall chess strength. Hide unavailable statistics and retain release-dependent module visibility and the approved onboarding boundary.
+
 ## Onboarding — Approved
 
 Use a four-step setup with a target duration of **under two minutes**:
@@ -103,7 +111,7 @@ Keep three areas separate:
 
 Include rating history, baseline comparisons, period filters, and report export. Update statistics automatically when relevant data becomes available. Hide unavailable metrics rather than fabricate values.
 
-Game Analyzer measurement areas, evidence requirements, report types, and analytical export formats (Markdown, JSON, CSV, PGN) are Approved in GAME_ANALYZER.md. Exact metric/baseline definitions, thresholds, aggregation formulas, competency verification, and export schemas remain **TBD**. Keep consistency rewards separate from actual skill development.
+Game Analyzer measurement areas, evidence requirements, report types, and analytical export formats (Markdown, JSON, CSV, PGN) are Approved in GAME_ANALYZER.md. Competency levels, assessment methods, and Skills views are Approved in SKILL_TREE.md. Exact metric/baseline definitions, thresholds, aggregation formulas, competency-specific verification rules, and export schemas remain **TBD**. Keep consistency rewards separate from actual skill development.
 
 ## Settings — Approved
 
@@ -124,7 +132,8 @@ Save settings automatically. Configuration changes must preserve training histor
 - **Proposed:** version assignments in the [Roadmap](ROADMAP.md#working-release-plan--proposed).
 - **TBD:** MVP boundaries, final release assignments, and acceptance criteria.
 - **Approved:** gamification streak event effects, XP/reward values, consistency metric names, and level/achievement concepts in GAMIFICATION.md. Display current level, lifetime XP, and progress toward the next level separately from rating and demonstrated competencies.
-- **TBD:** XP progression formula, rank names, aggregation and rescheduling edge cases, competency metrics, and analytical definitions.
+- **Approved:** independent competency mastery levels, assessment history/evidence, and the Skills workspace in SKILL_TREE.md; diagnostic weakness alone cannot reduce mastery.
+- **TBD:** XP progression formula, rank names, aggregation/rescheduling edge cases, exact competency assessment thresholds, and analytical definitions.
 - **Approved:** functional Training Planner behavior in TRAINING_PLANNER.md, including the initial import/manual approach and session controls.
 - **TBD:** detailed planning/review/adaptation algorithms, setup validation, analytical export schemas, remaining data formats, completion-percentage calculation, reward deduplication/overlap, and historical correction rules. History corrections must trigger XP recalculation under the approved gamification rules.
 - **TBD:** supported operating systems and technology stack. Desktop-first is a UX direction, not a platform or framework selection.
