@@ -8,7 +8,7 @@
 
 **Status: Approved**
 
-Work is limited to product design, documentation, and collaboration rules. Do not implement application code, install dependencies, or initialize frameworks. The technology stack is not finalized.
+Work is limited to product design, documentation, and collaboration rules. Do not implement application code, install dependencies, or initialize frameworks. Stage 07 subsequently approves the stack and MVP in D-031–D-035; this task remains documentation-only, and stage 08 requires a separate explicit implementation instruction.
 
 Source: the user's project initialization brief.
 
@@ -16,7 +16,7 @@ Source: the user's project initialization brief.
 
 **Status: Approved**
 
-ChessForge is a local browser-based application for personal chess training. Supported operating systems are TBD. Basic functions should work offline. Cloud services and paid APIs must not be mandatory. Data import/export, backups, and structured ChatGPT training-plan imports are part of the intended direction; details and delivery stages are TBD.
+ChessForge is a local browser-based application for personal chess training. Linux, Windows, and macOS are now Approved targets in D-031, with Ubuntu as the initial development/test environment and support conditional on platform validation. Basic functions should work offline. Cloud services and paid APIs must not be mandatory. Data import/export, backups, and structured ChatGPT training-plan imports are part of the intended direction; stage 07 now approves the offline boundary, backup strategy, versioned JSON plan interchange, and MVP 0.1 in D-031–D-034; exact schemas, procedures, and later boundaries remain TBD.
 
 Source: the user's project initialization brief.
 
@@ -68,7 +68,7 @@ Source: the user's approved stage 02 UX/UI decisions and instruction to identify
 
 Use a local-first, single-user application with localhost-only access, local data storage, no registration or authentication, and no mandatory cloud services. Each user supplies their own configuration; no specific profile or schedule is prescribed.
 
-Consequences: future architecture must respect this access boundary. Technical enforcement, supported operating systems, and stack remain TBD.
+Consequences: future architecture must respect this access boundary. D-031 now approves OS targets and the stack; exact technical enforcement mechanisms remain TBD.
 
 Source: the user's approved stage 02 application-access decisions.
 
@@ -148,26 +148,80 @@ Automatically integrate separate position and competency reviews into Daily Miss
 
 Initially use ChatGPT-interpreted reports and structured imported/manual plans; later integrate validated diagnostic priorities, competency evidence, and reviews into the local Training Engine. Advanced planning algorithms and factor weights remain TBD or Proposed.
 
-The next stage is **07 — Technical Architecture**. Exact assessment thresholds, sample sizes, intervals, evidence weighting, downgrade criteria, review algorithms, schemas, and persistence remain TBD. Initial catalogue examples and review defaults remain Proposed. This approval does not finalize MVP scope, release assignments, or technology.
+Stage 07 is now completed in D-031; stage 08 requires separate authorization. Exact assessment thresholds, sample sizes, intervals, evidence weighting, downgrade criteria, review algorithms, schemas, and persistence remain TBD. Initial catalogue examples and review defaults remain Proposed. This approval does not finalize MVP scope, release assignments, or technology.
 
 Source: the user's approved stage 06 Skill Tree decisions.
+
+### D-031 — Completed Technical Architecture and Approved Stack
+
+**Status: Approved**
+
+Stage **07 — Technical Architecture** is completed. Adopt the full stack and cross-platform direction in [Architecture](ARCHITECTURE.md): React/TypeScript/Vite/Tailwind, Python/FastAPI, SQLite/SQLAlchemy/Alembic, python-chess, react-chessboard, Stockfish/UCI, Recharts, pytest, Vitest/Testing Library, Playwright, Git/GitHub/GitHub Actions, Ruff, mypy, ESLint, Prettier, and TypeScript Strict Mode. Exact versions and compatibility require verification before implementation, followed by pinned/reproducible installations. Review licensing before distribution, especially Stockfish/python-chess.
+
+Use a modular monolith with separate frontend/backend over REST, the five approved layers and functional module boundaries, shared database with explicit ownership, and integration adapters. Target Linux/Windows/macOS; Ubuntu is the initial environment, with official platform support dependent on testing. Maintain single-user/localhost/no-registration/no-authentication constraints; no Docker, Redis, microservices, mandatory cloud services or paid APIs for MVP.
+
+Approve the documented offline/online boundary, lifecycle/security direction, public game-source integration scope, file-based ChatGPT workflow, versioned JSON validation/preview/approval, and update/rollback direction. Exact mechanisms remain TBD. Directory layout is conceptual, not authorization for scaffolding.
+
+The next stage is **08 — MVP Implementation**, requiring a separate explicit instruction. Do not initialize frameworks, install dependencies, create migrations, or implement application code in this documentation task.
+
+Source: the user's supplied 07.md specification.
+
+### D-032 — Embedded Data Model and Integrity
+
+**Status: Approved conceptual direction**
+
+Adopt the entities and data rules in [Data Model](DATA_MODEL.md): embedded SQLite without a separate server/manual SQLite installation, WAL, foreign keys/uniqueness, domain UUIDs, transactions, appropriate indexes, UTC timestamps/local calendar interpretation, explicit missing states, PGN/FEN preservation, versioned analyses and traceable XP. Preserve the existing optional-campaign/weekly hierarchy, plans versus execution, templates versus executions, competency definitions versus mastery/evidence/reviews, and histories. Store data outside repo/install directories, derive statistics from authoritative records, recalculate corrections, and support intentional deletion/export.
+
+Detailed schemas/cardinalities/constraints/migrations are incremental by release. Do not implement the full future schema for MVP.
+
+Source: the user's supplied 07.md specification.
+
+### D-033 — Backup and Recovery Strategy
+
+**Status: Approved**
+
+Use SQLite Backup API for consistent snapshots including WAL. Create portable ZIP archives with database snapshot, managed local files, and version manifest. Include all available user data, excluding application code and Stockfish binaries. Validate integrity/compatibility and back up current data before restore; allow configurable locations including external disks/user-managed cloud folders, cross-platform portability, and no mandatory cloud sync.
+
+Configurable defaults: daily while used retain 7; weekly 4; monthly 12; pre-update 3; manual on demand with no automatic deletion. Basic backup/restore belongs to 0.1; full management UI/advanced automation may be incremental. Exact restore, archive-validation and compatibility procedures remain TBD; see ARCHITECTURE.md.
+
+Source: the user's supplied 07.md specification.
+
+### D-034 — MVP 0.1 Training Foundation
+
+**Status: Approved**
+
+Adopt the full scope/exclusions/acceptance criteria in [MVP](MVP.md). Include onboarding/profile/settings, availability/optional basic campaign, dashboard/daily training, editable manual plans and approved JSON import, per-exercise timer with pause/resume/skips/overtime and restart recovery, basic library, calendars/history/corrections/streaks, persistent offline local data, basic backup/restore, and installation/launch scripts.
+
+Exclude Stockfish/analysis, live game synchronization, automated diagnostics/reports, XP/levels/achievements/challenges, Puzzle Bank, automated reviews, Skill Tree/testing, advanced adaptation, full graphical installers, and full automatic updater. Hide unavailable functionality/metrics. Basic library and file-based plan import do not depend on later diagnostic reports or direct AI APIs.
+
+Future 0.2–1.0 names/focus follow ROADMAP.md; detailed boundaries/acceptance remain Proposed/TBD. Domain uncertainties such as completion percentage, aggregation and rescheduling remain TBD and must not be silently decided. Documentation approval is not delivery acceptance or authorization to begin stage 08.
+
+Source: the user's supplied 07.md specification.
+
+### D-035 — Testing, CI, and Definition of Done
+
+**Status: Approved**
+
+Adopt [Testing](TESTING.md), including unit/integration/component/end-to-end/regression, engine, migration and recovery testing as applicable by release, GitHub Actions, controlled API fixtures/mocks with explicit integration verification, lint/type/regression checks, data-integrity verification and user acceptance. Prioritize critical rules and recoverability rather than an arbitrary coverage percentage. This task performs documentation checks only; it creates no CI or test implementation.
+
+Source: the user's supplied 07.md specification.
 
 ## Pending Decisions
 
 | ID | Topic | Status | Current position |
 | --- | --- | --- | --- |
-| D-004 | MVP scope | TBD | The module list is a target concept. The working 0.1–1.0 release plan is Proposed; MVP boundaries and their relationship to 0.1 require approval. |
-| D-005 | Remaining technology stack | Proposed | React, TypeScript, Python, FastAPI, SQLite, and python-chess remain candidates. Stockfish/UCI is Approved in D-026; Chess.com/Lichess/PGN source concepts are Approved in D-025. Exact integration and the complete stack remain unresolved. |
+| D-004 | Later delivery boundaries | TBD | MVP 0.1 scope/exclusions/acceptance are Approved in D-034. Later 0.2–1.0 direction is retained; detailed boundaries/acceptance require approval. |
+| D-005 | Dependency versions and compatibility | TBD | The complete stack is Approved in D-031. Verify exact versions/compatibility before implementation; pin reproducible installations and review licensing before distribution. |
 | D-006 | Detailed training algorithms and schemas | TBD | D-020 approves initial import/manual execution, mission constraints, per-exercise timing excluding pauses, overtime, confirmation/criteria-based completion, recovery, skips, and plan preservation. Detailed selection/review algorithms, exercise-specific criteria/metrics, technical schemas, and state transitions remain open. |
 | D-007 | Remaining calendar and gamification details | TBD | D-024 approves streak event effects, consistency metric names and monthly measure, XP values, lifetime progression concepts, challenge reward values, and exclusions. Completion-percentage calculation, daily aggregation, state mapping, rescheduling edge cases, exact progression/rank names, final catalogue/thresholds/rewards, challenge definitions/overlap, and correction/deduplication details remain open. |
 | D-008 | Exact competency assessment and progress metrics | TBD | D-028 approves six mastery levels and Knowledge/Practical/Retention Tests plus Game Evidence. Exact passing thresholds, samples, intervals, weighting, downgrade criteria, and remaining metric/baseline/aggregation definitions remain open. Diagnostic weaknesses may suggest assessment but cannot automatically reduce mastery. |
 | D-009 | Detailed campaign planning | TBD | Optional editable setup with goal, target date, and preferred time control is Approved. Milestone behavior, training plans, and success criteria remain open; specific goals and dates are user-provided. |
-| D-010 | Offline boundary | TBD | Which basic functions must work offline and how external resources behave are unspecified. |
-| D-011 | Data interchange and recovery | TBD | Game sources and Markdown/JSON/CSV/PGN analytical export formats are Approved in D-025. Exact analytical export schemas, remaining/full-data formats, ChatGPT plan format/validation, and backup/restore mechanism remain open. |
+| D-010 | Offline validation details | TBD | The offline/online boundary is Approved in ARCHITECTURE.md, applied by release. Exact failure/retry mechanisms and validation cases remain open. |
+| D-011 | Interchange schemas and restore procedures | TBD | Game sources/analytical export formats, versioned JSON plan interchange/validation-preview-approval, and SQLite Backup API/ZIP strategy are Approved. Exact schemas/version handling, reference validation, remaining exports, restore/archive compatibility procedures and automation boundaries remain open. |
 | D-012 | Remaining analytical definitions and mechanisms | TBD | Import, local engine integration concept, analysis workflow, diagnostics, extraction, reports, and integrity are Approved in D-025/D-026. Exact metrics, thresholds, formulas, installation/update mechanisms, queue persistence, duplicate matching, technical integration, and schemas remain open. Apply D-028's Approved review/assessment model; exact algorithms and competency-specific criteria remain TBD. |
-| D-013 | Local application operation | TBD | Supported operating systems, startup, packaging, process lifecycle, and data model are unspecified. |
+| D-013 | Packaging, security, and lifecycle mechanisms | TBD | OS targets, lifecycle/security/update direction and conceptual data model are Approved in D-031–D-033. Exact launch/packaging, cross-site protections, instance control, startup sequencing, update/rollback and platform validation remain open. |
 | D-015 | Detailed setup validation and personalization | TBD | D-018 approves onboarding; D-020 approves personalization inputs and the initial import/manual approach. Detailed validation, missing-input handling, and personalization algorithms remain open; diagnostics stay outside onboarding. |
-| D-017 | Remaining design stages and release sequence | Proposed | Stages 02–06 are completed and Approved; stage 07 — Technical Architecture is the agreed next stage. Remaining future stage scopes and working releases 0.1–1.0 remain Proposed, with analysis before expanded gamification. Final delivery scopes, dates, and acceptance criteria remain TBD. |
+| D-017 | Implementation authorization and later releases | TBD | Stages 02–07 are completed; stage 08 is next but requires separate explicit implementation instruction. MVP 0.1 is Approved; future detailed release scopes remain Proposed, with analysis before expanded gamification. Dates and later acceptance criteria remain TBD. |
 | D-022 | Planning modes and advanced adaptation | Proposed | Manual, Guided, and Adaptive modes are a proposed planning model; the initial structured import/manual approach is Approved. Detailed personalization, priority weights, review algorithms, adaptation rules, and release assignments remain TBD. |
 | D-023 | Resource catalogue and progress mechanisms | TBD | Resource types/properties, built-in/user-defined resources, free baseline resources, book/course progress tracking, and excluding unavailable resources are Approved. Exact catalogue and tracking mechanisms remain open. |
 | D-027 | Engine depth profiles and priority scale | Proposed | Quick 14, Standard 18, Deep 24 depths await performance/reliability testing. A 0–100 training-priority scale is Proposed; formulas and confidence thresholds remain TBD. |

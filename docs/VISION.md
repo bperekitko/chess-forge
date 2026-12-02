@@ -12,7 +12,7 @@ ChessForge is intended for anyone who wants to organize their own chess training
 
 No specific account, rating, tournament result, target time control, training availability, or campaign is prescribed by the product.
 
-The approved four-step setup covers a player profile, configurable training schedule, optional campaign, and configuration summary. All configuration remains editable. See [UX/UI Design](UX_UI.md#onboarding--approved) for fields and optionality. Detailed validation and personalization algorithms remain **TBD**; [Training Planner Design](TRAINING_PLANNER.md) approves the initial structured import/manual approach, user-defined availability, and support for improvement without a campaign. Each installation is single-user, with localhost-only access and no registration or authentication. Platform support remains **TBD**.
+The approved four-step setup covers a player profile, configurable training schedule, optional campaign, and configuration summary. All configuration remains editable. See [UX/UI Design](UX_UI.md#onboarding--approved) for fields and optionality. Detailed validation and personalization algorithms remain **TBD**; [Training Planner Design](TRAINING_PLANNER.md) approves the initial structured import/manual approach, user-defined availability, and support for improvement without a campaign. Each installation is single-user, with localhost-only access and no registration or authentication. Linux, Windows, and macOS are Approved target platforms; Ubuntu is the initial development/validation environment, with official support requiring platform-specific testing.
 
 ## Intended Daily Experience — Approved
 
@@ -45,7 +45,7 @@ Gamification supports consistency; actual chess improvement remains the priority
 
 ### 5. Own Your Data
 
-Training data stays under the user's control and is stored locally, with export and backup capabilities. Basic functions should work offline without mandatory cloud services or paid APIs. Analytical export formats are Approved in GAME_ANALYZER.md; exact schemas, remaining/full-data formats, backup/restore behavior, and the offline baseline remain **TBD**.
+Training data stays under the user's control and is stored locally, with export and backup capabilities. Basic functions should work offline without mandatory cloud services or paid APIs. Analytical export formats are Approved in GAME_ANALYZER.md; the offline boundary and SQLite Backup API/ZIP strategy are now Approved in [Architecture](ARCHITECTURE.md). Exact schemas, remaining/full-data formats, and restore/compatibility procedures remain **TBD**.
 
 ### Applying the Principles
 
@@ -55,7 +55,7 @@ Evaluate each proposed feature by its contribution to real chess improvement, co
 
 The target concept includes a dashboard, training planner, habit tracking, gamification, game analysis, a skill tree, a training library, a puzzle bank, spaced repetition, progress tracking, and campaigns.
 
-Approved functional concepts for the Training Planner, local Training Engine, exercise system, and Training Library are recorded in TRAINING_PLANNER.md. Approved gamification rules and concepts are recorded in [Gamification Design](GAMIFICATION.md), with illustrative achievements Proposed and exact progression/catalogue details TBD. Approved import, analysis, diagnostic, extraction, and reporting concepts are recorded in GAME_ANALYZER.md; profile depths and the priority scale remain Proposed, and detailed metrics remain TBD. Approved Skill Tree and review concepts are recorded in SKILL_TREE.md; initial catalogue examples/review defaults are Proposed and exact algorithms remain TBD. The broader module list remains a long-term concept, not an approved MVP. See [Requirements](REQUIREMENTS.md) for their intended responsibilities.
+Approved functional concepts for the Training Planner, local Training Engine, exercise system, and Training Library are recorded in TRAINING_PLANNER.md. Approved gamification rules and concepts are recorded in [Gamification Design](GAMIFICATION.md), with illustrative achievements Proposed and exact progression/catalogue details TBD. Approved import, analysis, diagnostic, extraction, and reporting concepts are recorded in GAME_ANALYZER.md; profile depths and the priority scale remain Proposed, and detailed metrics remain TBD. Approved Skill Tree and review concepts are recorded in SKILL_TREE.md; initial catalogue examples/review defaults are Proposed and exact algorithms remain TBD. The broader module list is a long-term concept; only the subset in [MVP 0.1](MVP.md) is Approved for the first release. The stack is Approved in ARCHITECTURE.md, while detailed future release boundaries remain Proposed/TBD. See [Requirements](REQUIREMENTS.md) for their intended responsibilities.
 
 ## Success Definition — TBD
 

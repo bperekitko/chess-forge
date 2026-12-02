@@ -2,9 +2,9 @@
 
 ## Status and Scope — Approved
 
-Stage **05 — Game Analyzer Design** is completed. This document records approved functional and analytical concepts. Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). The next stage is **07 — Technical Architecture**.
+Stage **05 — Game Analyzer Design** is completed. This document records approved functional and analytical concepts. Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). Stage **07 — Technical Architecture** is completed. The next stage is **08 — MVP Implementation**, requiring a separate explicit instruction. Approved stack and release boundaries are in [Architecture](ARCHITECTURE.md) and [MVP](MVP.md).
 
-The Quick/Standard/Deep profile depths and 0–100 priority scale are **Proposed**. Exact metrics, thresholds, formulas, installation mechanisms, and export schemas remain **TBD**. Approval does not approve MVP scope, release assignments, the complete technology stack, or implementation. Do not install Stockfish during this documentation stage.
+The Quick/Standard/Deep profile depths and 0–100 priority scale are **Proposed**. Exact metrics, thresholds, formulas, installation mechanisms, and export schemas remain **TBD**. Stage 07 approves the stack and MVP 0.1, which explicitly excludes game synchronization, Stockfish installation/analysis, automated diagnostics, report generation, and Puzzle Bank. Later detailed delivery assignments remain Proposed/TBD; this design does not authorize implementation. Do not install Stockfish during this documentation stage.
 
 ## Functional Architecture — Approved
 
@@ -60,7 +60,7 @@ Use locally installed **Stockfish through the UCI protocol**.
 - Support offline analysis after installation.
 - Respect Stockfish licensing requirements.
 
-Exact installation, update, and technical integration mechanisms remain **TBD**. These approved integration requirements do not finalize the application stack or authorize installing an engine now.
+Exact installation, update, and technical integration mechanisms remain **TBD**. The complete stack is now Approved in ARCHITECTURE.md, but exact versions and engine download/update mechanisms still require validation. These requirements do not authorize installing an engine during this task.
 
 ### Analysis Profiles — Proposed
 
@@ -248,7 +248,7 @@ Report types:
 
 Include methodology, sample size, engine version/settings, and analytical limitations. Support comparison with historical reports. Initially require user approval of training recommendations. Skill diagnostics remain outside onboarding, and campaign reports do not make campaigns mandatory.
 
-Exact export schemas remain **TBD**. Approved analytical export formats do not determine the structured training-plan import format, full data export format, or backup/restore mechanism.
+Exact export schemas remain **TBD**. Stage 07 separately approves versioned JSON plan imports and SQLite Backup API snapshots in portable ZIP backups. Exact analytical export schemas, plan schemas, full-data export formats, and restore/compatibility procedures remain TBD.
 
 ## Analytical Integrity — Approved
 
@@ -270,4 +270,4 @@ Exact export schemas remain **TBD**. Approved analytical export formats do not d
 - **TBD:** priority/confidence formulas and exact competency-specific verification thresholds/evidence rules.
 - **TBD:** exact engine installation/update mechanisms, technical integration, duplicate matching, queue persistence, and analytical-setting equivalence rules.
 - **TBD:** analytical export schemas, exact spaced repetition/interval/forgetting-risk algorithms, and competency-specific passing/mastery/downgrade criteria.
-- **Proposed/TBD:** release assignments; MVP scope and complete technology stack remain unapproved.
+- **Approved:** stack and MVP 0.1 exclusions in ARCHITECTURE.md and MVP.md; this module is later-release work. Exact versions/compatibility and later detailed release assignments remain TBD or Proposed.

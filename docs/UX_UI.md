@@ -2,9 +2,9 @@
 
 ## Status and Scope — Approved
 
-Stage **02 — UX/UI Design** is completed. This document records the user-approved design decisions. Stage **03 — Training Planner Design** is also completed; see [Training Planner Design](TRAINING_PLANNER.md). Stage **04 — Gamification Design** is completed in [Gamification Design](GAMIFICATION.md). Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). The next stage is **07 — Technical Architecture**.
+Stage **02 — UX/UI Design** is completed. This document records the user-approved design decisions. Stage **03 — Training Planner Design** is also completed; see [Training Planner Design](TRAINING_PLANNER.md). Stage **04 — Gamification Design** is completed in [Gamification Design](GAMIFICATION.md). Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). Stage **07 — Technical Architecture** is completed. The next stage is **08 — MVP Implementation**, requiring a separate explicit instruction. Approved stack and release boundaries are in [Architecture](ARCHITECTURE.md) and [MVP](MVP.md).
 
-UX approval does not constitute MVP scope approval, select technology, or authorize implementation. Module availability depends on approved release scope. The working release plan remains **Proposed**. Streak event effects, XP values, consistency metric names, and lifetime progression concepts are now Approved in GAMIFICATION.md; detailed aggregation, progression formulas, competency metrics, and analytical definitions remain **TBD**.
+This UX specification does not authorize implementation. Stage 07 approves the stack and MVP 0.1 in ARCHITECTURE.md and MVP.md. Module availability follows those boundaries; future detailed release scopes remain **Proposed**. Streak event effects, XP values, consistency metric names, and lifetime progression concepts are now Approved in GAMIFICATION.md; detailed aggregation, progression formulas, competency metrics, and analytical definitions remain **TBD**.
 
 ## Visual Design — Approved
 
@@ -129,11 +129,12 @@ Save settings automatically. Configuration changes must preserve training histor
 - **Approved:** prioritize **Zero Decision Fatigue** and the other principles in [Vision](VISION.md#overarching-product-principles--approved).
 - **Approved:** separate consistency rewards from actual skill development.
 - **Approved:** show only modules available in the approved release scope.
-- **Proposed:** version assignments in the [Roadmap](ROADMAP.md#working-release-plan--proposed).
-- **TBD:** MVP boundaries, final release assignments, and acceptance criteria.
+- **Approved:** 0.1 delivery scope in MVP.md; later detailed assignments remain **Proposed/TBD** in the [Roadmap](ROADMAP.md#release-plan--approved-direction).
+- **Approved:** MVP 0.1 boundaries and acceptance criteria in MVP.md; later release details remain TBD. In 0.1 hide Analysis/Skills, XP and unavailable metrics; retain the basic library, streaks, and relevant approved training UX.
 - **Approved:** gamification streak event effects, XP/reward values, consistency metric names, and level/achievement concepts in GAMIFICATION.md. Display current level, lifetime XP, and progress toward the next level separately from rating and demonstrated competencies.
 - **Approved:** independent competency mastery levels, assessment history/evidence, and the Skills workspace in SKILL_TREE.md; diagnostic weakness alone cannot reduce mastery.
 - **TBD:** XP progression formula, rank names, aggregation/rescheduling edge cases, exact competency assessment thresholds, and analytical definitions.
 - **Approved:** functional Training Planner behavior in TRAINING_PLANNER.md, including the initial import/manual approach and session controls.
 - **TBD:** detailed planning/review/adaptation algorithms, setup validation, analytical export schemas, remaining data formats, completion-percentage calculation, reward deduplication/overlap, and historical correction rules. History corrections must trigger XP recalculation under the approved gamification rules.
-- **TBD:** supported operating systems and technology stack. Desktop-first is a UX direction, not a platform or framework selection.
+- **Approved:** Linux/Windows/macOS targets and the stack in ARCHITECTURE.md; Ubuntu is the initial validation environment. Exact versions/compatibility and platform-specific validation remain TBD.
+- **Approved:** Backup & Recovery design in ARCHITECTURE.md (status/latest success, available backups, location/usage, Create/Restore Backup, Export All Data, Change Backup Location). Basic backup/restore belongs to 0.1; the full management UI and advanced automation may follow incrementally.

@@ -2,9 +2,9 @@
 
 ## Status and Scope — Approved
 
-Stage **03 — Training Planner Design** is completed. This document records approved functional concepts and constraints. Stage **04 — Gamification Design** is also completed; see [Gamification Design](GAMIFICATION.md). Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). The next stage is **07 — Technical Architecture**.
+Stage **03 — Training Planner Design** is completed. This document records approved functional concepts and constraints. Stage **04 — Gamification Design** is also completed; see [Gamification Design](GAMIFICATION.md). Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). Stage **07 — Technical Architecture** is completed. The next stage is **08 — MVP Implementation**, requiring a separate explicit instruction. Approved stack and release boundaries are in [Architecture](ARCHITECTURE.md) and [MVP](MVP.md).
 
-Training Planner approval does not constitute MVP scope or technology approval and does not authorize implementation. Release assignments remain **Proposed**, while detailed algorithms and technical schemas remain **TBD**. Preserve the approved [UX/UI design](UX_UI.md).
+This functional approval does not authorize implementation. Stage 07 approves the stack and relevant MVP 0.1 planner/session scope in ARCHITECTURE.md and MVP.md. Later detailed release assignments remain **Proposed**; detailed domain algorithms and release-specific technical schemas remain **TBD**. Preserve the approved [UX/UI design](UX_UI.md).
 
 ## Training Architecture — Approved
 
@@ -39,7 +39,7 @@ Personalization inputs are:
 - Target date.
 - Competency profile and identified weaknesses.
 
-Initially use structured training-plan import from ChatGPT and manual configuration. Execute imported or manually defined programs before introducing advanced selection and adaptation. ChatGPT-prepared imports do not require a runtime AI API integration.
+Initially use structured training-plan import from ChatGPT and manual configuration. Stage 07 approves versioned JSON file interchange in MVP 0.1: validate structure, references, resource availability and training constraints, then show a preview for user approval before creating schedules. Invalid imports must not damage existing data. The exact JSON schema/version handling remains TBD. Execute imported or manually defined programs before introducing advanced selection and adaptation. ChatGPT-prepared imports do not require a runtime AI API integration.
 
 These inputs do not make optional onboarding fields mandatory or add skill diagnostics to onboarding. Detailed handling of unavailable personalization inputs remains **TBD**; do not fabricate missing data.
 
@@ -175,12 +175,13 @@ The [approved gamification rules](GAMIFICATION.md) now define streak effects: co
 - **Approved:** separate training activity from demonstrated mastery.
 - **Approved:** no mandatory cloud services, paid APIs, or runtime AI APIs.
 - **Approved:** preserve training history, original plans, and actual execution when configuration or sessions change.
-- **Proposed:** the three planning modes, advanced selection/adaptation approaches, and release assignments in the [Roadmap](ROADMAP.md#working-release-plan--proposed).
+- **Proposed:** the three planning modes, advanced selection/adaptation approaches, and release assignments in the [Roadmap](ROADMAP.md#release-plan--approved-direction).
 - **Approved:** evidence-backed extraction into the personal Puzzle Bank and subsequent assignment through the Training Engine, as specified in GAME_ANALYZER.md; extraction categories complement existing exercise types.
 - **Approved:** competency structure, mastery-level meanings, assessment methods, review constraints/adaptation directions, and integration factors in SKILL_TREE.md.
 - **Proposed:** initial review schedule and review-budget allocation; advanced automated planning and release assignments.
 - **TBD:** exact personalization/factor weights, review/forgetting-risk/interval algorithms, assessment thresholds/evidence weighting, and downgrade criteria.
-- **TBD:** technical schemas, structured plan-import format and validation, exact resource catalogue, and book/course progress-tracking mechanisms.
+- **Approved:** versioned JSON plan import with validation/preview/approval, and incremental SQLite/SQLAlchemy/Alembic persistence direction.
+- **TBD:** exact JSON schema/reference/validation rules, detailed technical schemas, resource catalogue, and book/course progress mechanisms.
 - **Approved:** streak event effects, proportional daily XP, weekly/achievement/challenge reward values, and lifetime progression concepts in GAMIFICATION.md. No rewards for artificially extended sessions or duplicate rewards for the same event; historical corrections trigger XP recalculation.
 - **TBD:** detailed session-state transitions/calendar mapping, completion-percentage calculation, daily aggregation, rescheduling edge cases, XP progression formula, reward deduplication, historical correction details, and overlapping rewards.
-- **TBD:** MVP boundaries, final delivery scopes, and technology choices.
+- **Approved:** MVP 0.1 and stack in MVP.md and ARCHITECTURE.md. Basic planner/manual/JSON import/timer/recovery/library are included; automated reviews, analysis, mastery testing, and advanced adaptation are excluded. Later detailed delivery scopes and exact versions remain TBD.

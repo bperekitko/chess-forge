@@ -2,9 +2,9 @@
 
 ## Status and Scope — Approved
 
-Stage **06 — Skill Tree Design** is completed. This document records approved functional concepts, Proposed catalogue examples and review defaults, and TBD assessment/scheduling details. The next stage is **07 — Technical Architecture**.
+Stage **06 — Skill Tree Design** is completed. This document records approved functional concepts, Proposed catalogue examples and review defaults, and TBD assessment/scheduling details. Stage **07 — Technical Architecture** is completed. The next stage is **08 — MVP Implementation**, requiring a separate explicit instruction. Approved stack and release boundaries are in [Architecture](ARCHITECTURE.md) and [MVP](MVP.md).
 
-This approval does not approve MVP boundaries, final release assignments, technology choices, or implementation. Preserve the approved [UX/UI](UX_UI.md), [Training Planner](TRAINING_PLANNER.md), [Gamification](GAMIFICATION.md), and [Game Analyzer](GAME_ANALYZER.md) specifications.
+Stage 07 approves the stack and MVP 0.1 in ARCHITECTURE.md and MVP.md; Skill Tree, competency testing, and automated spaced repetition are excluded from 0.1. Later detailed release assignments remain Proposed/TBD. This document does not authorize implementation. Preserve the approved [UX/UI](UX_UI.md), [Training Planner](TRAINING_PLANNER.md), [Gamification](GAMIFICATION.md), and [Game Analyzer](GAME_ANALYZER.md) specifications.
 
 ## Purpose — Approved
 
@@ -244,4 +244,5 @@ Keep competency definitions separate from user-specific mastery records, assessm
 - **TBD:** passing thresholds, sample sizes, assessment intervals, evidence weighting, and downgrade criteria.
 - **TBD:** exact scheduling algorithm, interval calculations, forgetting-risk model, and review-budget adaptation.
 - **TBD:** advanced planning algorithm and factor weights, final catalogue, and competency-specific criteria.
-- **TBD:** technical schemas, persistence mechanisms, MVP boundaries, final release assignments, and technology stack.
+- **Approved:** stack, conceptual SQLite/SQLAlchemy/Alembic persistence direction, and MVP 0.1 boundaries in ARCHITECTURE.md, DATA_MODEL.md, and MVP.md.
+- **TBD:** release-specific schemas/persistence details, later detailed release assignments, and exact dependency versions/compatibility.

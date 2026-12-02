@@ -1,0 +1,65 @@
+# Conceptual Data Model
+
+## Status — Approved Conceptual Direction
+
+This document records the stage 07 data decisions. It defines entities and integrity constraints, not a complete technical schema. Implement only entities and migrations required by the approved release after explicit implementation authorization. See [MVP](MVP.md), [Architecture](ARCHITECTURE.md), and [Testing](TESTING.md).
+
+## Data Model — Approved Conceptual Direction
+
+Use SQLite as an embedded local database. No separate database server or manual SQLite installation should be required for the end user.
+
+Conceptual entities:
+
+| Domain | Entities |
+|---|---|
+| Profile | UserProfile, Settings, TrainingAvailability |
+| Campaigns | Campaign, Phase, Milestone |
+| Training Planner | TrainingPlan, DailyMission, TrainingSession |
+| Exercise System | ExerciseTemplate, ExerciseExecution |
+| Gamification | XPEvent, Achievement, Challenge |
+| Game Analyzer | Game, Move, GameAnalysis, PositionAnalysis, DiagnosticReport, Weakness |
+| Skill Tree | CompetencyBranch, CompetencyCategory, Competency, UserCompetency, Assessment |
+| Puzzle Bank | Position, Puzzle, PuzzleAttempt |
+| Spaced Repetition | ReviewSchedule, ReviewAttempt |
+| Training Library | Resource, ResourceProgress |
+| Progress Tracker | RatingSnapshot, PerformanceSnapshot |
+| Background Jobs | Job, JobExecution |
+
+Preserve the previously approved training hierarchy, including optional campaigns and weekly planning.
+
+Data rules:
+
+- Separate planned training from actual execution.
+- Preserve original plans when sessions are modified.
+- Separate reusable exercise templates from executions.
+- Separate competency definitions from user-specific mastery and evidence.
+- Record XP through traceable events.
+- Version game analyses by engine version and analytical settings.
+- Use UUIDs for primary domain entities.
+- Enable foreign-key enforcement and appropriate uniqueness constraints.
+- Use transactions for operations requiring atomic changes.
+- Store timestamps in UTC and use local timezone/calendar dates where appropriate.
+- Use Alembic migrations.
+- Represent genuinely missing data with NULL or appropriate explicit unavailable states.
+- Preserve original PGN and use FEN for positions.
+- Use appropriate database indexes.
+- Use SQLite WAL mode.
+- Derive statistics from authoritative source records, optionally caching aggregates.
+- Recalculate affected statistics after historical corrections.
+- Preserve training and analysis history.
+- Support intentional deletion and export of user data.
+- Store user data outside the repository and application installation directory.
+
+Develop detailed schemas, cardinalities, constraints and migration scripts incrementally with each release.
+
+Do not implement the full future database schema during MVP.
+
+## Relationships and Open Schema Details — TBD
+
+The approved training hierarchy remains **Campaign (optional) → Training Phase → Weekly Plan → Daily Mission → Exercise**. General improvement must work without a campaign. The entity list is conceptual and does not settle whether weekly planning has its own entity or is represented within TrainingPlan.
+
+Preserve many-to-many exercise/competency relationships and separate competency definitions from mastery records, assessment evidence, and review histories, as specified in [Skill Tree Design](SKILL_TREE.md). Diagnostic priority, demonstrated mastery, rating, and gamification XP remain independent.
+
+Exact tables, fields, cardinalities, ownership mappings, nullability, unique/index constraints, cascade/deletion behavior, timezone/calendar interpretation, aggregate caching, and schema versions remain TBD. UUIDs are approved for primary domain entities; identifiers for subordinate records are not specified here.
+
+Develop detailed schemas, data validation, transactions, and migrations incrementally. This task creates no database, migration scripts, or application directories. Catalogue changes, user edits, and historical corrections must preserve the evidence/history required by existing functional specifications; intentional deletion remains supported with exact semantics TBD.

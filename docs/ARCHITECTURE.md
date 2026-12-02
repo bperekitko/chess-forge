@@ -1,89 +1,335 @@
-# Architecture
+# Technical Architecture
 
-## Status
+## Status and Scope — Approved
 
-This document records approved technical constraints and proposed implementation candidates. No stack, framework, schema, API contract, or deployment mechanism has been selected. Do not install dependencies or initialize an application during the current documentation stage.
+Stage **07 — Technical Architecture** is completed. The next stage is **08 — MVP Implementation**, which requires a separate explicit implementation instruction. This task updates documentation only: do not initialize frameworks, install dependencies or Stockfish, create migrations, or implement application code.
 
-## Technical Direction — Approved
+The stack, modular-monolith architecture, platform direction, integration constraints, offline boundary, lifecycle direction, backup strategy, and [MVP 0.1](MVP.md) scope are Approved. Exact dependency versions/compatibility, detailed schemas, packaging/update mechanisms, and remaining domain algorithms are TBD. Earlier Proposed analytical depths, priority scale, and review defaults remain Proposed.
 
-- A local web application accessed through a browser.
-- Single-user, localhost-only access without registration or authentication.
-- Local data storage.
-- Automatically saved configuration changes must preserve training history.
-- Each user supplies their own information during initial setup. Supported operating systems are TBD.
-- Local-first operation, with basic functions available offline.
-- No mandatory cloud services or paid APIs.
-- Support for data import/export, backups, and structured training-plan imports from ChatGPT.
-- Simple, maintainable, modular architecture with clear responsibilities.
+## Technology Stack — Approved
 
-The exact offline baseline and operational details remain **TBD**. External game retrieval and online learning resources need an explicit distinction from offline functionality.
+| Area | Technology |
+|---|---|
+| Frontend | React + TypeScript |
+| Build tool | Vite |
+| Styling | Tailwind CSS |
+| Backend | Python + FastAPI |
+| Database | SQLite |
+| ORM | SQLAlchemy |
+| Database migrations | Alembic |
+| Chess logic | python-chess |
+| Interactive chessboard | react-chessboard |
+| Chess engine | Stockfish through UCI |
+| Charts | Recharts |
+| Backend testing | pytest |
+| Frontend testing | Vitest + Testing Library |
+| End-to-end testing | Playwright |
+| Version control | Git + GitHub |
+| Continuous integration | GitHub Actions |
+| Python linting and formatting | Ruff |
+| Python type checking | mypy |
+| Frontend linting | ESLint |
+| Frontend formatting | Prettier |
+| Frontend type checking | TypeScript Strict Mode |
 
-The approved **Own Your Data** principle requires locally stored training data under the user's control. The other overarching principles are defined in [Vision](VISION.md#overarching-product-principles--approved). Stage 02 is completed; [UX/UI Design](UX_UI.md) records approved interaction and access constraints, including an English-first interface with future localization support. The [Roadmap](ROADMAP.md) retains Proposed future release scopes; neither document selects a stack or approves implementation contracts.
+Use pinned dependency versions and reproducible installations.
 
-## Training Responsibilities and Data Boundaries — Approved
+Exact versions and compatibility must be verified before implementation. Review dependency licensing, especially Stockfish and python-chess, before application distribution.
 
-[Training Planner Design](TRAINING_PLANNER.md) separates program management, scheduling, and session execution (Training Planner) from generation and personalization (Training Engine). The engine must operate locally without mandatory AI APIs. These responsibilities do not select services, processes, frameworks, or a stack.
+Do not install dependencies during this documentation task.
 
-Initially support structured ChatGPT plan imports and manual configuration. Separate reusable exercise templates from individual executions and store execution results independently. Preserve training history, original plans, and actual execution when plans or sessions change. Campaigns are optional; general improvement must work without one.
+## Platform Support — Approved
 
-Technical schemas, import validation, detailed generation/adaptation algorithms, and release assignments remain TBD or Proposed as documented in the planner design.
+ChessForge is a cross-platform, local-first application targeting:
 
-## Game Analysis Boundaries and Integration — Approved
+- Linux.
+- Windows.
+- macOS.
 
-[Game Analyzer Design](GAME_ANALYZER.md) defines Game Importer, Game Database, Analysis Engine, Performance Analyzer, Time Analyzer, Weakness Detector, and Training Extractor as functional boundaries, not deployment units. Keep the chess Analysis Engine distinct from the program-generating Training Engine.
+Ubuntu is the initial development and testing environment, not a platform restriction.
 
-Use local Stockfish via UCI. Detect an existing installation, allow downloads from an official source if unavailable, support updates in settings, configure CPU threads/memory, and respect engine licensing. Analysis works offline after installation without mandatory external analysis services or paid APIs. Exact installation/update and technical integration mechanisms remain TBD; do not install Stockfish during this stage.
+Avoid unnecessary operating-system-specific dependencies. Official support for each operating system requires appropriate validation and testing.
 
-Approved game sources are the Chess.com public API, Lichess integration, and PGN files including over-the-board games. Separate import/synchronization from analysis; preserve existing data on failed imports and detect duplicates. Separate statistics by time control and online/over-the-board play.
+Additional constraints:
 
-Provide background analysis without blocking training, a persistent pause/resume queue, explicit reanalysis, and avoidance of redundant analysis under equivalent settings. Record engine versions/parameters, normalize player perspective, handle mate scores, and compare comparable analysis settings. Initially require user verification of diagnostic recommendations; later pass validated priorities to the Training Engine.
+- Single-user application.
+- Browser-based interface.
+- Localhost-only backend.
+- No mandatory authentication or registration.
+- No mandatory cloud services.
+- No paid API dependencies.
+- No Docker, Redis or microservices for MVP.
+- One repository containing frontend and backend.
 
-Quick/Standard/Deep depths of 14/18/24 and a 0–100 priority scale are Proposed. Exact thresholds, analytical formulas, priority/confidence rules, persistence/queue mechanisms, and export schemas remain TBD. This approved integration concept does not finalize the frontend/backend/storage stack.
+## Application Architecture — Approved
 
-## Competency Definitions and Evidence — Approved
+Use a modular monolith with a separate frontend and backend, communicating through REST API.
 
-[Skill Tree Design](SKILL_TREE.md) defines Branch → Category → Competency, stable identifiers, an extensible built-in/user-defined catalogue, cross-branch/prerequisite relationships without hard access locks, and many-to-many exercise/competency relationships. Keep competency definitions separate from user-specific mastery records, assessment evidence, and review histories; preserve historical progress across catalogue changes.
+Conceptual architecture layers:
 
-The six mastery levels and Knowledge/Practical/Retention Tests plus Game Evidence are functional concepts. Support direct qualification and justified evidence-based reductions, but never lower mastery automatically from diagnostic weakness alone. Material difficulty, mastery, priority, rating, and XP remain separate.
+1. Presentation — React frontend.
+2. API — FastAPI endpoints and request validation.
+3. Application — use cases and operation coordination.
+4. Domain — business rules and training logic.
+5. Infrastructure — persistence, Stockfish and external integrations.
 
-Maintain separate position/competency review schedules integrated with Daily Missions, preserve review history, respect rest and available training time, and avoid mandatory review debt. Initial review days and the 25% budget allocation remain Proposed. Technical schemas/persistence, exact assessment/review algorithms and thresholds, and advanced automated planning weights remain TBD. This does not select technology or change the initial structured import/manual approach.
+Target backend modules:
 
-## Candidate Technologies — Proposed
+- Profile.
+- Campaigns.
+- Training Planner.
+- Training Engine.
+- Gamification.
+- Game Analyzer.
+- Skill Tree.
+- Spaced Repetition.
+- Puzzle Bank.
+- Training Library.
+- Progress Tracker.
+- Background Jobs.
 
-| Area | Candidate | Intended role |
-| --- | --- | --- |
-| Frontend | React and TypeScript | Browser interface |
-| Backend | Python and FastAPI | Local application services |
-| Storage | SQLite | Local persistent data |
-| Chess tooling | python-chess | Chess-related processing |
+Modules are functional boundaries, not independent deployment units.
 
-These remain candidates supplied in the brief, not approved dependencies. Stockfish/UCI and the game-source integration concepts are Approved separately above; their technical integration remains TBD. Availability, compatibility, API behavior, and suitability have not been evaluated in this documentation task.
+Suggested repository structure:
 
-## Data and Analysis Boundaries — Approved Principles
+```text
+chess-forge/
+  frontend/
+    components/
+    features/
+    pages/
+    hooks/
+    services/
+    styles/
+  backend/
+    api/
+    core/
+    database/
+    modules/
+    integrations/
+    schemas/
+  tests/
+    unit/
+    integration/
+    e2e/
+  docs/
+  scripts/
+```
 
-- Keep real user data separate from demonstration data.
-- Do not hardcode a specific account, rating, training schedule, tournament goal, or campaign.
-- Preserve the distinction between engine analysis, heuristic interpretation, and hypotheses about mistakes.
-- Never fabricate missing data or unsupported position evaluations.
-- Keep consistency rewards and gamification levels separate from rating and competence assessment.
-- Apply approved event/reward rules in [Gamification Design](GAMIFICATION.md). Historical corrections trigger XP recalculation; prevent duplicate rewards for the same event. Keep lifetime XP, levels, and achievements across campaigns; streak loss does not reset them.
+The directory layout is a conceptual starting point, not a requirement to create empty directories or premature abstractions.
 
-## Open Architecture Questions — TBD
+Architecture rules:
 
-- Final frontend, backend, storage, and supporting chess-library choices. Stockfish/UCI is the Approved analysis integration concept.
-- Supported operating systems, local startup, packaging, and process lifecycle.
-- Storage and use of the approved initial setup fields; detailed validation and persistence rules.
-- Technical mechanisms for localhost-only access, automatic settings saving, history preservation, and future localization.
-- Technical data model for the approved training hierarchy, template/execution separation, original-plan preservation, and session recovery; remaining module boundaries.
-- Competency catalogue/identifier persistence, many-to-many exercise relationships, separate mastery/evidence/review records, and preservation of history across catalogue changes.
-- Exact assessment thresholds, evidence weighting/downgrade rules, review/forgetting-risk algorithms, interval calculations, and review-budget adaptation.
-- Technical mechanisms for local mission generation, resource-availability checks, and book/course progress tracking.
-- Technical mechanisms for reward deduplication, correction-triggered XP recalculation, and lifetime progression; exact correction/overlap rules and progression formulas remain TBD.
-- Offline data availability and handling of unavailable external resources.
-- Detailed Chess.com/Lichess/PGN synchronization, duplicate detection, and error-handling mechanisms within the Approved importer behavior.
-- Training-plan import format, validation, and handling of invalid input.
-- Analytical export schemas, remaining/full-data export formats, and backup/restore strategy; Markdown/JSON/CSV/PGN analytical formats are Approved.
-- Exact Stockfish installation/update and UCI integration mechanisms, analysis queue persistence, result storage, and equivalent-setting detection. Depth profiles remain Proposed.
-- Detailed metric/threshold formulas, analytical export schemas, and traceability from reports/exercises to source games and positions.
+- Keep business logic independent of UI.
+- Define clear module responsibilities.
+- Use one shared database with explicit data ownership.
+- Isolate external integrations through adapters.
+- Execute expensive chess analysis outside the request-response cycle.
+- Support independent module testing.
+- Implement modules incrementally according to approved release scope.
+- Avoid unnecessary abstractions and speculative infrastructure.
 
-Record significant approved architecture choices in [Decisions](DECISIONS.md). No architecture choice here authorizes implementation.
+## External Integrations — Approved
+
+### Chess.com
+
+- Published Data API.
+- Public game archives and statistics.
+- Username-based access without user credentials or API keys.
+- Incremental synchronization.
+- Account for caching, rate limits and connection failures.
+
+### Lichess
+
+- Public API for publicly available games.
+- No authentication required for the approved public-game import scope.
+
+### Stockfish
+
+- Local UCI process.
+- Detect an existing engine.
+- Support official-source downloads and updates.
+- Select compatible engine builds for the operating system and CPU.
+- Configurable CPU threads and memory.
+- Local result storage.
+- Persistent analysis queue with interruption recovery.
+- No mandatory external analysis services.
+
+Stockfish integration belongs to a later release, not MVP 0.1.
+
+### ChatGPT
+
+Use file-based integration rather than direct OpenAI API integration.
+
+Workflow:
+
+1. Export diagnostic reports in Markdown or JSON when the relevant analysis functionality is available.
+2. User provides the report to ChatGPT.
+3. ChatGPT prepares a structured training plan.
+4. User imports the plan into ChessForge.
+5. ChessForge validates the plan.
+6. User previews and approves changes.
+7. ChessForge creates the training schedule.
+
+Use versioned JSON schemas for training-plan interchange.
+
+Validate structure, references, resource availability and training constraints.
+
+Invalid imports must not damage existing data.
+
+Structured training-plan import is part of MVP 0.1; automated diagnostic report generation belongs to later releases.
+
+### Other integrations
+
+- Local PGN file import.
+- External educational resource links.
+- Separate adapters for external services.
+- Handle connection failures, retries and service limits.
+- Do not automatically transmit private user data.
+- Retain previously imported data for offline use.
+
+Verify current external API contracts before implementing each integration.
+
+## Offline Operation — Approved
+
+The following functionality must operate offline once installed and supplied with necessary local data:
+
+- Daily training.
+- Calendar and training history.
+- Gamification.
+- Local Stockfish analysis.
+- Skill Tree.
+- Personal Puzzle Bank.
+- Spaced repetition.
+- Local report generation.
+- Backup and restore.
+
+Internet access is required for:
+
+- Chess.com and Lichess synchronization.
+- Downloading or updating Stockfish.
+- Online educational resources.
+- ChatGPT consultations.
+- Checking and downloading application updates.
+
+Feature availability remains dependent on the approved release scope.
+
+## Installation & Lifecycle — Approved
+
+Lifecycle:
+
+1. Install required application components.
+2. Initialize the database and configuration.
+3. Run onboarding for new users.
+4. Detect or configure Stockfish when its functionality becomes available.
+5. Start the local backend.
+6. Open the interface in the browser.
+7. Perform enabled external synchronization without blocking the interface.
+8. Safely persist data and stop managed processes on shutdown.
+
+MVP distribution:
+
+- Installation and launch scripts.
+- Initial validation on Ubuntu.
+
+Later distribution:
+
+- One-click launcher.
+- System shortcuts.
+- Cross-platform installers.
+
+Security and process management:
+
+- Bind backend to loopback interfaces only.
+- Prevent unauthorized requests from unrelated websites.
+- Validate API requests.
+- Prevent duplicate backend instances.
+- Recover interrupted sessions and, when available, analyses.
+- Maintain local diagnostic logs.
+- Store application data outside the installation directory.
+
+Update direction:
+
+- Check GitHub Releases.
+- Require explicit user approval before updates.
+- Create a backup before database migration.
+- Preserve settings, history and progress.
+- Support independent Stockfish updates.
+- Support rollback with compatible backup data.
+
+Exact packaging, launcher, update and rollback mechanisms remain TBD. Do not require a complete automatic updater for MVP.
+
+## Backup & Recovery — Approved
+
+Use SQLite Backup API for consistent database snapshots, including when WAL mode is enabled.
+
+Default backup policy:
+
+| Backup type | Frequency | Retention |
+|---|---|---|
+| Daily | Once per day while application is in use | 7 |
+| Weekly | Weekly | 4 |
+| Monthly | Monthly | 12 |
+| Pre-Update | Before application/database updates | 3 |
+| Manual | On demand | No automatic deletion |
+
+These defaults are user-configurable.
+
+Backups include all available user data:
+
+- Profile and settings.
+- Campaigns and plans.
+- Training history.
+- Gamification records.
+- Imported games and analysis results.
+- Competency evidence.
+- Personal puzzles.
+- Review schedules.
+- Locally managed educational materials.
+
+Exclude application code and Stockfish binaries.
+
+Backup requirements:
+
+- Portable ZIP archive containing database snapshot, managed local files and version manifest.
+- Integrity and compatibility validation before restoration.
+- Protect current data with a backup before restoring.
+- Support configurable backup location.
+- Allow external disks and user-managed cloud-synchronized folders.
+- Support cross-platform data portability.
+- No mandatory cloud synchronization.
+- Distinguish complete backups from open-format data exports.
+
+Backup & Recovery UI should support:
+
+- Backup status and latest successful backup.
+- Available backups.
+- Storage location and usage.
+- Create Backup.
+- Restore Backup.
+- Export All Data.
+- Change Backup Location.
+
+Basic backup and restore are included in MVP. Full backup-management UI and advanced automation may be delivered incrementally.
+
+Document exact restore procedures, compatibility policies and archive validation during implementation.
+
+## Related Specifications
+
+- [Data Model](DATA_MODEL.md): Approved conceptual entities and data rules; detailed schemas are incremental.
+- [MVP](MVP.md): Approved 0.1 scope, exclusions, and acceptance criteria.
+- [Testing](TESTING.md): Approved quality strategy and Definition of Done.
+- [Requirements](REQUIREMENTS.md): functional requirements and open domain details.
+- [Decisions](DECISIONS.md): architecture decisions and remaining uncertainties.
+
+## Unresolved Details and Cross-Document Interpretation — TBD
+
+- Exact dependency versions and compatibility must be verified before implementation; licensing review is required before distribution. No dependency or API verification was performed in this documentation task.
+- Platform targets are Linux, Windows, and macOS; none is claimed tested yet. Ubuntu is the initial validation environment. Cross-platform installers are later work.
+- The earlier Approved no-registration/no-authentication access model remains in force. The new wording “no mandatory authentication” does not introduce an optional authentication feature. Localhost access still needs protection from unauthorized cross-site requests; the mechanism is TBD.
+- The lifecycle is conceptual. The exact startup order for a browser onboarding flow and backend/database initialization must be resolved; the numbered flow does not require onboarding before its serving backend exists.
+- Exact API contracts, adapter retries/rate limits, launcher/packaging, cross-site request protection, instance control, logs, updates, rollback, restore validation, and backup compatibility policies remain TBD.
+- MVP approval includes streak behavior, but completion-percentage calculation, daily aggregation, week boundaries, and detailed rescheduling edge cases remain open from Gamification Design. Resolve relevant acceptance-critical details before implementing those rules; do not silently invent them.
+- Versioned JSON plan interchange is Approved, including validation, preview, and user approval. The exact schema, version compatibility, reference handling, and validation rules remain TBD. Automated diagnostic reports are unavailable in 0.1; importing a ChatGPT-prepared plan does not require them.
+- Full backup defaults describe the target strategy. Basic backup/restore is mandatory in 0.1; exact delivery boundaries for advanced automation and the full management UI remain TBD.
+- Preserve the Approved weekly training hierarchy even though the conceptual entity table does not prescribe a separate WeeklyPlan entity. Exact mapping, cardinalities, and constraints remain TBD in DATA_MODEL.md.

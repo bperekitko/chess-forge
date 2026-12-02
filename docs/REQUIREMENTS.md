@@ -1,26 +1,26 @@
 # Requirements
 
-Status definitions are maintained in the [README](../README.md#status-conventions). This document separates approved direction from the proposed target feature set. No MVP feature list is approved.
+Status definitions are maintained in the [README](../README.md#status-conventions). This document separates approved direction from the proposed target feature set. Stage 07 approves the stack and MVP 0.1 in [Architecture](ARCHITECTURE.md) and [MVP](MVP.md). The functional concepts below remain subject to those release boundaries; future detailed delivery scopes remain Proposed/TBD.
 
 ## Current Work Scope — Approved
 
 - Design the product, document the supplied brief, and establish collaboration rules.
 - Do not implement application code, install dependencies, or initialize frameworks at this stage.
-- Do not finalize technology choices without approval.
+- Stage 07 is completed; stage 08 requires a separate explicit implementation instruction. Record Approved technical/MVP decisions without installing dependencies or implementing code.
 
 ## Product Constraints — Approved
 
 | ID | Requirement |
 | --- | --- |
-| R-01 | Provide a local web application for personal chess training, accessible through a browser. Supported operating systems are TBD. |
-| R-02 | Follow a local-first approach: basic functions must work without internet access. Which functions constitute the offline baseline is TBD. |
+| R-01 | Provide a local web application for personal chess training, accessible through a browser. Target Linux, Windows, and macOS; Ubuntu is the initial development/test environment and official support requires validation on each platform. |
+| R-02 | Follow a local-first approach: basic functions must work without internet access. The offline/online boundary is Approved in ARCHITECTURE.md, with feature availability limited by release scope. |
 | R-03 | Do not require cloud services or paid APIs. |
 | R-04 | Support the daily flow: view what to train, for how long, and with which tool or material; open the resource, complete training, record results, and update progress. |
 | R-05 | Use the training availability supplied by each user rather than a fixed training duration or weekday schedule. Keep training time separate from time spent playing games. |
 | R-06 | Minimize actions needed to start and finish training. |
 | R-07 | Support data import and export. Game import sources and analytical export formats are Approved in GAME_ANALYZER.md; exact schemas, remaining formats, and full-data interchange scope are TBD. |
-| R-08 | Support backups. The backup and restore mechanism is TBD. |
-| R-09 | Support importing training plans prepared in ChatGPT in a structured format. The format and validation rules are TBD. |
+| R-08 | Support SQLite Backup API snapshots in portable ZIP archives with managed files/version manifest; apply the configurable backup policy and integrity/pre-restore protection in ARCHITECTURE.md. Basic backup/restore is included in 0.1; exact procedures remain TBD. |
+| R-09 | Import ChatGPT-prepared plans through versioned JSON files in 0.1. Validate structure, references, resource access and budget; preview and require user approval before scheduling. Invalid imports must preserve data. Exact schemas and validation details remain TBD. |
 | R-10 | Do not prescribe a shared first campaign. Campaign setup is optional and covers the user's goal, target date, and preferred time control. Detailed campaign behavior is TBD. |
 | R-11 | Use the approved four-step onboarding: player profile, configurable training schedule, optional campaign, and summary. Target under two minutes; keep all configuration editable and exclude skill diagnostics. Detailed validation and training personalization are TBD. |
 | R-12 | Keep training data stored locally and under the user's control. |
@@ -28,7 +28,7 @@ Status definitions are maintained in the [README](../README.md#status-convention
 | R-14 | Run the Training Engine locally without mandatory AI APIs. |
 | R-15 | Respect user-defined training availability, priorities, and goals. Do not automatically increase the training budget or accumulate missed sessions; preserve history when plans change. |
 
-These constraints describe the intended product; delivery stages are unresolved.
+These constraints describe the intended product. MVP 0.1 delivery is Approved in MVP.md; later detailed boundaries remain Proposed/TBD.
 
 ## UX/UI Requirements — Approved
 
@@ -106,9 +106,24 @@ Stage **06 — Skill Tree Design** is completed. [Skill Tree Design](SKILL_TREE.
 | SK-07 | Catalogue | Built-in and user-defined competencies, stable identifiers, extensible hierarchy, historical progress preservation, personalized opening repertoire, many-to-many exercise links, and material difficulty separate from mastery. Initial examples are Proposed; final catalogue TBD. |
 | SK-08 | Conceptual model | Unique ID, Name, Description, Category, Difficulty, Prerequisites, Assessment Criteria, Learning Resources, Exercise Pool, Diagnostic Tags. Separate definitions from user mastery, evidence, and review histories. Technical schemas/persistence TBD. |
 
-## Module Catalogue — Proposed Delivery Scope
+## Technical and MVP Requirements — Approved
 
-The table retains the target module catalogue. Training Planner and Training Library concepts are Approved in TP-01–TP-07; UX behavior in UX-01–UX-07; gamification in GM-01–GM-08; Game Analyzer concepts in GA-01–GA-11; Skill Tree/review concepts in SK-01–SK-08. The catalogue does not approve any module's delivery version or the MVP scope.
+Stage **07 — Technical Architecture** is completed. Architecture, Data Model, MVP, and Testing contain the detailed approved specifications.
+
+| ID | Area | Approved requirement |
+| --- | --- | --- |
+| AR-01 | Stack and reproducibility | Use the stack in ARCHITECTURE.md, pinned versions and reproducible installations. Verify exact versions/compatibility before implementation and licensing before distribution. |
+| AR-02 | Application structure | One repository; separate React frontend/FastAPI backend via REST in a modular monolith, five conceptual layers, explicit module/data ownership, isolated integration adapters. No Docker, Redis, or microservices for MVP. Conceptual directories are not instructions to create empty scaffolding. |
+| AR-03 | Persistence | Embedded SQLite, SQLAlchemy, Alembic, WAL, foreign keys/uniqueness, primary domain UUIDs, appropriate indexes/transactions, UTC timestamps and appropriate local calendar dates. Preserve authoritative histories, original plans, PGN/FEN, genuinely missing data, traceable XP and versioned analysis. Keep user data outside repo/install directory. Incremental schemas only; see DATA_MODEL.md. |
+| AR-04 | Integrations and offline operation | File-based versioned JSON ChatGPT plan import; no direct OpenAI API dependency. Public username/game-source adapters, external links and retained offline data; no automatic private-data transmission. Verify API contracts before implementing each integration. Stockfish and live game synchronization are excluded from 0.1. |
+| AR-05 | Lifecycle and security | Loopback backend, cross-site request protection, request validation, instance control, interruption recovery, logs and safe shutdown. Installation/launch scripts and initial Ubuntu validation for MVP. Explicitly approved updates from GitHub Releases, pre-update/migration backup, preserved settings/history, compatible rollback; exact mechanisms TBD. |
+| AR-06 | Backup and recovery | SQLite Backup API consistent snapshots including WAL, portable ZIP/database/managed files/version manifest, validation, pre-restore backup, configurable location and retention. Include all available user data; exclude code/engine binaries. No mandatory cloud sync; distinguish backups from open exports. Basic 0.1 backup/restore mandatory; full UI/automation incremental. |
+| AR-07 | Quality | Approved testing/tooling and GitHub Actions in TESTING.md. Prioritize recoverability and critical rules, use fixtures/mocks for normal API tests, and require applicable tests/lint/types/regressions, documentation, verified integrity and user acceptance. No arbitrary coverage target. |
+| AR-08 | MVP 0.1 | Training Foundation scope, exclusions and acceptance criteria in MVP.md are Approved. Basic library, JSON import/manual editing, timers/recovery, calendars/history/streaks, persistence and backup/restore are included. Analysis/synchronization/diagnostic reports, XP/levels/achievements/challenges, Puzzle Bank/reviews/Skill Tree, advanced adaptation, full installers/updater are excluded. |
+
+## Module Catalogue — Release Scope
+
+The table retains the target module catalogue. Training Planner and Training Library concepts are Approved in TP-01–TP-07; UX behavior in UX-01–UX-07; gamification in GM-01–GM-08; Game Analyzer concepts in GA-01–GA-11; Skill Tree/review concepts in SK-01–SK-08. Approved 0.1 delivery is defined exclusively in MVP.md; later detailed boundaries remain Proposed/TBD.
 
 | Module | Intended responsibility |
 | --- | --- |
@@ -124,11 +139,11 @@ The table retains the target module catalogue. Training Planner and Training Lib
 | Progress Tracker | Rating, training, and analytical statistics |
 | Campaigns | Long-term goals, tournament preparation, and periodic reviews |
 
-The [Roadmap](ROADMAP.md#working-release-plan--proposed) proposes release assignments for selected capabilities and prioritizes analysis before expanded gamification. Final inclusion, priority, dependencies, and delivery stage remain **TBD** pending approval. This list is not the MVP scope.
+The [Roadmap](ROADMAP.md#release-plan--approved-direction) proposes release assignments for selected capabilities and prioritizes analysis before expanded gamification. MVP 0.1 inclusion/exclusions and acceptance criteria are Approved in MVP.md. Exact later delivery boundaries remain **TBD** pending approval; the long-term module list does not expand 0.1.
 
 ## Additional Roadmap Capabilities — Proposed
 
-An adaptive training program and the three planning modes (Manual, Guided, Adaptive) remain **Proposed**; the initial import/manual approach is **Approved**. Initial Audit, analysis diagnostics, reports, and exercise extraction are now Approved functional concepts in GA-01–GA-11. Quick/Standard/Deep depths of 14/18/24 and a 0–100 priority scale are **Proposed**. Detailed algorithms, analytical thresholds, acceptance criteria, and final delivery scope remain **TBD**. Session controls and time accounting are Approved in TP-06, while their delivery version remains unresolved.
+An adaptive training program and the three planning modes (Manual, Guided, Adaptive) remain **Proposed**; the initial import/manual approach is **Approved**. Initial Audit, analysis diagnostics, reports, and exercise extraction are now Approved functional concepts in GA-01–GA-11. Quick/Standard/Deep depths of 14/18/24 and a 0–100 priority scale are **Proposed**. Detailed algorithms, analytical thresholds, acceptance criteria, and final delivery scope remain **TBD**. Session controls and time accounting are Approved in TP-06 and included in 0.1 as specified in MVP.md. Basic library and JSON import are also included; extended library and automated diagnostics are later work.
 
 ## Product Integrity — Approved
 
@@ -148,9 +163,9 @@ Apply the five overarching principles in [Vision](VISION.md#overarching-product-
 
 ## Open Requirements — TBD
 
-- MVP boundaries and acceptance criteria.
+- Exact dependency versions/compatibility and remaining implementation details within the Approved MVP scope. Relevant unresolved acceptance-critical rules must be clarified before implementation.
 - Detailed validation of approved onboarding fields and how user information affects training.
-- Supported operating systems.
+- Platform-specific validation and exact packaging/launcher/update/rollback mechanisms for the Approved OS targets.
 - Final training/resource/competency catalogues, personalization algorithms, factor weights, exact review scheduling/interval/forgetting-risk/budget-adaptation algorithms, and advanced exercise-selection/adaptation rules. Review constraints and adaptation directions are Approved.
 - Exercise-specific completion criteria/result metrics; exact assessment passing thresholds, sample sizes, intervals, evidence weighting, and downgrade criteria; technical template/execution and competency/evidence/review schemas.
 - Detailed session-state transitions/calendar mapping, completion-percentage calculation, daily aggregation, and rescheduling edge cases within the Approved streak event rules.
@@ -160,11 +175,11 @@ Apply the five overarching principles in [Vision](VISION.md#overarching-product-
 - Book/course progress-tracking mechanisms, exact diagnostic/audit criteria, analytical formulas, and detailed persistence/recovery mechanisms for approved session behavior.
 - Campaign planning, milestone behavior, and success criteria; actual goals, dates, and preferred time controls are user-provided configuration.
 - Baseline definitions, exact analytical metrics/thresholds/aggregation, priority/confidence formulas, time-pressure classifications, and analytical export schemas. Markdown/JSON/CSV/PGN analytical export formats are Approved.
-- Offline baseline and behavior for features that require external resources.
-- Import/export formats, plan validation, and backup/restore behavior.
+- Technical failure/retry handling within the Approved offline/online boundary and exact API contracts verified before each integration.
+- Exact versioned JSON plan schemas/reference/validation rules, remaining open-format exports, and detailed backup restore/archive compatibility procedures. The JSON interchange format and SQLite Backup API/ZIP strategy are Approved.
 - Technical Stockfish detection/download/update/integration mechanisms, import synchronization/deduplication, persistent analysis queues, and equivalent-setting detection.
 - Validation of Proposed depth profiles, the priority scale, initial review days, and review-time allocation; exact spaced repetition algorithms and competency-specific criteria remain TBD after stage 06.
 
 ## Current Limitations
 
-There is no application to run or test. UX/UI, Training Planner, Gamification, Game Analyzer, and Skill Tree behavior are Approved as specified in their design documents. Remaining algorithms, technical schemas, data formats, catalogue details, quantitative success criteria, and release assignments remain unresolved. Proposed engine depths and review defaults have not been validated. No specific user profile, schedule, or campaign is established as a product default.
+There is no application to run or test. UX/UI, Training Planner, Gamification, Game Analyzer, and Skill Tree behavior are Approved as specified in their design documents. The stage 07 stack, conceptual data direction, backup strategy and MVP scope are Approved. Remaining domain algorithms, detailed schemas/versions/procedures, catalogue details, and later delivery boundaries remain unresolved. Proposed engine depths and review defaults have not been validated. No specific user profile, schedule, or campaign is established as a product default.

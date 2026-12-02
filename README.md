@@ -2,17 +2,17 @@
 
 ChessForge is a personal, local chess training system intended to combine training planning, gamification, game analysis, and skill development tracking.
 
-**Current stage: product design and documentation only.** Design stages **02–06** are completed and Approved; **07 — Technical Architecture** is next. No application implementation has started. The MVP scope and technology stack remain unapproved.
+**Current stage: product design and documentation only.** Design stages **02–07** are completed and Approved. The technology stack and **MVP 0.1 — Training Foundation** scope are Approved. **08 — MVP Implementation** is next and requires a separate explicit instruction; no application implementation has started.
 
 The product should remove the daily burden of deciding what and how to train, support consistency, and provide objective progress tracking. It should support actual chess training while keeping application management to a minimum.
 
-The five approved principles are **Zero Decision Fatigue**, **Consistency Over Intensity**, **Evidence-Based Training**, **Mastery Over XP**, and **Own Your Data**; see [Vision](docs/VISION.md#overarching-product-principles--approved). The [Roadmap](docs/ROADMAP.md) contains detailed design stages and a **Proposed** release plan for 0.1–1.0; it does not approve the MVP or authorize implementation.
+The five approved principles are **Zero Decision Fatigue**, **Consistency Over Intensity**, **Evidence-Based Training**, **Mastery Over XP**, and **Own Your Data**; see [Vision](docs/VISION.md#overarching-product-principles--approved). The [Roadmap](docs/ROADMAP.md) records completed design stages, Approved MVP 0.1, and future release direction whose detailed boundaries remain Proposed/TBD. Approval of documentation does not authorize implementation.
 
 ## Personal Setup — Approved
 
 ChessForge is intended for anyone who wants to organize their personal chess training locally. Each user supplies their own information during initial setup.
 
-The application must not assume a specific account, rating, tournament history, time control, training schedule, or campaign. The approved four-step onboarding covers a player profile, configurable training schedule, optional campaign, and configuration summary; all configuration stays editable. See [UX/UI Design](docs/UX_UI.md#onboarding--approved). Detailed validation and personalization algorithms remain **TBD**. The approved initial planning approach is structured training-plan import from ChatGPT and manual configuration; campaigns are optional, including support for general improvement without one. Supported operating systems are also **TBD**.
+The application must not assume a specific account, rating, tournament history, time control, training schedule, or campaign. The approved four-step onboarding covers a player profile, configurable training schedule, optional campaign, and configuration summary; all configuration stays editable. See [UX/UI Design](docs/UX_UI.md#onboarding--approved). Detailed validation and personalization algorithms remain **TBD**. The approved initial planning approach is structured training-plan import from ChatGPT and manual configuration; campaigns are optional, including support for general improvement without one. Platform targets are Linux, Windows, and macOS; Ubuntu is the initial development and validation environment. Official support requires testing on each platform.
 
 Access is single-user and localhost-only, without registration or authentication. Training data is stored locally. The approved interface is desktop-first, defaults to a dark theme with gold accents, and starts in English with future localization support.
 
@@ -28,8 +28,11 @@ Access is single-user and localhost-only, without registration or authentication
 | [Game Analyzer Design](docs/GAME_ANALYZER.md) | Approved import, local Stockfish/UCI analysis, diagnostics, exercise extraction, and reports; Proposed depths/priority scale and TBD metrics |
 | [Skill Tree Design](docs/SKILL_TREE.md) | Approved competency levels, evidence-based assessment, reviews, integration, and Skills views; Proposed defaults/examples and TBD algorithms |
 | [Requirements](docs/REQUIREMENTS.md) | Approved constraints, proposed modules, and unresolved requirements |
-| [Architecture](docs/ARCHITECTURE.md) | Technical direction, candidate technologies, and open architecture questions |
-| [Roadmap](docs/ROADMAP.md) | Current scope and proposed progression toward implementation |
+| [Architecture](docs/ARCHITECTURE.md) | Approved stack, modular monolith, integrations, offline boundary, lifecycle, backups, and remaining details |
+| [Data Model](docs/DATA_MODEL.md) | Approved conceptual entities and integrity rules; detailed schemas remain incremental |
+| [MVP 0.1](docs/MVP.md) | Approved Training Foundation scope, exclusions, and acceptance criteria |
+| [Testing](docs/TESTING.md) | Approved test strategy, quality gates, and Definition of Done |
+| [Roadmap](docs/ROADMAP.md) | Completed design stages, next implementation stage, and release direction |
 | [Decisions](docs/DECISIONS.md) | Approved direction and pending product and architecture decisions |
 
 ## Status Conventions
@@ -38,7 +41,13 @@ Access is single-user and localhost-only, without registration or authentication
 - **Proposed**: a candidate feature, technology, or approach awaiting approval.
 - **TBD**: an unresolved question or unspecified detail.
 
-Approval of a long-term direction does not make every module part of the MVP or authorize implementation.
+Only the scope in MVP.md is Approved for 0.1. Long-term module approval does not expand that release or authorize implementation.
+
+## Approved Technical Direction
+
+React/TypeScript with Vite and Tailwind CSS; Python/FastAPI modular monolith; embedded SQLite with SQLAlchemy and Alembic. Stockfish/UCI is later-release functionality, excluded from 0.1. See Architecture for the complete stack and quality tooling. Exact dependency versions/compatibility must be verified before implementation, then pinned for reproducible installs.
+
+MVP 0.1 covers daily training, editable/imported JSON plans, timers and interruption recovery, calendars/history/streaks, a basic library, offline persistence, and basic backup/restore. Automated game analysis and diagnostic reports, XP, Skill Tree, Puzzle Bank, and automated reviews are excluded. [MVP.md](docs/MVP.md) contains the authoritative full scope.
 
 ## Running the Project
 
