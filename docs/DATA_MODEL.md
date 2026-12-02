@@ -62,4 +62,18 @@ Preserve many-to-many exercise/competency relationships and separate competency 
 
 Exact tables, fields, cardinalities, ownership mappings, nullability, unique/index constraints, cascade/deletion behavior, timezone/calendar interpretation, aggregate caching, and schema versions remain TBD. UUIDs are approved for primary domain entities; identifiers for subordinate records are not specified here.
 
-Develop detailed schemas, data validation, transactions, and migrations incrementally. Stage 08.1 initializes SQLite with the Alembic baseline revision `0001_foundation`. The database contains only Alembic version metadata until a domain schema is required. Later stages can generate a revision template with `.venv/bin/alembic -c alembic.ini revision -m "Describe the schema change"`. The launcher applies revisions using its configured data directory and pre-migration snapshot workflow. Catalogue changes, user edits, and historical corrections must preserve the evidence/history required by existing functional specifications; intentional deletion remains supported with exact semantics TBD.
+Develop detailed schemas, data validation, transactions, and migrations incrementally. Stage 08.1 initializes SQLite with the Alembic baseline revision `0001_foundation`. Stage 08.3 adds the [configuration schema](#stage-083-configuration-schema) after the baseline. Later stages can generate a revision template with `.venv/bin/alembic -c alembic.ini revision -m "Describe the schema change"`. The launcher applies revisions using its configured data directory and pre-migration snapshot workflow. Catalogue changes, user edits, and historical corrections must preserve the evidence/history required by existing functional specifications; intentional deletion remains supported with exact semantics TBD.
+
+
+## Stage 08.3 Configuration Schema
+
+Revision `0002_profile` follows `0001_foundation`. Startup takes the existing pre-migration SQLite snapshot before applying the new revision. The migration adds only the four tables below and preserves existing rows and revision history.
+
+| Table | Contents and constraints |
+| --- | --- |
+| `user_profile` | UUID primary key, single checked/unique slot, required display name, nullable username and rating. |
+| `training_availability` | UUID primary key, unique profile foreign key, weekday mask in 1–127 and session duration in 1–1440 minutes. Monday is bit zero. |
+| `settings` | UUID primary key, unique profile foreign key, onboarding completion flag and positive save revision. |
+| `campaign` | UUID primary key, unique profile foreign key, active flag, goal, calendar date and preferred time-control text. |
+
+Initial creation persists the profile, availability, optional campaign and completion flag in one transaction. Updates claim the current revision in SQLite before writing the related rows. Disabling a campaign marks it inactive while retaining its ID and stored values. The [configuration API](CONFIGURATION.md#local-rest-api) exposes only an active campaign. Chess.com information remains local and optional.

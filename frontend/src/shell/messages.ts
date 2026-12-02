@@ -33,7 +33,8 @@ export const messages = {
     },
     settings: {
       title: "Settings",
-      description: "A workspace for ChessForge preferences.",
+      description:
+        "Manage your player profile, training schedule and campaign.",
       emptyTitle: "Settings are not available yet",
       emptyDescription:
         "Profile and preference controls will be added in later stages.",

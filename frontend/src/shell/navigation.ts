@@ -28,11 +28,16 @@ export function useNavigation() {
       return;
     }
     event.preventDefault();
-    if (path !== pathname || window.location.search || window.location.hash) {
-      window.history.pushState(null, "", path);
-      setPathname(path);
-    }
+    navigate(path);
   }
 
-  return { pathname, followLink };
+  function navigate(path: string, replace = false) {
+    if (path === pathname && !window.location.search && !window.location.hash)
+      return;
+    if (replace) window.history.replaceState(null, "", path);
+    else window.history.pushState(null, "", path);
+    setPathname(path);
+  }
+
+  return { pathname, followLink, navigate };
 }

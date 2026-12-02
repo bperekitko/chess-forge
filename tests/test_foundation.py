@@ -34,7 +34,7 @@ async def test_health_initializes_database(tmp_path: Path) -> None:
         assert response.headers["cache-control"] == "no-store"
     with closing(sqlite3.connect(database)) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            "0001_foundation",
+            "0002_profile",
         )
 
 
@@ -91,7 +91,14 @@ def test_migration_backs_up_existing_wal_data_and_is_idempotent(tmp_path: Path) 
         migrate_database(engine, database)
         migrate_database(engine, database)
 
-        assert set(inspect(engine).get_table_names()) == {"alembic_version", "example"}
+        assert set(inspect(engine).get_table_names()) == {
+            "alembic_version",
+            "example",
+            "user_profile",
+            "training_availability",
+            "settings",
+            "campaign",
+        }
         (snapshot,) = (tmp_path / "backups").glob("*.sqlite3")
         with closing(sqlite3.connect(snapshot)) as connection:
             assert connection.execute("SELECT name FROM example").fetchone() == ("existing",)
@@ -108,12 +115,18 @@ def test_data_directory_stays_outside_checkout(tmp_path: Path) -> None:
         resolve_data_directory(PROJECT_ROOT / "inside")
 
 
-def test_clean_initialization_creates_only_migration_metadata(tmp_path: Path) -> None:
+def test_clean_initialization_creates_only_approved_tables(tmp_path: Path) -> None:
     database = tmp_path / "db"
     engine = create_database_engine(database)
     try:
         migrate_database(engine, database)
-        assert inspect(engine).get_table_names() == ["alembic_version"]
+        assert set(inspect(engine).get_table_names()) == {
+            "alembic_version",
+            "user_profile",
+            "training_availability",
+            "settings",
+            "campaign",
+        }
         assert not (tmp_path / "backups").exists()
     finally:
         engine.dispose()

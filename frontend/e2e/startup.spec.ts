@@ -1,4 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { testConfiguration } from "../src/profile/testConfiguration";
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/configuration", (route) =>
+    route.fulfill({ json: { configuration: testConfiguration } }),
+  );
+});
 
 test("loads the built frontend and reads the local API without external network access", async ({
   page,
@@ -7,7 +14,7 @@ test("loads the built frontend and reads the local API without external network 
   const externalRequests: string[] = [];
   await page.route("**/*", (route) => {
     const url = route.request().url();
-    if (new URL(url).origin === baseURL) return route.continue();
+    if (new URL(url).origin === baseURL) return route.fallback();
     externalRequests.push(url);
     return route.abort();
   });

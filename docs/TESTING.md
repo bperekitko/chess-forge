@@ -84,3 +84,6 @@ npm --prefix frontend run test:e2e
 ```
 
 The Chromium download is a test prerequisite. Browser tests launch the built app with temporary data. The offline test blocks external requests and reads the real health endpoint. Other browser checks cover direct routes, refresh, history, keyboard focus, narrow desktop layout and automatic recovery after a failed health request. Backend tests verify that unknown API, asset and workspace paths retain their HTTP errors and that shell routes enforce the local request boundary. CI also installs the Chromium system dependencies. Automated checks and application acceptance are tracked separately.
+
+
+Stage 08.3 adds tests for onboarding and Settings with the real local API, offline browser requests, recovery from save failures, and queued edits. Backend checks cover atomic rollback, duplicate create requests, configuration persistence on restart, stale writes and migration from the 08.2 schema with the pre-migration snapshot.

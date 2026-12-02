@@ -8,6 +8,18 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "./App";
+import { testConfiguration } from "./profile/testConfiguration";
+
+function withHealth(
+  health: () => Promise<Response>,
+  configuration = testConfiguration,
+) {
+  vi.stubGlobal("fetch", (path: string, init?: RequestInit) =>
+    path === "/api/health"
+      ? (health as typeof fetch)(path, init)
+      : Promise.resolve(Response.json({ configuration })),
+  );
+}
 
 afterEach(() => {
   cleanup();
@@ -17,15 +29,15 @@ afterEach(() => {
 
 test("shows ChessForge and checks the actual API response before reporting connected", async () => {
   const fetchMock = vi.fn().mockResolvedValue(Response.json({ status: "ok" }));
-  vi.stubGlobal("fetch", fetchMock);
+  withHealth(fetchMock);
   render(<App />);
-  expect(screen.getByText("ChessForge")).toBeTruthy();
-  expect(
-    screen.getByRole("heading", { name: "Overview", level: 1 }),
-  ).toBeTruthy();
   expect(screen.getByRole("status").textContent).toBe(
     "Checking backend connection…",
   );
+  expect(screen.getByText("ChessForge")).toBeTruthy();
+  expect(
+    await screen.findByRole("heading", { name: "Overview", level: 1 }),
+  ).toBeTruthy();
   await waitFor(() =>
     expect(screen.getByRole("status").textContent).toBe("Backend connected"),
   );
@@ -42,7 +54,7 @@ test.each([
 ])(
   "reports an unavailable backend if the health check fails",
   async (fetchMock) => {
-    vi.stubGlobal("fetch", fetchMock);
+    withHealth(fetchMock);
     render(<App />);
     await waitFor(() =>
       expect(screen.getByRole("status").textContent).toBe(
@@ -52,12 +64,12 @@ test.each([
   },
 );
 
-test("starts on a direct route and exposes only the current MVP workspaces", () => {
+test("starts on a direct route and exposes only the current MVP workspaces", async () => {
   window.history.replaceState(null, "", "/library");
-  vi.stubGlobal("fetch", () => new Promise(() => {}));
+  withHealth(() => new Promise(() => {}));
   render(<App />);
   const nav = within(
-    screen.getByRole("navigation", { name: "Main navigation" }),
+    await screen.findByRole("navigation", { name: "Main navigation" }),
   );
   expect(nav.getAllByRole("link").map((link) => link.textContent)).toEqual([
     "Overview",
@@ -86,7 +98,7 @@ test("retries the real health request when asked", async () => {
     .fn()
     .mockResolvedValueOnce(Response.json({}, { status: 503 }))
     .mockResolvedValueOnce(Response.json({ status: "ok" }));
-  vi.stubGlobal("fetch", fetchMock);
+  withHealth(fetchMock);
   render(<App />);
   fireEvent.click(
     await screen.findByRole("button", { name: "Retry connection" }),
@@ -95,4 +107,21 @@ test("retries the real health request when asked", async () => {
     expect(screen.getByRole("status").textContent).toBe("Backend connected"),
   );
   expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+test("failed configuration lookup never shows first-launch setup", async () => {
+  vi.stubGlobal("fetch", (path: string) =>
+    Promise.resolve(
+      path === "/api/health"
+        ? Response.json({ status: "ok" })
+        : Response.json({}, { status: 503 }),
+    ),
+  );
+  render(<App />);
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "Unable to load your configuration.",
+  );
+  expect(
+    screen.queryByRole("heading", { name: "Set up ChessForge" }),
+  ).toBeNull();
 });

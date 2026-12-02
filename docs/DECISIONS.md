@@ -220,7 +220,15 @@ The user successfully launched ChessForge locally and accepted 08.1. The foundat
 
 Stage 08.2 uses browser history and native links for Overview, Training, Library and Settings. FastAPI serves the shell on those four GET/HEAD paths and serves bundled assets under `/assets`. The API retains its routes and existing request protections. React handles the active page and moves keyboard focus to its heading after navigation. The shell uses the existing dependencies and the English copy is centralized for future localization.
 
+Stage 08.2 passed code review. User visual acceptance remains pending.
+
 The connection indicator checks the same-origin `/api/health` endpoint at startup. Checks time out after four seconds and repeat five seconds after each result. Users can trigger a check immediately from the unavailable state. This stage uses empty workspaces pending the relevant feature stages. See [UX/UI design](UX_UI.md#application-shell--implemented).
+
+### D-038 — Onboarding and Profile
+
+**Status: Implemented, awaiting user acceptance**
+
+Stage 08.3 activates four-step onboarding and Settings for the local single-user profile. Read configuration before deciding whether to show onboarding. Persist all setup fields in one transaction and use an explicit completion flag. Settings serialize pending edits and use a revision check to reject stale writes. Deactivating a campaign retains its row. Record input limits, optional nulls and local REST behavior in [Local configuration](CONFIGURATION.md). Training methodology and future plan validation remain separate.
 
 ## Pending Decisions
 
@@ -236,8 +244,8 @@ The connection indicator checks the same-origin `/api/health` endpoint at startu
 | D-011 | Interchange schemas and restore procedures | TBD | Game sources/analytical export formats, versioned JSON plan interchange/validation-preview-approval, and SQLite Backup API/ZIP strategy are Approved. Exact schemas/version handling, reference validation, remaining exports, restore/archive compatibility procedures and automation boundaries remain open. |
 | D-012 | Remaining analytical definitions and mechanisms | TBD | Import, local engine integration concept, analysis workflow, diagnostics, extraction, reports, and integrity are Approved in D-025/D-026. Exact metrics, thresholds, formulas, installation/update mechanisms, queue persistence, duplicate matching, technical integration, and schemas remain open. Apply D-028's Approved review/assessment model; exact algorithms and competency-specific criteria remain TBD. |
 | D-013 | Packaging, security, and lifecycle mechanisms | TBD | OS targets, lifecycle/security/update direction and conceptual data model are Approved in D-031–D-033. Exact launch/packaging, cross-site protections, instance control, startup sequencing, update/rollback and platform validation remain open. |
-| D-015 | Detailed setup validation and personalization | TBD | D-018 approves onboarding; D-020 approves personalization inputs and the initial import/manual approach. Detailed validation, missing-input handling, and personalization algorithms remain open; diagnostics stay outside onboarding. |
-| D-017 | Later implementation stages and releases | TBD | Stages 02–07 are completed. Stage 08.1 is accepted. Stage 08.2 is implemented and awaiting user acceptance. Stage 08.3 and later stages require separate instruction. MVP 0.1 is Approved; future detailed release scopes remain Proposed, with analysis before expanded gamification. Dates and later acceptance criteria remain TBD. |
+| D-015 | Detailed setup validation and personalization | TBD | D-018 approves onboarding; D-020 approves personalization inputs and the initial import/manual approach. D-038 records the implemented profile validation. Planning-specific validation, missing-input handling, and personalization algorithms remain open; diagnostics stay outside onboarding. |
+| D-017 | Later implementation stages and releases | TBD | Stages 02–07 are completed. Stage 08.1 is accepted. Stage 08.2 passed code review and awaits visual acceptance. Stage 08.3 is implemented and awaits user acceptance. Stage 08.4 and later stages require separate instruction. MVP 0.1 is Approved; future detailed release scopes remain Proposed, with analysis before expanded gamification. Dates and later acceptance criteria remain TBD. |
 | D-022 | Planning modes and advanced adaptation | Proposed | Manual, Guided, and Adaptive modes are a proposed planning model; the initial structured import/manual approach is Approved. Detailed personalization, priority weights, review algorithms, adaptation rules, and release assignments remain TBD. |
 | D-023 | Resource catalogue and progress mechanisms | TBD | Resource types/properties, built-in/user-defined resources, free baseline resources, book/course progress tracking, and excluding unavailable resources are Approved. Exact catalogue and tracking mechanisms remain open. |
 | D-027 | Engine depth profiles and priority scale | Proposed | Quick 14, Standard 18, Deep 24 depths await performance/reliability testing. A 0–100 training-priority scale is Proposed; formulas and confidence thresholds remain TBD. |

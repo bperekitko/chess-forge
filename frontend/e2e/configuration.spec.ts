@@ -1,0 +1,135 @@
+import { expect, test } from "@playwright/test";
+
+test("completes setup and edits configuration offline with the real local API", async ({
+  page,
+  baseURL,
+}) => {
+  const externalRequests: string[] = [];
+  await page.route("**/*", (route) => {
+    const url = route.request().url();
+    if (new URL(url).origin === baseURL) return route.fallback();
+    externalRequests.push(url);
+    return route.abort();
+  });
+  await page.goto("/settings");
+  await expect(
+    page.getByRole("heading", { name: "Set up ChessForge" }),
+  ).toBeVisible();
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(
+    page.getByText("Enter a display name of 1–80 characters."),
+  ).toBeVisible();
+  await expect(page.getByLabel("Display name")).toBeFocused();
+  await page.getByLabel("Display name").fill("Offline Player");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("checkbox", { name: "Wednesday" }).check();
+  await page.getByRole("checkbox", { name: "Saturday" }).check();
+  await page.getByLabel("Session duration (minutes)").fill("37");
+  await expect(page.getByText("Weekly budget: 74 minutes")).toBeVisible();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByLabel("Display name")).toHaveValue("Offline Player");
+  await expect(page.getByLabel("Chess.com username")).toHaveValue("");
+  await expect(page.getByLabel("Current rating")).toHaveValue("");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByLabel("Session duration (minutes)")).toHaveValue("37");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Skip campaign" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Configuration Summary" }),
+  ).toBeVisible();
+  await expect(page.getByText("None", { exact: true })).toBeVisible();
+
+  let releasePost!: () => void;
+  const delayed = new Promise<void>((resolve) => {
+    releasePost = resolve;
+  });
+  let postCount = 0;
+  let fail = true;
+  await page.route("**/api/configuration", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    postCount++;
+    if (!fail) return route.fallback();
+    await delayed;
+    await route.fulfill({ status: 503 });
+  });
+  await page.getByRole("button", { name: "Confirm and save" }).click();
+  const saving = page.getByRole("button", { name: "Saving…" });
+  await expect(saving).toBeDisabled();
+  await page
+    .locator("form")
+    .evaluate((form: HTMLFormElement) => form.requestSubmit());
+  releasePost();
+  await expect(page.getByRole("alert")).toContainText(
+    "Your entries are still here",
+  );
+  await expect(page.getByText("Offline Player", { exact: true })).toBeVisible();
+  expect(postCount).toBe(1);
+
+  fail = false;
+  await page.getByRole("button", { name: "Confirm and save" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(
+    page.getByRole("heading", { name: "Overview", level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText("Offline Player", { exact: true })).toBeVisible();
+  await page.goto("/settings");
+
+  const saveStatus = page.getByRole("status", { name: "Settings save status" });
+  let releasePut!: () => void;
+  const pendingWrite = new Promise<void>((resolve) => {
+    releasePut = resolve;
+  });
+  const putRequests: { revision: number; profile: { display_name: string } }[] =
+    [];
+  let refuseWrite = false;
+  await page.route("**/api/configuration", async (route) => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    putRequests.push(route.request().postDataJSON());
+    if (putRequests.length === 1) await pendingWrite;
+    if (refuseWrite) return route.fulfill({ status: 503 });
+    return route.fallback();
+  });
+  const name = page.getByLabel("Display name");
+  await name.fill("First edit");
+  await expect.poll(() => putRequests.length).toBe(1);
+  await name.fill("Latest edit");
+  await page.getByLabel("Chess.com username").fill("test_user");
+  await page.getByLabel("Current rating").fill("1530");
+  await page.getByLabel("Session duration (minutes)").fill("40");
+  await page.getByRole("checkbox", { name: "Include a campaign" }).check();
+  await page.getByLabel("Campaign goal").fill("Practice calculation");
+  await page.getByLabel("Target date").fill("2028-03-01");
+  await page.getByLabel("Preferred time control").fill("15+10");
+  expect(putRequests).toHaveLength(1);
+  releasePut();
+  await expect.poll(() => putRequests.length).toBe(2);
+  await expect(saveStatus).toHaveText("Saved");
+  expect(
+    putRequests.map((item) => [item.revision, item.profile.display_name]),
+  ).toEqual([
+    [1, "First edit"],
+    [2, "Latest edit"],
+  ]);
+
+  refuseWrite = true;
+  await name.fill("Saved after retry");
+  await expect(saveStatus).toContainText("Unable to save");
+  await expect(name).toHaveValue("Saved after retry");
+  refuseWrite = false;
+  await page.getByRole("button", { name: "Retry save" }).click();
+  await expect(saveStatus).toHaveText("Saved");
+  await page.reload();
+  await expect(name).toHaveValue("Saved after retry");
+  await expect(page.getByLabel("Chess.com username")).toHaveValue("test_user");
+  await expect(page.getByLabel("Current rating")).toHaveValue("1530");
+  await expect(page.getByLabel("Session duration (minutes)")).toHaveValue("40");
+  await expect(page.getByLabel("Campaign goal")).toHaveValue(
+    "Practice calculation",
+  );
+  await expect(page.getByLabel("Preferred time control")).toHaveValue("15+10");
+  await expect(
+    page.getByRole("heading", { name: "Set up ChessForge" }),
+  ).toHaveCount(0);
+  expect(externalRequests).toEqual([]);
+});

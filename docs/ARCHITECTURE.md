@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **07 — Technical Architecture** is completed. The user accepted stage 08.1 Project Foundation. Stage 08.2 Application Shell is implemented and awaiting user acceptance. See the [roadmap](ROADMAP.md) for subsequent stages.
+Stage **07 — Technical Architecture** is completed. The user accepted stage 08.1 Project Foundation. Stage 08.2 passed code review and awaits visual acceptance. Stage 08.3 Onboarding & Profile is implemented and awaiting user acceptance. See the [roadmap](ROADMAP.md) for subsequent stages.
 
 The stack, modular-monolith architecture, platform direction, integration constraints, offline boundary, lifecycle direction, backup strategy, and [MVP 0.1](MVP.md) scope are Approved. Exact dependency versions/compatibility, detailed schemas, packaging/update mechanisms, and remaining domain algorithms are TBD. Earlier Proposed analytical depths, priority scale, and review defaults remain Proposed.
 
@@ -327,7 +327,7 @@ Document exact restore procedures, compatibility policies and archive validation
 - Exact dependency versions and compatibility must be verified before implementation; licensing review is required before distribution. Foundation versions were verified on Ubuntu. Later-release dependencies and APIs still require verification.
 - Platform targets are Linux, Windows, and macOS. The 08.1 foundation was validated on Ubuntu. Cross-platform installers are later work.
 - The earlier Approved no-registration/no-authentication access model remains in force. The new wording “no mandatory authentication” does not introduce an optional authentication feature. Stage 08.1 implements the local HTTP boundary described below.
-- The lifecycle is conceptual. The exact startup order for a browser onboarding flow and backend/database initialization must be resolved; the numbered flow does not require onboarding before its serving backend exists.
+- Startup migrates SQLite before serving the browser. The browser loads configuration from the local API and opens onboarding only when the API confirms setup is incomplete. See [Local configuration](CONFIGURATION.md).
 - Exact API contracts, adapter retries/rate limits, graphical packaging, updates, rollback, restore validation, and backup compatibility policies remain TBD. Foundation launch, request protections, instance control and logging are implemented as described below.
 - MVP approval includes streak behavior, but completion-percentage calculation, daily aggregation, week boundaries, and detailed rescheduling edge cases remain open from Gamification Design. Resolve relevant acceptance-critical details before implementing those rules; do not silently invent them.
 - Versioned JSON plan interchange is Approved, including validation, preview, and user approval. The exact schema, version compatibility, reference handling, and validation rules remain TBD. Automated diagnostic reports are unavailable in 0.1; importing a ChatGPT-prepared plan does not require them.

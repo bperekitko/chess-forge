@@ -6,7 +6,7 @@ Status definitions are maintained in the [README](../README.md#status-convention
 
 - Design the product, document the supplied brief, and establish collaboration rules.
 - Do not implement application code, install dependencies, or initialize frameworks at this stage.
-- Stage 08.1 Project Foundation is accepted. Stage 08.2 Application Shell is implemented and awaiting user acceptance. Each later stage requires separate authorization.
+- Stage 08.1 Project Foundation is accepted. Stage 08.2 passed code review and awaits visual acceptance. Stage 08.3 is implemented and awaiting user acceptance. Each later stage requires separate authorization.
 
 ## Product Constraints — Approved
 
@@ -22,7 +22,7 @@ Status definitions are maintained in the [README](../README.md#status-convention
 | R-08 | Support SQLite Backup API snapshots in portable ZIP archives with managed files/version manifest; apply the configurable backup policy and integrity/pre-restore protection in ARCHITECTURE.md. Basic backup/restore is included in 0.1; exact procedures remain TBD. |
 | R-09 | Import ChatGPT-prepared plans through versioned JSON files in 0.1. Validate structure, references, resource access and budget; preview and require user approval before scheduling. Invalid imports must preserve data. Exact schemas and validation details remain TBD. |
 | R-10 | Do not prescribe a shared first campaign. Campaign setup is optional and covers the user's goal, target date, and preferred time control. Detailed campaign behavior is TBD. |
-| R-11 | Use the approved four-step onboarding: player profile, configurable training schedule, optional campaign, and summary. Target under two minutes; keep all configuration editable and exclude skill diagnostics. Detailed validation and training personalization are TBD. |
+| R-11 | Use the approved four-step onboarding: player profile, configurable training schedule, optional campaign, and summary. Target under two minutes; keep all configuration editable and exclude skill diagnostics. Local profile validation is implemented in CONFIGURATION.md. Training personalization remains TBD. |
 | R-12 | Keep training data stored locally and under the user's control. |
 | R-13 | Provide single-user, localhost-only access, without registration or authentication. |
 | R-14 | Run the Training Engine locally without mandatory AI APIs. |
@@ -182,4 +182,4 @@ Apply the five overarching principles in [Vision](VISION.md#overarching-product-
 
 ## Current Limitations
 
-The 08.2 shell provides navigable empty workspaces and displays live backend health. Functional delivery follows the MVP implementation breakdown. UX/UI, Training Planner, Gamification, Game Analyzer, and Skill Tree behavior are Approved as specified in their design documents. The stage 07 stack, conceptual data direction, backup strategy and MVP scope are Approved. Remaining domain algorithms, detailed schemas/versions/procedures, catalogue details, and later delivery boundaries remain unresolved. Proposed engine depths and review defaults have not been validated. No specific user profile, schedule, or campaign is established as a product default.
+The shell displays live backend health. Onboarding and Settings use persisted local configuration as described in CONFIGURATION.md. Functional delivery follows the MVP implementation breakdown. UX/UI, Training Planner, Gamification, Game Analyzer, and Skill Tree behavior are Approved as specified in their design documents. The stage 07 stack, conceptual data direction, backup strategy and MVP scope are Approved. Remaining domain algorithms, detailed schemas/versions/procedures, catalogue details, and later delivery boundaries remain unresolved. Proposed engine depths and review defaults have not been validated. No specific user profile, schedule, or campaign is established as a product default.

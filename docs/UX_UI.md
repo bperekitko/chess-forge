@@ -30,7 +30,7 @@ Only modules available in the approved release scope are shown.
 
 ## Application Shell — Implemented
 
-Stage 08.2 uses a persistent sidebar with ChessForge branding, a current-page indicator and the local connection status. The workspace shares a content width, page header and empty-state card. Overview (`/`), Training (`/training`), Library (`/library`) and Settings (`/settings`) explain their current availability. The approved Analysis and Skills entries are reserved for later releases.
+Stage 08.2 uses a persistent sidebar with ChessForge branding, a current-page indicator and the local connection status. The workspace shares a content width, page header and empty-state card. The shell provides Overview (`/`), Training (`/training`), Library (`/library`) and Settings (`/settings`). Stage 08.3 adds the saved profile to Overview and enables configuration in Settings. The approved Analysis and Skills entries are reserved for later releases.
 
 CSS custom properties in `frontend/src/index.css` define dark surfaces, secondary text, restrained gold accents, semantic colors, borders, typography, spacing and radii. System fonts and a chess knight glyph keep the shell offline. Shared components provide buttons, cards, page headers, navigation items, status indicators, empty states, loading states and error states. The shell's English copy lives in `frontend/src/shell/messages.ts` for future localization.
 
@@ -84,7 +84,7 @@ Use a four-step setup with a target duration of **under two minutes**:
 | 3. Optional campaign | Goal, target date, and preferred time control. |
 | 4. Configuration summary | Summary of the supplied configuration. |
 
-All configuration remains editable. Do not hardcode a user profile or training schedule. Skill diagnostics are outside onboarding. Detailed validation rules remain **TBD**.
+All configuration remains editable. Do not hardcode a user profile or training schedule. Skill diagnostics are outside onboarding. Stage 08.3 implements the flow with the field rules in [Local configuration](CONFIGURATION.md#validation).
 
 ## Application Access — Approved
 
@@ -130,7 +130,7 @@ Game Analyzer measurement areas, evidence requirements, report types, and analyt
 - Engine and integrations.
 - Data management, import, export, backup, and restore.
 
-Save settings automatically. Configuration changes must preserve training history. English is the initial interface language; future localization support does not establish additional launch languages.
+Save settings automatically. Stage 08.3 exposes Player Profile, Training Schedule and Optional Campaign with save status, failure recovery and revision checking. Configuration changes must preserve training history. English is the initial interface language; future localization support does not establish additional launch languages.
 
 ## Design Constraints and Open Details
 
