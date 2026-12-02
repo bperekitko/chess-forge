@@ -234,11 +234,17 @@ The user confirmed successful testing and accepted 08.3.
 
 ### D-039 — Training Library
 
-**Status: Implemented, awaiting user acceptance**
+**Status: Implemented and accepted by the user**
 
 Stage 08.4.1 uses stable UUIDs for reference across edits, separates resource definitions from personal access settings, and archives resources without removing their records. Insert built-in resources with fixed identifiers at startup without replacing saved rows. The catalogue ships locally and supports offline management. Use the existing SQLite backup and upgrade process for revision `0003_library`. See [Training Library](TRAINING_LIBRARY.md) for verified catalogue sources, validation, and the protected API. Resource progress and plan import reference rules remain TBD.
 
-The user split stage 08.4 into Training Library, Training Planner, and Training Plan Import. The latter two stages require separate authorization.
+The user split stage 08.4 into Training Library, Training Planner, and Training Plan Import. Code review and all nine manual acceptance tests passed. The user accepted 08.4.1 and separately authorized 08.4.2.
+
+### D-040 — Manual Training Planner
+
+**Status: Implemented, awaiting user acceptance**
+
+Stage 08.4.2 stores each save as an immutable version of an optional-campaign training program. Reused templates are copied into scheduled exercises with durable resource and template references. Plan saves use optimistic revisions and a write transaction. The provisional MVP policy permits one active plan, with other plans retained as inactive or archived. Use Monday-to-Sunday dates in the planning editor, the current availability for recurring budgets, and explicit per-date overrides. Changes in availability generate warnings for retained missions. Streak and completion semantics remain TBD. See the [planner's validation and API](TRAINING_PLANNER.md#stage-0842-manual-planner--implemented).
 
 ## Pending Decisions
 
@@ -255,7 +261,7 @@ The user split stage 08.4 into Training Library, Training Planner, and Training 
 | D-012 | Remaining analytical definitions and mechanisms | TBD | Import, local engine integration concept, analysis workflow, diagnostics, extraction, reports, and integrity are Approved in D-025/D-026. Exact metrics, thresholds, formulas, installation/update mechanisms, queue persistence, duplicate matching, technical integration, and schemas remain open. Apply D-028's Approved review/assessment model; exact algorithms and competency-specific criteria remain TBD. |
 | D-013 | Packaging, security, and lifecycle mechanisms | TBD | OS targets, lifecycle/security/update direction and conceptual data model are Approved in D-031–D-033. Exact launch/packaging, cross-site protections, instance control, startup sequencing, update/rollback and platform validation remain open. |
 | D-015 | Detailed setup validation and personalization | TBD | D-018 approves onboarding; D-020 approves personalization inputs and the initial import/manual approach. D-038 records the implemented profile validation. Planning-specific validation, missing-input handling, and personalization algorithms remain open; diagnostics stay outside onboarding. |
-| D-017 | Later implementation stages and releases | TBD | Stages 02–07 are completed. Stage 08.1 is accepted. Stage 08.2 passed code review and awaits visual acceptance. The user accepted 08.3. Stage 08.4.1 is implemented and awaits user acceptance. Stage 08.4.2 and later require separate instruction. MVP 0.1 is Approved; future detailed release scopes remain Proposed, with analysis before expanded gamification. Dates and later acceptance criteria remain TBD. |
+| D-017 | Later implementation stages and releases | TBD | Stages 02–07 are completed. Stage 08.1 is accepted. Stage 08.2 passed code review and awaits visual acceptance. The user accepted 08.3. The user accepted 08.4.1. Stage 08.4.2 is implemented and awaits user acceptance. Stage 08.4.3 and later require separate instruction. MVP 0.1 is Approved; future detailed release scopes remain Proposed, with analysis before expanded gamification. Dates and later acceptance criteria remain TBD. |
 | D-022 | Planning modes and advanced adaptation | Proposed | Manual, Guided, and Adaptive modes are a proposed planning model; the initial structured import/manual approach is Approved. Detailed personalization, priority weights, review algorithms, adaptation rules, and release assignments remain TBD. |
 | D-023 | Resource catalogue and progress mechanisms | TBD | Resource types/properties, built-in/user-defined resources, free baseline resources, book/course progress tracking, and excluding unavailable resources are Approved. The basic catalogue is implemented in D-039. Future catalogue expansion and tracking mechanisms remain open. |
 | D-027 | Engine depth profiles and priority scale | Proposed | Quick 14, Standard 18, Deep 24 depths await performance/reliability testing. A 0–100 training-priority scale is Proposed; formulas and confidence thresholds remain TBD. |

@@ -13,16 +13,10 @@ export const messages = {
     overview: {
       title: "Overview",
       description: "Your chess training at a glance.",
-      emptyTitle: "Training overview is not available yet",
-      emptyDescription:
-        "Daily training and progress will appear here in a later stage.",
     },
     training: {
       title: "Training",
-      description: "A workspace for training plans and practice sessions.",
-      emptyTitle: "Training tools are not available yet",
-      emptyDescription:
-        "Plan editing and session controls will be added in later stages.",
+      description: "Build training programs and schedule daily missions.",
     },
     library: {
       title: "Library",
@@ -32,9 +26,6 @@ export const messages = {
       title: "Settings",
       description:
         "Manage your player profile, training schedule and campaign.",
-      emptyTitle: "Settings are not available yet",
-      emptyDescription:
-        "Profile and preference controls will be added in later stages.",
     },
   },
 } as const;

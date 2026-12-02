@@ -2,7 +2,7 @@
 
 ## Status — Approved
 
-Stage 07 approves this release's scope, exclusions, and acceptance criteria. The user accepted 08.1. Stage 08.2 passed code review and awaits visual acceptance. Stage 08.3 was accepted by the user. Stage 08.4.1 Training Library is implemented and awaiting user acceptance. The [roadmap](ROADMAP.md) tracks the rest of the MVP.
+Stage 07 approves this release's scope, exclusions, and acceptance criteria. The user accepted 08.1. Stage 08.2 passed code review and awaits visual acceptance. Stage 08.3 was accepted by the user. Stage 08.4.1 Training Library was accepted by the user after code review and nine manual checks. Stage 08.4.2 Training Planner is implemented and awaiting user acceptance. The [roadmap](ROADMAP.md) tracks the rest of the MVP.
 
 The functional designs remain the source of truth for included behavior. Excluded modules must remain hidden; their long-term functional approval does not include them in 0.1. See [Architecture](ARCHITECTURE.md), [Data Model](DATA_MODEL.md), and [Testing](TESTING.md).
 

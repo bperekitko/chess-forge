@@ -14,6 +14,6 @@ trap cleanup EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
 
-bash "$(dirname "${BASH_SOURCE[0]}")/launch.sh" --data-dir "$data_dir" --port 18765 &
+bash "$(dirname "${BASH_SOURCE[0]}")/launch.sh" --data-dir "$data_dir" --port "${1:-18765}" &
 pid=$!
 wait "$pid"

@@ -67,6 +67,12 @@ class ResourceStore:
             row = self._find(connection, resource_id)
         return Resource.model_validate(row) if row is not None else None
 
+    def read_many(self, connection: sa.Connection, ids: set[UUID]) -> dict[UUID, Resource]:
+        if not ids:
+            return {}
+        rows = connection.execute(self.selection.where(self.resource.c.id.in_(ids))).mappings()
+        return {row.id: Resource.model_validate(row) for row in rows}
+
     def create(self, data: ResourceInput) -> Resource:
         resource = Resource(**data.model_dump(), id=uuid4(), origin="user_defined", archived=False)
         with self.engine.begin() as connection:

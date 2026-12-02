@@ -8,12 +8,14 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.api.health import health_router
 from backend.api.library import library_router
+from backend.api.planner import planner_router
 from backend.api.profile import configuration_router
 from backend.core.config import DEFAULT_PORT
 from backend.core.security import local_requests_only
 from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database
 from backend.modules.library.store import ResourceStore
+from backend.modules.planner.service import TrainingPlanner
 from backend.modules.profile.store import ProfileStore
 
 
@@ -27,6 +29,10 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
             app.state.profile_store = ProfileStore(engine)
             app.state.resource_store = ResourceStore(engine)
             app.state.resource_store.seed()
+            app.state.training_planner = TrainingPlanner(
+                engine, app.state.profile_store, app.state.resource_store
+            )
+            app.state.training_planner.seed()
             yield
         finally:
             engine.dispose()
@@ -38,6 +44,7 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
     app.include_router(health_router(engine))
     app.include_router(configuration_router())
     app.include_router(library_router())
+    app.include_router(planner_router())
     if frontend is not None:
 
         async def app_shell() -> FileResponse:

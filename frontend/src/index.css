@@ -488,3 +488,125 @@
     grid-template-columns: 1fr;
   }
 }
+
+.planner-stack,
+.planner-fields,
+.planner-list,
+.planner-week {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.planner-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.planner-wide {
+  grid-column: 1 / -1;
+}
+
+.planner-heading,
+.planner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.planner-heading {
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+
+.planner-heading .configuration-heading,
+.planner-stack > .configuration-heading {
+  margin-bottom: 0;
+}
+
+.planner-fields label,
+.planner-actions label,
+.planner-stack label:has(> input[type="number"]) {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-small);
+}
+
+.planner-stack :is(input:not([type="checkbox"]), select, textarea) {
+  min-width: 0;
+  width: 100%;
+  color-scheme: dark;
+  border: 1px solid #747b88;
+  border-radius: var(--radius-control);
+  background: var(--background);
+  color: var(--text);
+  padding: var(--space-2) var(--space-3);
+}
+
+.planner-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+}
+
+.planner-check input {
+  appearance: auto;
+  accent-color: var(--accent);
+}
+
+.planner-week,
+.planner-list {
+  margin-block: var(--space-3);
+  gap: 0;
+}
+
+.planner-week > li,
+.planner-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-block-start: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.planner-week > li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) repeat(3, minmax(0, auto));
+}
+
+.planner-exercise {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.planner-exercise legend {
+  padding-inline: var(--space-2);
+}
+
+.planner-stack details > summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.planner-badge {
+  margin-inline-start: var(--space-1);
+  font-size: var(--text-small);
+  color: var(--text-secondary);
+  text-transform: capitalize;
+}
+
+.planner-today-exercises {
+  display: grid;
+  gap: var(--space-2);
+  list-style: decimal inside;
+}
+
+@media (max-width: 48rem) {
+  .planner-week > li {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

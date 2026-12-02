@@ -5,9 +5,9 @@ const baseURL = "http://127.0.0.1:18765";
 export default defineConfig({
   testDir: "./e2e",
   use: { baseURL },
-  webServer: {
-    command: "bash ../scripts/test-server.sh",
-    url: `${baseURL}/api/health`,
+  webServer: [18765, 18766].map((port) => ({
+    command: `bash ../scripts/test-server.sh ${port}`,
+    url: `http://127.0.0.1:${port}/api/health`,
     gracefulShutdown: { signal: "SIGTERM", timeout: 5000 },
-  },
+  })),
 });

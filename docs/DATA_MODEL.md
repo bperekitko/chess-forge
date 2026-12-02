@@ -88,3 +88,19 @@ Revision `0003_library` follows `0002_profile` and adds two tables. On upgrade, 
 | `resource_access` | One row per resource. The resource UUID is both the primary key and a foreign key. Check constraints restrict availability and access or ownership values. |
 
 Catalogue initialization and user writes update the relevant tables in SQLite transactions. Archive retains both rows and the UUID. [Training Library](TRAINING_LIBRARY.md) specifies fields, API lookup, built-in IDs, and initialization. Resource progress and the planner/import reference schema remain TBD.
+
+## Stage 08.4.2 Training Planner Schema
+
+Revision `0004_planner` follows `0003_library`. The launcher takes a pre-migration SQLite snapshot before upgrade. Profile, campaign, availability, settings and library records remain intact.
+
+| Table | Contents and constraints |
+| --- | --- |
+| `training_plan` | Stable UUID, current revision and active/inactive/archived status. A partial unique index allows only one active plan. |
+| `training_plan_version` | Immutable plan metadata by plan UUID and revision, date range and optional campaign FK. |
+| `training_phase` | Version-scoped logical UUID, name, objective, inclusive date range and display position. |
+| `weekly_plan` | Version-scoped logical UUID, same-version phase FK, unique Monday per phase. |
+| `daily_mission` | Version-scoped logical UUID, same-version week FK, unique date per version, objective and optional date-specific minutes. |
+| `exercise_template` | Stable UUID, definition JSON, optional resource FK, revision, archive state and built-in marker. |
+| `scheduled_exercise` | Version-scoped logical UUID, same-version mission FK, unique position within its mission, optional resource and template FKs, and copied definition and confirmation state. |
+
+Plan writes claim the expected head revision and append a complete immutable hierarchy in one transaction. The composite keys combine the revision UUID with each logical item's UUID, so changing a date, instructions or ordering preserves valid identity and prior content. Removed missions and exercises stay in earlier revisions. A template edit updates only its own definition and revision. Duration is derived from the scheduled snapshots. Execution records and plan file interchange are outside this migration.

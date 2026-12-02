@@ -1,6 +1,6 @@
 # Training Library
 
-Stage 08.4.1 implements the Approved basic library in [MVP 0.1](MVP.md). Delivery awaits user acceptance. The Library workspace is available after onboarding and uses the local database for browsing, searching, filtering, and managing resources. It requires no library setup or remote account connection.
+Stage 08.4.1 implements the Approved basic library in [MVP 0.1](MVP.md). The user accepted this stage after code review and nine manual checks. The Library workspace is available after onboarding and uses the local database for browsing, searching, filtering, and managing resources. It requires no library setup or remote account connection.
 
 ## Resource records
 

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Library } from "./library/Library";
+import { TodayMission } from "./planner/TodayMission";
+import { Training } from "./planner/Training";
 import {
   dayLabel,
   loadConfiguration,
@@ -10,13 +12,7 @@ import { Settings } from "./profile/Settings";
 import { BackendStatus } from "./shell/BackendStatus";
 import { messages } from "./shell/messages";
 import { routes, useNavigation } from "./shell/navigation";
-import {
-  Button,
-  Card,
-  EmptyState,
-  NavigationItem,
-  PageHeader,
-} from "./ui/components";
+import { Button, Card, NavigationItem, PageHeader } from "./ui/components";
 
 export function App() {
   const { pathname, followLink, navigate } = useNavigation();
@@ -130,6 +126,7 @@ export function App() {
               onSaved={setSaved}
               visible={route?.key === "settings"}
             />
+            {route?.key === "overview" && <TodayMission />}
             {route?.key === "overview" && (
               <Card>
                 <h2 className="configuration-heading">Player profile</h2>
@@ -182,12 +179,7 @@ export function App() {
               </Card>
             )}
             {route?.key === "library" && <Library />}
-            {page && "emptyTitle" in page && route?.key !== "settings" && (
-              <EmptyState
-                title={page.emptyTitle}
-                description={page.emptyDescription}
-              />
-            )}
+            {route?.key === "training" && <Training />}
           </>
         )}
       </main>
