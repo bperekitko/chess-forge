@@ -26,10 +26,7 @@ export const messages = {
     },
     library: {
       title: "Library",
-      description: "A workspace for chess study materials.",
-      emptyTitle: "The training library is not available yet",
-      emptyDescription:
-        "Training resources will appear here when the library is implemented.",
+      description: "Find and manage your chess training resources.",
     },
     settings: {
       title: "Settings",

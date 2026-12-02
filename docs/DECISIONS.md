@@ -226,9 +226,19 @@ The connection indicator checks the same-origin `/api/health` endpoint at startu
 
 ### D-038 — Onboarding and Profile
 
-**Status: Implemented, awaiting user acceptance**
+**Status: Implemented and accepted by the user**
 
 Stage 08.3 activates four-step onboarding and Settings for the local single-user profile. Read configuration before deciding whether to show onboarding. Persist all setup fields in one transaction and use an explicit completion flag. Settings serialize pending edits and use a revision check to reject stale writes. Deactivating a campaign retains its row. Record input limits, optional nulls and local REST behavior in [Local configuration](CONFIGURATION.md). Training methodology and future plan validation remain separate.
+
+The user confirmed successful testing and accepted 08.3.
+
+### D-039 — Training Library
+
+**Status: Implemented, awaiting user acceptance**
+
+Stage 08.4.1 uses stable UUIDs for reference across edits, separates resource definitions from personal access settings, and archives resources without removing their records. Insert built-in resources with fixed identifiers at startup without replacing saved rows. The catalogue ships locally and supports offline management. Use the existing SQLite backup and upgrade process for revision `0003_library`. See [Training Library](TRAINING_LIBRARY.md) for verified catalogue sources, validation, and the protected API. Resource progress and plan import reference rules remain TBD.
+
+The user split stage 08.4 into Training Library, Training Planner, and Training Plan Import. The latter two stages require separate authorization.
 
 ## Pending Decisions
 
@@ -245,9 +255,9 @@ Stage 08.3 activates four-step onboarding and Settings for the local single-user
 | D-012 | Remaining analytical definitions and mechanisms | TBD | Import, local engine integration concept, analysis workflow, diagnostics, extraction, reports, and integrity are Approved in D-025/D-026. Exact metrics, thresholds, formulas, installation/update mechanisms, queue persistence, duplicate matching, technical integration, and schemas remain open. Apply D-028's Approved review/assessment model; exact algorithms and competency-specific criteria remain TBD. |
 | D-013 | Packaging, security, and lifecycle mechanisms | TBD | OS targets, lifecycle/security/update direction and conceptual data model are Approved in D-031–D-033. Exact launch/packaging, cross-site protections, instance control, startup sequencing, update/rollback and platform validation remain open. |
 | D-015 | Detailed setup validation and personalization | TBD | D-018 approves onboarding; D-020 approves personalization inputs and the initial import/manual approach. D-038 records the implemented profile validation. Planning-specific validation, missing-input handling, and personalization algorithms remain open; diagnostics stay outside onboarding. |
-| D-017 | Later implementation stages and releases | TBD | Stages 02–07 are completed. Stage 08.1 is accepted. Stage 08.2 passed code review and awaits visual acceptance. Stage 08.3 is implemented and awaits user acceptance. Stage 08.4 and later stages require separate instruction. MVP 0.1 is Approved; future detailed release scopes remain Proposed, with analysis before expanded gamification. Dates and later acceptance criteria remain TBD. |
+| D-017 | Later implementation stages and releases | TBD | Stages 02–07 are completed. Stage 08.1 is accepted. Stage 08.2 passed code review and awaits visual acceptance. The user accepted 08.3. Stage 08.4.1 is implemented and awaits user acceptance. Stage 08.4.2 and later require separate instruction. MVP 0.1 is Approved; future detailed release scopes remain Proposed, with analysis before expanded gamification. Dates and later acceptance criteria remain TBD. |
 | D-022 | Planning modes and advanced adaptation | Proposed | Manual, Guided, and Adaptive modes are a proposed planning model; the initial structured import/manual approach is Approved. Detailed personalization, priority weights, review algorithms, adaptation rules, and release assignments remain TBD. |
-| D-023 | Resource catalogue and progress mechanisms | TBD | Resource types/properties, built-in/user-defined resources, free baseline resources, book/course progress tracking, and excluding unavailable resources are Approved. Exact catalogue and tracking mechanisms remain open. |
+| D-023 | Resource catalogue and progress mechanisms | TBD | Resource types/properties, built-in/user-defined resources, free baseline resources, book/course progress tracking, and excluding unavailable resources are Approved. The basic catalogue is implemented in D-039. Future catalogue expansion and tracking mechanisms remain open. |
 | D-027 | Engine depth profiles and priority scale | Proposed | Quick 14, Standard 18, Deep 24 depths await performance/reliability testing. A 0–100 training-priority scale is Proposed; formulas and confidence thresholds remain TBD. |
 | D-029 | Initial review defaults | Proposed | Days 1/3/7/14/30/90 relative to initial learning and a default 25% of available training time for reviews, adaptable to individual needs. Values require validation; exact scheduling, interval, forgetting-risk, and budget-adaptation algorithms remain TBD. |
 | D-030 | Initial competency catalogue examples | Proposed | Category and individual competency examples in SKILL_TREE.md illustrate the Approved eight-branch extensible structure. The final catalogue and competency-specific criteria remain TBD; historical progress must survive catalogue changes. |

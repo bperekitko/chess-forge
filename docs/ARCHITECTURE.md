@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **07 — Technical Architecture** is completed. The user accepted stage 08.1 Project Foundation. Stage 08.2 passed code review and awaits visual acceptance. Stage 08.3 Onboarding & Profile is implemented and awaiting user acceptance. See the [roadmap](ROADMAP.md) for subsequent stages.
+Stage **07 — Technical Architecture** is completed. The user accepted stage 08.1 Project Foundation. Stage 08.2 passed code review and awaits visual acceptance. Stage 08.3 was accepted by the user. Stage 08.4.1 Training Library is implemented and awaiting user acceptance. See the [roadmap](ROADMAP.md) for subsequent stages.
 
 The stack, modular-monolith architecture, platform direction, integration constraints, offline boundary, lifecycle direction, backup strategy, and [MVP 0.1](MVP.md) scope are Approved. Exact dependency versions/compatibility, detailed schemas, packaging/update mechanisms, and remaining domain algorithms are TBD. Earlier Proposed analytical depths, priority scale, and review defaults remain Proposed.
 
@@ -342,6 +342,10 @@ Build the React frontend with Vite during installation. FastAPI serves the built
 The launcher binds only to IPv4 loopback, disables proxy-header trust, and holds a per-data-directory OS file lock through shutdown. The HTTP boundary validates the exact Host and any Origin, rejects foreign Fetch Metadata and requires the same Origin for write methods. Server responses restrict framing and resource loading. The server closes its database pool and releases the instance lock on shutdown.
 
 Use the platform user data directory for SQLite and rotating diagnostic logs. SQLite enables foreign keys and WAL on connection. Run Alembic at startup. The baseline revision adds only migration metadata. A pending upgrade of an existing database takes a SQLite snapshot before the migration. The user-facing backup archive and restore workflow are scheduled for stage 08.8.
+
+### Training Library — Implemented
+
+The Training Library module runs in the existing FastAPI process and uses the same protected, same-origin API. Startup migrates SQLite before it initializes the local catalogue in one transaction. Resource records and personal access preferences use separate tables. Stable UUIDs identify active and archived resources. The browser handles navigation to external links on request. Browsing and editing the catalogue are local operations. See [Training Library](TRAINING_LIBRARY.md) for the API, validation, and catalogue.
 
 ### Verified Foundation Versions
 

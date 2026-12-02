@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Library } from "./library/Library";
 import {
   dayLabel,
   loadConfiguration,
@@ -180,7 +181,8 @@ export function App() {
                 </dl>
               </Card>
             )}
-            {page && route?.key !== "settings" && (
+            {route?.key === "library" && <Library />}
+            {page && "emptyTitle" in page && route?.key !== "settings" && (
               <EmptyState
                 title={page.emptyTitle}
                 description={page.emptyDescription}

@@ -107,7 +107,7 @@ Resource properties:
 
 Support built-in recommended resources, user-defined resources, and progress tracking for books and courses. Provide a baseline library of free training resources. Never assign exercises requiring resources unavailable to the user.
 
-Tracking an optionally available paid resource does not introduce mandatory paid APIs or services. The exact resource catalogue and progress-tracking mechanisms remain **TBD**.
+Tracking an optionally available paid resource does not introduce mandatory paid APIs or services. The 0.1 baseline is implemented in [Training Library](TRAINING_LIBRARY.md). Catalogue expansion and progress-tracking mechanisms remain **TBD**.
 
 ## Daily Mission Generator — Approved Functional Concept
 
@@ -181,7 +181,7 @@ The [approved gamification rules](GAMIFICATION.md) now define streak effects: co
 - **Proposed:** initial review schedule and review-budget allocation; advanced automated planning and release assignments.
 - **TBD:** exact personalization/factor weights, review/forgetting-risk/interval algorithms, assessment thresholds/evidence weighting, and downgrade criteria.
 - **Approved:** versioned JSON plan import with validation/preview/approval, and incremental SQLite/SQLAlchemy/Alembic persistence direction.
-- **TBD:** exact JSON schema/reference/validation rules, detailed technical schemas, resource catalogue, and book/course progress mechanisms.
+- **TBD:** exact JSON schema/reference/validation rules, detailed technical schemas, future catalogue expansion, and book/course progress mechanisms.
 - **Approved:** streak event effects, proportional daily XP, weekly/achievement/challenge reward values, and lifetime progression concepts in GAMIFICATION.md. No rewards for artificially extended sessions or duplicate rewards for the same event; historical corrections trigger XP recalculation.
 - **TBD:** detailed session-state transitions/calendar mapping, completion-percentage calculation, daily aggregation, rescheduling edge cases, XP progression formula, reward deduplication, historical correction details, and overlapping rewards.
 - **Approved:** MVP 0.1 and stack in MVP.md and ARCHITECTURE.md. Basic planner/manual/JSON import/timer/recovery/library are included; automated reviews, analysis, mastery testing, and advanced adaptation are excluded. Later detailed delivery scopes and exact versions remain TBD.

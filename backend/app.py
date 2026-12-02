@@ -7,11 +7,13 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.api.health import health_router
+from backend.api.library import library_router
 from backend.api.profile import configuration_router
 from backend.core.config import DEFAULT_PORT
 from backend.core.security import local_requests_only
 from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database
+from backend.modules.library.store import ResourceStore
 from backend.modules.profile.store import ProfileStore
 
 
@@ -23,6 +25,8 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
         try:
             migrate_database(engine, database)
             app.state.profile_store = ProfileStore(engine)
+            app.state.resource_store = ResourceStore(engine)
+            app.state.resource_store.seed()
             yield
         finally:
             engine.dispose()
@@ -33,6 +37,7 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
     app.middleware("http")(local_requests_only(port))
     app.include_router(health_router(engine))
     app.include_router(configuration_router())
+    app.include_router(library_router())
     if frontend is not None:
 
         async def app_shell() -> FileResponse:

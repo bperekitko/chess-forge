@@ -30,7 +30,7 @@ Only modules available in the approved release scope are shown.
 
 ## Application Shell — Implemented
 
-Stage 08.2 uses a persistent sidebar with ChessForge branding, a current-page indicator and the local connection status. The workspace shares a content width, page header and empty-state card. The shell provides Overview (`/`), Training (`/training`), Library (`/library`) and Settings (`/settings`). Stage 08.3 adds the saved profile to Overview and enables configuration in Settings. The approved Analysis and Skills entries are reserved for later releases.
+Stage 08.2 uses a persistent sidebar with ChessForge branding, a current-page indicator and the local connection status. The workspace shares a content width, page header and empty-state card. The shell provides Overview (`/`), Training (`/training`), Library (`/library`) and Settings (`/settings`). Stage 08.3 adds the saved profile to Overview and enables configuration in Settings. Stage 08.4.1 enables the Library workspace. The approved Analysis and Skills entries are reserved for later releases.
 
 CSS custom properties in `frontend/src/index.css` define dark surfaces, secondary text, restrained gold accents, semantic colors, borders, typography, spacing and radii. System fonts and a chess knight glyph keep the shell offline. Shared components provide buttons, cards, page headers, navigation items, status indicators, empty states, loading states and error states. The shell's English copy lives in `frontend/src/shell/messages.ts` for future localization.
 
@@ -120,6 +120,10 @@ Keep three areas separate:
 Include rating history, baseline comparisons, period filters, and report export. Update statistics automatically when relevant data becomes available. Hide unavailable metrics rather than fabricate values.
 
 Game Analyzer measurement areas, evidence requirements, report types, and analytical export formats (Markdown, JSON, CSV, PGN) are Approved in GAME_ANALYZER.md. Competency levels, assessment methods, and Skills views are Approved in SKILL_TREE.md. Exact metric/baseline definitions, thresholds, aggregation formulas, competency-specific verification rules, and export schemas remain **TBD**. Keep consistency rewards separate from actual skill development.
+
+## Training Library — Implemented
+
+The Library presents a searchable resource catalogue with filters for type, training category, availability, and access model. Available resources appear first. Cards identify the provider's access model and the user's access or ownership. Users can open an external resource in a new tab, add a personal entry, edit its details, or archive it. Archived entries are inspected through a separate view. See [Training Library](TRAINING_LIBRARY.md).
 
 ## Settings — Approved
 

@@ -87,3 +87,5 @@ The Chromium download is a test prerequisite. Browser tests launch the built app
 
 
 Stage 08.3 adds tests for onboarding and Settings with the real local API, offline browser requests, recovery from save failures, and queued edits. Backend checks cover atomic rollback, duplicate create requests, configuration persistence on restart, stale writes and migration from the 08.2 schema with the pre-migration snapshot.
+
+Stage 08.4.1 covers library seeding across restarts, persisted edits and archiving, validation, search and filters, local request checks, and transaction rollback. The migration test starts at 08.3 with saved configuration and verifies the pre-migration snapshot. Chromium tests use the real local resource API with external network requests blocked, including a controlled new-tab navigation to a resource.

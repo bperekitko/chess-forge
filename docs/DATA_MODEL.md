@@ -62,7 +62,7 @@ Preserve many-to-many exercise/competency relationships and separate competency 
 
 Exact tables, fields, cardinalities, ownership mappings, nullability, unique/index constraints, cascade/deletion behavior, timezone/calendar interpretation, aggregate caching, and schema versions remain TBD. UUIDs are approved for primary domain entities; identifiers for subordinate records are not specified here.
 
-Develop detailed schemas, data validation, transactions, and migrations incrementally. Stage 08.1 initializes SQLite with the Alembic baseline revision `0001_foundation`. Stage 08.3 adds the [configuration schema](#stage-083-configuration-schema) after the baseline. Later stages can generate a revision template with `.venv/bin/alembic -c alembic.ini revision -m "Describe the schema change"`. The launcher applies revisions using its configured data directory and pre-migration snapshot workflow. Catalogue changes, user edits, and historical corrections must preserve the evidence/history required by existing functional specifications; intentional deletion remains supported with exact semantics TBD.
+Develop detailed schemas, data validation, transactions, and migrations incrementally. Stage 08.1 initializes SQLite with the Alembic baseline revision `0001_foundation`. Stage 08.3 adds the [configuration schema](#stage-083-configuration-schema) after the baseline. Stage 08.4.1 adds the [Training Library schema](#stage-0841-training-library-schema). Later stages can generate a revision template with `.venv/bin/alembic -c alembic.ini revision -m "Describe the schema change"`. The launcher applies revisions using its configured data directory and pre-migration snapshot workflow. Catalogue changes, user edits, and historical corrections must preserve the evidence/history required by existing functional specifications; intentional deletion remains supported with exact semantics TBD.
 
 
 ## Stage 08.3 Configuration Schema
@@ -77,3 +77,14 @@ Revision `0002_profile` follows `0001_foundation`. Startup takes the existing pr
 | `campaign` | UUID primary key, unique profile foreign key, active flag, goal, calendar date and preferred time-control text. |
 
 Initial creation persists the profile, availability, optional campaign and completion flag in one transaction. Updates claim the current revision in SQLite before writing the related rows. Disabling a campaign marks it inactive while retaining its ID and stored values. The [configuration API](CONFIGURATION.md#local-rest-api) exposes only an active campaign. Chess.com information remains local and optional.
+
+## Stage 08.4.1 Training Library Schema
+
+Revision `0003_library` follows `0002_profile` and adds two tables. On upgrade, the launcher takes a pre-migration SQLite snapshot and keeps profile, availability, settings, and campaign records intact.
+
+| Table | Contents and constraints |
+| --- | --- |
+| `resource` | UUID primary key, required name and resource type, optional description/category/player level/difficulty/URL/text reference/access model, JSON array of competency labels, checked origin and archive flag. |
+| `resource_access` | One row per resource. The resource UUID is both the primary key and a foreign key. Check constraints restrict availability and access or ownership values. |
+
+Catalogue initialization and user writes update the relevant tables in SQLite transactions. Archive retains both rows and the UUID. [Training Library](TRAINING_LIBRARY.md) specifies fields, API lookup, built-in IDs, and initialization. Resource progress and the planner/import reference schema remain TBD.

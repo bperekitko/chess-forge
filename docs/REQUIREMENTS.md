@@ -4,9 +4,8 @@ Status definitions are maintained in the [README](../README.md#status-convention
 
 ## Current Work Scope — Approved
 
-- Design the product, document the supplied brief, and establish collaboration rules.
-- Do not implement application code, install dependencies, or initialize frameworks at this stage.
-- Stage 08.1 Project Foundation is accepted. Stage 08.2 passed code review and awaits visual acceptance. Stage 08.3 is implemented and awaiting user acceptance. Each later stage requires separate authorization.
+- Stage 08.1 Project Foundation and stage 08.3 Onboarding & Profile were accepted by the user. Stage 08.2 passed code review and awaits visual acceptance.
+- Stage 08.4.1 Training Library is implemented and awaits user acceptance. Stage 08.4.2 and later require separate authorization.
 
 ## Product Constraints — Approved
 
@@ -53,7 +52,7 @@ Stage **03 — Training Planner Design** is completed. [Training Planner Design]
 | TP-01 | Responsibilities and hierarchy | Planner manages programs, schedules, and execution; Engine generates/personalizes programs locally. Hierarchy: optional Campaign, Training Phase, Weekly Plan, Daily Mission, Exercise. Support general improvement without a campaign. |
 | TP-02 | Personalization inputs and initial approach | Inputs: rating/skill level, goals, available time, target date, competency profile, and weaknesses. Initially use structured ChatGPT plan imports and manual configuration. Missing-data handling and detailed personalization algorithms are TBD; optional onboarding fields remain optional. |
 | TP-03 | Exercise system | Separate reusable built-in/user-defined templates from executions and store results independently. Support the approved properties and time-, quantity-, mastery-, study-, analysis-, review-, and assessment-based types. Exercises and competencies have many-to-many relationships. Assessment methods/level meanings are Approved in SKILL_TREE.md; technical schemas and exact assessment algorithms remain TBD. |
-| TP-04 | Training Library | Support platforms, books, courses, personal materials, positions, local tools, and videos with category, competencies, skill level, link/reference, availability, free/paid status, and ownership/access data. Support built-in/user resources and book/course progress. Provide a free baseline library; never assign unavailable resources. Exact catalogue and tracking mechanisms are TBD. |
+| TP-04 | Training Library | Support platforms, books, courses, personal materials, positions, local tools, and videos with category, competencies, skill level, link/reference, availability, free/paid status, and ownership/access data. Support built-in/user resources and book/course progress. Provide a free baseline library; never assign unavailable resources. The basic catalogue and local management are implemented in [Training Library](TRAINING_LIBRARY.md). Catalogue expansion and progress mechanisms are TBD. |
 | TP-05 | Daily missions | Use available time, phase, priorities, scheduled reviews, resources, history, and competency level. Prepare missions on scheduled days within budget; allow shortening, rescheduling, and manual changes. Explain assignments, avoid unjustified random selection, preserve history, and do not accumulate missed sessions. Initially execute imported/manual programs; advanced selection and adaptation are later-stage proposals. |
 | TP-06 | Session execution | One-click start; per-exercise timers excluding pauses; overtime without automatic termination; completion by user confirmation or defined criteria. Save on interruption, resume from the last exercise, record skips, allow in-session modification and optional difficulty/notes, and preserve original plans and actual execution. |
 | TP-07 | Session statuses | Planned, In progress, Completed, Partial, Missed, Rescheduled. Calendar activity states remain separately defined in UX-05. Streak event effects and proportional daily XP are Approved in GAMIFICATION.md; detailed mapping, completion-percentage calculation, daily aggregation, and rescheduling edge cases remain TBD. |

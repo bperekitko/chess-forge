@@ -5,7 +5,11 @@ import type {
   Ref,
 } from "react";
 
-export function Button(props: ButtonHTMLAttributes<HTMLButtonElement>) {
+export function Button(
+  props: ButtonHTMLAttributes<HTMLButtonElement> & {
+    ref?: Ref<HTMLButtonElement>;
+  },
+) {
   return <button type="button" className="button" {...props} />;
 }
 

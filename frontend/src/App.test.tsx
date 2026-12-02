@@ -17,7 +17,9 @@ function withHealth(
   vi.stubGlobal("fetch", (path: string, init?: RequestInit) =>
     path === "/api/health"
       ? (health as typeof fetch)(path, init)
-      : Promise.resolve(Response.json({ configuration })),
+      : Promise.resolve(
+          Response.json(path === "/api/resources" ? [] : { configuration }),
+        ),
   );
 }
 
