@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **04 — Gamification Design** is completed. This document records approved rules and functional concepts, illustrative achievement proposals, and unresolved details. Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). Stage **07 — Technical Architecture** is completed. The next stage is **08 — MVP Implementation**, requiring a separate explicit instruction. Approved stack and release boundaries are in [Architecture](ARCHITECTURE.md) and [MVP](MVP.md).
+Stage **04 — Gamification Design** is completed. This document records approved rules and functional concepts, illustrative achievement proposals, and unresolved details. Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). See the [roadmap](ROADMAP.md) for implementation status and [MVP 0.1](MVP.md) for release scope.
 
 Stage 07 approves MVP 0.1 and technology in MVP.md and ARCHITECTURE.md. Only streak behavior is included from this design in 0.1; XP, levels, achievements, and challenges are explicitly excluded. Later detailed delivery boundaries remain Proposed/TBD in the [release plan](ROADMAP.md#release-plan--approved-direction). No implementation is authorized by this document. Preserve the approved [UX/UI design](UX_UI.md) and [Training Planner design](TRAINING_PLANNER.md).
 

@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **03 — Training Planner Design** is completed. This document records approved functional concepts and constraints. Stage **04 — Gamification Design** is also completed; see [Gamification Design](GAMIFICATION.md). Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). Stage **07 — Technical Architecture** is completed. The next stage is **08 — MVP Implementation**, requiring a separate explicit instruction. Approved stack and release boundaries are in [Architecture](ARCHITECTURE.md) and [MVP](MVP.md).
+Stage **03 — Training Planner Design** is completed. This document records approved functional concepts and constraints. Stage **04 — Gamification Design** is also completed; see [Gamification Design](GAMIFICATION.md). Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). See the [roadmap](ROADMAP.md) for implementation status and [MVP 0.1](MVP.md) for release scope.
 
 This functional approval does not authorize implementation. Stage 07 approves the stack and relevant MVP 0.1 planner/session scope in ARCHITECTURE.md and MVP.md. Later detailed release assignments remain **Proposed**; detailed domain algorithms and release-specific technical schemas remain **TBD**. Preserve the approved [UX/UI design](UX_UI.md).
 

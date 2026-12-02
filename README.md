@@ -2,7 +2,7 @@
 
 ChessForge is a personal, local chess training system intended to combine training planning, gamification, game analysis, and skill development tracking.
 
-**Current stage: product design and documentation only.** Design stages **02–07** are completed and Approved. The technology stack and **MVP 0.1 — Training Foundation** scope are Approved. **08 — MVP Implementation** is next and requires a separate explicit instruction; no application implementation has started.
+**Stage 08.1 — Project Foundation is implemented and awaiting user acceptance.** The current build shows the ChessForge name and the live backend connection status. See the [roadmap](docs/ROADMAP.md) for subsequent stages.
 
 The product should remove the daily burden of deciding what and how to train, support consistency, and provide objective progress tracking. It should support actual chess training while keeping application management to a minimum.
 
@@ -49,6 +49,23 @@ React/TypeScript with Vite and Tailwind CSS; Python/FastAPI modular monolith; em
 
 MVP 0.1 covers daily training, editable/imported JSON plans, timers and interruption recovery, calendars/history/streaks, a basic library, offline persistence, and basic backup/restore. Automated game analysis and diagnostic reports, XP, Skill Tree, Puzzle Bank, and automated reviews are excluded. [MVP.md](docs/MVP.md) contains the authoritative full scope.
 
-## Running the Project
+## Install and Launch on Ubuntu
 
-There is no runnable application, dependency installation procedure, or framework setup at this stage.
+Use Python 3.12 with `venv` support, Node.js 24 and npm 11. The foundation was verified on Ubuntu 24.04 with Python 3.12.3, Node.js 24.20.0 and npm 11.19.0. On Ubuntu, install the `python3-venv` system package if Python cannot create a virtual environment.
+
+From the repository root, run:
+
+```bash
+bash scripts/install.sh
+bash scripts/launch.sh
+```
+
+Open [ChessForge](http://127.0.0.1:8765) in a browser. Use **Ctrl+C** in the launch terminal to stop the server. Installation needs access to the package registries. Once installed, the checked-in launch script starts the built app offline without invoking npm or rebuilding assets.
+
+The database and logs default to `${XDG_DATA_HOME:-$HOME/.local/share}/ChessForge` on Ubuntu. To use a separate data directory or an alternate loopback port, run:
+
+```bash
+bash scripts/launch.sh --data-dir /absolute/path/outside/the/checkout --port 8766
+```
+
+Open the matching port at `127.0.0.1`. Each data directory allows one running instance. See [Testing](docs/TESTING.md#foundation-checks) for the local quality commands.

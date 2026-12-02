@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **06 — Skill Tree Design** is completed. This document records approved functional concepts, Proposed catalogue examples and review defaults, and TBD assessment/scheduling details. Stage **07 — Technical Architecture** is completed. The next stage is **08 — MVP Implementation**, requiring a separate explicit instruction. Approved stack and release boundaries are in [Architecture](ARCHITECTURE.md) and [MVP](MVP.md).
+Stage **06 — Skill Tree Design** is completed. This document records approved functional concepts, Proposed catalogue examples and review defaults, and TBD assessment/scheduling details. See the [roadmap](ROADMAP.md) for implementation status and [MVP 0.1](MVP.md) for release scope.
 
 Stage 07 approves the stack and MVP 0.1 in ARCHITECTURE.md and MVP.md; Skill Tree, competency testing, and automated spaced repetition are excluded from 0.1. Later detailed release assignments remain Proposed/TBD. This document does not authorize implementation. Preserve the approved [UX/UI](UX_UI.md), [Training Planner](TRAINING_PLANNER.md), [Gamification](GAMIFICATION.md), and [Game Analyzer](GAME_ANALYZER.md) specifications.
 

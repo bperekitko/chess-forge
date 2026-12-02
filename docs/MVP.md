@@ -2,7 +2,7 @@
 
 ## Status — Approved
 
-Stage 07 approves this release's scope, exclusions, and acceptance criteria. Stage **08 — MVP Implementation** is next but requires a separate explicit instruction. No application implementation has started.
+Stage 07 approves this release's scope, exclusions, and acceptance criteria. Stage 08.1 is implemented and awaiting user acceptance. The [roadmap](ROADMAP.md) tracks the rest of the MVP.
 
 The functional designs remain the source of truth for included behavior. Excluded modules must remain hidden; their long-term functional approval does not include them in 0.1. See [Architecture](ARCHITECTURE.md), [Data Model](DATA_MODEL.md), and [Testing](TESTING.md).
 

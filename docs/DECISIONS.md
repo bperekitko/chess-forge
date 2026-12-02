@@ -8,7 +8,7 @@
 
 **Status: Approved**
 
-Work is limited to product design, documentation, and collaboration rules. Do not implement application code, install dependencies, or initialize frameworks. Stage 07 subsequently approves the stack and MVP in D-031–D-035; this task remains documentation-only, and stage 08 requires a separate explicit implementation instruction.
+The project began with product design, documentation and collaboration rules. D-031–D-035 approved the stack and MVP at stage 07. D-036 records the subsequent authorization and implementation of stage 08.1.
 
 Source: the user's project initialization brief.
 
@@ -148,7 +148,7 @@ Automatically integrate separate position and competency reviews into Daily Miss
 
 Initially use ChatGPT-interpreted reports and structured imported/manual plans; later integrate validated diagnostic priorities, competency evidence, and reviews into the local Training Engine. Advanced planning algorithms and factor weights remain TBD or Proposed.
 
-Stage 07 is now completed in D-031; stage 08 requires separate authorization. Exact assessment thresholds, sample sizes, intervals, evidence weighting, downgrade criteria, review algorithms, schemas, and persistence remain TBD. Initial catalogue examples and review defaults remain Proposed. This approval does not finalize MVP scope, release assignments, or technology.
+Stage 07 is completed in D-031. The limited 08.1 authorization is recorded in D-036. Exact assessment thresholds, sample sizes, intervals, evidence weighting, downgrade criteria, review algorithms, schemas, and persistence remain TBD. Initial catalogue examples and review defaults remain Proposed. This approval does not finalize MVP scope, release assignments, or technology.
 
 Source: the user's approved stage 06 Skill Tree decisions.
 
@@ -162,7 +162,7 @@ Use a modular monolith with separate frontend/backend over REST, the five approv
 
 Approve the documented offline/online boundary, lifecycle/security direction, public game-source integration scope, file-based ChatGPT workflow, versioned JSON validation/preview/approval, and update/rollback direction. Exact mechanisms remain TBD. Directory layout is conceptual, not authorization for scaffolding.
 
-The next stage is **08 — MVP Implementation**, requiring a separate explicit instruction. Do not initialize frameworks, install dependencies, create migrations, or implement application code in this documentation task.
+The stage 07 approval concluded the design phase. D-036 records the separate implementation authorization for 08.1.
 
 Source: the user's supplied 07.md specification.
 
@@ -206,6 +206,14 @@ Adopt [Testing](TESTING.md), including unit/integration/component/end-to-end/reg
 
 Source: the user's supplied 07.md specification.
 
+### D-036 — Project Foundation
+
+**Status: Implemented, awaiting user acceptance**
+
+Stage 08.1 was explicitly authorized. Use same-origin serving of the built frontend through FastAPI on IPv4 loopback. Apply exact Host and Origin checks, browser Fetch Metadata checks and a per-data-directory instance lock. Store SQLite and logs in the platform user data directory. Apply the Alembic baseline at startup with foreign keys and WAL enabled. Take a consistent snapshot before upgrading an existing schema. Record compatibility and exact foundation pins in [Architecture](ARCHITECTURE.md#verified-foundation-versions).
+
+The foundation contains a live health screen and quality checks. MVP product rules and later functionality follow their own implementation stages. JSON plan details, streak edge cases, and restore/archive procedures remain TBD.
+
 ## Pending Decisions
 
 | ID | Topic | Status | Current position |
@@ -221,7 +229,7 @@ Source: the user's supplied 07.md specification.
 | D-012 | Remaining analytical definitions and mechanisms | TBD | Import, local engine integration concept, analysis workflow, diagnostics, extraction, reports, and integrity are Approved in D-025/D-026. Exact metrics, thresholds, formulas, installation/update mechanisms, queue persistence, duplicate matching, technical integration, and schemas remain open. Apply D-028's Approved review/assessment model; exact algorithms and competency-specific criteria remain TBD. |
 | D-013 | Packaging, security, and lifecycle mechanisms | TBD | OS targets, lifecycle/security/update direction and conceptual data model are Approved in D-031–D-033. Exact launch/packaging, cross-site protections, instance control, startup sequencing, update/rollback and platform validation remain open. |
 | D-015 | Detailed setup validation and personalization | TBD | D-018 approves onboarding; D-020 approves personalization inputs and the initial import/manual approach. Detailed validation, missing-input handling, and personalization algorithms remain open; diagnostics stay outside onboarding. |
-| D-017 | Implementation authorization and later releases | TBD | Stages 02–07 are completed; stage 08 is next but requires separate explicit implementation instruction. MVP 0.1 is Approved; future detailed release scopes remain Proposed, with analysis before expanded gamification. Dates and later acceptance criteria remain TBD. |
+| D-017 | Later implementation stages and releases | TBD | Stages 02–07 are completed. Stage 08.1 was separately authorized and is awaiting user acceptance. Further stages require separate instruction. MVP 0.1 is Approved; future detailed release scopes remain Proposed, with analysis before expanded gamification. Dates and later acceptance criteria remain TBD. |
 | D-022 | Planning modes and advanced adaptation | Proposed | Manual, Guided, and Adaptive modes are a proposed planning model; the initial structured import/manual approach is Approved. Detailed personalization, priority weights, review algorithms, adaptation rules, and release assignments remain TBD. |
 | D-023 | Resource catalogue and progress mechanisms | TBD | Resource types/properties, built-in/user-defined resources, free baseline resources, book/course progress tracking, and excluding unavailable resources are Approved. Exact catalogue and tracking mechanisms remain open. |
 | D-027 | Engine depth profiles and priority scale | Proposed | Quick 14, Standard 18, Deep 24 depths await performance/reliability testing. A 0–100 training-priority scale is Proposed; formulas and confidence thresholds remain TBD. |

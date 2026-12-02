@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **05 — Game Analyzer Design** is completed. This document records approved functional and analytical concepts. Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). Stage **07 — Technical Architecture** is completed. The next stage is **08 — MVP Implementation**, requiring a separate explicit instruction. Approved stack and release boundaries are in [Architecture](ARCHITECTURE.md) and [MVP](MVP.md).
+Stage **05 — Game Analyzer Design** is completed. This document records approved functional and analytical concepts. Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). See the [roadmap](ROADMAP.md) for implementation status and [MVP 0.1](MVP.md) for release scope.
 
 The Quick/Standard/Deep profile depths and 0–100 priority scale are **Proposed**. Exact metrics, thresholds, formulas, installation mechanisms, and export schemas remain **TBD**. Stage 07 approves the stack and MVP 0.1, which explicitly excludes game synchronization, Stockfish installation/analysis, automated diagnostics, report generation, and Puzzle Bank. Later detailed delivery assignments remain Proposed/TBD; this design does not authorize implementation. Do not install Stockfish during this documentation stage.
 

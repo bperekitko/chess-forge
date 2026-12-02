@@ -2,7 +2,7 @@
 
 ## Status — Approved
 
-The strategy below applies incrementally to functionality included in each approved release. Stage 07 is documentation-only; no application test suite or CI configuration is created here. Stage 08 requires a separate explicit instruction.
+The strategy below applies incrementally to functionality included in each approved release. Stage 08.1 establishes the initial backend, frontend and browser checks with GitHub Actions.
 
 ## Testing & Quality Assurance — Approved
 
@@ -57,8 +57,30 @@ Do not impose an arbitrary global test-coverage percentage. Prioritize critical 
 
 [MVP 0.1](MVP.md) requires tests of relevant onboarding, JSON plan validation/import/approval, scheduling, timer/session recovery, history corrections, streaks, persistence, migrations, backup/restore, offline behavior, and UI. Stockfish, game synchronization, XP, mastery assessment, and automated reviews are later-release functionality; their dedicated tests become applicable when those features are implemented.
 
-Linux, Windows, and macOS are target platforms; Ubuntu is the initial development/test environment. Official support requires validation on each platform. Exact dependency versions and compatibility remain to be verified before implementation.
+Linux, Windows, and macOS are target platforms; Ubuntu is the initial development/test environment. Official support requires validation on each platform. Foundation versions were verified on Ubuntu. Verify additional dependencies before implementing the stages that need them.
 
 Use [Data Model](DATA_MODEL.md) and [Architecture](ARCHITECTURE.md) for integrity/recovery constraints. Exact fixtures, test cases, CI commands, cross-platform matrices, and performance budgets remain TBD. Do not select missing domain thresholds or scoring semantics merely to make tests pass.
 
-For this documentation task, verify local links/anchors, status consistency, source coverage, release boundaries, and Markdown formatting. These checks do not constitute application acceptance or validate runtime integrations.
+Stage 08.1 checks cover SQLite initialization and migration, the local HTTP boundary, component rendering and connection status, and startup in Chromium with external browser requests blocked.
+
+
+## Foundation Checks
+
+After running `bash scripts/install.sh` from the repository root:
+
+```bash
+.venv/bin/python -m pip check
+.venv/bin/ruff check
+.venv/bin/ruff format --check
+.venv/bin/mypy
+.venv/bin/python -m pytest
+npm --prefix frontend run lint
+npm --prefix frontend run format:check
+npm --prefix frontend run typecheck
+npm --prefix frontend test
+npm --prefix frontend run build
+npm exec --prefix frontend -- playwright install chromium
+npm --prefix frontend run test:e2e
+```
+
+The Chromium download is a test prerequisite. The browser test launches the built app with temporary data and blocks browser requests to external origins. CI also installs the Chromium system dependencies. Automated checks and application acceptance are tracked separately.

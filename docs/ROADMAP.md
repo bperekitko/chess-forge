@@ -4,7 +4,7 @@
 
 Design stages **02–07** are completed and Approved. Stage **07 — Technical Architecture** approves the stack, modular-monolith architecture, data direction, backup strategy, quality strategy, and **MVP 0.1 — Training Foundation** scope.
 
-The next stage is **08 — MVP Implementation**, requiring a separate explicit implementation instruction. This task updates documentation only; do not initialize frameworks, install dependencies, create migrations, or implement application code.
+Stage **08 — MVP Implementation** has started with the explicit authorization of **08.1 Project Foundation**. The foundation is implemented and awaiting user acceptance. Stage 08.2 requires a separate instruction.
 
 Approved decisions are recorded in [Architecture](ARCHITECTURE.md), [Data Model](DATA_MODEL.md), [MVP](MVP.md), [Testing](TESTING.md), and [Decisions](DECISIONS.md). Earlier user-specific examples remain excluded; users supply their own profiles, schedules, and optional campaign goals.
 
@@ -20,8 +20,22 @@ Approved decisions are recorded in [Architecture](ARCHITECTURE.md), [Data Model]
 | 05 | Game Analyzer Design | Imports, Stockfish/UCI, diagnostics, extraction, analysis UI, and reports. | Approved; completed in GAME_ANALYZER.md. |
 | 06 | Skill Tree Design | Branches, mastery, assessment/reviews, integration, Skills UI, and catalogue/model. | Approved; completed in SKILL_TREE.md. |
 | 07 | Technical Architecture | Stack, platforms, modular monolith/REST, conceptual data, integrations, offline operation, lifecycle, backups, testing, and MVP scope. | Approved; completed. Exact versions and implementation details remain TBD. |
-| 08 | MVP Implementation | Next: implement only Approved 0.1 requirements, with relevant acceptance criteria and quality checks. | Approved as next stage; not started or authorized. Separate explicit instruction required. |
+| 08 | MVP Implementation | Implement the Approved 0.1 requirements in separately authorized stages. | 08.1 implemented and awaiting user acceptance. |
 | 09 | Further development | Incremental later releases, module integration, validation, and justified optimization. | Proposed; detailed boundaries and acceptance criteria require approval. |
+
+## Stage 08 Implementation Breakdown
+
+| Stage | Focus | Status |
+| --- | --- | --- |
+| 08.1 | Project Foundation | Implemented and awaiting user acceptance. |
+| 08.2 | Application Shell | Next, awaiting explicit instruction. |
+| 08.3 | Onboarding & Profile | Planned. |
+| 08.4 | Training Planner & Library | Planned. |
+| 08.5 | Training Session | Planned. |
+| 08.6 | Calendar & History | Planned. |
+| 08.7 | Dashboard & Streak | Planned. |
+| 08.8 | Backup & Recovery | Planned. |
+| 08.9 | MVP Release | Planned. |
 
 ## Release Plan — Approved Direction
 

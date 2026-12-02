@@ -1,0 +1,30 @@
+name: Quality
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  foundation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - run: bash scripts/install.sh
+      - run: .venv/bin/python -m pip check
+      - run: .venv/bin/ruff check
+      - run: .venv/bin/ruff format --check
+      - run: .venv/bin/mypy
+      - run: .venv/bin/python -m pytest
+      - run: npm --prefix frontend run lint
+      - run: npm --prefix frontend run format:check
+      - run: npm --prefix frontend run typecheck
+      - run: npm --prefix frontend test
+      - run: npm exec --prefix frontend -- playwright install --with-deps chromium
+      - run: npm --prefix frontend run test:e2e

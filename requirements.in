@@ -1,0 +1,10 @@
+fastapi==0.165.0
+uvicorn==0.55.0
+SQLAlchemy==2.1.9
+alembic==1.20.1
+filelock==4.3.2
+platformdirs==4.14.9
+pytest==9.2.0
+httpx==0.29.0
+ruff==0.17.6
+mypy==2.4.1

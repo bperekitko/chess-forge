@@ -6,7 +6,7 @@ Status definitions are maintained in the [README](../README.md#status-convention
 
 - Design the product, document the supplied brief, and establish collaboration rules.
 - Do not implement application code, install dependencies, or initialize frameworks at this stage.
-- Stage 07 is completed; stage 08 requires a separate explicit implementation instruction. Record Approved technical/MVP decisions without installing dependencies or implementing code.
+- Stage 08 is authorized for 08.1 Project Foundation, implemented and awaiting user acceptance. Each later stage requires separate authorization.
 
 ## Product Constraints — Approved
 
@@ -182,4 +182,4 @@ Apply the five overarching principles in [Vision](VISION.md#overarching-product-
 
 ## Current Limitations
 
-There is no application to run or test. UX/UI, Training Planner, Gamification, Game Analyzer, and Skill Tree behavior are Approved as specified in their design documents. The stage 07 stack, conceptual data direction, backup strategy and MVP scope are Approved. Remaining domain algorithms, detailed schemas/versions/procedures, catalogue details, and later delivery boundaries remain unresolved. Proposed engine depths and review defaults have not been validated. No specific user profile, schedule, or campaign is established as a product default.
+The 08.1 foundation can be installed and tested. It displays the live backend health status. UX/UI, Training Planner, Gamification, Game Analyzer, and Skill Tree behavior are Approved as specified in their design documents. The stage 07 stack, conceptual data direction, backup strategy and MVP scope are Approved. Remaining domain algorithms, detailed schemas/versions/procedures, catalogue details, and later delivery boundaries remain unresolved. Proposed engine depths and review defaults have not been validated. No specific user profile, schedule, or campaign is established as a product default.

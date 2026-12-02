@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **07 — Technical Architecture** is completed. The next stage is **08 — MVP Implementation**, which requires a separate explicit implementation instruction. This task updates documentation only: do not initialize frameworks, install dependencies or Stockfish, create migrations, or implement application code.
+Stage **07 — Technical Architecture** is completed. Stage 08 is authorized for 08.1 Project Foundation. The foundation is implemented and awaiting user acceptance. See the [roadmap](ROADMAP.md) for subsequent stages.
 
 The stack, modular-monolith architecture, platform direction, integration constraints, offline boundary, lifecycle direction, backup strategy, and [MVP 0.1](MVP.md) scope are Approved. Exact dependency versions/compatibility, detailed schemas, packaging/update mechanisms, and remaining domain algorithms are TBD. Earlier Proposed analytical depths, priority scale, and review defaults remain Proposed.
 
@@ -36,7 +36,7 @@ Use pinned dependency versions and reproducible installations.
 
 Exact versions and compatibility must be verified before implementation. Review dependency licensing, especially Stockfish and python-chess, before application distribution.
 
-Do not install dependencies during this documentation task.
+The first group of pinned versions is recorded under Project Foundation below.
 
 ## Platform Support — Approved
 
@@ -324,12 +324,33 @@ Document exact restore procedures, compatibility policies and archive validation
 
 ## Unresolved Details and Cross-Document Interpretation — TBD
 
-- Exact dependency versions and compatibility must be verified before implementation; licensing review is required before distribution. No dependency or API verification was performed in this documentation task.
-- Platform targets are Linux, Windows, and macOS; none is claimed tested yet. Ubuntu is the initial validation environment. Cross-platform installers are later work.
-- The earlier Approved no-registration/no-authentication access model remains in force. The new wording “no mandatory authentication” does not introduce an optional authentication feature. Localhost access still needs protection from unauthorized cross-site requests; the mechanism is TBD.
+- Exact dependency versions and compatibility must be verified before implementation; licensing review is required before distribution. Foundation versions were verified on Ubuntu. Later-release dependencies and APIs still require verification.
+- Platform targets are Linux, Windows, and macOS. The 08.1 foundation was validated on Ubuntu. Cross-platform installers are later work.
+- The earlier Approved no-registration/no-authentication access model remains in force. The new wording “no mandatory authentication” does not introduce an optional authentication feature. Stage 08.1 implements the local HTTP boundary described below.
 - The lifecycle is conceptual. The exact startup order for a browser onboarding flow and backend/database initialization must be resolved; the numbered flow does not require onboarding before its serving backend exists.
-- Exact API contracts, adapter retries/rate limits, launcher/packaging, cross-site request protection, instance control, logs, updates, rollback, restore validation, and backup compatibility policies remain TBD.
+- Exact API contracts, adapter retries/rate limits, graphical packaging, updates, rollback, restore validation, and backup compatibility policies remain TBD. Foundation launch, request protections, instance control and logging are implemented as described below.
 - MVP approval includes streak behavior, but completion-percentage calculation, daily aggregation, week boundaries, and detailed rescheduling edge cases remain open from Gamification Design. Resolve relevant acceptance-critical details before implementing those rules; do not silently invent them.
 - Versioned JSON plan interchange is Approved, including validation, preview, and user approval. The exact schema, version compatibility, reference handling, and validation rules remain TBD. Automated diagnostic reports are unavailable in 0.1; importing a ChatGPT-prepared plan does not require them.
 - Full backup defaults describe the target strategy. Basic backup/restore is mandatory in 0.1; exact delivery boundaries for advanced automation and the full management UI remain TBD.
 - Preserve the Approved weekly training hierarchy even though the conceptual entity table does not prescribe a separate WeeklyPlan entity. Exact mapping, cardinalities, and constraints remain TBD in DATA_MODEL.md.
+
+
+## Project Foundation — Implemented
+
+Build the React frontend with Vite during installation. FastAPI serves the built files and REST API at one origin, `http://127.0.0.1:8765` by default. This enables offline startup with a single foreground Uvicorn process. `GET /api/health` checks the database connection. The screen reports the result at page load.
+
+The launcher binds only to IPv4 loopback, disables proxy-header trust, and holds a per-data-directory OS file lock through shutdown. The HTTP boundary validates the exact Host and any Origin, rejects foreign Fetch Metadata and requires the same Origin for write methods. Server responses restrict framing and resource loading. The server closes its database pool and releases the instance lock on shutdown.
+
+Use the platform user data directory for SQLite and rotating diagnostic logs. SQLite enables foreign keys and WAL on connection. Run Alembic at startup. The baseline revision adds only migration metadata. A pending upgrade of an existing database takes a SQLite snapshot before the migration. The user-facing backup archive and restore workflow are scheduled for stage 08.8.
+
+### Verified Foundation Versions
+
+| Group | Pins |
+| --- | --- |
+| Runtime and package manager | Python 3.12.3, Node.js 24.20.0, npm 11.19.0 on Ubuntu 24.04. Install scripts accept Python 3.12, Node.js 24 and npm 11. |
+| Backend and Python tooling | fastapi 0.165.0, uvicorn 0.55.0, SQLAlchemy 2.1.9, alembic 1.20.1, filelock 4.3.2, platformdirs 4.14.9, pytest 9.2.0, httpx 0.29.0, ruff 0.17.6, mypy 2.4.1 |
+| Frontend and JavaScript tooling | react 19.3.1, react-dom 19.3.1, @eslint/js 10.0.1, @playwright/test 1.65.2, @tailwindcss/vite 4.3.5, @testing-library/dom 10.4.2, @testing-library/react 16.3.3, @types/node 24.19.4, @types/react 19.3.3, @types/react-dom 19.3.0, @vitejs/plugin-react 6.3.1, eslint 10.16.0, eslint-plugin-react-hooks 7.1.1, jsdom 31.0.1, prettier 3.10.1, tailwindcss 4.3.5, typescript 6.0.3, typescript-eslint 8.74.0, vite 8.4.1, vitest 5.1.2 |
+
+See [Python lockfile](../requirements.lock) for transitive pins and wheel hashes and the [npm lockfile](../frontend/package-lock.json) for the frontend dependency graph and integrity values. The dependency ranges were checked against official project documentation and registry metadata, then verified with installation, relevant tests and a production build on Ubuntu.
+
+References: [Vite requirements](https://vite.dev/guide/), [Node.js releases](https://nodejs.org/en/about/previous-releases), [Tailwind Vite setup](https://tailwindcss.com/docs/installation/using-vite), [Vitest requirements](https://vitest.dev/guide/), [FastAPI](https://fastapi.tiangolo.com/), [SQLAlchemy SQLite](https://docs.sqlalchemy.org/en/21/dialects/sqlite.html), [Alembic migrations](https://alembic.sqlalchemy.org/en/latest/cookbook.html), [Playwright CI](https://playwright.dev/docs/ci).
