@@ -57,7 +57,7 @@ Apply the unavailable-data rule in the progress overview: hide unavailable metri
 - Support partial session completion.
 - Minimize manual data entry.
 
-The approved [Training Planner design](TRAINING_PLANNER.md#session-management--approved) adds per-exercise timers, exclusion of paused time, overtime without automatic termination, confirmation or defined completion criteria, interruption saving, resume from the last exercise, recorded skips, in-session modification, and preservation of original plans and actual execution. Detailed selection algorithms, exercise-specific criteria/metrics, and technical schemas remain **TBD**.
+The approved [Training Planner design](TRAINING_PLANNER.md#session-management--approved) adds per-exercise timers, exclusion of paused time, overtime without automatic termination, confirmation or defined completion criteria, interruption saving, resume from the last exercise, recorded skips, in-session modification, and preservation of original plans and actual execution. Detailed selection algorithms and exercise-specific scoring remain **TBD**.
 
 ## Analysis Workspace — Approved
 
@@ -107,7 +107,7 @@ Single-user access does not prescribe a specific player: each installation uses 
 - Current streak, longest streak, and consistency metrics.
 - Planned rest days do not break streaks.
 
-Calendar activity states are distinct from the session statuses in [Training Planner Design](TRAINING_PLANNER.md#session-statuses--approved). Streak event effects and consistency metrics are Approved in [Gamification Design](GAMIFICATION.md#streak-system--approved). Detailed state classification/mapping, daily aggregation, completion-percentage calculation, and rescheduling edge cases remain **TBD**. Existing principles concerning weekends and planned rest continue to apply.
+Calendar activity states are distinct from the session statuses in [Training Planner Design](TRAINING_PLANNER.md#session-statuses--approved). Streak event effects and consistency metrics are Approved in [Gamification Design](GAMIFICATION.md#streak-system--approved). Detailed state classification/mapping, daily aggregation, and rescheduling edge cases remain **TBD**. Existing principles concerning weekends and planned rest continue to apply.
 
 ## Progress Overview — Approved
 
@@ -151,6 +151,12 @@ Save settings automatically. Stage 08.3 exposes Player Profile, Training Schedul
 - **Approved:** independent competency mastery levels, assessment history/evidence, and the Skills workspace in SKILL_TREE.md; diagnostic weakness alone cannot reduce mastery.
 - **TBD:** XP progression formula, rank names, aggregation/rescheduling edge cases, exact competency assessment thresholds, and analytical definitions.
 - **Approved:** functional Training Planner behavior in TRAINING_PLANNER.md, including the initial import/manual approach and session controls.
-- **TBD:** detailed planning/review/adaptation algorithms, setup validation, analytical export schemas, remaining data formats, completion-percentage calculation, reward deduplication/overlap, and historical correction rules. History corrections must trigger XP recalculation under the approved gamification rules.
+- **TBD:** detailed planning/review/adaptation algorithms, setup validation, analytical export schemas, remaining data formats, reward deduplication/overlap, and historical correction rules. History corrections must trigger XP recalculation under the approved gamification rules.
 - **Approved:** Linux/Windows/macOS targets and the stack in ARCHITECTURE.md; Ubuntu is the initial validation environment. Exact versions/compatibility and platform-specific validation remain TBD.
 - **Approved:** Backup & Recovery design in ARCHITECTURE.md (status/latest success, available backups, location/usage, Create/Restore Backup, Export All Data, Change Backup Location). Basic backup/restore belongs to 0.1; the full management UI and advanced automation may follow incrementally.
+
+## Stage 08.5 Session Interface — Implemented
+
+Overview shows **Start Training** for a scheduled mission with exercises. During training it shows the current exercise, progress, countdown or overtime, instructions, completion criteria, resource links or references, metric definitions, and repetition rules. The result, difficulty and notes are optional. **Save exercise record** persists them immediately. Completing, skipping, or confirming early finish also saves current entries. Unsaved fields are local to the current view.
+
+**Adjust remaining exercises** expands the session queue. It supports changing duration, moving unfinished items and skipping queued items. **End session early** opens an inline confirmation. The summary shows planned and actual duration, completion credit, lists grouped by exercise outcome, and saved records. During the backend restart recovery state, the current exercise offers **Resume timer**.

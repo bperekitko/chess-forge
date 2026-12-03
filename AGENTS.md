@@ -16,7 +16,7 @@
 - Do not implement functionality intended for later stages without instruction.
 - Update documentation if implementation changes approved assumptions.
 - Record significant architectural decisions in [docs/DECISIONS.md](docs/DECISIONS.md).
-- Stage 08.1 Project Foundation was accepted after the user launched ChessForge locally. Stage 08.2 Application Shell passed code review and awaits visual acceptance. Stage 08.3 Onboarding & Profile was accepted by the user. Stage 08.4.1 Training Library was accepted after code review and nine manual checks. Stage 08.4.2 Training Planner passed all 11 manual acceptance tests and was accepted by the user. Stage 08.4.3 Training Plan Import is implemented and awaiting code review and user acceptance. Obtain separate instruction before starting 08.5 or any later stage.
+- Stage 08.1 Project Foundation was accepted after the user launched ChessForge locally. Stage 08.2 Application Shell passed code review and awaits visual acceptance. Stage 08.3 Onboarding & Profile was accepted by the user. Stage 08.4.1 Training Library was accepted after code review and nine manual checks. Stage 08.4.2 Training Planner passed all 11 manual acceptance tests and was accepted by the user. Stage 08.4.3 Training Plan Import passed code review and was accepted by the user after the first individualized program was imported. Stage 08.5 Training Session is implemented and awaiting code review and user acceptance. Obtain separate instruction before starting 08.6 or any later stage.
 - Stage 07 — Technical Architecture is completed. The stack and MVP 0.1 scope are Approved in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/MVP.md](docs/MVP.md).
 - Before implementation, verify exact dependency versions and compatibility, then pin versions for reproducible installations. Review licensing before distribution, especially Stockfish and python-chess.
 - Read [docs/DATA_MODEL.md](docs/DATA_MODEL.md) and [docs/TESTING.md](docs/TESTING.md) for data integrity, recovery, quality gates, and Definition of Done. Implement schemas and modules incrementally within Approved release scope.
@@ -57,7 +57,7 @@ Apply the five approved principles in [docs/VISION.md](docs/VISION.md#overarchin
 - Do not equate time spent training with mastery. Apply Approved assessment and review rules in [docs/SKILL_TREE.md](docs/SKILL_TREE.md): keep mastery, diagnostic priority, rating, and XP independent; diagnostic weaknesses may trigger assessment but must not automatically reduce mastery.
 - Respect the user's training budget, reschedule rest-day reviews, and do not create mandatory accumulated review debt.
 - Do not penalize planned rest days.
-- Weekends and planned rest days must not break training streaks. Apply Approved event effects and XP rules in [docs/GAMIFICATION.md](docs/GAMIFICATION.md); completion-percentage calculation, daily aggregation, and rescheduling edge cases remain TBD.
+- Weekends and planned rest days must not break training streaks. Apply Approved event effects and XP rules in [docs/GAMIFICATION.md](docs/GAMIFICATION.md). Stage 08.5 defines session completion percentage. Daily aggregation and rescheduling edge cases remain TBD.
 - Do not require daily use on weekends.
 - Do not generate chess position evaluations without a reliable analytical basis.
 - Distinguish engine results, heuristics, and hypotheses about the causes of mistakes.

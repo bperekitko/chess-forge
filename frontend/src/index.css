@@ -610,3 +610,13 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.session-timer {
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.session-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -111,7 +111,7 @@ test("builds and activates a weekly program in a separate offline demo database"
   await expect(page.getByText("Practice candidate selection.")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Start Training" }),
-  ).toHaveCount(0);
+  ).toBeVisible();
 
   await page.getByRole("link", { name: "Training", exact: true }).click();
   await page

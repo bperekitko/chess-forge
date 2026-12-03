@@ -1,0 +1,162 @@
+import { expect, test } from "@playwright/test";
+import { localDate, monday, offsetDay } from "../src/planner/plans";
+
+const origin = "http://127.0.0.1:18768";
+test.use({ baseURL: origin });
+
+test("runs today's mission, survives refresh and keeps changes inside the session", async ({
+  page,
+  context,
+  request,
+}) => {
+  await context.route("**/*", (route) =>
+    new URL(route.request().url()).origin === origin
+      ? route.fallback()
+      : route.abort(),
+  );
+  const now = new Date();
+  const day = localDate(now);
+  const from = monday(day);
+  const until = offsetDay(from, 6);
+  const scheduleDay = new Intl.DateTimeFormat("en", { weekday: "long" })
+    .format(now)
+    .toLowerCase();
+  const headers = { Origin: origin };
+  const profile = await request.post("/api/configuration", {
+    headers,
+    data: {
+      profile: { display_name: "Demo Session" },
+      schedule: { days: [scheduleDay], session_minutes: 15 },
+    },
+  });
+  expect(profile.ok()).toBeTruthy();
+
+  const resources = await request.get("/api/resources");
+  const resource = (await resources.json()).find(
+    (entry: { name: string }) => entry.name === "Lichess Puzzles",
+  );
+  const exercises = [
+    "Calculate variations",
+    "Endgame technique",
+    "Find candidate moves",
+  ].map((name) => ({ name, exercise_type: "study", minutes: 5 }));
+  const created = await request.post("/api/planner/plans", {
+    headers,
+    data: {
+      name: "Session demo",
+      starts_on: from,
+      ends_on: until,
+      status: "active",
+      phases: [
+        {
+          name: "Practice",
+          starts_on: from,
+          ends_on: until,
+          weeks: [
+            {
+              starts_on: from,
+              missions: [
+                {
+                  day,
+                  exercises: [
+                    {
+                      ...exercises[0],
+                      resource_id: resource.id,
+                      instructions: "Compare three candidate moves.",
+                      completion_criteria: "Verify all lines.",
+                      result_metrics: "Number of correct lines.",
+                      repetition_rules: "Review missed ideas.",
+                    },
+                    ...exercises.slice(1),
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  });
+  expect(created.ok()).toBeTruthy();
+  const original = await created.json();
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start Training" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Calculate variations" }),
+  ).toBeVisible();
+  await expect(page.getByRole("timer")).toHaveText(/Time left/);
+  await expect(page.getByText("Verify all lines.")).toBeVisible();
+  await expect(page.getByText("Number of correct lines.")).toBeVisible();
+  await expect(page.getByText("Review missed ideas.")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Lichess Puzzles/ }),
+  ).toHaveAttribute("href", resource.url);
+
+  await page.getByRole("button", { name: "Pause timer" }).click();
+  await page
+    .getByRole("button", { name: "Result, difficulty and notes" })
+    .click();
+  await page.getByRole("textbox", { name: "Result" }).fill("2");
+  await page.getByLabel("Difficulty").selectOption("4");
+  await page
+    .getByRole("textbox", { name: "Notes" })
+    .fill("Check the last line.");
+  await page.getByRole("button", { name: "Save exercise record" }).click();
+  await expect(page.getByText("Record saved.")).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Resume timer" }),
+  ).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Result" })).toHaveValue("2");
+  await page.getByRole("button", { name: "Resume timer" }).click();
+  await page.getByRole("button", { name: "Complete exercise" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Endgame technique" }),
+  ).toBeVisible();
+  await page.getByText("Adjust remaining exercises").click();
+  await page
+    .getByRole("spinbutton", { name: "Minutes for Find candidate moves" })
+    .fill("2");
+  const last = page
+    .getByRole("listitem")
+    .filter({ hasText: "Find candidate moves" });
+  await last.getByRole("button", { name: "Apply duration" }).click();
+  await last.getByRole("button", { name: "Move up" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Find candidate moves" }),
+  ).toBeVisible();
+  await expect(page.getByRole("timer")).toHaveText(
+    /Time left 2:00|Time left 1:59/,
+  );
+  await page.getByRole("button", { name: "Skip exercise" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Endgame technique" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "End session early" }).click();
+  await page.getByRole("button", { name: "Confirm finish" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Session summary" }),
+  ).toBeVisible();
+  await expect(page.getByText("33.33%")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Completed (1)" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Skipped (1)" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Unfinished (1)" }),
+  ).toBeVisible();
+  await expect(page.getByText("Notes: Check the last line.")).toBeVisible();
+  await expect(page.getByText("Difficulty: 4/5")).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Session summary" }),
+  ).toBeVisible();
+  expect(await (await request.get("/api/planner/plans")).json()).toEqual([
+    original,
+  ]);
+});

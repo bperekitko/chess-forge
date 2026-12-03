@@ -4,7 +4,7 @@
 
 Design stages **02–07** are completed and Approved. Stage **07 — Technical Architecture** approves the stack, modular-monolith architecture, data direction, backup strategy, quality strategy, and **MVP 0.1 — Training Foundation** scope.
 
-The user launched ChessForge locally and accepted **08.1 Project Foundation**. **08.2 Application Shell** passed code review and awaits visual acceptance. The user tested and accepted **08.3 Onboarding & Profile**. The user accepted **08.4.1 Training Library** after code review and nine manual checks. The user accepted **08.4.2 Training Planner** after 11 manual tests. **08.4.3 Training Plan Import** is implemented and awaits code review and user acceptance. **08.5 Training Session** requires separate authorization.
+The user launched ChessForge locally and accepted **08.1 Project Foundation**. **08.2 Application Shell** passed code review and awaits visual acceptance. The user tested and accepted **08.3 Onboarding & Profile**. The user accepted **08.4.1 Training Library** after code review and nine manual checks. The user accepted **08.4.2 Training Planner** after 11 manual tests. The user accepted **08.4.3 Training Plan Import** after code review and the first individualized import. **08.5 Training Session** is implemented and awaits code review and user acceptance.
 
 Approved decisions are recorded in [Architecture](ARCHITECTURE.md), [Data Model](DATA_MODEL.md), [MVP](MVP.md), [Testing](TESTING.md), and [Decisions](DECISIONS.md). Earlier user-specific examples remain excluded; users supply their own profiles, schedules, and optional campaign goals.
 
@@ -20,7 +20,7 @@ Approved decisions are recorded in [Architecture](ARCHITECTURE.md), [Data Model]
 | 05 | Game Analyzer Design | Imports, Stockfish/UCI, diagnostics, extraction, analysis UI, and reports. | Approved; completed in GAME_ANALYZER.md. |
 | 06 | Skill Tree Design | Branches, mastery, assessment/reviews, integration, Skills UI, and catalogue/model. | Approved; completed in SKILL_TREE.md. |
 | 07 | Technical Architecture | Stack, platforms, modular monolith/REST, conceptual data, integrations, offline operation, lifecycle, backups, testing, and MVP scope. | Approved; completed. Exact versions and implementation details remain TBD. |
-| 08 | MVP Implementation | Implement the Approved 0.1 requirements in separately authorized stages. | 08.1 accepted. 08.2 code review passed and visual acceptance pending. 08.3 accepted. 08.4.1 accepted. 08.4.2 accepted. 08.4.3 implemented and awaiting code review and user acceptance. |
+| 08 | MVP Implementation | Implement the Approved 0.1 requirements in separately authorized stages. | 08.1 accepted. 08.2 code review passed and visual acceptance pending. 08.3 accepted. 08.4.1 accepted. 08.4.2 accepted. 08.4.3 accepted. 08.5 implemented and awaiting code review and user acceptance. |
 | 09 | Further development | Incremental later releases, module integration, validation, and justified optimization. | Proposed; detailed boundaries and acceptance criteria require approval. |
 
 ## Stage 08 Implementation Breakdown
@@ -32,8 +32,8 @@ Approved decisions are recorded in [Architecture](ARCHITECTURE.md), [Data Model]
 | 08.3 | Onboarding & Profile | Tested and accepted by the user. |
 | 08.4.1 | Training Library | Code review and nine manual checks passed. Accepted by the user. |
 | 08.4.2 | Training Planner | All 11 manual tests passed. Accepted by the user. |
-| 08.4.3 | Training Plan Import | Implemented and awaiting code review and user acceptance. |
-| 08.5 | Training Session | Planned. |
+| 08.4.3 | Training Plan Import | Code review passed and user accepted after importing the first individualized program. |
+| 08.5 | Training Session | Implemented and awaiting code review and user acceptance. |
 | 08.6 | Calendar & History | Planned. |
 | 08.7 | Dashboard & Streak | Planned. |
 | 08.8 | Backup & Recovery | Planned. |
@@ -58,7 +58,7 @@ The basic library belongs to 0.1; the extended library belongs to future directi
 
 - Exact dependency versions and compatibility, verified before implementation; licensing review before distribution.
 - Detailed release-specific schemas/cardinalities/constraints and migrations, rather than a full future database schema.
-- Future interchange versions, streak completion percentage, daily aggregation, week boundaries, and rescheduling edge cases.
+- Future interchange versions, daily aggregation of session completion for streaks, week boundaries, and rescheduling edge cases.
 - Packaging/launcher, update/rollback, cross-site request protection, instance control, and exact restore/archive compatibility procedures.
 - MVP basic backup/restore is Approved; full management UI and advanced automation may follow incrementally, with exact boundaries TBD.
 - Future feature boundaries/dates/acceptance criteria, advanced planning algorithms/weights, metric formulas, and competency thresholds remain TBD or Proposed.

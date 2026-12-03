@@ -1,12 +1,33 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Card } from "../ui/components";
-import { duration, localDate, plannerRequest, type Today } from "./plans";
+import { SessionSummary, TrainingSession } from "../session/TrainingSession";
+import type { Command, Session } from "../session/session";
+import {
+  duration,
+  errorText,
+  localDate,
+  plannerRequest,
+  type Today,
+} from "./plans";
 
 export function TodayMission() {
   const [day, setDay] = useState(localDate);
   const [today, setToday] = useState<Today>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [snapshot, setSnapshot] = useState<{
+    session: Session | null;
+    receivedAt: number;
+  }>();
+  const [sessionError, setSessionError] = useState("");
+  const [syncFailed, setSyncFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const commandCount = useRef(0);
+
+  function accept(session: Session | null) {
+    setSnapshot({ session, receivedAt: performance.now() });
+  }
 
   useEffect(() => {
     const timer = window.setInterval(() => setDay(localDate()), 15_000);
@@ -33,60 +54,183 @@ export function TodayMission() {
     return () => controller.abort();
   }, [day, attempt]);
 
+  useEffect(() => {
+    if (busy) return;
+    const controller = new AbortController();
+    let interval: number;
+    async function sync() {
+      const beforeCommand = commandCount.current;
+      try {
+        const session = await plannerRequest<Session | null>(
+          `/sessions?day=${day}`,
+          undefined,
+          controller.signal,
+        );
+        if (
+          !controller.signal.aborted &&
+          !submitting.current &&
+          beforeCommand === commandCount.current
+        ) {
+          const receivedAt = performance.now();
+          setSyncFailed(false);
+          setSnapshot((previous) =>
+            !session &&
+            previous?.session?.status !== "in_progress" &&
+            previous?.session
+              ? previous
+              : { session, receivedAt },
+          );
+        }
+      } catch {
+        if (
+          !controller.signal.aborted &&
+          !submitting.current &&
+          beforeCommand === commandCount.current
+        ) {
+          setSyncFailed(true);
+        }
+      } finally {
+        if (!controller.signal.aborted)
+          interval = window.setTimeout(sync, 2500);
+      }
+    }
+    void sync();
+    return () => {
+      controller.abort();
+      window.clearTimeout(interval);
+    };
+  }, [day, busy]);
+
+  async function submit(path: string, body: object) {
+    if (submitting.current) return;
+    submitting.current = true;
+    commandCount.current += 1;
+    setBusy(true);
+    setSessionError("");
+    try {
+      accept(await plannerRequest<Session>(path, { method: "POST", body }));
+    } catch (error) {
+      setSessionError(errorText(error));
+      setAttempt((value) => value + 1);
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
   const mission = today?.day === day ? today.mission : null;
+  const session = snapshot?.session;
+  const active = session?.status === "in_progress" ? session : null;
   return (
-    <Card>
-      <div className="planner-stack">
-        <h2 className="configuration-heading">Today’s training</h2>
-        {failed ? (
-          <>
-            <p className="field-error">Unable to load today’s training.</p>
-            <div>
-              <Button
-                onClick={() => {
-                  setFailed(false);
-                  setAttempt((value) => value + 1);
-                }}
-              >
-                Retry today’s training
-              </Button>
-            </div>
-          </>
-        ) : today?.day !== day ? (
-          <p className="field-note">Loading today’s training…</p>
-        ) : mission ? (
-          <>
-            {mission.objective && <p>{mission.objective}</p>}
-            <p>
-              <strong>{duration(mission)} minutes planned</strong>
-            </p>
-            <ol className="planner-today-exercises">
-              {mission.exercises.map((exercise) => (
-                <li key={exercise.id}>
-                  <strong>{exercise.name}</strong> · {exercise.minutes} min
-                  {exercise.resource_id && (
-                    <p className="field-note">
-                      Resource: {today.resources[exercise.resource_id]}
-                    </p>
-                  )}
-                  {exercise.instructions && <p>{exercise.instructions}</p>}
-                </li>
-              ))}
-            </ol>
-            {today.warnings.map((warning, index) => (
-              <p className="field-error" key={index}>
-                {warning.message}
-              </p>
-            ))}
-          </>
-        ) : (
-          <p>
-            {today.state === "rest"
-              ? "Planned rest day."
-              : "Training day. No mission is scheduled."}
+    <>
+      {syncFailed && (
+        <Card>
+          <p role="alert">
+            Unable to synchronize the training session. Retrying…
           </p>
-        )}
-      </div>
-    </Card>
+        </Card>
+      )}
+      {sessionError && (
+        <Card>
+          <p role="alert">{sessionError}</p>
+          <Button onClick={() => setSessionError("")}>Dismiss</Button>
+        </Card>
+      )}
+      {active && snapshot ? (
+        <TrainingSession
+          key={active.id}
+          session={active}
+          receivedAt={snapshot.receivedAt}
+          busy={busy}
+          send={(command: Command) =>
+            void submit(`/sessions/${active.id}`, {
+              ...command,
+              revision: active.revision,
+            })
+          }
+        />
+      ) : (
+        <>
+          {session && <SessionSummary session={session} />}
+          {(!session ||
+            session.day !== day ||
+            (mission?.id && session.mission_id !== mission.id)) && (
+            <Card>
+              <div className="planner-stack">
+                <h2 className="configuration-heading">Today’s training</h2>
+                {failed ? (
+                  <>
+                    <p className="field-error">
+                      Unable to load today’s training.
+                    </p>
+                    <div>
+                      <Button
+                        onClick={() => {
+                          setFailed(false);
+                          setAttempt((value) => value + 1);
+                        }}
+                      >
+                        Retry today’s training
+                      </Button>
+                    </div>
+                  </>
+                ) : today?.day !== day ? (
+                  <p className="field-note">Loading today’s training…</p>
+                ) : mission ? (
+                  <>
+                    {!!mission.exercises.length && mission.id && snapshot && (
+                      <div>
+                        <Button
+                          disabled={busy}
+                          onClick={() =>
+                            void submit("/sessions", {
+                              day,
+                              mission_id: mission.id,
+                            })
+                          }
+                        >
+                          Start Training
+                        </Button>
+                      </div>
+                    )}
+                    {mission.objective && <p>{mission.objective}</p>}
+                    <p>
+                      <strong>{duration(mission)} minutes planned</strong>
+                    </p>
+                    <ol className="planner-today-exercises">
+                      {mission.exercises.map((exercise) => (
+                        <li key={exercise.id}>
+                          <strong>{exercise.name}</strong> · {exercise.minutes}{" "}
+                          min
+                          {exercise.resource_id && (
+                            <p className="field-note">
+                              Resource: {today.resources[exercise.resource_id]}
+                            </p>
+                          )}
+                          {exercise.instructions && (
+                            <p>{exercise.instructions}</p>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                    {today.warnings.map((warning, index) => (
+                      <p className="field-error" key={index}>
+                        {warning.message}
+                      </p>
+                    ))}
+                  </>
+                ) : (
+                  <p>
+                    {today.state === "rest"
+                      ? "Planned rest day."
+                      : "Training day. No mission is scheduled."}
+                  </p>
+                )}
+              </div>
+            </Card>
+          )}
+        </>
+      )}
+    </>
   );
 }

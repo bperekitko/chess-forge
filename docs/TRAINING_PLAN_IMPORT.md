@@ -1,6 +1,6 @@
 # Training Plan Import
 
-Stage 08.4.3 implements offline file interchange for the Approved MVP workflow. Delivery awaits code review and user acceptance. The Training workspace can download the saved context and import a separate plan JSON after review and approval. The resulting program is inactive and opens in the existing planner.
+Stage 08.4.3 implements offline file interchange for the Approved MVP workflow. Code review passed and the user accepted delivery after successfully importing the first individualized training program. The Training workspace can download the saved context and import a separate plan JSON after review and approval. The resulting program is inactive and opens in the existing planner.
 
 ## Files and Workflow
 

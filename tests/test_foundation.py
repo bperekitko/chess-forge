@@ -34,7 +34,7 @@ async def test_health_initializes_database(tmp_path: Path) -> None:
         assert response.headers["cache-control"] == "no-store"
     with closing(sqlite3.connect(database)) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            "0005_plan_import",
+            "0006_training_session",
         )
 
 
@@ -108,6 +108,8 @@ def test_migration_backs_up_existing_wal_data_and_is_idempotent(tmp_path: Path) 
             "exercise_template",
             "scheduled_exercise",
             "plan_import_receipt",
+            "training_session",
+            "exercise_execution",
         }
         (snapshot,) = (tmp_path / "backups").glob("*.sqlite3")
         with closing(sqlite3.connect(snapshot)) as connection:
@@ -146,6 +148,8 @@ def test_clean_initialization_creates_only_approved_tables(tmp_path: Path) -> No
             "exercise_template",
             "scheduled_exercise",
             "plan_import_receipt",
+            "training_session",
+            "exercise_execution",
         }
         assert not (tmp_path / "backups").exists()
     finally:

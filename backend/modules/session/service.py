@@ -1,0 +1,302 @@
+from collections.abc import Callable
+from datetime import UTC, date, datetime
+from time import monotonic_ns
+from uuid import UUID, uuid4
+
+import sqlalchemy as sa
+from sqlalchemy.engine import RowMapping
+
+from backend.modules.planner.rules import InvalidPlan, PlannerConflict
+from backend.modules.planner.service import TrainingPlanner
+from backend.modules.session.models import (
+    AdjustExercise,
+    Command,
+    Execution,
+    ExerciseCommand,
+    MoveExercise,
+    Session,
+    StartSession,
+)
+
+
+def monotonic_ms() -> int:
+    return monotonic_ns() // 1_000_000
+
+
+class TrainingSessions:
+    def __init__(
+        self,
+        planner: TrainingPlanner,
+        clock: Callable[[], int] = monotonic_ms,
+        today: Callable[[], date] = date.today,
+    ) -> None:
+        self.planner = planner
+        self.engine = planner.engine
+        self.clock = clock
+        self.today = today
+        metadata = planner.store.plans.metadata
+        self.sessions = sa.Table("training_session", metadata, autoload_with=self.engine)
+        self.executions = sa.Table("exercise_execution", metadata, autoload_with=self.engine)
+
+    def _active(self, connection: sa.Connection) -> RowMapping | None:
+        table = self.sessions
+        return (
+            connection.execute(table.select().where(table.c.status == "in_progress"))
+            .mappings()
+            .one_or_none()
+        )
+
+    def _exercises(self, connection: sa.Connection, session_id: UUID) -> list[RowMapping]:
+        table = self.executions
+        return list(
+            connection.execute(
+                table.select().where(table.c.session_id == session_id).order_by(table.c.position)
+            ).mappings()
+        )
+
+    @staticmethod
+    def _pending(rows: list[RowMapping]) -> list[RowMapping]:
+        return [row for row in rows if row.status == "unfinished"]
+
+    def _set_exercise(self, connection: sa.Connection, row: RowMapping, **values: object) -> None:
+        table = self.executions
+        connection.execute(
+            table.update()
+            .where(table.c.session_id == row.session_id, table.c.exercise_id == row.exercise_id)
+            .values(**values)
+        )
+
+    def _set_session(self, connection: sa.Connection, session_id: UUID, **values: object) -> None:
+        connection.execute(
+            self.sessions.update().where(self.sessions.c.id == session_id).values(**values)
+        )
+
+    def _snapshot(self, connection: sa.Connection, row: RowMapping) -> Session:
+        rows = self._exercises(connection, row.id)
+        pending = self._pending(rows)
+        current_id = pending[0].exercise_id if pending and row.status == "in_progress" else None
+        exercises = [
+            Execution.model_validate({key: item[key] for key in Execution.model_fields})
+            for item in rows
+        ]
+        for exercise in exercises:
+            if exercise.exercise_id == current_id and row.anchor_ms is not None:
+                exercise.active_ms += max(0, self.clock() - row.anchor_ms)
+        credit = sum(
+            exercise.definition.minutes for exercise in exercises if exercise.status == "completed"
+        )
+        return Session(
+            id=row.id,
+            version_id=row.version_id,
+            mission_id=row.mission_id,
+            day=row.day,
+            status=row.status,
+            revision=row.revision,
+            budget_minutes=row.budget_minutes,
+            planned_minutes=row.planned_minutes,
+            running=row.anchor_ms is not None,
+            current_id=current_id,
+            active_ms=sum(exercise.active_ms for exercise in exercises),
+            completion_percentage=min(100, 100 * credit / row.budget_minutes),
+            exercises=exercises,
+        )
+
+    def overview(self, day: date) -> Session | None:
+        table = self.sessions
+        with self.engine.connect() as connection:
+            row = self._active(connection)
+            if row is None:
+                row = (
+                    connection.execute(
+                        table.select()
+                        .where(table.c.day == day)
+                        .order_by(table.c.started_at.desc())
+                        .limit(1)
+                    )
+                    .mappings()
+                    .first()
+                )
+            return self._snapshot(connection, row) if row is not None else None
+
+    def start(self, data: StartSession) -> Session:
+        table = self.sessions
+        with self.engine.begin() as connection:
+            # SQLite serializes the decision and the writes before we read the active plan.
+            connection.execute(table.update().where(sa.false()).values(revision=1))
+            previous = (
+                connection.execute(
+                    table.select().where(
+                        table.c.day == data.day, table.c.mission_id == data.mission_id
+                    )
+                )
+                .mappings()
+                .one_or_none()
+            )
+            if previous is not None:
+                return self._snapshot(connection, previous)
+            if self._active(connection) is not None:
+                raise PlannerConflict("Finish the current training session first.")
+            if data.day != self.today():
+                raise InvalidPlan("Only today’s mission can be started.")
+            source = self.planner.session_mission(connection, data.day, data.mission_id)
+            version_id, mission, budget, resources = source
+            if not mission.exercises:
+                raise InvalidPlan("Today’s mission has no exercises.")
+            session_id = uuid4()
+            connection.execute(
+                table.insert().values(
+                    id=session_id,
+                    version_id=version_id,
+                    mission_id=mission.id,
+                    day=mission.day,
+                    status="in_progress",
+                    revision=1,
+                    budget_minutes=budget,
+                    planned_minutes=mission.planned_minutes,
+                    started_at=datetime.now(UTC).isoformat(),
+                    anchor_ms=self.clock(),
+                )
+            )
+            executions = []
+            for index, exercise in enumerate(mission.exercises):
+                resource = resources.get(exercise.resource_id) if exercise.resource_id else None
+                executions.append(
+                    {
+                        "session_id": session_id,
+                        "exercise_id": exercise.id,
+                        "original_position": index,
+                        "position": index,
+                        "definition": exercise.model_dump(mode="json"),
+                        "resource_name": resource.name if resource else None,
+                        "resource_url": resource.url if resource else None,
+                        "resource_reference": resource.reference if resource else None,
+                        "status": "unfinished",
+                        "planned_minutes": exercise.minutes,
+                        "active_ms": 0,
+                        "result": "",
+                        "notes": "",
+                        "difficulty": None,
+                    }
+                )
+            connection.execute(self.executions.insert(), executions)
+            row = (
+                connection.execute(table.select().where(table.c.id == session_id)).mappings().one()
+            )
+            return self._snapshot(connection, row)
+
+    def _settle(
+        self, connection: sa.Connection, session: RowMapping, current: RowMapping, now: int
+    ) -> None:
+        if session.anchor_ms is not None:
+            self._set_exercise(
+                connection,
+                current,
+                active_ms=current.active_ms + max(0, now - session.anchor_ms),
+            )
+
+    def apply(self, session_id: UUID, command: Command) -> Session:
+        table = self.sessions
+        with self.engine.begin() as connection:
+            row = (
+                connection.execute(
+                    table.update()
+                    .where(
+                        table.c.id == session_id,
+                        table.c.status == "in_progress",
+                        table.c.revision == command.revision,
+                    )
+                    .values(revision=command.revision + 1)
+                    .returning(*table.c)
+                )
+                .mappings()
+                .one_or_none()
+            )
+            if row is None:
+                raise PlannerConflict("The session has changed. Reload the current session.")
+            pending = self._pending(self._exercises(connection, session_id))
+            current = pending[0]
+            now = self.clock()
+            running = row.anchor_ms is not None
+            self._settle(connection, row, current, now)
+            if isinstance(command, (ExerciseCommand, AdjustExercise, MoveExercise)):
+                target = next(
+                    (item for item in pending if item.exercise_id == command.exercise_id), None
+                )
+                if target is None:
+                    raise PlannerConflict("Choose an unfinished exercise.")
+                if isinstance(command, ExerciseCommand):
+                    if command.action != "skip" and target != current:
+                        raise PlannerConflict("Choose the current exercise.")
+                    values = command.record.model_dump()
+                    if command.action in {"complete", "skip"}:
+                        values["status"] = (
+                            "completed" if command.action == "complete" else "skipped"
+                        )
+                        pending.remove(target)
+                    self._set_exercise(connection, target, **values)
+                    if command.action in {"complete", "skip"} and target == current:
+                        running = True
+                elif isinstance(command, AdjustExercise):
+                    self._set_exercise(connection, target, planned_minutes=command.minutes)
+                else:
+                    index = pending.index(target)
+                    neighbor_index = index + (-1 if command.direction == "up" else 1)
+                    if not 0 <= neighbor_index < len(pending):
+                        raise InvalidPlan("The exercise is already at the edge of the queue.")
+                    neighbor = pending[neighbor_index]
+                    self._set_exercise(connection, target, position=neighbor.position)
+                    self._set_exercise(connection, neighbor, position=target.position)
+            else:
+                if running == (command.action == "resume"):
+                    raise PlannerConflict("The timer is already in that state.")
+                running = command.action == "resume"
+
+            if command.action == "finish" or not pending:
+                exercises = self._exercises(connection, session_id)
+                complete = all(item.status == "completed" for item in exercises)
+                self._set_session(
+                    connection,
+                    session_id,
+                    anchor_ms=None,
+                    status="completed" if complete else "partial",
+                    finished_at=datetime.now(UTC).isoformat(),
+                )
+            else:
+                self._set_session(connection, session_id, anchor_ms=now if running else None)
+            updated = (
+                connection.execute(table.select().where(table.c.id == session_id)).mappings().one()
+            )
+            return self._snapshot(connection, updated)
+
+    def recover(self) -> None:
+        table = self.sessions
+        with self.engine.begin() as connection:
+            connection.execute(
+                table.update()
+                .where(table.c.anchor_ms.is_not(None))
+                .values(anchor_ms=None, revision=table.c.revision + 1)
+            )
+
+    def checkpoint(self, *, pause: bool = False) -> None:
+        table = self.sessions
+        with self.engine.begin() as connection:
+            row = (
+                connection.execute(
+                    table.update()
+                    .where(table.c.anchor_ms.is_not(None))
+                    .values(anchor_ms=table.c.anchor_ms)
+                    .returning(*table.c)
+                )
+                .mappings()
+                .one_or_none()
+            )
+            if row is not None:
+                current = self._pending(self._exercises(connection, row.id))[0]
+                now = self.clock()
+                self._settle(connection, row, current, now)
+                self._set_session(
+                    connection,
+                    row.id,
+                    anchor_ms=None if pause else now,
+                    revision=row.revision + int(pause),
+                )

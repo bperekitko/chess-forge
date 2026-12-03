@@ -80,7 +80,7 @@ Stage **03 — Training Planner Design** is completed. Adopt the functional conc
 
 Initially use structured training-plan import from ChatGPT and manual configuration. Do not automatically expand training budgets or accumulate missed sessions. Preserve history, original plans, and actual execution. Session timers are per exercise, exclude pauses, and allow overtime without automatic termination. Completion requires confirmation or defined criteria; support interruption recovery, recorded skips, and in-session modification.
 
-Session statuses are Planned, In progress, Completed, Partial, Missed, and Rescheduled. They are distinct from calendar activity states. D-024 now records approved streak event effects and XP rules; detailed mapping, completion-percentage calculation, daily aggregation, and rescheduling edge cases remain TBD.
+Session statuses are Planned, In progress, Completed, Partial, Missed, and Rescheduled. They are distinct from calendar activity states. D-024 records approved streak event effects and XP rules. D-042 defines session completion for 08.5. Calendar mapping, daily aggregation, and rescheduling edge cases remain TBD.
 
 The subsequent completion of stage 04 and next-stage status are recorded in D-024. Manual/Guided/Adaptive planning modes and release assignments remain Proposed; algorithms, schemas, the exact resource catalogue, and progress-tracking mechanisms remain TBD. This approval preserves the approved UX/UI and does not approve MVP scope or technology.
 
@@ -104,7 +104,7 @@ Completed sessions add one training day; partial completion of at least 50% pres
 
 XP is independent of rating and demonstrated competence and persists across campaigns. Historical corrections require XP recalculation; prevent duplicate rewards for the same event. No extra XP for artificially extended sessions; ordinary competitive games and rest earn 0 XP. Challenges are optional, limited to three active at once, and must not require additional training time or penalize failure. Mastery achievements require verified competence.
 
-Exact progression formulas/rank names, final achievement catalogue/thresholds/rewards, challenge definitions and reward overlap, completion-percentage calculation, daily aggregation, rescheduling edge cases, and correction/deduplication details remain TBD. D-028 now approves the assessment model; exact competency-specific verification thresholds remain TBD. Example achievements are Proposed. No MVP scope, release assignment, or technology is approved by this decision.
+Exact progression formulas/rank names, final achievement catalogue/thresholds/rewards, challenge definitions and reward overlap, aggregation of session completion, daily aggregation, rescheduling edge cases, and correction/deduplication details remain TBD. D-028 now approves the assessment model; exact competency-specific verification thresholds remain TBD. Example achievements are Proposed. No MVP scope, release assignment, or technology is approved by this decision.
 
 The subsequent completion of stage 05 and next-stage status are recorded in D-025.
 
@@ -194,7 +194,7 @@ Adopt the full scope/exclusions/acceptance criteria in [MVP](MVP.md). Include on
 
 Exclude Stockfish/analysis, live game synchronization, automated diagnostics/reports, XP/levels/achievements/challenges, Puzzle Bank, automated reviews, Skill Tree/testing, advanced adaptation, full graphical installers, and full automatic updater. Hide unavailable functionality/metrics. Basic library and file-based plan import do not depend on later diagnostic reports or direct AI APIs.
 
-Future 0.2–1.0 names/focus follow ROADMAP.md; detailed boundaries/acceptance remain Proposed/TBD. Domain uncertainties such as completion percentage, aggregation and rescheduling remain TBD and must not be silently decided. Documentation approval is not delivery acceptance or authorization to begin stage 08.
+Future 0.2–1.0 names/focus follow ROADMAP.md; detailed boundaries/acceptance remain Proposed/TBD. D-042 defines the session completion percentage for 08.5. Daily aggregation and rescheduling edge cases remain TBD. Documentation approval is not delivery acceptance or authorization to begin stage 08.
 
 Source: the user's supplied 07.md specification.
 
@@ -244,15 +244,25 @@ The user split stage 08.4 into Training Library, Training Planner, and Training 
 
 **Status: Implemented and accepted by the user**
 
-Stage 08.4.2 stores each save as an immutable version of an optional-campaign training program. Reused templates are copied into scheduled exercises with durable resource and template references. Plan saves use optimistic revisions and a write transaction. The provisional MVP policy permits one active plan, with other plans retained as inactive or archived. Use Monday-to-Sunday dates in the planning editor, the current availability for recurring budgets, and explicit per-date overrides. Changes in availability generate warnings for retained missions. Streak and completion semantics remain TBD. See the [planner's validation and API](TRAINING_PLANNER.md#stage-0842-manual-planner--implemented).
+Stage 08.4.2 stores each save as an immutable version of an optional-campaign training program. Reused templates are copied into scheduled exercises with durable resource and template references. Plan saves use optimistic revisions and a write transaction. The provisional MVP policy permits one active plan, with other plans retained as inactive or archived. Use Monday-to-Sunday dates in the planning editor, the current availability for recurring budgets, and explicit per-date overrides. Changes in availability generate warnings for retained missions. D-042 defines session completion. Streak aggregation remains TBD. See the [planner's validation and API](TRAINING_PLANNER.md#stage-0842-manual-planner--implemented).
 
 The user accepted 08.4.2 after all 11 manual acceptance tests passed.
 
 ### D-041 — Versioned Training Plan Import and Context Export
 
-**Status: Implemented, awaiting code review and user acceptance**
+**Status: Implemented and accepted by the user after code review and the first individualized import**
 
 Stage 08.4.3 uses v1 UTF-8 JSON files, a read-only preview tied to the document and relevant saved context, per-assignment access confirmations, and a transactional inactive program save with a retry receipt. Import v1 uses the recurring budget and the existing Planner validation. Manual mission moves revalidate assignment eligibility, require fresh destination-date access confirmation for unknown resources, and require approval for a destination-date budget override. Context exports the active plan’s saved campaign association and sanitized resource URLs and textual references. See [Training Plan Import](TRAINING_PLAN_IMPORT.md).
+
+### D-042 — Training Session
+
+**Requirements: Approved. Delivery: Implemented, awaiting code review and user acceptance.**
+
+Start today's mission from Overview and start its first timer immediately. Use explicit completion, sequential progression, recorded skips, pause/resume, overtime, editable unfinished exercises, and early partial finish. Store the original version and contents separately from execution. Completion credit is 100 × the sum of original minutes for completed exercises ÷ the original mission budget, capped at 100%. The original budget comes from the approved one-day adjustment or the recurring budget at start. For a retained mission whose recurring day has since become a rest day, use the mission's original planned duration as the budget.
+
+Persist one unfinished session globally and one execution of a mission per local date. Use transactional commands guarded by the session revision, with idempotent starts. Store active milliseconds against a monotonic timer and periodically checkpoint them. Restart restores the last checkpoint and pauses the session. Session status is In progress while paused. A terminal session is Completed when all exercises are completed and Partial when any are skipped or left unfinished. The status and budget-relative percentage are independent when the original exercises use only part of the budget.
+
+See [session workflow](TRAINING_PLANNER.md#stage-085-training-session--implemented) and [storage](DATA_MODEL.md#stage-085-training-session-schema).
 
 ## Pending Decisions
 
@@ -260,8 +270,8 @@ Stage 08.4.3 uses v1 UTF-8 JSON files, a read-only preview tied to the document 
 | --- | --- | --- | --- |
 | D-004 | Later delivery boundaries | TBD | MVP 0.1 scope/exclusions/acceptance are Approved in D-034. Later 0.2–1.0 direction is retained; detailed boundaries/acceptance require approval. |
 | D-005 | Dependency versions and compatibility | TBD | The complete stack is Approved in D-031. Verify exact versions/compatibility before implementation; pin reproducible installations and review licensing before distribution. |
-| D-006 | Detailed training algorithms and schemas | TBD | D-020 approves initial import/manual execution, mission constraints, per-exercise timing excluding pauses, overtime, confirmation/criteria-based completion, recovery, skips, and plan preservation. Detailed selection/review algorithms, exercise-specific criteria/metrics, technical schemas, and state transitions remain open. |
-| D-007 | Remaining calendar and gamification details | TBD | D-024 approves streak event effects, consistency metric names and monthly measure, XP values, lifetime progression concepts, challenge reward values, and exclusions. Completion-percentage calculation, daily aggregation, state mapping, rescheduling edge cases, exact progression/rank names, final catalogue/thresholds/rewards, challenge definitions/overlap, and correction/deduplication details remain open. |
+| D-006 | Detailed training algorithms and schemas | TBD | D-020 approves initial import/manual execution, mission constraints, per-exercise timing excluding pauses, overtime, confirmation/criteria-based completion, recovery, skips, and plan preservation. Detailed selection/review algorithms, exercise-specific criteria/metrics, schemas and transitions beyond D-042 remain open. |
+| D-007 | Remaining calendar and gamification details | TBD | D-024 approves streak event effects, consistency metric names and monthly measure, XP values, lifetime progression concepts, challenge reward values, and exclusions. Daily aggregation of session completion, state mapping, rescheduling edge cases, exact progression/rank names, final catalogue/thresholds/rewards, challenge definitions/overlap, and correction/deduplication details remain open. |
 | D-008 | Exact competency assessment and progress metrics | TBD | D-028 approves six mastery levels and Knowledge/Practical/Retention Tests plus Game Evidence. Exact passing thresholds, samples, intervals, weighting, downgrade criteria, and remaining metric/baseline/aggregation definitions remain open. Diagnostic weaknesses may suggest assessment but cannot automatically reduce mastery. |
 | D-009 | Detailed campaign planning | TBD | Optional editable setup with goal, target date, and preferred time control is Approved. Milestone behavior, training plans, and success criteria remain open; specific goals and dates are user-provided. |
 | D-010 | Offline validation details | TBD | The offline/online boundary is Approved in ARCHITECTURE.md, applied by release. Exact failure/retry mechanisms and validation cases remain open. |
@@ -269,7 +279,7 @@ Stage 08.4.3 uses v1 UTF-8 JSON files, a read-only preview tied to the document 
 | D-012 | Remaining analytical definitions and mechanisms | TBD | Import, local engine integration concept, analysis workflow, diagnostics, extraction, reports, and integrity are Approved in D-025/D-026. Exact metrics, thresholds, formulas, installation/update mechanisms, queue persistence, duplicate matching, technical integration, and schemas remain open. Apply D-028's Approved review/assessment model; exact algorithms and competency-specific criteria remain TBD. |
 | D-013 | Packaging, security, and lifecycle mechanisms | TBD | OS targets, lifecycle/security/update direction and conceptual data model are Approved in D-031–D-033. Exact launch/packaging, cross-site protections, instance control, startup sequencing, update/rollback and platform validation remain open. |
 | D-015 | Detailed setup validation and personalization | TBD | D-018 approves onboarding; D-020 approves personalization inputs and the initial import/manual approach. D-038 records the implemented profile validation. Planning-specific validation, missing-input handling, and personalization algorithms remain open; diagnostics stay outside onboarding. |
-| D-017 | Later implementation stages and releases | TBD | Stages 02–07 are completed. Stage 08.1 is accepted. Stage 08.2 passed code review and awaits visual acceptance. The user accepted 08.3. The user accepted 08.4.1. The user accepted 08.4.2. Stage 08.4.3 is implemented and awaits code review and user acceptance. Stage 08.5 and later require separate instruction. MVP 0.1 is Approved; future detailed release scopes remain Proposed, with analysis before expanded gamification. Dates and later acceptance criteria remain TBD. |
+| D-017 | Later implementation stages and releases | TBD | Stages 02–07 are completed. Stage 08.1 is accepted. Stage 08.2 passed code review and awaits visual acceptance. The user accepted 08.3. The user accepted 08.4.1. The user accepted 08.4.2. Stage 08.4.3 passed code review and user acceptance. Stage 08.5 is implemented and awaits code review and user acceptance. Stage 08.6 and later require separate instruction. MVP 0.1 is Approved; future detailed release scopes remain Proposed, with analysis before expanded gamification. Dates and later acceptance criteria remain TBD. |
 | D-022 | Planning modes and advanced adaptation | Proposed | Manual, Guided, and Adaptive modes are a proposed planning model; the initial structured import/manual approach is Approved. Detailed personalization, priority weights, review algorithms, adaptation rules, and release assignments remain TBD. |
 | D-023 | Resource catalogue and progress mechanisms | TBD | Resource types/properties, built-in/user-defined resources, free baseline resources, book/course progress tracking, and excluding unavailable resources are Approved. The basic catalogue is implemented in D-039. Future catalogue expansion and tracking mechanisms remain open. |
 | D-027 | Engine depth profiles and priority scale | Proposed | Quick 14, Standard 18, Deep 24 depths await performance/reliability testing. A 0–100 training-priority scale is Proposed; formulas and confidence thresholds remain TBD. |

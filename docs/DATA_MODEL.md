@@ -104,3 +104,14 @@ Revision `0004_planner` follows `0003_library`. The launcher takes a pre-migrati
 | `scheduled_exercise` | Version-scoped logical UUID, same-version mission FK, unique position within its mission, optional resource and template FKs, and copied definition and confirmation state. |
 
 Plan writes claim the expected head revision and append a complete immutable hierarchy in one transaction. The composite keys combine the revision UUID with each logical item's UUID, so changing a date, instructions or ordering preserves valid identity and prior content. Removed missions and exercises stay in earlier revisions. A template edit updates only its own definition and revision. Duration is derived from the scheduled snapshots. Execution records are outside this migration. Revision `0005_plan_import` adds rationale to immutable plan versions and the `plan_import_receipt` table. The receipt binds an approval token and confirmation digest to the new plan UUID. The receipt and versioned program are committed in the same transaction. See [Training Plan Import](TRAINING_PLAN_IMPORT.md) for the contracts and approval workflow.
+
+## Stage 08.5 Training Session Schema
+
+Migration `0006_training_session` adds `training_session` and `exercise_execution` after the existing pre-migration SQLite backup. Existing plan versions, imports, and profile rows retain their format.
+
+| Table | Contents and constraints |
+| --- | --- |
+| `training_session` | UUID, original mission's composite version/mission foreign key, local mission date, original budget and original planned minutes, status, optimistic revision, UTC start and finish timestamps, and a nullable monotonic timer anchor. Uniqueness on mission/date prevents duplicate starts. A partial unique index allows one In progress session across the database. |
+| `exercise_execution` | Session/exercise composite key, original and current order, original exercise definition and resource display snapshot, execution status, adjusted planned minutes, active milliseconds, optional result text and notes, and nullable difficulty constrained to 1–5. |
+
+A command commits the timer delta, exercise updates, and status or progression together. The original mission lives in the immutable plan revision, and each execution preserves the exercise as it was at start. The checkpoint transaction only accumulates elapsed active time and updates the timer anchor. Graceful shutdown settles the current timer and pauses it. Startup discards any remaining monotonic anchor and preserves the last committed duration. It increments the revision for an interrupted running session, invalidating stale commands from an open browser tab.

@@ -2,7 +2,7 @@
 
 ChessForge is a personal, local chess training system intended to combine training planning, gamification, game analysis, and skill development tracking.
 
-**Stage 08.4.3 — Training Plan Import is implemented and awaiting code review and user acceptance.** The user accepted 08.4.2 after 11 manual tests. The user accepted 08.4.1 Training Library following code review and nine manual checks. Stage 08.2 passed code review and still awaits visual acceptance. See the [roadmap](docs/ROADMAP.md) for subsequent stages.
+**Stage 08.5 — Training Session is implemented and awaiting code review and user acceptance.** Stage 08.4.3 Training Plan Import passed code review and was accepted after the first individualized program was imported. The user accepted 08.4.2 after 11 manual tests. The user accepted 08.4.1 Training Library following code review and nine manual checks. Stage 08.2 passed code review and still awaits visual acceptance. See the [roadmap](docs/ROADMAP.md) for subsequent stages.
 
 The product should remove the daily burden of deciding what and how to train, support consistency, and provide objective progress tracking. It should support actual chess training while keeping application management to a minimum.
 

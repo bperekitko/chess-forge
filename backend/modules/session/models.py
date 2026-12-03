@@ -1,0 +1,87 @@
+from typing import Annotated, Literal
+from uuid import UUID
+
+from pydantic import Field
+
+from backend.modules.planner.models import (
+    CalendarDate,
+    Minutes,
+    Model,
+    Notes,
+    Revision,
+    ScheduledExercise,
+)
+
+SessionStatus = Literal["in_progress", "completed", "partial"]
+ExecutionStatus = Literal["unfinished", "completed", "skipped"]
+Difficulty = Annotated[int, Field(strict=True, ge=1, le=5)]
+
+
+class StartSession(Model):
+    day: CalendarDate
+    mission_id: UUID
+
+
+class ExerciseRecord(Model):
+    result: Notes = ""
+    notes: Notes = ""
+    difficulty: Difficulty | None = None
+
+
+class SessionCommand(Model):
+    revision: Revision
+
+
+class TimerCommand(SessionCommand):
+    action: Literal["pause", "resume"]
+
+
+class ExerciseCommand(SessionCommand):
+    action: Literal["save", "complete", "skip", "finish"]
+    exercise_id: UUID
+    record: ExerciseRecord
+
+
+class AdjustExercise(SessionCommand):
+    action: Literal["duration"]
+    exercise_id: UUID
+    minutes: Minutes
+
+
+class MoveExercise(SessionCommand):
+    action: Literal["move"]
+    exercise_id: UUID
+    direction: Literal["up", "down"]
+
+
+Command = Annotated[
+    TimerCommand | ExerciseCommand | AdjustExercise | MoveExercise,
+    Field(discriminator="action"),
+]
+
+
+class Execution(ExerciseRecord):
+    exercise_id: UUID
+    definition: ScheduledExercise
+    resource_name: str | None
+    resource_url: str | None
+    resource_reference: str | None
+    status: ExecutionStatus
+    planned_minutes: Minutes
+    active_ms: int
+
+
+class Session(Model):
+    id: UUID
+    version_id: UUID
+    mission_id: UUID
+    day: CalendarDate
+    status: SessionStatus
+    revision: Revision
+    budget_minutes: int
+    planned_minutes: int
+    running: bool
+    current_id: UUID | None
+    active_ms: int
+    completion_percentage: float
+    exercises: list[Execution]

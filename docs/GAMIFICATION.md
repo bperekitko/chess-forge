@@ -32,7 +32,7 @@ Stage 07 approves MVP 0.1 and technology in MVP.md and ARCHITECTURE.md. Only str
 - Losing a streak does not reset XP, levels, or achievements.
 - Weekend use remains optional under the approved product principles.
 
-Detailed rescheduling edge cases, daily aggregation, and completion-percentage calculation remain **TBD**. Session statuses and calendar activity states remain distinct; their detailed mapping is also **TBD**. These rules do not introduce new session statuses or calendar states.
+Detailed rescheduling edge cases, and daily aggregation remain **TBD**. Session statuses and calendar activity states remain distinct; their detailed mapping is also **TBD**. These rules do not introduce new session statuses or calendar states.
 
 ## Consistency Metrics — Approved
 
@@ -66,7 +66,7 @@ Monthly Consistency measures completed scheduled sessions relative to scheduled 
 - Prevent duplicate rewards for the same event.
 - Losing a streak does not remove earned XP.
 
-Completion-percentage calculation, detailed reward deduplication, and historical correction rules remain **TBD**. Recalculation following a history correction is distinct from losing XP because a streak ended. Reward interactions with challenges, weekly bonuses, and achievements remain **TBD**; no stacking rule is established here.
+Daily aggregation of session completion, detailed reward deduplication, and historical correction rules remain **TBD**. Recalculation following a history correction is distinct from losing XP because a streak ended. Reward interactions with challenges, weekly bonuses, and achievements remain **TBD**; no stacking rule is established here.
 
 ## Levels — Approved Concept
 
@@ -148,7 +148,7 @@ Detailed challenge eligibility, completion criteria, and interactions with overl
 - Exact XP progression formula and gamification rank names.
 - Final achievement catalogue, thresholds, and rewards.
 - Detailed challenge definitions, eligibility, and completion criteria.
-- Completion-percentage calculation.
+- Aggregation of session completion across a training day.
 - Detailed consistency metric definitions and aggregation.
 - Calendar state aggregation, session/calendar mapping, and rescheduling edge cases.
 - Reward deduplication, reward overlap, and historical correction rules.

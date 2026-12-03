@@ -1,0 +1,284 @@
+import asyncio
+import sqlite3
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, closing
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from httpx import ASGITransport, AsyncClient, Response
+from test_configuration import HEADERS, ORIGIN
+from test_plan_import import approve, preview
+from test_plan_import import fixture as import_fixture
+from test_planner import DAY, exercise, mission, plan, save, setup
+
+from backend.app import create_app
+from backend.core.config import PROJECT_ROOT
+from backend.database.connection import create_database_engine
+from backend.modules.session.service import TrainingSessions
+
+SESSIONS = "/api/planner/sessions"
+RECORD = {"result": "12 / 15", "notes": "Check the last variation.", "difficulty": 4}
+
+
+class Clock:
+    ms = 100_000
+
+    def now(self) -> int:
+        return self.ms
+
+    def advance(self, milliseconds: int) -> None:
+        self.ms += milliseconds
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+@asynccontextmanager
+async def running_app(
+    db: Path, clock: Clock
+) -> AsyncIterator[tuple[AsyncClient, TrainingSessions]]:
+    app = create_app(db)
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url=ORIGIN) as client,
+    ):
+        sessions: TrainingSessions = app.state.training_sessions
+        sessions.clock = clock.now
+        sessions.today = lambda: date.fromisoformat(DAY)
+        yield client, sessions
+
+
+async def status(client: AsyncClient) -> Any:
+    response = await client.get(SESSIONS, params={"day": DAY})
+    assert response.is_success, response.text
+    return response.json()
+
+
+async def seed(client: AsyncClient, **fields: Any) -> Any:
+    await setup(client)
+    response = await save(client, plan(**fields))
+    assert response.is_success, response.text
+    return response.json()
+
+
+async def start(client: AsyncClient, scheduled: dict[str, Any]) -> Response:
+    return await client.post(
+        SESSIONS, json={"mission_id": scheduled["id"], "day": scheduled["day"]}, headers=HEADERS
+    )
+
+
+async def send(
+    client: AsyncClient, session: dict[str, Any], action: str, **fields: Any
+) -> Response:
+    return await client.post(
+        f"{SESSIONS}/{session['id']}",
+        json={"revision": session["revision"], "action": action, **fields},
+        headers=HEADERS,
+    )
+
+
+async def apply(client: AsyncClient, session: dict[str, Any], action: str, **fields: Any) -> Any:
+    response = await send(client, session, action, **fields)
+    assert response.is_success, response.text
+    return response.json()
+
+
+@pytest.mark.anyio
+async def test_timer_duplicates_and_full_completion(tmp_path: Path) -> None:
+    clock = Clock()
+    async with running_app(tmp_path / "session.db", clock) as (client, service):
+        saved = await seed(
+            client,
+            adjustment=10,
+            exercises=[exercise(name="First", minutes=4), exercise(name="Second", minutes=6)],
+        )
+        scheduled = mission(saved)
+        assert await status(client) is None
+        assert (await start(client, scheduled | {"day": "2026-12-10"})).status_code == 422
+        first, retry = await asyncio.gather(start(client, scheduled), start(client, scheduled))
+        assert first.is_success and retry.is_success, (first.text, retry.text)
+        session = first.json()
+        first_id, second_id = (item["id"] for item in scheduled["exercises"])
+        assert session["id"] == retry.json()["id"]
+        assert session["running"] and session["current_id"] == first_id
+        clock.advance(12_250)
+        assert (await status(client))["active_ms"] == 12_250
+        paused = await apply(client, session, "pause")
+        assert not paused["running"]
+        assert (await send(client, paused, "pause")).status_code == 409
+        clock.advance(400_000)
+        assert (await status(client))["active_ms"] == 12_250
+        running = await apply(client, paused, "resume")
+        clock.advance(235_000)
+        service.checkpoint()
+        clock.advance(2_000)
+        overtime = await status(client)
+        assert overtime["status"] == "in_progress"
+        assert overtime["current_id"] == first_id
+        assert overtime["active_ms"] == 249_250
+        assert overtime["completion_percentage"] == 0
+        second = await apply(client, running, "complete", exercise_id=first_id, record=RECORD)
+        assert second["running"] and second["current_id"] == second_id
+        assert second["completion_percentage"] == 40
+        assert second["exercises"][0]["active_ms"] == 249_250
+        assert (
+            await send(client, running, "complete", exercise_id=first_id, record=RECORD)
+        ).status_code == 409
+        clock.advance(500)
+        done = await apply(client, second, "complete", exercise_id=second_id, record={})
+        assert done["completion_percentage"] == 100
+        assert done["status"] == "completed" and not done["running"]
+        assert done["active_ms"] == 249_750
+        assert done["current_id"] is None
+        assert (await start(client, scheduled)).json() == done
+        assert await status(client) == done
+
+
+@pytest.mark.anyio
+async def test_reorder_skip_and_early_finish_preserve_the_plan(tmp_path: Path) -> None:
+    clock = Clock()
+    async with running_app(tmp_path / "session.db", clock) as (client, _):
+        saved = await seed(
+            client, exercises=[exercise(name=f"Exercise {index}", minutes=5) for index in range(4)]
+        )
+        scheduled = mission(saved)
+        first, second, third, fourth = (item["id"] for item in scheduled["exercises"])
+        session = (await start(client, scheduled)).json()
+        clock.advance(8_000)
+        session = await apply(client, session, "move", exercise_id=second, direction="up")
+        assert session["current_id"] == second
+        assert session["exercises"][1]["active_ms"] == 8_000
+        session = await apply(client, session, "duration", exercise_id=second, minutes=40)
+        assert session["exercises"][0]["planned_minutes"] == 40
+        clock.advance(2_000)
+        session = await apply(client, session, "complete", exercise_id=second, record={})
+        assert session["current_id"] == first and session["running"]
+        assert (
+            await send(client, session, "duration", exercise_id=second, minutes=1)
+        ).status_code == 409
+        assert (
+            await send(client, session, "duration", exercise_id=first, minutes=0)
+        ).status_code == 422
+        session = await apply(client, session, "skip", exercise_id=third, record={})
+        assert session["current_id"] == first
+        clock.advance(3_000)
+        session = await apply(client, session, "skip", exercise_id=first, record={})
+        assert session["current_id"] == fourth and session["running"]
+        session = await apply(client, session, "finish", exercise_id=fourth, record=RECORD)
+        assert session["status"] == "partial"
+        assert session["active_ms"] == 13_000
+        assert session["planned_minutes"] == 20
+        assert session["budget_minutes"] == 30
+        assert session["completion_percentage"] == pytest.approx(100 * 5 / 30)
+        assert [row["status"] for row in session["exercises"]] == [
+            "completed",
+            "skipped",
+            "skipped",
+            "unfinished",
+        ]
+        for key, value in RECORD.items():
+            assert session["exercises"][3][key] == value
+        assert (await client.get("/api/planner/plans")).json()[0] == saved
+
+
+@pytest.mark.anyio
+async def test_restart_recovers_checkpoint_without_downtime(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = tmp_path / "session.db"
+    clock = Clock()
+    async with running_app(db, clock) as (client, service):
+        saved = await seed(client)
+        original = mission(saved)
+        session = (await start(client, original)).json()
+        clock.advance(2_500)
+        session = await apply(
+            client, session, "save", exercise_id=session["current_id"], record=RECORD
+        )
+        clock.advance(1_000)
+        service.checkpoint()
+        # Simulate hard termination by bypassing the graceful shutdown checkpoint.
+        monkeypatch.setattr(service, "checkpoint", lambda *, pause=False: None)
+        clock.advance(400)
+        assert (await status(client))["active_ms"] == 3_900
+        changed = (await client.get("/api/planner/plans")).json()[0]
+        mission(changed)["exercises"][0]["instructions"] = "New revision"
+        assert (await save(client, changed, saved)).is_success
+    clock.advance(500_000)
+    async with running_app(db, clock) as (client, _):
+        restored = await status(client)
+        assert restored["id"] == session["id"]
+        assert restored["version_id"] == session["version_id"]
+        assert restored["status"] == "in_progress"
+        assert not restored["running"]
+        assert restored["active_ms"] == 3_500
+        assert restored["exercises"][0]["definition"]["instructions"] == ""
+        assert restored["exercises"][0]["notes"] == RECORD["notes"]
+        assert (await send(client, session, "resume")).status_code == 409
+        await apply(client, restored, "resume")
+        clock.advance(500)
+    clock.advance(300_000)
+    async with running_app(db, clock) as (client, _):
+        restored = await status(client)
+        assert restored["active_ms"] == 4_000 and not restored["running"]
+
+
+@pytest.mark.anyio
+async def test_only_one_unfinished_session_across_programs(tmp_path: Path) -> None:
+    clock = Clock()
+    async with running_app(tmp_path / "session.db", clock) as (client, _):
+        original = await seed(client)
+        first = (await start(client, mission(original))).json()
+        assert (await save(client, original | {"status": "inactive"}, original)).is_success
+        other = (await save(client, plan(name="Replacement plan"))).json()
+        assert (await start(client, mission(other))).status_code == 409
+        assert (await status(client))["id"] == first["id"]
+        result = await apply(client, first, "finish", exercise_id=first["current_id"], record={})
+        assert result["status"] == "partial" and result["completion_percentage"] == 0
+        second = (await start(client, mission(other))).json()
+        assert second["id"] != first["id"]
+        assert (await start(client, mission(original))).json() == result
+        assert (await status(client))["id"] == second["id"]
+
+
+@pytest.mark.anyio
+async def test_migration_preserves_existing_program_and_creates_backup(tmp_path: Path) -> None:
+    db = tmp_path / "session.db"
+    clock = Clock()
+    async with running_app(db, clock) as (client, _):
+        await setup(client)
+        previewed = await preview(client, import_fixture())
+        assert previewed.is_success, previewed.text
+        approved = await approve(client, previewed.json()["token"])
+        assert approved.is_success, approved.text
+        imported = approved.json()
+        activated = await save(client, imported | {"status": "active"}, imported)
+        assert activated.is_success, activated.text
+        saved = activated.json()
+    config = Config(str(PROJECT_ROOT / "alembic.ini"))
+    engine = create_database_engine(db)
+    try:
+        with engine.begin() as connection:
+            config.attributes["connection"] = connection
+            command.downgrade(config, "0005_plan_import")
+    finally:
+        engine.dispose()
+    async with running_app(db, clock) as (client, service):
+        assert (await client.get("/api/planner/plans")).json()[0] == saved
+        service.today = lambda: date.fromisoformat(mission(saved)["day"])
+        assert (await start(client, mission(saved))).is_success
+    (backup,) = tmp_path.glob("backups/pre-migration-*.sqlite3")
+    with closing(sqlite3.connect(backup)) as connection:
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
+            "0005_plan_import",
+        )
+        assert connection.execute("SELECT COUNT(*) FROM plan_import_receipt").fetchone() == (1,)
+    with closing(sqlite3.connect(db)) as connection:
+        assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
+        assert connection.execute("SELECT COUNT(*) FROM exercise_execution").fetchone() == (1,)

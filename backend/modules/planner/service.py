@@ -8,6 +8,7 @@ from backend.modules.library.catalogue import CATALOGUE
 from backend.modules.library.models import Resource
 from backend.modules.library.store import ResourceStore
 from backend.modules.planner.models import (
+    DailyMission,
     ExerciseDefinition,
     PlanEdit,
     PlannerContext,
@@ -349,29 +350,56 @@ class TrainingPlanner:
                             f"{exercise_path}/resource_id",
                         )
 
+    def _active_mission(
+        self, connection: sa.Connection, day: date
+    ) -> tuple[UUID, TrainingPlan, DailyMission] | None:
+        plans = self.store.plans
+        head = connection.execute(plans.select().where(plans.c.status == "active")).first()
+        if head is None:
+            return None
+        plan = self.store.read(connection, head.id, head.revision, head.status)
+        mission = next((item for item in missions(plan) if item.day == day), None)
+        if mission is None:
+            return None
+        versions = self.store.versions
+        version_id = connection.execute(
+            sa.select(versions.c.id).where(
+                versions.c.plan_id == head.id, versions.c.revision == head.revision
+            )
+        ).scalar_one()
+        return version_id, plan, mission
+
+    def session_mission(
+        self, connection: sa.Connection, day: date, mission_id: UUID
+    ) -> tuple[UUID, DailyMission, int, dict[UUID, Resource]]:
+        source = self._active_mission(connection, day)
+        if source is None or source[2].id != mission_id:
+            raise PlannerConflict("Today’s mission has changed. Reload today’s training.")
+        version_id, plan, mission = source
+        schedule = self._context(connection).schedule
+        budget = mission.adjusted_minutes or base_minutes(schedule, day) or mission.planned_minutes
+        return version_id, mission, budget, self._resources(connection, plan)
+
     def today(self, day: date) -> TodayMission:
         with self.engine.connect() as connection:
             schedule = self._context(connection).schedule
-            plans = self.store.plans
-            head = connection.execute(plans.select().where(plans.c.status == "active")).first()
-            if head:
-                plan = self.store.read(connection, head.id, head.revision, head.status)
-                mission = next((item for item in missions(plan) if item.day == day), None)
-                if mission:
-                    resources = self._resources(connection, plan)
-                    return TodayMission(
-                        day=day,
-                        state="mission",
-                        mission=mission,
-                        resources={
-                            exercise.resource_id: resources[exercise.resource_id].name
-                            for exercise in mission.exercises
-                            if exercise.resource_id is not None
-                        },
-                        warnings=[
-                            item for item in warnings(plan, schedule, resources) if item.day == day
-                        ],
-                    )
+            source = self._active_mission(connection, day)
+            if source:
+                _, plan, mission = source
+                resources = self._resources(connection, plan)
+                return TodayMission(
+                    day=day,
+                    state="mission",
+                    mission=mission,
+                    resources={
+                        exercise.resource_id: resources[exercise.resource_id].name
+                        for exercise in mission.exercises
+                        if exercise.resource_id is not None
+                    },
+                    warnings=[
+                        item for item in warnings(plan, schedule, resources) if item.day == day
+                    ],
+                )
             return TodayMission(
                 day=day, state="training_day" if base_minutes(schedule, day) else "rest"
             )
