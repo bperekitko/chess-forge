@@ -97,18 +97,41 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   await page
     .getByRole("button", { name: "Result, difficulty and notes" })
     .click();
+  let rejectAutosave = true;
+  await context.route("**/records/*", (route) =>
+    rejectAutosave
+      ? route.fulfill({ status: 503, json: { detail: "Offline in test" } })
+      : route.fallback(),
+  );
   await page.getByRole("textbox", { name: "Result" }).fill("2");
   await page.getByLabel("Difficulty").selectOption("4");
   await page
     .getByRole("textbox", { name: "Notes" })
     .fill("Check the last line.");
-  await page.getByRole("button", { name: "Save exercise record" }).click();
-  await expect(page.getByText("Record saved.")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveText(/Could not save/);
   await page.reload();
+  rejectAutosave = false;
   await expect(
     page.getByRole("button", { name: "Resume timer" }),
   ).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Result" })).toHaveValue("2");
+  await expect(page.getByLabel("Difficulty")).toHaveValue("4");
+  await expect(page.getByRole("textbox", { name: "Notes" })).toHaveValue(
+    "Check the last line.",
+  );
+  await page.getByRole("textbox", { name: "Notes" }).fill("Save from Library.");
+  await page.getByRole("link", { name: "Library" }).click();
+  await expect
+    .poll(
+      async () =>
+        (await (await request.get("/api/planner/sessions")).json()).exercises[0]
+          .notes,
+    )
+    .toBe("Save from Library.");
+  await page.getByRole("link", { name: "Overview" }).click();
+  await expect(page.getByRole("textbox", { name: "Notes" })).toHaveValue(
+    "Save from Library.",
+  );
   await page.getByRole("button", { name: "Resume timer" }).click();
   await page.getByRole("button", { name: "Complete exercise" }).click();
 
@@ -130,6 +153,65 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   await expect(page.getByRole("timer")).toHaveText(
     /Time left 2:00|Time left 1:59/,
   );
+  await page
+    .getByRole("button", { name: "Result, difficulty and notes" })
+    .click();
+  await page
+    .getByRole("textbox", { name: "Notes" })
+    .fill("Remember this candidate.");
+  await last.getByRole("button", { name: "Move down" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Endgame technique" }),
+  ).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        (await (await request.get("/api/planner/sessions")).json()).exercises,
+    )
+    .toContainEqual(
+      expect.objectContaining({ notes: "Remember this candidate." }),
+    );
+  await last.getByRole("button", { name: "Move up" }).click();
+  await expect(page.getByRole("textbox", { name: "Notes" })).toHaveValue(
+    "Remember this candidate.",
+  );
+
+  const otherTab = await context.newPage();
+  await otherTab.goto("/");
+  await expect(
+    otherTab.getByRole("button", { name: "Pause timer" }),
+  ).toBeVisible();
+  const firstTab = page;
+  page = otherTab;
+  await firstTab.close();
+  const resourceTab = await context.newPage();
+  await resourceTab.goto("about:blank");
+  const started = (await (await request.get("/api/planner/sessions")).json())
+    .active_ms;
+  await expect
+    .poll(
+      async () =>
+        (await (await request.get("/api/planner/sessions")).json()).active_ms,
+      { timeout: 12_000 },
+    )
+    .toBeGreaterThan(started + 6500);
+  expect(
+    (await (await request.get("/api/planner/sessions")).json()).running,
+  ).toBe(true);
+  await page.close();
+  await expect
+    .poll(
+      async () =>
+        (await (await request.get("/api/planner/sessions")).json()).running,
+      { timeout: 10_000 },
+    )
+    .toBe(false);
+  page = await context.newPage();
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Resume timer" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Resume timer" }).click();
   await page.getByRole("button", { name: "Skip exercise" }).click();
   await expect(
     page.getByRole("heading", { name: "Endgame technique" }),
@@ -150,7 +232,7 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   await expect(
     page.getByRole("heading", { name: "Unfinished (1)" }),
   ).toBeVisible();
-  await expect(page.getByText("Notes: Check the last line.")).toBeVisible();
+  await expect(page.getByText("Notes: Save from Library.")).toBeVisible();
   await expect(page.getByText("Difficulty: 4/5")).toBeVisible();
   await page.reload();
   await expect(

@@ -14,6 +14,7 @@ export type Execution = RecordFields & {
   resource_reference: string | null;
   status: "unfinished" | "completed" | "skipped";
   planned_minutes: number;
+  duration_revision: number;
   active_ms: number;
 };
 
@@ -37,7 +38,7 @@ export type Command =
   | {
       action: "save" | "complete" | "skip" | "finish";
       exercise_id: string;
-      record: RecordFields;
+      record?: RecordFields;
     }
   | { action: "duration"; exercise_id: string; minutes: number }
   | { action: "move"; exercise_id: string; direction: "up" | "down" };

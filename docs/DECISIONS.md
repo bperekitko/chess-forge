@@ -262,6 +262,8 @@ Start today's mission from Overview and start its first timer immediately. Use e
 
 Persist one unfinished session globally and one execution of a mission per local date. Use transactional commands guarded by the session revision, with idempotent starts. Store active milliseconds against a monotonic timer and periodically checkpoint them. Restart restores the last checkpoint and pauses the session. Session status is In progress while paused. A terminal session is Completed when all exercises are completed and Partial when any are skipped or left unfinished. The status and budget-relative percentage are independent when the original exercises use only part of the budget.
 
+The 08.5 audit adds automatic record saves by execution ID and same-tab draft recovery on refresh. A running timer requires a connected ChessForge tab. A renewable six-second presence window covers brief disconnects and refreshes, and the backend pauses on expiry. The training view can play a muteable audio cue once per countdown, including in an active background tab.
+
 See [session workflow](TRAINING_PLANNER.md#stage-085-training-session--implemented) and [storage](DATA_MODEL.md#stage-085-training-session-schema).
 
 ## Pending Decisions

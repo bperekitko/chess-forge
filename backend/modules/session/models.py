@@ -39,7 +39,7 @@ class TimerCommand(SessionCommand):
 class ExerciseCommand(SessionCommand):
     action: Literal["save", "complete", "skip", "finish"]
     exercise_id: UUID
-    record: ExerciseRecord
+    record: ExerciseRecord | None = None
 
 
 class AdjustExercise(SessionCommand):
@@ -68,6 +68,7 @@ class Execution(ExerciseRecord):
     resource_reference: str | None
     status: ExecutionStatus
     planned_minutes: Minutes
+    duration_revision: int
     active_ms: int
 
 

@@ -13,10 +13,13 @@ from backend.modules.session.models import (
     Command,
     Execution,
     ExerciseCommand,
+    ExerciseRecord,
     MoveExercise,
     Session,
     StartSession,
 )
+
+PRESENCE_GRACE_MS = 6_000
 
 
 def monotonic_ms() -> int:
@@ -79,9 +82,11 @@ class TrainingSessions:
             Execution.model_validate({key: item[key] for key in Execution.model_fields})
             for item in rows
         ]
+        now = self.clock()
+        running = row.anchor_ms is not None and now < row.presence_until_ms
         for exercise in exercises:
             if exercise.exercise_id == current_id and row.anchor_ms is not None:
-                exercise.active_ms += max(0, self.clock() - row.anchor_ms)
+                exercise.active_ms += max(0, min(now, row.presence_until_ms) - row.anchor_ms)
         credit = sum(
             exercise.definition.minutes for exercise in exercises if exercise.status == "completed"
         )
@@ -94,7 +99,7 @@ class TrainingSessions:
             revision=row.revision,
             budget_minutes=row.budget_minutes,
             planned_minutes=row.planned_minutes,
-            running=row.anchor_ms is not None,
+            running=running,
             current_id=current_id,
             active_ms=sum(exercise.active_ms for exercise in exercises),
             completion_percentage=min(100, 100 * credit / row.budget_minutes),
@@ -143,6 +148,7 @@ class TrainingSessions:
             if not mission.exercises:
                 raise InvalidPlan("Today’s mission has no exercises.")
             session_id = uuid4()
+            now = self.clock()
             connection.execute(
                 table.insert().values(
                     id=session_id,
@@ -154,7 +160,8 @@ class TrainingSessions:
                     budget_minutes=budget,
                     planned_minutes=mission.planned_minutes,
                     started_at=datetime.now(UTC).isoformat(),
-                    anchor_ms=self.clock(),
+                    anchor_ms=now,
+                    presence_until_ms=now + PRESENCE_GRACE_MS,
                 )
             )
             executions = []
@@ -191,7 +198,8 @@ class TrainingSessions:
             self._set_exercise(
                 connection,
                 current,
-                active_ms=current.active_ms + max(0, now - session.anchor_ms),
+                active_ms=current.active_ms
+                + max(0, min(now, session.presence_until_ms) - session.anchor_ms),
             )
 
     def apply(self, session_id: UUID, command: Command) -> Session:
@@ -216,7 +224,7 @@ class TrainingSessions:
             pending = self._pending(self._exercises(connection, session_id))
             current = pending[0]
             now = self.clock()
-            running = row.anchor_ms is not None
+            running = row.anchor_ms is not None and now < row.presence_until_ms
             self._settle(connection, row, current, now)
             if isinstance(command, (ExerciseCommand, AdjustExercise, MoveExercise)):
                 target = next(
@@ -227,17 +235,24 @@ class TrainingSessions:
                 if isinstance(command, ExerciseCommand):
                     if command.action != "skip" and target != current:
                         raise PlannerConflict("Choose the current exercise.")
-                    values = command.record.model_dump()
+                    values = command.record.model_dump() if command.record is not None else {}
                     if command.action in {"complete", "skip"}:
                         values["status"] = (
                             "completed" if command.action == "complete" else "skipped"
                         )
                         pending.remove(target)
-                    self._set_exercise(connection, target, **values)
+                    if values:
+                        self._set_exercise(connection, target, **values)
                     if command.action in {"complete", "skip"} and target == current:
                         running = True
                 elif isinstance(command, AdjustExercise):
-                    self._set_exercise(connection, target, planned_minutes=command.minutes)
+                    if target.planned_minutes != command.minutes:
+                        self._set_exercise(
+                            connection,
+                            target,
+                            planned_minutes=command.minutes,
+                            duration_revision=target.duration_revision + 1,
+                        )
                 else:
                     index = pending.index(target)
                     neighbor_index = index + (-1 if command.direction == "up" else 1)
@@ -258,15 +273,40 @@ class TrainingSessions:
                     connection,
                     session_id,
                     anchor_ms=None,
+                    presence_until_ms=None,
                     status="completed" if complete else "partial",
                     finished_at=datetime.now(UTC).isoformat(),
                 )
             else:
-                self._set_session(connection, session_id, anchor_ms=now if running else None)
+                self._set_session(
+                    connection,
+                    session_id,
+                    anchor_ms=now if running else None,
+                    presence_until_ms=now + PRESENCE_GRACE_MS if running else None,
+                )
             updated = (
                 connection.execute(table.select().where(table.c.id == session_id)).mappings().one()
             )
             return self._snapshot(connection, updated)
+
+    def save_record(self, session_id: UUID, exercise_id: UUID, record: ExerciseRecord) -> None:
+        table = self.executions
+        with self.engine.begin() as connection:
+            result = connection.execute(
+                table.update()
+                .where(
+                    table.c.session_id == session_id,
+                    table.c.exercise_id == exercise_id,
+                    table.c.status == "unfinished",
+                    sa.exists().where(
+                        self.sessions.c.id == session_id,
+                        self.sessions.c.status == "in_progress",
+                    ),
+                )
+                .values(**record.model_dump())
+            )
+            if result.rowcount != 1:
+                raise PlannerConflict("The exercise is no longer editable.")
 
     def recover(self) -> None:
         table = self.sessions
@@ -274,7 +314,23 @@ class TrainingSessions:
             connection.execute(
                 table.update()
                 .where(table.c.anchor_ms.is_not(None))
-                .values(anchor_ms=None, revision=table.c.revision + 1)
+                .values(anchor_ms=None, presence_until_ms=None, revision=table.c.revision + 1)
+            )
+
+    def keep_alive(self, session_id: UUID) -> None:
+        table = self.sessions
+        with self.engine.begin() as connection:
+            # Acquire the write lock before reading the clock or extending the deadline.
+            connection.execute(table.update().where(sa.false()).values(revision=1))
+            now = self.clock()
+            connection.execute(
+                table.update()
+                .where(
+                    table.c.id == session_id,
+                    table.c.anchor_ms.is_not(None),
+                    table.c.presence_until_ms > now,
+                )
+                .values(presence_until_ms=now + PRESENCE_GRACE_MS)
             )
 
     def checkpoint(self, *, pause: bool = False) -> None:
@@ -294,9 +350,11 @@ class TrainingSessions:
                 current = self._pending(self._exercises(connection, row.id))[0]
                 now = self.clock()
                 self._settle(connection, row, current, now)
+                pause = pause or now >= row.presence_until_ms
                 self._set_session(
                     connection,
                     row.id,
                     anchor_ms=None if pause else now,
+                    presence_until_ms=None if pause else row.presence_until_ms,
                     revision=row.revision + int(pause),
                 )

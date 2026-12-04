@@ -157,6 +157,8 @@ Save settings automatically. Stage 08.3 exposes Player Profile, Training Schedul
 
 ## Stage 08.5 Session Interface — Implemented
 
-Overview shows **Start Training** for a scheduled mission with exercises. During training it shows the current exercise, progress, countdown or overtime, instructions, completion criteria, resource links or references, metric definitions, and repetition rules. The result, difficulty and notes are optional. **Save exercise record** persists them immediately. Completing, skipping, or confirming early finish also saves current entries. Unsaved fields are local to the current view.
+Overview shows **Start Training** for a scheduled mission with exercises. During training it shows the current exercise, progress, countdown or overtime, instructions, completion criteria, resource links or references, metric definitions, and repetition rules. The result, difficulty and notes are optional. Changes save automatically. Pending edits stay with their exercise when the queue changes and are restored on refresh in the same tab. Completing, skipping, or confirming early finish also saves the submitted entries.
 
 **Adjust remaining exercises** expands the session queue. It supports changing duration, moving unfinished items and skipping queued items. **End session early** opens an inline confirmation. The summary shows planned and actual duration, completion credit, lists grouped by exercise outcome, and saved records. During the backend restart recovery state, the current exercise offers **Resume timer**.
+
+**Enable timer sound** unlocks audio through a click in the current page. **Mute timer sound** silences the alert. The visual expiration announcement and overtime remain available if audio is blocked or muted. Opening a new page or refreshing requires another click to enable audio.

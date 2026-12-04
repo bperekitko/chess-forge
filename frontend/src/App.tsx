@@ -126,7 +126,9 @@ export function App() {
               onSaved={setSaved}
               visible={route?.key === "settings"}
             />
-            {route?.key === "overview" && <TodayMission />}
+            <div hidden={route?.key !== "overview"}>
+              <TodayMission visible={route?.key === "overview"} />
+            </div>
             {route?.key === "overview" && (
               <Card>
                 <h2 className="configuration-heading">Player profile</h2>

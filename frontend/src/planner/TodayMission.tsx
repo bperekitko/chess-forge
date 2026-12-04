@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Card } from "../ui/components";
 import { SessionSummary, TrainingSession } from "../session/TrainingSession";
-import type { Command, Session } from "../session/session";
+import type { Command, RecordFields, Session } from "../session/session";
 import {
   duration,
   errorText,
@@ -10,7 +10,7 @@ import {
   type Today,
 } from "./plans";
 
-export function TodayMission() {
+export function TodayMission({ visible = true }: { visible?: boolean }) {
   const [day, setDay] = useState(localDate);
   const [today, setToday] = useState<Today>();
   const [failed, setFailed] = useState(false);
@@ -35,6 +35,7 @@ export function TodayMission() {
   }, []);
 
   useEffect(() => {
+    if (!visible) return;
     const controller = new AbortController();
     void plannerRequest<Today>(
       `/today?day=${day}`,
@@ -52,7 +53,7 @@ export function TodayMission() {
       },
     );
     return () => controller.abort();
-  }, [day, attempt]);
+  }, [day, attempt, visible]);
 
   useEffect(() => {
     if (busy) return;
@@ -101,6 +102,34 @@ export function TodayMission() {
     };
   }, [day, busy]);
 
+  function acceptRecord(
+    sessionId: string,
+    exerciseId: string,
+    record: RecordFields,
+  ) {
+    commandCount.current += 1;
+    setSnapshot((previous) => {
+      if (
+        previous?.session?.id !== sessionId ||
+        previous.session.status !== "in_progress"
+      ) {
+        return previous;
+      }
+      return {
+        ...previous,
+        session: {
+          ...previous.session,
+          exercises: previous.session.exercises.map((exercise) =>
+            exercise.exercise_id === exerciseId &&
+            exercise.status === "unfinished"
+              ? { ...exercise, ...record }
+              : exercise,
+          ),
+        },
+      };
+    });
+  }
+
   async function submit(path: string, body: object) {
     if (submitting.current) return;
     submitting.current = true;
@@ -142,6 +171,9 @@ export function TodayMission() {
           session={active}
           receivedAt={snapshot.receivedAt}
           busy={busy}
+          onRecordSaved={(exerciseId, record) =>
+            acceptRecord(active.id, exerciseId, record)
+          }
           send={(command: Command) =>
             void submit(`/sessions/${active.id}`, {
               ...command,

@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager, closing
 from datetime import date
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 import pytest
 from alembic import command
@@ -18,7 +19,7 @@ from test_planner import DAY, exercise, mission, plan, save, setup
 from backend.app import create_app
 from backend.core.config import PROJECT_ROOT
 from backend.database.connection import create_database_engine
-from backend.modules.session.service import TrainingSessions
+from backend.modules.session.service import PRESENCE_GRACE_MS, TrainingSessions
 
 SESSIONS = "/api/planner/sessions"
 RECORD = {"result": "12 / 15", "notes": "Check the last variation.", "difficulty": 4}
@@ -32,6 +33,14 @@ class Clock:
 
     def advance(self, milliseconds: int) -> None:
         self.ms += milliseconds
+
+
+def train(clock: Clock, service: TrainingSessions, session_id: str, milliseconds: int) -> None:
+    while milliseconds:
+        elapsed = min(milliseconds, 2_000)
+        clock.advance(elapsed)
+        service.keep_alive(UUID(session_id))
+        milliseconds -= elapsed
 
 
 @pytest.fixture
@@ -107,7 +116,7 @@ async def test_timer_duplicates_and_full_completion(tmp_path: Path) -> None:
         first_id, second_id = (item["id"] for item in scheduled["exercises"])
         assert session["id"] == retry.json()["id"]
         assert session["running"] and session["current_id"] == first_id
-        clock.advance(12_250)
+        train(clock, service, session["id"], 12_250)
         assert (await status(client))["active_ms"] == 12_250
         paused = await apply(client, session, "pause")
         assert not paused["running"]
@@ -115,7 +124,7 @@ async def test_timer_duplicates_and_full_completion(tmp_path: Path) -> None:
         clock.advance(400_000)
         assert (await status(client))["active_ms"] == 12_250
         running = await apply(client, paused, "resume")
-        clock.advance(235_000)
+        train(clock, service, session["id"], 235_000)
         service.checkpoint()
         clock.advance(2_000)
         overtime = await status(client)
@@ -143,17 +152,21 @@ async def test_timer_duplicates_and_full_completion(tmp_path: Path) -> None:
 @pytest.mark.anyio
 async def test_reorder_skip_and_early_finish_preserve_the_plan(tmp_path: Path) -> None:
     clock = Clock()
-    async with running_app(tmp_path / "session.db", clock) as (client, _):
+    async with running_app(tmp_path / "session.db", clock) as (client, service):
         saved = await seed(
             client, exercises=[exercise(name=f"Exercise {index}", minutes=5) for index in range(4)]
         )
         scheduled = mission(saved)
         first, second, third, fourth = (item["id"] for item in scheduled["exercises"])
         session = (await start(client, scheduled)).json()
-        clock.advance(8_000)
+        train(clock, service, session["id"], 8_000)
         session = await apply(client, session, "move", exercise_id=second, direction="up")
+        path = f"/api/planner/sessions/{session['id']}/records/{first}"
+        assert (await client.put(path, json=RECORD, headers=HEADERS)).status_code == 204
+        session = await status(client)
         assert session["current_id"] == second
         assert session["exercises"][1]["active_ms"] == 8_000
+        assert {key: session["exercises"][1][key] for key in RECORD} == RECORD
         session = await apply(client, session, "duration", exercise_id=second, minutes=40)
         assert session["exercises"][0]["planned_minutes"] == 40
         clock.advance(2_000)
@@ -168,10 +181,15 @@ async def test_reorder_skip_and_early_finish_preserve_the_plan(tmp_path: Path) -
         session = await apply(client, session, "skip", exercise_id=third, record={})
         assert session["current_id"] == first
         clock.advance(3_000)
-        session = await apply(client, session, "skip", exercise_id=first, record={})
+        session = await apply(client, session, "skip", exercise_id=first)
+        assert (
+            next(row for row in session["exercises"] if row["exercise_id"] == first)["notes"]
+            == RECORD["notes"]
+        )
         assert session["current_id"] == fourth and session["running"]
         session = await apply(client, session, "finish", exercise_id=fourth, record=RECORD)
         assert session["status"] == "partial"
+        assert (await client.put(path, json=RECORD, headers=HEADERS)).status_code == 409
         assert session["active_ms"] == 13_000
         assert session["planned_minutes"] == 20
         assert session["budget_minutes"] == 30
@@ -245,6 +263,27 @@ async def test_only_one_unfinished_session_across_programs(tmp_path: Path) -> No
         assert second["id"] != first["id"]
         assert (await start(client, mission(original))).json() == result
         assert (await status(client))["id"] == second["id"]
+
+
+@pytest.mark.anyio
+async def test_disconnected_session_pauses_at_presence_deadline(tmp_path: Path) -> None:
+    clock = Clock()
+    async with running_app(tmp_path / "session.db", clock) as (client, service):
+        saved = await seed(client)
+        session = (await start(client, mission(saved))).json()
+        session_id = UUID(session["id"])
+        clock.advance(4_000)
+        service.keep_alive(session_id)
+        clock.advance(90_000)
+        service.keep_alive(session_id)
+        expired = await status(client)
+        assert not expired["running"]
+        assert expired["active_ms"] == 4_000 + PRESENCE_GRACE_MS
+        service.checkpoint()
+        paused = await status(client)
+        assert paused["revision"] == session["revision"] + 1
+        assert paused["active_ms"] == expired["active_ms"]
+        assert (await apply(client, paused, "resume"))["running"]
 
 
 @pytest.mark.anyio

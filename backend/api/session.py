@@ -1,15 +1,17 @@
+import asyncio
 import logging
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from datetime import date
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import StreamingResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend.modules.planner.models import CalendarDate
 from backend.modules.planner.rules import InvalidPlan, PlannerConflict
-from backend.modules.session.models import Command, Session, StartSession
+from backend.modules.session.models import Command, ExerciseRecord, Session, StartSession
 from backend.modules.session.service import TrainingSessions
 
 logger = logging.getLogger(__name__)
@@ -41,6 +43,25 @@ def session_router() -> APIRouter:
     @router.post("")
     def start(data: StartSession, sessions: Sessions) -> Session:
         return sessions.start(data)
+
+    @router.get("/{session_id}/presence")
+    async def presence(session_id: UUID, sessions: Sessions) -> StreamingResponse:
+        async def events() -> AsyncIterator[str]:
+            # Bound each stream so an open tab cannot delay graceful shutdown.
+            for _ in range(2):
+                await asyncio.to_thread(sessions.keep_alive, session_id)
+                yield "retry: 300\ndata: tick\n\n"
+                await asyncio.sleep(2)
+
+        return StreamingResponse(
+            events(), media_type="text/event-stream", headers={"Cache-Control": "no-store"}
+        )
+
+    @router.put("/{session_id}/records/{exercise_id}", status_code=204)
+    def save_record(
+        session_id: UUID, exercise_id: UUID, record: ExerciseRecord, sessions: Sessions
+    ) -> None:
+        sessions.save_record(session_id, exercise_id, record)
 
     @router.post("/{session_id}")
     def apply(session_id: UUID, command: Command, sessions: Sessions) -> Session:

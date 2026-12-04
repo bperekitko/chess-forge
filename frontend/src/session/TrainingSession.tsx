@@ -1,3 +1,5 @@
+import { useRecordDrafts } from "./recordDrafts";
+import { useTimerSound } from "./timerSound";
 import { useEffect, useState } from "react";
 import { Button, Card } from "../ui/components";
 import {
@@ -8,28 +10,37 @@ import {
   type Session,
 } from "./session";
 
-const emptyRecord = { result: "", notes: "", difficulty: null };
-
 function Timer({
   activeMs,
   minutes,
   running,
   receivedAt,
+  onExpiration,
 }: {
   activeMs: number;
   minutes: number;
   running: boolean;
   receivedAt: number;
+  onExpiration: () => void;
 }) {
   const [now, setNow] = useState(() => performance.now());
   useEffect(() => {
     if (!running) return;
-    const interval = window.setInterval(() => setNow(performance.now()), 200);
-    return () => window.clearInterval(interval);
+    const tick = () => setNow(performance.now());
+    const interval = window.setInterval(tick, 200);
+    window.addEventListener("training-timer-tick", tick);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("training-timer-tick", tick);
+    };
   }, [running]);
 
   const elapsed = activeMs + (running ? Math.max(0, now - receivedAt) : 0);
   const remaining = minutes * 60_000 - elapsed;
+  const expired = remaining <= 0;
+  useEffect(() => {
+    if (running && expired) onExpiration();
+  }, [expired, running, onExpiration]);
   return (
     <>
       <p className="session-timer" role="timer">
@@ -59,26 +70,31 @@ function CurrentExercise({
   receivedAt,
   busy,
   send,
+  record,
+  setRecord,
+  savingRecord,
+  pendingOtherRecords,
+  onExpiration,
 }: {
   exercise: Execution;
   session: Session;
   receivedAt: number;
   busy: boolean;
   send: (command: Command) => void;
+  record: RecordFields;
+  setRecord: (record: RecordFields) => void;
+  savingRecord: boolean;
+  pendingOtherRecords: boolean;
+  onExpiration: () => void;
 }) {
-  const [record, setRecord] = useState<RecordFields>({
-    result: exercise.result,
-    notes: exercise.notes,
-    difficulty: exercise.difficulty,
-  });
   const [confirmFinish, setConfirmFinish] = useState(false);
   const [showRecord, setShowRecord] = useState(
     Boolean(record.result || record.notes || record.difficulty),
   );
   const { definition, exercise_id } = exercise;
 
-  function submit(action: "save" | "complete" | "skip" | "finish") {
-    send({ action, exercise_id, record });
+  function submit(action: "complete" | "skip" | "finish") {
+    send({ action, exercise_id, record: savingRecord ? record : undefined });
   }
 
   return (
@@ -89,6 +105,7 @@ function CurrentExercise({
         minutes={exercise.planned_minutes}
         running={session.running}
         receivedAt={receivedAt}
+        onExpiration={onExpiration}
       />
       {definition.instructions && (
         <p className="session-text">{definition.instructions}</p>
@@ -156,9 +173,6 @@ function CurrentExercise({
       {showRecord && (
         <fieldset className="planner-stack" disabled={busy}>
           <legend>Optional exercise record</legend>
-          <p className="field-note">
-            Save to keep this record before leaving the exercise.
-          </p>
           <label className="planner-stack">
             Result
             <input
@@ -198,22 +212,24 @@ function CurrentExercise({
               }
             />
           </label>
-          <div>
-            <Button onClick={() => submit("save")}>Save exercise record</Button>
-            {record.result === exercise.result &&
-              record.notes === exercise.notes &&
-              record.difficulty === exercise.difficulty &&
-              (record.result || record.notes || record.difficulty) && (
-                <span role="status"> Record saved.</span>
-              )}
-          </div>
+          <p className="field-note" role="status">
+            {savingRecord
+              ? "Saving record…"
+              : "Changes are saved automatically."}
+          </p>
         </fieldset>
       )}
       <div className="planner-actions">
         {confirmFinish ? (
           <>
             <p>Finish this session with the remaining exercises unfinished?</p>
-            <Button disabled={busy} onClick={() => submit("finish")}>
+            {pendingOtherRecords && (
+              <p>Waiting for other exercise records to be saved.</p>
+            )}
+            <Button
+              disabled={busy || pendingOtherRecords}
+              onClick={() => submit("finish")}
+            >
               Confirm finish
             </Button>
             <Button disabled={busy} onClick={() => setConfirmFinish(false)}>
@@ -235,6 +251,7 @@ function QueueItem({
   index,
   length,
   current,
+  draft,
   busy,
   send,
 }: {
@@ -242,6 +259,7 @@ function QueueItem({
   index: number;
   length: number;
   current: boolean;
+  draft?: RecordFields;
   busy: boolean;
   send: (command: Command) => void;
 }) {
@@ -297,12 +315,7 @@ function QueueItem({
               send({
                 action: "skip",
                 exercise_id,
-                record: {
-                  ...emptyRecord,
-                  result: exercise.result,
-                  notes: exercise.notes,
-                  difficulty: exercise.difficulty,
-                },
+                record: draft,
               })
             }
           >
@@ -319,12 +332,25 @@ export function TrainingSession({
   receivedAt,
   busy,
   send,
+  onRecordSaved,
 }: {
   session: Session;
   receivedAt: number;
   busy: boolean;
   send: (command: Command) => void;
+  onRecordSaved: (exerciseId: string, record: RecordFields) => void;
 }) {
+  const { drafts, warning, edit } = useRecordDrafts(session, onRecordSaved);
+  const sound = useTimerSound(session.id);
+  const { id, running } = session;
+  useEffect(() => {
+    if (!running || typeof EventSource === "undefined") return;
+    const source = new EventSource(`/api/planner/sessions/${id}/presence`);
+    source.onmessage = () =>
+      window.dispatchEvent(new Event("training-timer-tick"));
+    return () => source.close();
+  }, [id, running]);
+
   const pending = session.exercises.filter(
     (exercise) => exercise.status === "unfinished",
   );
@@ -332,6 +358,7 @@ export function TrainingSession({
     (exercise) => exercise.exercise_id === session.current_id,
   );
   if (!current) return null;
+  const currentId = current.exercise_id;
   return (
     <Card>
       <div className="planner-stack">
@@ -341,6 +368,15 @@ export function TrainingSession({
           {session.exercises.length} exercises processed · {pending.length}{" "}
           remaining
         </p>
+        <div>
+          <Button onClick={() => void sound.toggle()}>{sound.label}</Button>
+          {sound.unavailable && (
+            <p role="status">
+              Timer sound is unavailable. The visual timer is still active.
+            </p>
+          )}
+        </div>
+        {warning && <p role="alert">{warning}</p>}
         <CurrentExercise
           key={current.exercise_id}
           exercise={current}
@@ -348,6 +384,21 @@ export function TrainingSession({
           receivedAt={receivedAt}
           busy={busy}
           send={send}
+          record={
+            drafts[currentId] ?? {
+              result: current.result,
+              notes: current.notes,
+              difficulty: current.difficulty,
+            }
+          }
+          setRecord={(record) => edit(currentId, record)}
+          savingRecord={Boolean(drafts[currentId])}
+          pendingOtherRecords={Object.keys(drafts).some(
+            (key) => key !== currentId,
+          )}
+          onExpiration={() =>
+            sound.signal(currentId, current.duration_revision)
+          }
         />
         <details>
           <summary>Adjust remaining exercises</summary>
@@ -356,6 +407,7 @@ export function TrainingSession({
               <QueueItem
                 key={`${exercise.exercise_id}:${exercise.planned_minutes}`}
                 exercise={exercise}
+                draft={drafts[exercise.exercise_id]}
                 index={index}
                 length={pending.length}
                 current={exercise.exercise_id === session.current_id}

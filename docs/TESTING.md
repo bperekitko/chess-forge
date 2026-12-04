@@ -103,8 +103,16 @@ Stage 08.5 uses a controllable monotonic clock for API timer tests and fake brow
 1. Open Overview on a day with a mission. Click **Start Training** once and confirm that the first exercise and its countdown appear immediately. Open Overview in a second tab and confirm that it shows the same session.
 2. Check the instructions, completion criteria, result metrics, and repetition rules for an exercise that defines them. Open its resource link and check the destination.
 3. Pause the timer, wait a few seconds, then resume. Verify that paused seconds are excluded. Let an exercise reach zero and confirm that overtime continues until you choose an action.
-4. Save a result, difficulty and notes. Refresh Overview and check that the saved record and current timer state return. Complete the exercise early and verify that the next timer starts.
+4. Enter a result, difficulty and notes. Refresh Overview immediately and check that the entries and current timer state return. Complete the exercise early and verify that the next timer starts.
 5. Under **Adjust remaining exercises**, change a duration, reorder two items and skip one. Check the updated queue and confirm in Training that the original plan has its original order and durations.
 6. Stop and restart ChessForge during an active exercise. Verify that Overview restores it paused with the saved progress and no downtime added. Resume and finish.
 7. For a partial run, leave at least one exercise unfinished and confirm **End session early**. Check the completed, skipped and unfinished groups, recorded fields, original planned duration and budget, active time, and completion percentage.
 8. On a separate mission, complete every exercise. Verify the Completed summary and compare credited original minutes with the original budget. Refresh and verify that the finished mission cannot start again.
+
+The 08.5 audit adds API coverage for editing a reordered execution and the presence cutoff, Chromium coverage for unsaved records across reload and navigation and for last-tab recovery, and component coverage for the background presence tick, one-shot audio, mute and unavailable audio.
+
+### 08.5 Follow-up Checks
+
+1. Edit a result or note, move the current exercise down, and move it back. Verify the record is still present after refreshing.
+2. Open the running session in two tabs and close one. With the other open in the background, verify the timer continues. Close the last session tab, wait at least six seconds and reopen Overview. Verify the session is paused.
+3. Enable timer sound, open the training resource in another tab and let the timer reach zero. Verify a single tone and continued overtime. Mute the sound and verify the next countdown expires silently. Try audio with autoplay blocked and verify the visual announcement remains available.
