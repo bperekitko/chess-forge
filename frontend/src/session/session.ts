@@ -31,6 +31,7 @@ export type Session = {
   active_ms: number;
   completion_percentage: number;
   exercises: Execution[];
+  corrected?: boolean;
 };
 
 export type Command =

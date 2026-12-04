@@ -18,6 +18,10 @@ export const messages = {
       title: "Training",
       description: "Build training programs and schedule daily missions.",
     },
+    calendar: {
+      title: "Calendar",
+      description: "Browse scheduled missions and training history.",
+    },
     library: {
       title: "Library",
       description: "Find and manage your chess training resources.",

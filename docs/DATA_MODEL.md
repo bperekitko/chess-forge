@@ -119,3 +119,13 @@ A command commits the timer delta, exercise updates, and status or progression t
 Revision `0007_session_presence` adds a nullable monotonic presence deadline and an execution duration revision. Browsers use the duration revision to deduplicate audio alerts across tabs and reloads. Autosave updates only record fields on unfinished exercises in an open session and leaves timer anchors and session revisions intact. A running timer receives a six-second window, renewed by each connected ChessForge tab’s event stream every two seconds while connected. The deadline bounds both live and accumulated active time. The checkpoint loop pauses expired timers and increments the session revision. Startup clears restart-invalid anchors and presence deadlines without adding time.
 
 Reset uses a transaction to delete the exercise executions and the selected finished session by UUID. The original plan revision and other sessions remain available. Deletion frees the existing mission/date uniqueness slot so restarting creates a fresh session from the current plan.
+
+## Stage 08.6 Calendar and History Schema
+
+Migration `0008_calendar_history` adds three tables after the existing SQLite backup. It leaves session executions and plan revisions intact.
+
+- `calendar_mission` holds one obligation per local date. It references the immutable mission revision and stores its published budget. Publishing, deactivating or replacing an active program updates today and future dates in the planner transaction. Ordinary changes leave earlier dates alone.
+- `calendar_move` records the source revision, old and new dates, and UTC timestamp of an explicit move. The source obligation is withdrawn in the same transaction that publishes its destination.
+- `session_history_change` stores an append-only sequence of before and after snapshots, with UTC timestamps and optimistic revision checks. A manual recording begins with a null previous snapshot. Corrections preserve original live timer records. Explicitly resetting a finished timer session discards its associated corrections in the same deletion transaction.
+
+The upgrade reconstructs known days from existing sessions and the active plan. Earlier releases did not store when historical revisions were active. The migration cannot reconstruct unrecorded past obligations that have already disappeared from the active plan.

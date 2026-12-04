@@ -106,6 +106,19 @@ class TrainingSessions:
             exercises=exercises,
         )
 
+    def _effective_snapshot(self, connection: sa.Connection, row: RowMapping) -> Session:
+        if row.status != "in_progress":
+            changes = self.planner.calendar.changes
+            after = connection.scalar(
+                sa.select(changes.c.after)
+                .where(changes.c.session_id == row.id)
+                .order_by(changes.c.id.desc())
+                .limit(1)
+            )
+            if after is not None:
+                return Session.model_validate(after).model_copy(update={"corrected": True})
+        return self._snapshot(connection, row)
+
     def overview(self, day: date) -> Session | None:
         table = self.sessions
         with self.engine.connect() as connection:
@@ -121,7 +134,7 @@ class TrainingSessions:
                     .mappings()
                     .first()
                 )
-            return self._snapshot(connection, row) if row is not None else None
+            return self._effective_snapshot(connection, row) if row is not None else None
 
     def start(self, data: StartSession) -> Session:
         table = self.sessions
@@ -138,7 +151,7 @@ class TrainingSessions:
                 .one_or_none()
             )
             if previous is not None:
-                return self._snapshot(connection, previous)
+                return self._effective_snapshot(connection, previous)
             if self._active(connection) is not None:
                 raise PlannerConflict("Finish the current training session first.")
             if data.day != self.today():
@@ -293,6 +306,12 @@ class TrainingSessions:
         table = self.sessions
         finished = sa.and_(table.c.id == session_id, table.c.status.in_(("completed", "partial")))
         with self.engine.begin() as connection:
+            changes = self.planner.calendar.changes
+            connection.execute(
+                changes.delete().where(
+                    changes.c.session_id == session_id, sa.exists().where(finished)
+                )
+            )
             connection.execute(
                 self.executions.delete().where(
                     self.executions.c.session_id == session_id,

@@ -107,7 +107,7 @@ Single-user access does not prescribe a specific player: each installation uses 
 - Current streak, longest streak, and consistency metrics.
 - Planned rest days do not break streaks.
 
-Calendar activity states are distinct from the session statuses in [Training Planner Design](TRAINING_PLANNER.md#session-statuses--approved). Streak event effects and consistency metrics are Approved in [Gamification Design](GAMIFICATION.md#streak-system--approved). Detailed state classification/mapping, daily aggregation, and rescheduling edge cases remain **TBD**. Existing principles concerning weekends and planned rest continue to apply.
+Calendar activity states are distinct from the session statuses in [Training Planner Design](TRAINING_PLANNER.md#session-statuses--approved). Streak event effects and consistency metrics are Approved in [Gamification Design](GAMIFICATION.md#streak-system--approved). Stage 08.6 implements [calendar state mapping and aggregation](TRAINING_PLANNER.md#stage-086-calendar-and-history--implemented). Aggregation for streaks remains **TBD**. Existing principles concerning weekends and planned rest continue to apply.
 
 ## Progress Overview — Approved
 

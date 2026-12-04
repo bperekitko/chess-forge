@@ -118,3 +118,15 @@ Reset regressions cover completed and partial sessions, confirmation and cancell
 1. Edit a result or note, move the current exercise down, and move it back. Verify the record is still present after refreshing.
 2. Open the running session in two tabs and close one. With the other open in the background, verify the timer continues. Close the last session tab, wait at least six seconds and reopen Overview. Verify the session is paused.
 3. Enable timer sound, open the training resource in another tab and let the timer reach zero. Verify a single tone and continued overtime. Mute the sound and verify the next countdown expires silently. Try audio with autoplay blocked and verify the visual announcement remains available.
+
+## Stage 08.6 Manual Acceptance Checklist
+
+1. Open **Calendar**. Switch between **Week**, **Month**, and **Year**. Use both arrows in each view, then **Today**. Check a week crossing a month or year boundary and a leap-year February.
+2. Select a day in each view. Check date and state, original mission, exercise names, durations and instructions. Check the five legend entries against days with completed, partial, missed, planned and rest activity.
+3. Start today's mission in **Overview**. In **Calendar**, verify the day remains Planned and its session displays In progress. Pause it and verify that active time excludes time spent paused.
+4. Finish the session. In **Calendar**, correct active time, exercise outcome, result, notes and difficulty. Confirm that daily status, completion and period statistics update. Expand **History of changes** to see previous values and timestamps.
+5. On a past Missed day, use **Record past training**. Confirm that the entry is marked Manually recorded and that recording the same mission twice is unavailable.
+6. Reschedule an unexecuted mission. Check that taken dates, unavailable resources and insufficient budgets are rejected. For a rest-day move, explicitly approve a date-specific budget and confirm any required resource access. Verify provenance on both dates and a single scheduled obligation.
+7. Change the active program or weekly availability. Earlier published days and their completion state should stay stable. Select a period with no due missions and verify overall completion is shown as a dash.
+8. Reset a finished timer session from **Overview**. Verify that its results and corrections disappear from **Calendar**, other sessions remain, and the current scheduled mission can restart.
+9. Open an existing 08.5 database. Confirm that initialization completes, creates the pre-migration backup, and preserves logged exercises, records, times and original plan revisions.

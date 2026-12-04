@@ -3,6 +3,7 @@ import { useEffect, useState, type MouseEvent } from "react";
 export const routes = [
   { path: "/", key: "overview" },
   { path: "/training", key: "training" },
+  { path: "/calendar", key: "calendar" },
   { path: "/library", key: "library" },
   { path: "/settings", key: "settings" },
 ] as const;

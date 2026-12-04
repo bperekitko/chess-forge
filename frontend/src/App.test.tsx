@@ -78,6 +78,7 @@ test("starts on a direct route and exposes only the current MVP workspaces", asy
   expect(nav.getAllByRole("link").map((link) => link.textContent)).toEqual([
     "Overview",
     "Training",
+    "Calendar",
     "Library",
     "Settings",
   ]);

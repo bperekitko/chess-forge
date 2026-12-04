@@ -234,6 +234,54 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   ).toBeVisible();
   await expect(page.getByText("Notes: Save from Library.")).toBeVisible();
   await expect(page.getByText("Difficulty: 4/5")).toBeVisible();
+  await page.getByRole("link", { name: "Calendar" }).click();
+  await expect(
+    page.getByRole("button", { name: `${day}, Partial` }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Previous week" }).click();
+  await expect(
+    page.getByRole("button", { name: `${day}, Partial` }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Next week" }).click();
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByRole("button", { name: "Month", exact: true }).click();
+  await page.getByRole("button", { name: "Previous month" }).click();
+  await page.getByRole("button", { name: "Next month" }).click();
+  await expect(
+    page.getByRole("button", { name: `${day}, Partial` }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Year", exact: true }).click();
+  await page.getByRole("button", { name: "Next year" }).click();
+  await page.getByRole("button", { name: "Previous year" }).click();
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByRole("button", { name: `${day}, Partial` }).click();
+  await expect(
+    page.getByRole("heading", { name: "Original scheduled mission" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Correct session" }).click();
+  const exerciseFields = page.getByRole("group", {
+    name: "Calculate variations",
+  });
+  await exerciseFields
+    .getByRole("textbox", { name: "Notes" })
+    .fill("Corrected from Calendar");
+  await exerciseFields
+    .getByRole("spinbutton", { name: "Actual active time (seconds)" })
+    .fill("75");
+  await page.getByRole("button", { name: "Save correction" }).click();
+  await expect(page.getByText("Corrected", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Notes: Corrected from Calendar").filter({ visible: true }),
+  ).toBeVisible();
+  await page.getByText("History of changes (1)", { exact: true }).click();
+  await page
+    .locator("summary")
+    .filter({ hasText: /· Correction$/ })
+    .click();
+  await expect(
+    page.getByText("Notes: Save from Library.").filter({ visible: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Overview" }).click();
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Session summary" }),
@@ -243,7 +291,7 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
     page.getByText(/permanently discards.*recorded results/),
   ).toBeVisible();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(page.getByText("Notes: Save from Library.")).toBeVisible();
+  await expect(page.getByText("Notes: Corrected from Calendar")).toBeVisible();
   await page.getByRole("button", { name: "Reset session" }).click();
   await page.getByRole("button", { name: "Confirm reset" }).click();
   await expect(

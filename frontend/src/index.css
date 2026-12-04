@@ -620,3 +620,145 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.calendar-legend,
+.calendar-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calendar-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.calendar-swatch {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 0.15rem;
+  background: var(--activity-color);
+}
+
+.calendar-swatch[data-state="completed"],
+.calendar-day[data-state="completed"] {
+  --activity-color: #9bd5ac;
+}
+.calendar-swatch[data-state="partial"],
+.calendar-day[data-state="partial"] {
+  --activity-color: #e9cd87;
+}
+.calendar-swatch[data-state="missed"],
+.calendar-day[data-state="missed"] {
+  --activity-color: #e8adab;
+}
+.calendar-swatch[data-state="planned"],
+.calendar-day[data-state="planned"] {
+  --activity-color: #a9c8ee;
+}
+.calendar-swatch[data-state="rest"],
+.calendar-day[data-state="rest"] {
+  --activity-color: #d7dce3;
+}
+
+.calendar-grid {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.calendar-week {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
+.calendar-month {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.calendar-weekday {
+  text-align: center;
+}
+
+.calendar-day {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.12rem;
+  border: 1px solid transparent;
+  border-radius: 0.25rem;
+  background: var(--activity-color);
+  color: #17212d;
+  cursor: pointer;
+}
+
+.calendar-day[aria-current="date"] {
+  border-color: #17212d;
+}
+
+.calendar-day[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+  font-weight: 700;
+}
+
+.calendar-day small {
+  display: block;
+  font-size: clamp(0.52rem, 1.5vw, 0.8rem);
+}
+
+.calendar-heatmap-scroll {
+  overflow-x: auto;
+  padding-bottom: 0.35rem;
+}
+
+.calendar-year,
+.calendar-heatmap-months {
+  width: max-content;
+  gap: 0.2rem;
+  grid-auto-columns: 0.82rem;
+}
+
+.calendar-year {
+  grid-template-rows: repeat(7, 0.82rem);
+  grid-auto-flow: column;
+}
+
+.calendar-heatmap-months {
+  display: grid;
+  grid-template-columns: repeat(54, 0.82rem);
+  margin-bottom: 0.25rem;
+  font-size: 0.75rem;
+}
+
+.calendar-year .calendar-day {
+  display: block;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+}
+
+.calendar-stats dd {
+  font-weight: 700;
+}
+
+.calendar-exercises {
+  padding-left: 1.2rem;
+  overflow-wrap: anywhere;
+}
+
+.calendar-session {
+  border-top: 1px solid currentColor;
+  padding-top: 0.75rem;
+}
+
+.calendar-outcome {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.calendar-outcome label {
+  display: grid;
+  max-width: 34rem;
+}

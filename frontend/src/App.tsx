@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Calendar } from "./calendar/Calendar";
 import { Library } from "./library/Library";
 import { TodayMission } from "./planner/TodayMission";
 import { Training } from "./planner/Training";
@@ -180,6 +181,7 @@ export function App() {
                 </dl>
               </Card>
             )}
+            {route?.key === "calendar" && <Calendar />}
             {route?.key === "library" && <Library />}
             {route?.key === "training" && <Training />}
           </>

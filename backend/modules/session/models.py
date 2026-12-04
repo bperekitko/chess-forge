@@ -86,3 +86,4 @@ class Session(Model):
     active_ms: int
     completion_percentage: float
     exercises: list[Execution]
+    corrected: bool = False

@@ -362,3 +362,8 @@ The planner is an application service inside the existing local FastAPI process.
 See [Python lockfile](../requirements.lock) for transitive pins and wheel hashes and the [npm lockfile](../frontend/package-lock.json) for the frontend dependency graph and integrity values. The dependency ranges were checked against official project documentation and registry metadata, then verified with installation, relevant tests and a production build on Ubuntu.
 
 References: [Vite requirements](https://vite.dev/guide/), [Node.js releases](https://nodejs.org/en/about/previous-releases), [Tailwind Vite setup](https://tailwindcss.com/docs/installation/using-vite), [Vitest requirements](https://vitest.dev/guide/), [FastAPI](https://fastapi.tiangolo.com/), [SQLAlchemy SQLite](https://docs.sqlalchemy.org/en/21/dialects/sqlite.html), [Alembic migrations](https://alembic.sqlalchemy.org/en/latest/cookbook.html), [Playwright CI](https://playwright.dev/docs/ci).
+
+
+### Calendar and History — Stage 08.6
+
+The local Calendar API reads published mission references and immutable plan revisions. Planner updates maintain the date ledger and record moves in the same SQLite transaction. Calendar corrections use append-only snapshots with a revision check and leave raw timer entries intact. The browser uses the existing local planner request client. See [Training Planner](TRAINING_PLANNER.md#stage-086-calendar-and-history--implemented) and [Data Model](DATA_MODEL.md#stage-086-calendar-and-history-schema).

@@ -70,7 +70,7 @@ test("offers keyboard navigation and fits a narrow desktop window", async ({
   await page.setViewportSize({ width: 720, height: 600 });
   await page.goto("/");
   const nav = page.getByRole("navigation");
-  await expect(nav.getByRole("link")).toHaveCount(4);
+  await expect(nav.getByRole("link")).toHaveCount(5);
   await expect(nav.getByRole("link", { name: /analysis|skills/i })).toHaveCount(
     0,
   );

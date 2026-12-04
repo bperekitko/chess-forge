@@ -60,6 +60,7 @@ async def running_app(
         sessions: TrainingSessions = app.state.training_sessions
         sessions.clock = clock.now
         sessions.today = lambda: date.fromisoformat(DAY)
+        sessions.planner.calendar_today = sessions.today
         yield client, sessions
 
 

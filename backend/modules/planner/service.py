@@ -7,6 +7,7 @@ from sqlalchemy.dialects.sqlite import insert
 from backend.modules.library.catalogue import CATALOGUE
 from backend.modules.library.models import Resource
 from backend.modules.library.store import ResourceStore
+from backend.modules.planner.calendar_store import CalendarSchedule
 from backend.modules.planner.models import (
     DailyMission,
     ExerciseDefinition,
@@ -38,6 +39,8 @@ class TrainingPlanner:
     def __init__(self, engine: sa.Engine, profiles: ProfileStore, library: ResourceStore) -> None:
         self.engine = engine
         self.store = PlannerStore(engine)
+        self.calendar = CalendarSchedule(engine, self.store.plans.metadata)
+        self.calendar_today = date.today
         self.profiles = profiles
         self.library = library
 
@@ -206,6 +209,34 @@ class TrainingPlanner:
         plan = TrainingPlan.model_validate(data.model_dump(exclude={"revision"}))
         self.store.append(connection, plan_id, revision, plan)
         saved = self.store.read(connection, plan_id, revision, plan.status)
+        versions = self.store.versions
+        version = (
+            connection.execute(
+                versions.select().where(
+                    versions.c.plan_id == plan_id, versions.c.revision == revision
+                )
+            )
+            .mappings()
+            .one()
+        )
+        previous_version = (
+            connection.scalar(
+                sa.select(versions.c.id).where(
+                    versions.c.plan_id == plan_id, versions.c.revision == revision - 1
+                )
+            )
+            if previous
+            else None
+        )
+        self.calendar.publish(
+            connection,
+            previous,
+            saved,
+            version,
+            previous_version,
+            context.schedule,
+            self.calendar_today(),
+        )
         return SavedPlan(
             **saved.model_dump(),
             id=plan_id,
@@ -274,6 +305,25 @@ class TrainingPlanner:
             original = old_missions.get(mission.id)
             retained(mission.id, original is not None)
             moved = original is not None and original.day != mission.day
+            if original is not None and moved:
+                executions = self.calendar.sessions
+                history = self.calendar.changes
+                recorded = connection.execute(
+                    sa.select(executions.c.id)
+                    .where(executions.c.mission_id == mission.id, executions.c.day == original.day)
+                    .limit(1)
+                ).first()
+                manual = connection.execute(
+                    sa.select(history.c.id)
+                    .where(
+                        history.c.manual_id.is_not(None),
+                        history.c.day == original.day,
+                        history.c.after["mission_id"].as_string() == str(mission.id),
+                    )
+                    .limit(1)
+                ).first()
+                if recorded or manual:
+                    raise InvalidPlan("A mission with a recorded execution cannot be moved.", path)
             if (
                 moved
                 and mission.adjusted_minutes is not None

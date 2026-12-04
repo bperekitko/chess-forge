@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
 
+from backend.api.calendar import calendar_router
 from backend.api.health import health_router
 from backend.api.library import library_router
 from backend.api.plan_transfer import plan_transfer_router
@@ -75,6 +76,7 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
     app.include_router(library_router())
     app.include_router(planner_router())
     app.include_router(session_router())
+    app.include_router(calendar_router())
     app.include_router(plan_transfer_router())
     if frontend is not None:
 
@@ -82,7 +84,7 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
             return FileResponse(frontend / "index.html", headers={"Cache-Control": "no-cache"})
 
         # A frontend route must be explicit. Other paths keep their normal HTTP responses.
-        for path in ("/", "/training", "/library", "/settings"):
+        for path in ("/", "/training", "/calendar", "/library", "/settings"):
             app.add_api_route(path, app_shell, methods=["GET", "HEAD"], include_in_schema=False)
         app.mount("/assets", StaticFiles(directory=frontend / "assets"), name="frontend-assets")
     return app

@@ -439,6 +439,7 @@ export function SessionSummary({
         <p>
           {session.day} ·{" "}
           {session.status === "completed" ? "Completed" : "Partial"}
+          {session.corrected && " · Corrected"}
         </p>
         <dl className="configuration-summary">
           <div>
