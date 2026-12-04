@@ -289,6 +289,20 @@ class TrainingSessions:
             )
             return self._snapshot(connection, updated)
 
+    def reset(self, session_id: UUID) -> None:
+        table = self.sessions
+        finished = sa.and_(table.c.id == session_id, table.c.status.in_(("completed", "partial")))
+        with self.engine.begin() as connection:
+            connection.execute(
+                self.executions.delete().where(
+                    self.executions.c.session_id == session_id,
+                    sa.exists().where(finished),
+                )
+            )
+            result = connection.execute(table.delete().where(finished))
+            if result.rowcount != 1:
+                raise PlannerConflict("Only an existing finished session can be reset.")
+
     def save_record(self, session_id: UUID, exercise_id: UUID, record: ExerciseRecord) -> None:
         table = self.executions
         with self.engine.begin() as connection:

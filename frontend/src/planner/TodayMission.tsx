@@ -77,7 +77,8 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
           setSnapshot((previous) =>
             !session &&
             previous?.session?.status !== "in_progress" &&
-            previous?.session
+            previous?.session &&
+            previous.session.day !== day
               ? previous
               : { session, receivedAt },
           );
@@ -130,14 +131,21 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
     });
   }
 
-  async function submit(path: string, body: object) {
+  async function submit(path: string, body?: object) {
     if (submitting.current) return;
     submitting.current = true;
     commandCount.current += 1;
     setBusy(true);
     setSessionError("");
     try {
-      accept(await plannerRequest<Session>(path, { method: "POST", body }));
+      if (body) {
+        accept(await plannerRequest<Session>(path, { method: "POST", body }));
+      } else {
+        await plannerRequest<void>(path, { method: "DELETE" });
+        accept(null);
+        setToday(undefined);
+        setAttempt((value) => value + 1);
+      }
     } catch (error) {
       setSessionError(errorText(error));
       setAttempt((value) => value + 1);
@@ -183,7 +191,14 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
         />
       ) : (
         <>
-          {session && <SessionSummary session={session} />}
+          {session && (
+            <SessionSummary
+              key={session.id}
+              session={session}
+              busy={busy}
+              onReset={() => void submit(`/sessions/${session.id}`)}
+            />
+          )}
           {(!session ||
             session.day !== day ||
             (mission?.id && session.mission_id !== mission.id)) && (

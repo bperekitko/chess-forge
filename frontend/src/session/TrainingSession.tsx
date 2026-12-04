@@ -422,7 +422,16 @@ export function TrainingSession({
   );
 }
 
-export function SessionSummary({ session }: { session: Session }) {
+export function SessionSummary({
+  session,
+  busy,
+  onReset,
+}: {
+  session: Session;
+  busy: boolean;
+  onReset: () => void;
+}) {
+  const [confirmReset, setConfirmReset] = useState(false);
   return (
     <Card>
       <div className="planner-stack">
@@ -483,6 +492,26 @@ export function SessionSummary({ session }: { session: Session }) {
             </div>
           );
         })}
+        <div className="planner-actions">
+          {confirmReset ? (
+            <>
+              <p>
+                Resetting this session permanently discards its recorded
+                results, notes, difficulty ratings and training time.
+              </p>
+              <Button disabled={busy} onClick={onReset}>
+                Confirm reset
+              </Button>
+              <Button disabled={busy} onClick={() => setConfirmReset(false)}>
+                Cancel
+              </Button>
+            </>
+          ) : (
+            <Button disabled={busy} onClick={() => setConfirmReset(true)}>
+              Reset session
+            </Button>
+          )}
+        </div>
       </div>
     </Card>
   );

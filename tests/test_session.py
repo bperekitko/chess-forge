@@ -264,6 +264,80 @@ async def test_only_one_unfinished_session_across_programs(tmp_path: Path) -> No
         assert (await start(client, mission(original))).json() == result
         assert (await status(client))["id"] == second["id"]
 
+        newer = await apply(
+            client, second, "finish", exercise_id=second["current_id"], record=RECORD
+        )
+        assert (
+            await client.delete(f"{SESSIONS}/{first['id']}", headers=HEADERS)
+        ).status_code == 204
+        assert await status(client) == newer
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("plan_change", ["keep", "delete", "replace"])
+async def test_reset_finished_session_uses_current_mission(
+    tmp_path: Path, plan_change: str
+) -> None:
+    clock = Clock()
+    async with running_app(tmp_path / "session.db", clock) as (client, _):
+        original = await seed(client)
+        old_mission = mission(original)
+        started = (await start(client, old_mission)).json()
+        path = f"{SESSIONS}/{started['id']}"
+        assert (await client.delete(path, headers=HEADERS)).status_code == 409
+        clock.advance(2_000)
+        finished = await apply(
+            client, started, "complete", exercise_id=started["current_id"], record=RECORD
+        )
+        assert finished["status"] == "completed" and finished["active_ms"] == 2_000
+        current = original
+        if plan_change != "keep":
+            changed = (await client.get("/api/planner/plans")).json()[0]
+            bucket = changed["phases"][0]["weeks"][0]["missions"]
+            bucket.clear()
+            if plan_change == "replace":
+                bucket.append(mission(plan(exercises=[exercise(name="Replacement")])))
+            revised = await save(client, changed, original)
+            assert revised.is_success, revised.text
+            current = revised.json()
+
+        assert (await client.delete(path)).status_code == 403
+        assert (await client.delete(path, headers=HEADERS)).status_code == 204
+        assert (await client.delete(path, headers=HEADERS)).status_code == 409
+        assert await status(client) is None
+        assert (await client.get("/api/planner/plans")).json() == [current]
+
+        if plan_change != "keep":
+            assert (await start(client, old_mission)).status_code == 409
+        if plan_change == "delete":
+            today = await client.get("/api/planner/today", params={"day": DAY})
+            assert today.json()["mission"] is None
+        else:
+            restarted = (await start(client, mission(current))).json()
+            assert restarted["id"] != started["id"]
+            assert restarted["active_ms"] == 0
+            assert restarted["exercises"][0]["result"] == ""
+            assert restarted["exercises"][0]["notes"] == ""
+            assert restarted["exercises"][0]["difficulty"] is None
+
+
+@pytest.mark.anyio
+async def test_reset_rolls_back_exercise_deletion_on_failure(tmp_path: Path) -> None:
+    async with running_app(tmp_path / "session.db", Clock()) as (client, service):
+        saved = await seed(client)
+        session = (await start(client, mission(saved))).json()
+        finished = await apply(
+            client, session, "finish", exercise_id=session["current_id"], record=RECORD
+        )
+        with service.engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TRIGGER reject_reset BEFORE DELETE ON training_session "
+                "BEGIN SELECT RAISE(ABORT, 'test failure'); END"
+            )
+        path = f"{SESSIONS}/{session['id']}"
+        assert (await client.delete(path, headers=HEADERS)).status_code == 503
+        assert await status(client) == finished
+
 
 @pytest.mark.anyio
 async def test_disconnected_session_pauses_at_presence_deadline(tmp_path: Path) -> None:

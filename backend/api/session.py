@@ -63,6 +63,10 @@ def session_router() -> APIRouter:
     ) -> None:
         sessions.save_record(session_id, exercise_id, record)
 
+    @router.delete("/{session_id}", status_code=204)
+    def reset(session_id: UUID, sessions: Sessions) -> None:
+        sessions.reset(session_id)
+
     @router.post("/{session_id}")
     def apply(session_id: UUID, command: Command, sessions: Sessions) -> Session:
         return sessions.apply(session_id, command)

@@ -161,4 +161,6 @@ Overview shows **Start Training** for a scheduled mission with exercises. During
 
 **Adjust remaining exercises** expands the session queue. It supports changing duration, moving unfinished items and skipping queued items. **End session early** opens an inline confirmation. The summary shows planned and actual duration, completion credit, lists grouped by exercise outcome, and saved records. During the backend restart recovery state, the current exercise offers **Resume timer**.
 
+**Reset session** in a completed or partial summary opens an inline confirmation that lists the results, notes, difficulty ratings and training time that will be discarded. **Cancel** retains the session. After **Confirm reset**, Overview shows the mission currently scheduled for today, if any.
+
 **Enable timer sound** unlocks audio through a click in the current page. **Mute timer sound** silences the alert. The visual expiration announcement and overtime remain available if audio is blocked or muted. Opening a new page or refreshing requires another click to enable audio.

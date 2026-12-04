@@ -238,6 +238,27 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   await expect(
     page.getByRole("heading", { name: "Session summary" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Reset session" }).click();
+  await expect(
+    page.getByText(/permanently discards.*recorded results/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.getByText("Notes: Save from Library.")).toBeVisible();
+  await page.getByRole("button", { name: "Reset session" }).click();
+  await page.getByRole("button", { name: "Confirm reset" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Session summary" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Start Training" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Calculate variations" }),
+  ).toBeVisible();
+  const restarted = await (await request.get("/api/planner/sessions")).json();
+  expect(restarted.exercises[0]).toMatchObject({
+    result: "",
+    notes: "",
+    difficulty: null,
+  });
   expect(await (await request.get("/api/planner/plans")).json()).toEqual([
     original,
   ]);

@@ -111,6 +111,8 @@ Stage 08.5 uses a controllable monotonic clock for API timer tests and fake brow
 
 The 08.5 audit adds API coverage for editing a reordered execution and the presence cutoff, Chromium coverage for unsaved records across reload and navigation and for last-tab recovery, and component coverage for the background presence tick, one-shot audio, mute and unavailable audio.
 
+Reset regressions cover completed and partial sessions, confirmation and cancellation, restarting with a clean record, deleted and replaced missions, preservation of another finished session, and rollback when session deletion fails.
+
 ### 08.5 Follow-up Checks
 
 1. Edit a result or note, move the current exercise down, and move it back. Verify the record is still present after refreshing.
