@@ -55,6 +55,14 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
     return () => controller.abort();
   }, [day, attempt, visible]);
 
+  const displayedSession = snapshot?.session;
+  const previousSummaryDay =
+    displayedSession &&
+    displayedSession.status !== "in_progress" &&
+    displayedSession.day !== day
+      ? displayedSession.day
+      : undefined;
+
   useEffect(() => {
     if (busy) return;
     const controller = new AbortController();
@@ -62,11 +70,18 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
     async function sync() {
       const beforeCommand = commandCount.current;
       try {
-        const session = await plannerRequest<Session | null>(
+        let session = await plannerRequest<Session | null>(
           `/sessions?day=${day}`,
           undefined,
           controller.signal,
         );
+        if (!session && previousSummaryDay && !controller.signal.aborted) {
+          session = await plannerRequest<Session | null>(
+            `/sessions?day=${previousSummaryDay}`,
+            undefined,
+            controller.signal,
+          );
+        }
         if (
           !controller.signal.aborted &&
           !submitting.current &&
@@ -74,14 +89,7 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
         ) {
           const receivedAt = performance.now();
           setSyncFailed(false);
-          setSnapshot((previous) =>
-            !session &&
-            previous?.session?.status !== "in_progress" &&
-            previous?.session &&
-            previous.session.day !== day
-              ? previous
-              : { session, receivedAt },
-          );
+          setSnapshot({ session, receivedAt });
         }
       } catch {
         if (
@@ -101,7 +109,7 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
       controller.abort();
       window.clearTimeout(interval);
     };
-  }, [day, busy]);
+  }, [day, busy, visible, previousSummaryDay]);
 
   function acceptRecord(
     sessionId: string,

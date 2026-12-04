@@ -282,7 +282,8 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
     page.getByText("Notes: Save from Library.").filter({ visible: true }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Overview" }).click();
-  await page.reload();
+  await expect(page.getByText("Notes: Corrected from Calendar")).toBeVisible();
+  await expect(page.getByText(/Partial · Corrected/)).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Session summary" }),
   ).toBeVisible();

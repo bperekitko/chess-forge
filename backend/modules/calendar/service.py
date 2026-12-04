@@ -161,13 +161,15 @@ class TrainingCalendar:
                 day = start + timedelta(days=index)
                 executions = history.get(day, [])
                 planned = scheduled.get(day)
-                eligible = [
-                    item.session
-                    for item in executions
-                    if item.session.status != "in_progress"
-                    and (planned is None or item.session.mission_id == planned.mission_id)
+                finished = [
+                    item.session for item in executions if item.session.status != "in_progress"
                 ]
-                credited = eligible[-1] if eligible else None
+                matching = [
+                    session
+                    for session in finished
+                    if planned is not None and session.mission_id == planned.mission_id
+                ]
+                credited = (matching or finished)[-1] if finished else None
                 if credited:
                     state: Activity = "completed" if credited.status == "completed" else "partial"
                 elif planned is None and not executions:

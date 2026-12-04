@@ -148,8 +148,11 @@ async def test_multiple_executions_credit_once_and_reset_clears_correction(tmp_p
         replacement = (
             await save(client, plan(name="Replacement", exercises=[exercise(minutes=20)]))
         ).json()
+        before_replacement = await period(client, DAY, DAY)
+        assert before_replacement["stats"]["completed"] == 1
+        assert before_replacement["stats"]["completion_percentage"] == 50
         second = (await start(client, mission(replacement))).json()
-        assert (await detail(client))["state"] == "planned"
+        assert (await detail(client))["state"] == "completed"
         await apply(client, second, "complete", exercise_id=second["current_id"])
         correction = await client.post(
             f"{ROOT}/sessions/{second['id']}/corrections",
@@ -169,7 +172,8 @@ async def test_multiple_executions_credit_once_and_reset_clears_correction(tmp_p
             await client.delete(f"/api/planner/sessions/{second['id']}", headers=HEADERS)
         ).is_success
         day = await detail(client)
-        assert day["state"] == "planned" and day["active_ms"] == 0
+        assert day["state"] == "completed" and day["active_ms"] == 0
+        assert day["credited_minutes"] == 15
         assert [item["session"]["id"] for item in day["sessions"]] == [first["id"]]
 
 
