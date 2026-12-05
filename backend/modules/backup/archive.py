@@ -98,13 +98,11 @@ def schema_signature(path: Path) -> list[tuple[str, str, str]]:
                 start = index + 1
         clauses.append(value[start:-1].strip())
         table_constraints = ("CONSTRAINT ", "PRIMARY KEY ", "UNIQUE ", "FOREIGN KEY ", "CHECK ")
-        columns = [
-            clause for clause in clauses if not clause.upper().startswith(table_constraints)
-        ]
+        columns = [clause for clause in clauses if not clause.upper().startswith(table_constraints)]
         constraints = sorted(
             clause for clause in clauses if clause.upper().startswith(table_constraints)
         )
-        return f"{value[:opening + 1]} {', '.join((*columns, *constraints))} )"
+        return f"{value[: opening + 1]} {', '.join((*columns, *constraints))} )"
 
     with closing(readonly(path)) as connection:
         return [
