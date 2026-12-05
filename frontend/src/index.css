@@ -2,19 +2,21 @@
 
 :root {
   color-scheme: dark;
-  --background: #111317;
-  --sidebar: #16191e;
-  --surface: #1b1e24;
-  --surface-hover: #23272e;
-  --text: #f3f0e9;
-  --text-secondary: #acb1bc;
-  --accent: #dfbd78;
-  --accent-surface: #30291f;
-  --accent-border: #6c5634;
+  --background: #0d1015;
+  --sidebar: #0d1014;
+  --surface: #171b21;
+  --surface-hover: #242a32;
+  --text: #f5f4f2;
+  --text-secondary: #b3b7be;
+  --accent: #e6b95e;
+  --accent-surface: #3f321e;
+  --accent-border: #735d32;
+  --gold-light: #e7bd68;
+  --gold-dark: #94703a;
   --success: #8bd1ac;
   --warning: #e0b865;
   --error: #f0a29b;
-  --border: #343943;
+  --border: #353b43;
   --font-body: system-ui, sans-serif;
   --font-heading: Georgia, "Times New Roman", serif;
   --text-small: 0.875rem;
@@ -42,7 +44,7 @@
 
 .app-shell {
   display: grid;
-  grid-template-columns: clamp(11rem, 19vw, 16rem) minmax(0, 1fr);
+  grid-template-columns: clamp(10rem, 16.2vw, 14rem) minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -68,16 +70,16 @@
   height: 100vh;
   overflow: auto;
   border-inline-end: 1px solid var(--border);
-  background: var(--sidebar);
+  background: linear-gradient(160deg, #0d1014, #0b0e13);
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-5) var(--space-4);
-  border-bottom: 1px solid var(--border);
-  font: 700 1.25rem/1.2 var(--font-heading);
+  padding: 1.15rem var(--space-4);
+  border-bottom: 1px solid #252a32;
+  font: 700 1.25rem/1.2 var(--font-body);
 }
 
 .chess-mark {
@@ -93,15 +95,34 @@
   font: 1.45rem/1 var(--font-heading);
 }
 
+.brand .chess-mark {
+  width: 1.65rem;
+  height: 2rem;
+  border: 0;
+  background: linear-gradient(160deg, #ffe2a0, #bd862d);
+  background-clip: text;
+  color: transparent;
+  font-size: 2.45rem;
+}
+
+.ui-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  vertical-align: middle;
+}
+
 .navigation {
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-5) var(--space-3);
+  padding: var(--space-3) var(--space-2);
 }
 
 .navigation-item {
-  display: block;
-  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0.65rem var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   color: var(--text-secondary);
@@ -115,11 +136,33 @@
   color: var(--text);
 }
 
+.navigation-item .ui-icon {
+  color: #a4a8af;
+}
+
 .navigation-item[aria-current="page"] {
-  border-inline-start: 3px solid var(--accent);
-  padding-inline-start: calc(var(--space-4) - 2px);
-  background: var(--accent-surface);
-  color: var(--accent);
+  border-color: #675331;
+  background: linear-gradient(125deg, #554322, #3a2f1e);
+  color: var(--text);
+}
+
+.navigation-item[aria-current="page"] .ui-icon {
+  color: #f4d493;
+}
+
+.navigation-item[href="/settings"] {
+  margin-top: var(--space-3);
+}
+
+.navigation-item[href="/settings"]::before {
+  position: absolute;
+  inset: -0.55rem 0.25rem auto;
+  border-top: 1px solid var(--border);
+  content: "";
+}
+
+.navigation-item {
+  position: relative;
 }
 
 .backend-status {
@@ -796,13 +839,23 @@
 
 .workspace[data-page="overview"] {
   width: min(100%, 94rem);
-  padding: clamp(1rem, 3vw, 2.5rem);
+  padding: clamp(0.9rem, 1.8vw, 1.75rem);
 }
 
 .workspace[data-page="overview"] > .page-header {
   padding-bottom: 0;
   margin-bottom: var(--space-4);
   border: 0;
+}
+
+.workspace[data-page="overview"] > .page-header h1 {
+  margin-bottom: 0.2rem;
+  font: 700 clamp(1.7rem, 2.4vw, 2.2rem)/1.12 var(--font-body);
+  letter-spacing: -0.025em;
+}
+
+.workspace[data-page="overview"] > .page-header p {
+  font-size: 0.8rem;
 }
 
 .dashboard {
@@ -816,6 +869,9 @@
 }
 
 .dashboard-date {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
   justify-self: end;
   color: var(--text-secondary);
   font-size: var(--text-small);
@@ -830,7 +886,12 @@
 
 .dashboard-top[data-campaign="true"],
 .dashboard-bottom {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 0.97fr) minmax(0, 1.03fr);
+}
+
+.dashboard-campaign {
+  grid-column: 1;
+  grid-row: 1;
 }
 
 .dashboard-mission {
@@ -839,9 +900,88 @@
   gap: var(--space-3);
 }
 
-.dashboard-top > .card,
-.dashboard-mission > .card {
-  background: linear-gradient(140deg, var(--surface), var(--sidebar));
+.dashboard .card {
+  border-color: #3a414a;
+  background: linear-gradient(145deg, #161b21, #12161b 72%);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 3%),
+    0 3px 12px rgb(0 0 0 / 14%);
+}
+
+.dashboard-top[data-campaign="true"] .dashboard-mission {
+  grid-column: 2;
+}
+
+.dashboard-icon-label,
+.dashboard-metrics dt,
+.dashboard-totals dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dashboard-icon-label .ui-icon,
+.dashboard-totals .ui-icon,
+.dashboard-date .ui-icon {
+  color: var(--text-secondary);
+}
+
+.dashboard-mission-title .ui-icon,
+.dashboard-metrics .ui-icon {
+  width: 1.65rem;
+  height: 1.65rem;
+  color: var(--gold-light);
+}
+
+.dashboard-metrics [data-icon="perfect"] {
+  color: #55c46a;
+}
+
+.dashboard .dashboard-campaign-art,
+.dashboard .dashboard-mission-art {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 14rem;
+}
+
+.dashboard-campaign-art::before,
+.dashboard-mission-art::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto auto;
+  width: min(100%, 30rem);
+  height: clamp(8.5rem, 12vw, 11rem);
+  background: url("./dashboard/assets/chess-pieces.webp") right top / auto 200%
+    no-repeat;
+  mask-image: radial-gradient(ellipse at 83% 44%, #000 21%, transparent 69%);
+  content: "";
+  pointer-events: none;
+}
+
+.dashboard-mission-art::before {
+  background-position: right bottom;
+  opacity: 0.85;
+}
+
+.dashboard-campaign-art .dashboard-mission-title {
+  max-width: 72%;
+}
+
+.dashboard-mission-art .dashboard-mission-title {
+  max-width: 77%;
+}
+
+.dashboard-exercises summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.dashboard-exercises[open] {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-2);
 }
 
 .dashboard-top .card,
@@ -876,9 +1016,29 @@
 }
 
 .dashboard-start {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.65rem;
   width: 100%;
+  min-height: 3.15rem;
   padding: var(--space-3);
-  font-size: var(--text-base);
+  border-color: #bd9854;
+  background: linear-gradient(135deg, #bf984e, #9d7739 65%, #866532);
+  box-shadow: inset 0 1px rgb(255 230 175 / 30%);
+  color: #fffaf0;
+  font-size: 1.18rem;
+  font-weight: 700;
+}
+
+.dashboard-start:hover {
+  background: linear-gradient(135deg, #cda651, #a27a37);
+}
+
+.dashboard-start .ui-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: #fff1d2;
 }
 
 .dashboard-rating {
@@ -934,9 +1094,25 @@
 .dashboard progress {
   display: block;
   width: 100%;
-  height: 0.9rem;
+  height: 1.2rem;
+  overflow: hidden;
+  border-radius: 0.45rem;
   margin-block: var(--space-2) var(--space-4);
   accent-color: var(--accent);
+}
+
+.dashboard progress::-webkit-progress-bar {
+  background: #282e36;
+}
+
+.dashboard progress::-webkit-progress-value {
+  border-radius: 0.45rem;
+  background: linear-gradient(#e9bc63, #b28742);
+}
+
+.dashboard progress::-moz-progress-bar {
+  border-radius: 0.45rem;
+  background: linear-gradient(#e9bc63, #b28742);
 }
 
 .dashboard-week {
@@ -952,11 +1128,13 @@
   display: grid;
   justify-items: center;
   gap: var(--space-2);
+  min-height: 4.65rem;
+  align-content: center;
   padding-block: var(--space-2);
-  border: 1px solid var(--border);
+  border: 1px solid #2e343c;
   border-radius: var(--radius-control);
-  background: var(--sidebar);
-  font-size: 0.72rem;
+  background: #1b2026;
+  font-size: 0.78rem;
 }
 
 .dashboard-week li[aria-current="date"] {
@@ -973,14 +1151,71 @@
   text-align: center;
 }
 
+.dashboard .calendar-heatmap-scroll {
+  container-type: inline-size;
+}
+
 .dashboard .calendar-heatmap {
-  --heatmap-cell: 0.42rem;
   --heatmap-gap: 0.14rem;
+  --heatmap-row: 0.61rem;
+  --heatmap-cell: clamp(
+    0.33rem,
+    calc((100cqi - 2rem) / 54 - var(--heatmap-gap)),
+    0.7rem
+  );
+}
+
+.dashboard .calendar-heatmap-months {
+  grid-row: 2;
+  margin-top: var(--space-1);
+}
+
+.dashboard .calendar-heatmap-days,
+.dashboard .calendar-heatmap .calendar-year {
+  grid-row: 1;
+  grid-template-rows: repeat(7, var(--heatmap-row));
+}
+
+.dashboard [data-state="completed"] {
+  --activity-color: #32a44d;
+}
+.dashboard [data-state="partial"] {
+  --activity-color: #d7a840;
+}
+.dashboard [data-state="missed"] {
+  --activity-color: #d15943;
+}
+.dashboard [data-state="planned"] {
+  --activity-color: #81868d;
+}
+.dashboard [data-state="rest"] {
+  --activity-color: #838990;
+}
+
+.dashboard-week li:has([data-state="completed"]) {
+  border-color: #2a473c;
+  background: #182724;
+}
+
+.dashboard-week .calendar-swatch[data-state="completed"],
+.dashboard-week .calendar-swatch[data-state="missed"] {
+  color: #fff;
+}
+
+.dashboard-week .calendar-swatch[data-state="planned"],
+.dashboard-week .calendar-swatch[data-state="rest"] {
+  background: transparent;
+  color: var(--activity-color);
+}
+
+.dashboard-week .calendar-swatch[data-state="planned"] {
+  border: 2px solid currentColor;
+  font-size: 0;
 }
 
 .dashboard .calendar-heatmap-days {
-  line-height: 1;
-  font-size: 0.53rem;
+  line-height: var(--heatmap-row);
+  font-size: 0.62rem;
 }
 
 .dashboard .calendar-heatmap-months {
@@ -1022,9 +1257,16 @@
 }
 
 @media (min-width: 55rem) {
+  .workspace[data-page="overview"] > .page-header {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding-inline-end: 11rem;
+  }
+
   .dashboard-date {
     position: absolute;
-    inset: -2.25rem 0 auto auto;
+    inset: -2.75rem 0 auto auto;
   }
 }
 
@@ -1037,5 +1279,11 @@
 @media (max-width: 48rem) {
   .dashboard-top[data-campaign="true"] {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-top[data-campaign="true"] .dashboard-mission,
+  .dashboard-campaign {
+    grid-column: 1;
+    grid-row: auto;
   }
 }

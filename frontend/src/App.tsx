@@ -10,6 +10,7 @@ import {
 import { Onboarding } from "./profile/Onboarding";
 import { Settings } from "./profile/Settings";
 import { BackendStatus } from "./shell/BackendStatus";
+import { Icon } from "./ui/Icon";
 import { messages } from "./shell/messages";
 import { routes, useNavigation } from "./shell/navigation";
 import { Button, Card, NavigationItem, PageHeader } from "./ui/components";
@@ -84,7 +85,8 @@ export function App() {
                 active={pathname === path}
                 onClick={(event) => followLink(event, path)}
               >
-                {messages.pages[key].title}
+                <Icon name={key} />
+                <span>{messages.pages[key].title}</span>
               </NavigationItem>
             ))}
           </nav>

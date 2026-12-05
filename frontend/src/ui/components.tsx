@@ -13,8 +13,18 @@ export function Button(
   return <button type="button" className="button" {...props} />;
 }
 
-export function Card({ children }: { children: ReactNode }) {
-  return <section className="card">{children}</section>;
+export function Card({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={className ? `card ${className}` : "card"}>
+      {children}
+    </section>
+  );
 }
 
 export function PageHeader({

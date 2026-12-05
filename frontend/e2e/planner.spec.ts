@@ -107,6 +107,7 @@ test("builds and activates a weekly program in a separate offline demo database"
 
   await page.getByRole("link", { name: "Overview" }).click();
   await expect(page.getByText("22 minutes planned")).toBeVisible();
+  await page.getByText("Mission details", { exact: true }).click();
   await expect(page.getByText("Resource: Lichess Practice")).toBeVisible();
   await expect(page.getByText("Practice candidate selection.")).toBeVisible();
   await expect(

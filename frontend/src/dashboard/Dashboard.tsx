@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { ActivityHeatmap, ActivityLegend } from "../calendar/ActivityHeatmap";
 import {
   activeTime,
@@ -13,6 +13,7 @@ import {
 } from "../planner/plans";
 import { TodayMission } from "../planner/TodayMission";
 import type { SavedConfiguration } from "../profile/configuration";
+import { Icon } from "../ui/Icon";
 import { Card } from "../ui/components";
 
 type MissionProgress = { completed: number; scheduled: number };
@@ -75,15 +76,20 @@ function Metric({
   label,
   value,
   unit,
+  icon,
 }: {
   label: string;
   value: string | number;
   unit: string;
+  icon: ComponentProps<typeof Icon>["name"];
 }) {
   return (
     <Card>
       <dl>
-        <dt>{label}</dt>
+        <dt>
+          <Icon name={icon} />
+          {label}
+        </dt>
         <dd>
           <strong>{value}</strong>
           <span>{unit}</span>
@@ -144,9 +150,12 @@ function WeeklyProgress({ data }: { data: DashboardData }) {
         ))}
       </ul>
       {data.week_budget_minutes > 0 && (
-        <p className="field-note">
-          {data.week_credited_minutes} / {data.week_budget_minutes} planned
-          minutes credited
+        <p className="dashboard-icon-label">
+          <Icon name="clock" />
+          <span>
+            {data.week_credited_minutes} / {data.week_budget_minutes} planned
+            minutes credited
+          </span>
         </p>
       )}
     </Card>
@@ -168,6 +177,7 @@ export function Dashboard({
     <div className="dashboard" hidden={!visible}>
       {data && !failed && (
         <time className="dashboard-date" dateTime={data.today}>
+          <Icon name="calendar" />
           {dateLabel(data.today)} {data.today.slice(0, 4)}
         </time>
       )}
@@ -176,12 +186,21 @@ export function Dashboard({
           <TodayMission visible={visible} />
         </div>
         {hasProfileDetails && (
-          <Card>
+          <Card
+            className={
+              campaign
+                ? "dashboard-campaign dashboard-campaign-art"
+                : "dashboard-campaign"
+            }
+          >
             {campaign && (
               <>
                 <h2 className="dashboard-eyebrow">Active campaign</h2>
                 <p className="dashboard-mission-title">{campaign.goal}</p>
-                <p className="field-note">{campaign.time_control}</p>
+                <p className="dashboard-icon-label">
+                  <Icon name="target" />
+                  {campaign.time_control}
+                </p>
               </>
             )}
             {profile.rating !== null && (
@@ -200,23 +219,27 @@ export function Dashboard({
           <div className="dashboard-metrics">
             <Metric
               label="Current streak"
+              icon="streak"
               value={data.current_streak}
               unit="training days"
             />
             <Metric
               label="Longest streak"
+              icon="trophy"
               value={data.longest_streak}
               unit="training days"
             />
             {data.month.scheduled > 0 && (
               <Metric
                 label="Monthly consistency"
+                icon="target"
                 value={`${Math.round((100 * data.month.completed) / data.month.scheduled)}%`}
                 unit={`${data.month.completed} of ${data.month.scheduled} missions`}
               />
             )}
             <Metric
               label="Perfect weeks"
+              icon="perfect"
               value={data.perfect_weeks}
               unit="weeks"
             />
@@ -233,11 +256,17 @@ export function Dashboard({
               <ActivityLegend />
               <dl className="dashboard-totals">
                 <div>
-                  <dt>Total training time</dt>
+                  <dt>
+                    <Icon name="clock" />
+                    Total training time
+                  </dt>
                   <dd>{activeTime(data.active_ms)}</dd>
                 </div>
                 <div>
-                  <dt>Lifetime sessions</dt>
+                  <dt>
+                    <Icon name="library" />
+                    Lifetime sessions
+                  </dt>
                   <dd>{data.lifetime_sessions}</dd>
                 </div>
               </dl>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "../ui/Icon";
 import { Button, Card } from "../ui/components";
 import { SessionSummary, TrainingSession } from "../session/TrainingSession";
 import type { Command, RecordFields, Session } from "../session/session";
@@ -210,9 +211,9 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
           {(!session ||
             session.day !== day ||
             (mission?.id && session.mission_id !== mission.id)) && (
-            <Card>
+            <Card className={mission ? "dashboard-mission-art" : undefined}>
               <div className="planner-stack">
-                <h2 className="configuration-heading">Today’s training</h2>
+                <h2 className="dashboard-eyebrow">Today’s mission</h2>
                 {failed ? (
                   <>
                     <p className="field-error">
@@ -234,7 +235,8 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
                 ) : mission ? (
                   <>
                     {mission.objective && (
-                      <p className="dashboard-mission-title">
+                      <p className="dashboard-mission-title dashboard-icon-label">
+                        <Icon name="target" />
                         {mission.objective}
                       </p>
                     )}
@@ -257,26 +259,30 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
                             })
                           }
                         >
-                          Start Training
+                          <Icon name="training" /> Start Training
                         </Button>
                       </div>
                     )}
-                    <ol className="planner-today-exercises">
-                      {mission.exercises.map((exercise) => (
-                        <li key={exercise.id}>
-                          <strong>{exercise.name}</strong> · {exercise.minutes}{" "}
-                          min
-                          {exercise.resource_id && (
-                            <p className="field-note">
-                              Resource: {today.resources[exercise.resource_id]}
-                            </p>
-                          )}
-                          {exercise.instructions && (
-                            <p>{exercise.instructions}</p>
-                          )}
-                        </li>
-                      ))}
-                    </ol>
+                    <details className="dashboard-exercises">
+                      <summary>Mission details</summary>
+                      <ol className="planner-today-exercises">
+                        {mission.exercises.map((exercise) => (
+                          <li key={exercise.id}>
+                            <strong>{exercise.name}</strong> ·{" "}
+                            {exercise.minutes} min
+                            {exercise.resource_id && (
+                              <p className="field-note">
+                                Resource:{" "}
+                                {today.resources[exercise.resource_id]}
+                              </p>
+                            )}
+                            {exercise.instructions && (
+                              <p>{exercise.instructions}</p>
+                            )}
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
                     {today.warnings.map((warning, index) => (
                       <p className="field-error" key={index}>
                         {warning.message}
