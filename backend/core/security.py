@@ -9,15 +9,16 @@ from backend.core.config import LOOPBACK
 def local_requests_only(
     port: int,
 ) -> Callable[[Request, Callable[[Request], Awaitable[Response]]], Awaitable[Response]]:
-    host = f"{LOOPBACK}:{port}"
-    origin = f"http://{host}"
+    allowed_hosts = {f"{LOOPBACK}:{port}", f"localhost:{port}"}
 
     async def protect(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        if request.headers.getlist("host") != [host]:
+        hosts = request.headers.getlist("host")
+        if len(hosts) != 1 or hosts[0] not in allowed_hosts:
             return JSONResponse({"detail": "Invalid local host."}, status_code=400)
 
+        origin = f"http://{hosts[0]}"
         origins = request.headers.getlist("origin")
         fetch_sites = request.headers.getlist("sec-fetch-site")
         read_only = request.method in {"GET", "HEAD"}

@@ -4,7 +4,7 @@
 
 Design stages **02–07** are completed and Approved. Stage **07 — Technical Architecture** approves the stack, modular-monolith architecture, data direction, backup strategy, quality strategy, and **MVP 0.1 — Training Foundation** scope.
 
-The user launched ChessForge locally and accepted **08.1 Project Foundation**. **08.2 Application Shell** passed code review and awaits visual acceptance. The user tested and accepted **08.3 Onboarding & Profile**. The user accepted **08.4.1 Training Library** after code review and nine manual checks. The user accepted **08.4.2 Training Planner** after 11 manual tests. The user accepted **08.4.3 Training Plan Import** after code review and the first individualized import. **08.5 Training Session** passed code review, CI and all 10 manual checks and was accepted. **08.6 Calendar & History** passed code review, CI and all nine manual checks and was accepted. **08.7 Dashboard & Streak**, including Bonus Mission, passed code review, CI and all 12 manual checks and was accepted. **08.8 Backup & Recovery** is implemented and awaits code review and user acceptance.
+The user launched ChessForge locally and accepted **08.1 Project Foundation**. **08.2 Application Shell** passed code review and awaits visual acceptance. The user tested and accepted **08.3 Onboarding & Profile**. The user accepted **08.4.1 Training Library** after code review and nine manual checks. The user accepted **08.4.2 Training Planner** after 11 manual tests. The user accepted **08.4.3 Training Plan Import** after code review and the first individualized import. **08.5 Training Session** passed code review, CI and all 10 manual checks and was accepted. **08.6 Calendar & History** passed code review, CI and all nine manual checks and was accepted. **08.7 Dashboard & Streak**, including Bonus Mission, passed code review, CI and all 12 manual checks and was accepted. **08.8 Backup & Recovery** passed code review, CI Quality #19 and manual acceptance and was accepted. Pre-release technical stabilization is in progress. MVP 0.1 remains open and 08.9 has not started.
 
 Approved decisions are recorded in [Architecture](ARCHITECTURE.md), [Data Model](DATA_MODEL.md), [MVP](MVP.md), [Testing](TESTING.md), and [Decisions](DECISIONS.md). Earlier user-specific examples remain excluded; users supply their own profiles, schedules, and optional campaign goals.
 
@@ -20,7 +20,7 @@ Approved decisions are recorded in [Architecture](ARCHITECTURE.md), [Data Model]
 | 05 | Game Analyzer Design | Imports, Stockfish/UCI, diagnostics, extraction, analysis UI, and reports. | Approved; completed in GAME_ANALYZER.md. |
 | 06 | Skill Tree Design | Branches, mastery, assessment/reviews, integration, Skills UI, and catalogue/model. | Approved; completed in SKILL_TREE.md. |
 | 07 | Technical Architecture | Stack, platforms, modular monolith/REST, conceptual data, integrations, offline operation, lifecycle, backups, testing, and MVP scope. | Approved; completed. Exact versions and implementation details remain TBD. |
-| 08 | MVP Implementation | Implement the Approved 0.1 requirements in separately authorized stages. | 08.1 accepted. 08.2 code review passed and visual acceptance pending. 08.3 accepted. 08.4.1 accepted. 08.4.2 accepted. 08.4.3 accepted. 08.5 accepted. 08.6 accepted. 08.7 accepted. 08.8 implemented and awaiting code review and user acceptance. |
+| 08 | MVP Implementation | Implement the Approved 0.1 requirements in separately authorized stages. | 08.1 accepted. 08.2 code review passed and visual acceptance pending. 08.3 accepted. 08.4.1 accepted. 08.4.2 accepted. 08.4.3 accepted. 08.5 accepted. 08.6 accepted. 08.7 accepted. 08.8 accepted after code review, CI Quality #19 and manual acceptance. |
 | 09 | Further development | Incremental later releases, module integration, validation, and justified optimization. | Proposed; detailed boundaries and acceptance criteria require approval. |
 
 ## Stage 08 Implementation Breakdown
@@ -36,7 +36,7 @@ Approved decisions are recorded in [Architecture](ARCHITECTURE.md), [Data Model]
 | 08.5 | Training Session | Code review, CI and all 10 manual checks passed. Accepted by the user. |
 | 08.6 | Calendar & History | Accepted after code review, CI and all nine manual checks. |
 | 08.7 | Dashboard & Streak | Accepted after code review, CI and all 12 manual checks. |
-| 08.8 | Backup & Recovery | Implemented and awaiting code review and user acceptance. |
+| 08.8 | Backup & Recovery | Accepted after code review, CI Quality #19 and manual acceptance. |
 | 08.9 | MVP Release | Planned. |
 
 ## Release Plan — Approved Direction

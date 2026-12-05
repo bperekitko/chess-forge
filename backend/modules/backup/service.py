@@ -100,6 +100,10 @@ class PendingRestore:
     expires_at: float
 
 
+ArchiveFingerprint = tuple[int, int, int, int, int, int]
+ValidationResult = tuple[ArchiveFingerprint, Manifest | str]
+
+
 def period(kind: str, now: datetime) -> str:
     day = now.astimezone().date()
     if kind == "weekly":
@@ -135,6 +139,7 @@ class BackupService:
             )
         self.errors: dict[str, str] = {}
         self.pending: PendingRestore | None = None
+        self.archive_validation: dict[Path, ValidationResult] = {}
 
     @property
     def location(self) -> Path:
@@ -174,9 +179,37 @@ class BackupService:
             self.settings_error = None
             return self.status()
 
-    def _verify_archive(self, path: Path) -> Manifest:
-        with TemporaryDirectory(prefix=".verify-", dir=self.database.parent) as folder:
-            return read_archive(path, Path(folder) / "verified.sqlite3")
+    @staticmethod
+    def _fingerprint(path: Path) -> ArchiveFingerprint:
+        info = path.stat(follow_symlinks=False)
+        return (
+            info.st_dev,
+            info.st_ino,
+            info.st_mode,
+            info.st_size,
+            info.st_mtime_ns,
+            info.st_ctime_ns,
+        )
+
+    def _verify_archive(self, path: Path, *, force: bool = False) -> Manifest:
+        fingerprint = self._fingerprint(path)
+        cached = self.archive_validation.get(path)
+        if not force and cached is not None and cached[0] == fingerprint:
+            if isinstance(cached[1], Manifest):
+                return cached[1]
+            raise BackupError(cached[1])
+        try:
+            with TemporaryDirectory(prefix=".verify-", dir=self.database.parent) as folder:
+                manifest = read_archive(path, Path(folder) / "verified.sqlite3")
+        except ERRORS as error:
+            if self._fingerprint(path) == fingerprint:
+                self.archive_validation[path] = (fingerprint, str(error))
+            raise
+        if self._fingerprint(path) != fingerprint:
+            self.archive_validation.pop(path, None)
+            raise BackupError("The backup archive changed during verification.")
+        self.archive_validation[path] = (fingerprint, manifest)
+        return manifest
 
     def _entries(self, *, verify_integrity: bool = False) -> tuple[list[BackupEntry], int]:
         entries = []
@@ -290,7 +323,7 @@ class BackupService:
         ]
         for expired in owned[keep - 1 :]:
             path = self.location / expired.filename
-            if not path.is_symlink() and self._verify_archive(path) == expired:
+            if not path.is_symlink() and self._verify_archive(path, force=True) == expired:
                 path.unlink()
 
     def scheduled(self) -> None:

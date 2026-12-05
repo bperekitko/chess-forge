@@ -62,8 +62,11 @@ def serve(directory: Path, frontend: Path, port: int) -> int:
         server_logger.addHandler(log)
         server = uvicorn.Server(config)
         # Bind before lifespan startup so an occupied port fails before migrations.
-        with config.bind_socket() as listener:
-            server.run(sockets=[listener])
+        try:
+            with config.bind_socket() as listener:
+                server.run(sockets=[listener])
+        except KeyboardInterrupt:
+            return 0
         return 0 if server.started else 1
     finally:
         server_logger.removeHandler(log)

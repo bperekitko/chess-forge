@@ -85,6 +85,10 @@ npm --prefix frontend run test:e2e
 
 The Chromium download is a test prerequisite. Browser tests launch the built app with temporary data. The offline test blocks external requests and reads the real health endpoint. Other browser checks cover direct routes, refresh, history, keyboard focus, narrow desktop layout and automatic recovery after a failed health request. Backend tests verify that unknown API, asset and workspace paths retain their HTTP errors and that shell routes enforce the local request boundary. CI also installs the Chromium system dependencies. Automated checks and application acceptance are tracked separately.
 
+## Pre-Release Lifecycle Validation
+
+Before MVP 0.1 release, validate the Ubuntu installation flow in a temporary checkout and temporary data directory. Cover first installation, launch/health/shutdown, same-directory single-instance rejection, update with existing data, update with an existing database and missing `.venv`, verified Pre-Update contents, and restart after an abrupt process interruption. Check both loopback hostnames and foreign Host/Origin rejection. Do not use the normal user data directory for destructive or update tests. Record only platforms actually exercised; Windows and macOS support remains unverified until separately tested. See [Pre-Release Technical Stabilization](PRE_RELEASE_STABILIZATION.md) for the current audit and results.
+
 
 Stage 08.3 adds tests for onboarding and Settings with the real local API, offline browser requests, recovery from save failures, and queued edits. Backend checks cover atomic rollback, duplicate create requests, configuration persistence on restart, stale writes and migration from the 08.2 schema with the pre-migration snapshot.
 

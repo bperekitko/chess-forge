@@ -336,9 +336,9 @@ Stage 08.8 implements local backup management, scheduled creation and retention,
 
 ## Project Foundation — Implemented
 
-Build the React frontend with Vite during installation. FastAPI serves the built files and REST API at one origin, `http://127.0.0.1:8765` by default. This enables offline startup with a single foreground Uvicorn process. `GET /api/health` checks the database connection. The application shell reports the result and rechecks the endpoint while the page is open.
+Build the React frontend with Vite during installation. FastAPI serves the built files and REST API at either local address, `http://127.0.0.1:8765` or `http://localhost:8765` by default. The frontend and API share the origin of the selected address. This enables offline startup with a single foreground Uvicorn process. `GET /api/health` checks the database connection. The application shell reports the result and rechecks the endpoint while the page is open.
 
-The launcher binds only to IPv4 loopback, disables proxy-header trust, and holds a per-data-directory OS file lock through shutdown. The HTTP boundary validates the exact Host and any Origin, rejects foreign Fetch Metadata and requires the same Origin for write methods. Server responses restrict framing and resource loading. The server closes its database pool and releases the instance lock on shutdown.
+The launcher binds only to IPv4 loopback, disables proxy-header trust, and holds a per-data-directory OS file lock through shutdown. The HTTP boundary accepts exactly one Host header with either local hostname and the configured port. It checks any Origin against the requested address, rejects foreign Fetch Metadata, and requires a matching Origin for write methods. Server responses restrict framing and resource loading. The server closes its database pool and releases the instance lock on shutdown.
 
 Use the platform user data directory for SQLite and rotating diagnostic logs. SQLite enables foreign keys and WAL on connection. Run Alembic at startup. The baseline revision adds only migration metadata. A pending upgrade of an existing database takes a SQLite snapshot before the migration. Stage 08.8 publishes verified pre-migration snapshots through the same ZIP backup service used by Settings.
 

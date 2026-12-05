@@ -44,6 +44,11 @@ async def test_health_initializes_database(tmp_path: Path) -> None:
     ("method", "headers", "status"),
     [
         ("GET", {"host": "foreign.example:8765"}, 400),
+        ("GET", {"host": "localhost:8765"}, 200),
+        ("GET", {"host": "localhost:9999"}, 400),
+        ("POST", {"host": "localhost:8765", "origin": "http://localhost:8765"}, 405),
+        ("POST", {"host": "localhost:8765", "origin": ORIGIN}, 403),
+        ("POST", {"origin": "http://localhost:8765"}, 403),
         ("GET", {"origin": "http://127.0.0.1:9999"}, 403),
         ("GET", {"origin": "null"}, 403),
         ("GET", {"sec-fetch-site": "cross-site"}, 403),

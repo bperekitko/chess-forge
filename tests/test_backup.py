@@ -237,6 +237,8 @@ async def test_backup_listing_rejects_archive_with_invalid_database_checksum(
 ) -> None:
     async with run_app(tmp_path / "live.db") as client:
         created = await manual(client)
+        before = await backup_status(client)
+        assert any(entry["manifest"]["id"] == created["id"] for entry in before["backups"])
         identity = created["id"].replace("-", "")
         archive_path = tmp_path / "backups" / f"chessforge-manual-{identity}.zip"
         with ZipFile(archive_path) as source:
@@ -248,6 +250,28 @@ async def test_backup_listing_rejects_archive_with_invalid_database_checksum(
         status = await backup_status(client)
         assert all(entry["manifest"]["id"] != created["id"] for entry in status["backups"])
         assert "archives" in status["errors"]
+
+
+def test_archive_validation_cache_rechecks_changed_files(
+    tmp_path: Path,
+) -> None:
+    database = tmp_path / "live.db"
+    engine = create_database_engine(database)
+    try:
+        migrate_database(engine, database)
+        service = BackupService(database)
+        manifest = service.create("manual")
+        path = service.location / manifest.filename
+        assert service.status().backups
+        cached = service.archive_validation[path]
+        assert service.status().backups
+        assert service.archive_validation[path] is cached
+
+        path.touch()
+        assert service.status().backups
+        assert service.archive_validation[path][0] != cached[0]
+    finally:
+        engine.dispose()
 
 
 def test_json_export_opens_explicit_read_snapshot(tmp_path: Path) -> None:
