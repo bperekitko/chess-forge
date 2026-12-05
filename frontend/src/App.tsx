@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Calendar } from "./calendar/Calendar";
 import { Library } from "./library/Library";
-import { TodayMission } from "./planner/TodayMission";
+import { Dashboard } from "./dashboard/Dashboard";
 import { Training } from "./planner/Training";
 import {
-  dayLabel,
   loadConfiguration,
   type SavedConfiguration,
 } from "./profile/configuration";
@@ -93,7 +92,12 @@ export function App() {
         <BackendStatus />
       </aside>
 
-      <main className="workspace" id="workspace" tabIndex={-1}>
+      <main
+        className="workspace"
+        id="workspace"
+        tabIndex={-1}
+        data-page={route?.key}
+      >
         {saved === undefined &&
           (loadError ? (
             <Card>
@@ -119,7 +123,11 @@ export function App() {
           <>
             <PageHeader
               title={title}
-              description={page?.description ?? messages.missingDescription}
+              description={
+                route?.key === "overview"
+                  ? saved.profile.display_name
+                  : (page?.description ?? messages.missingDescription)
+              }
               headingRef={heading}
             />
             <Settings
@@ -127,60 +135,7 @@ export function App() {
               onSaved={setSaved}
               visible={route?.key === "settings"}
             />
-            <div hidden={route?.key !== "overview"}>
-              <TodayMission visible={route?.key === "overview"} />
-            </div>
-            {route?.key === "overview" && (
-              <Card>
-                <h2 className="configuration-heading">Player profile</h2>
-                <dl className="configuration-summary">
-                  <div>
-                    <dt>Display name</dt>
-                    <dd>{saved.profile.display_name}</dd>
-                  </div>
-                  {saved.profile.chess_com_username && (
-                    <div>
-                      <dt>Chess.com username</dt>
-                      <dd>{saved.profile.chess_com_username}</dd>
-                    </div>
-                  )}
-                  {saved.profile.rating !== null && (
-                    <div>
-                      <dt>Current rating</dt>
-                      <dd>{saved.profile.rating}</dd>
-                    </div>
-                  )}
-                  <div>
-                    <dt>Training days</dt>
-                    <dd>{saved.schedule.days.map(dayLabel).join(", ")}</dd>
-                  </div>
-                  <div>
-                    <dt>Weekly training budget</dt>
-                    <dd>
-                      {saved.schedule.days.length *
-                        saved.schedule.session_minutes}{" "}
-                      minutes
-                    </dd>
-                  </div>
-                  {saved.campaign && (
-                    <>
-                      <div>
-                        <dt>Campaign goal</dt>
-                        <dd>{saved.campaign.goal}</dd>
-                      </div>
-                      <div>
-                        <dt>Target date</dt>
-                        <dd>{saved.campaign.target_date}</dd>
-                      </div>
-                      <div>
-                        <dt>Preferred time control</dt>
-                        <dd>{saved.campaign.time_control}</dd>
-                      </div>
-                    </>
-                  )}
-                </dl>
-              </Card>
-            )}
+            <Dashboard saved={saved} visible={route?.key === "overview"} />
             {route?.key === "calendar" && <Calendar />}
             {route?.key === "library" && <Library />}
             {route?.key === "training" && <Training />}

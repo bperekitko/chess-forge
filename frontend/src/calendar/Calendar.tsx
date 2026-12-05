@@ -1,33 +1,20 @@
 import { useEffect, useState } from "react";
-import { dateLabel, localDate, monday, plannerRequest } from "../planner/plans";
+import { dateLabel, localDate, plannerRequest } from "../planner/plans";
 import { Button, Card } from "../ui/components";
 import {
   activeTime,
+  months,
+  weekdays,
   rangeFor,
   states,
   type CalendarDay,
   type Period,
   type View,
 } from "./calendar";
+import { ActivityHeatmap, ActivityLegend } from "./ActivityHeatmap";
 import { DayDetails, MissionDetails } from "./DayDetails";
 
 const views: View[] = ["Week", "Month", "Year"];
-const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const months = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
 function useCalendarData<T>(path: string, revision: number) {
   const [data, setData] = useState<{ path: string; value: T }>();
   const [error, setError] = useState<{ path: string; message: string }>();
@@ -172,38 +159,18 @@ export function Calendar() {
               </Button>
             </div>
           </div>
-          <ul className="calendar-legend" aria-label="Activity legend">
-            {Object.entries(states).map(([state, label]) => (
-              <li key={state}>
-                <span className="calendar-swatch" data-state={state} />
-                {label}
-              </li>
-            ))}
-          </ul>
+          <ActivityLegend />
           {error && <p role="alert">{error}</p>}
           {period ? (
             <>
-              <div
-                className={
-                  view === "Year" ? "calendar-heatmap-scroll" : undefined
-                }
-              >
-                {view === "Year" && (
-                  <div className="calendar-heatmap-months" aria-hidden="true">
-                    {months.map((month, index) => {
-                      const first = `${anchor.slice(0, 4)}-${String(index + 1).padStart(2, "0")}-01`;
-                      const weeks =
-                        (Date.parse(monday(first)) -
-                          Date.parse(monday(range.start))) /
-                        (7 * 86400000);
-                      return (
-                        <span key={month} style={{ gridColumn: weeks + 1 }}>
-                          {month}
-                        </span>
-                      );
-                    })}
-                  </div>
-                )}
+              {view === "Year" ? (
+                <ActivityHeatmap
+                  year={anchor.slice(0, 4)}
+                  days={period.days}
+                  today={today}
+                  selection={{ day: selected, select: setSelected }}
+                />
+              ) : (
                 <div
                   className={`calendar-grid calendar-${view.toLowerCase()}`}
                   aria-label={`${view} calendar`}
@@ -252,7 +219,7 @@ export function Calendar() {
                     );
                   })}
                 </div>
-              </div>
+              )}
               <PeriodStatistics stats={period.stats} />
             </>
           ) : (

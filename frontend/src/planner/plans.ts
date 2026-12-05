@@ -158,6 +158,8 @@ export function dateLabel(day: string) {
   }).format(new Date(`${day}T00:00:00Z`));
 }
 
+export const trainingHistoryChanged = "chessforge:training-history-changed";
+
 export async function plannerRequest<T>(
   path: string,
   options?: { method: string; body?: object },
@@ -183,9 +185,21 @@ export async function plannerRequest<T>(
     }
     throw new Error("The Training Planner request failed.");
   }
-  return response.status === 204
-    ? (undefined as T)
-    : ((await response.json()) as T);
+  const result: unknown =
+    response.status === 204 ? undefined : await response.json();
+  if (
+    (options?.method === "POST" && path.startsWith("/calendar/")) ||
+    (options?.method === "DELETE" && path.startsWith("/sessions/")) ||
+    (options?.method === "POST" &&
+      path.startsWith("/sessions/") &&
+      result &&
+      typeof result === "object" &&
+      "status" in result &&
+      (result.status === "completed" || result.status === "partial"))
+  ) {
+    window.dispatchEvent(new Event(trainingHistoryChanged));
+  }
+  return result as T;
 }
 
 export function errorText(error: unknown) {

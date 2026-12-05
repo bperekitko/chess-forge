@@ -762,3 +762,280 @@
   display: grid;
   max-width: 34rem;
 }
+
+.calendar-heatmap {
+  --heatmap-cell: 0.82rem;
+  --heatmap-gap: 0.2rem;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  column-gap: var(--space-2);
+  width: max-content;
+}
+
+.calendar-heatmap-months {
+  grid-column: 2;
+  grid-template-columns: repeat(53, var(--heatmap-cell));
+  gap: var(--heatmap-gap);
+}
+
+.calendar-heatmap-days {
+  display: grid;
+  grid-template-rows: repeat(7, var(--heatmap-cell));
+  gap: var(--heatmap-gap);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  line-height: var(--heatmap-cell);
+}
+
+.calendar-heatmap .calendar-year {
+  grid-auto-columns: var(--heatmap-cell);
+  grid-template-rows: repeat(7, var(--heatmap-cell));
+  gap: var(--heatmap-gap);
+}
+
+.workspace[data-page="overview"] {
+  width: min(100%, 94rem);
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+
+.workspace[data-page="overview"] > .page-header {
+  padding-bottom: 0;
+  margin-bottom: var(--space-4);
+  border: 0;
+}
+
+.dashboard {
+  position: relative;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.dashboard[hidden] {
+  display: none;
+}
+
+.dashboard-date {
+  justify-self: end;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.dashboard-top,
+.dashboard-bottom,
+.dashboard-metrics {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.dashboard-top[data-campaign="true"],
+.dashboard-bottom {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dashboard-mission {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.dashboard-top > .card,
+.dashboard-mission > .card {
+  background: linear-gradient(140deg, var(--surface), var(--sidebar));
+}
+
+.dashboard-top .card,
+.dashboard-bottom .card,
+.dashboard-metrics .card {
+  min-width: 0;
+  padding: clamp(1rem, 1.8vw, 1.5rem);
+}
+
+.dashboard-top > .card {
+  overflow-wrap: anywhere;
+}
+
+.dashboard-eyebrow,
+.dashboard-mission .configuration-heading {
+  color: var(--accent);
+}
+
+.dashboard-eyebrow,
+.dashboard-mission .planner-stack > .configuration-heading {
+  font-size: var(--text-small);
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.dashboard-mission-title {
+  margin-block: var(--space-2);
+  font-size: clamp(1.25rem, 2.1vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-start {
+  width: 100%;
+  padding: var(--space-3);
+  font-size: var(--text-base);
+}
+
+.dashboard-rating {
+  margin-top: var(--space-4);
+}
+
+.dashboard-rating dd,
+.dashboard-metrics strong {
+  display: block;
+  font-size: clamp(1.65rem, 3vw, 2.3rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.dashboard-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+
+.dashboard-metrics .card:first-child {
+  border-color: color-mix(in srgb, var(--success) 42%, var(--border));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--success) 10%, var(--surface)),
+    var(--surface)
+  );
+}
+
+.dashboard-metrics dd {
+  margin-top: var(--space-2);
+}
+
+.dashboard-metrics dd span {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.dashboard-card-heading,
+.dashboard-totals > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.dashboard-bottom h2 {
+  margin-bottom: var(--space-3);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.dashboard progress {
+  display: block;
+  width: 100%;
+  height: 0.9rem;
+  margin-block: var(--space-2) var(--space-4);
+  accent-color: var(--accent);
+}
+
+.dashboard-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin-block: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-week li {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--sidebar);
+  font-size: 0.72rem;
+}
+
+.dashboard-week li[aria-current="date"] {
+  border-color: var(--accent);
+}
+
+.dashboard-week .calendar-swatch {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  color: var(--background);
+  font-size: 0.9rem;
+  line-height: 1.35rem;
+  text-align: center;
+}
+
+.dashboard .calendar-heatmap {
+  --heatmap-cell: 0.42rem;
+  --heatmap-gap: 0.14rem;
+}
+
+.dashboard .calendar-heatmap-days {
+  line-height: 1;
+  font-size: 0.53rem;
+}
+
+.dashboard .calendar-heatmap-months {
+  font-size: 0.63rem;
+}
+
+.dashboard .calendar-year .calendar-day {
+  border-radius: 0.12rem;
+  cursor: default;
+}
+
+.dashboard .calendar-year [data-state="rest"] {
+  background: var(--surface-hover);
+}
+
+.dashboard .calendar-year [aria-current="date"] {
+  border-color: var(--accent);
+}
+
+.dashboard .calendar-legend {
+  gap: var(--space-1) var(--space-3);
+  margin-block: var(--space-3);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+}
+
+.dashboard .calendar-legend [data-state="rest"] {
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+}
+
+.dashboard-totals > div {
+  border-top: 1px solid var(--border);
+  padding-block: var(--space-2);
+}
+
+.dashboard-totals dd {
+  font-weight: 700;
+}
+
+@media (min-width: 55rem) {
+  .dashboard-date {
+    position: absolute;
+    inset: -2.25rem 0 auto auto;
+  }
+}
+
+@media (max-width: 64rem) {
+  .dashboard-bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 48rem) {
+  .dashboard-top[data-campaign="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

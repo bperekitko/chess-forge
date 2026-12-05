@@ -33,7 +33,7 @@ On launch, the user should immediately know what to train, for how long, and wit
 
 ### 2. Consistency Over Intensity
 
-Prioritize regular, sustainable training over occasional sessions lasting many hours. The schedule and session duration depend on each user's availability. Weekends and planned rest days should not break a training streak; weekend use must not be mandatory. Streak event effects are Approved in [Gamification Design](GAMIFICATION.md#streak-system--approved); detailed aggregation and rescheduling edge cases remain **TBD**.
+Prioritize regular, sustainable training over occasional sessions lasting many hours. The schedule and session duration depend on each user's availability. Weekends and planned rest days should not break a training streak; weekend use must not be mandatory. Streak event effects, daily aggregation and rescheduling are Approved in [Gamification Design](GAMIFICATION.md#streak-system--approved).
 
 ### 3. Evidence-Based Training
 

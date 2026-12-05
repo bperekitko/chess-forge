@@ -14,15 +14,32 @@ function withHealth(
   health: () => Promise<Response>,
   configuration = testConfiguration,
 ) {
-  vi.stubGlobal("fetch", (path: string, init?: RequestInit) =>
-    path.startsWith("/api/planner/sessions?")
-      ? Promise.resolve(Response.json(null))
-      : path === "/api/health"
-        ? (health as typeof fetch)(path, init)
-        : Promise.resolve(
-            Response.json(path === "/api/resources" ? [] : { configuration }),
-          ),
-  );
+  vi.stubGlobal("fetch", (path: string, init?: RequestInit) => {
+    if (path === "/api/health") return (health as typeof fetch)(path, init);
+    if (path.startsWith("/api/planner/sessions?"))
+      return Promise.resolve(Response.json(null));
+    if (path === "/api/planner/calendar/dashboard") {
+      return Promise.resolve(
+        Response.json({
+          today: "2026-12-05",
+          current_streak: 0,
+          longest_streak: 0,
+          perfect_weeks: 0,
+          week: { scheduled: 0, completed: 0 },
+          month: { scheduled: 0, completed: 0 },
+          week_budget_minutes: 0,
+          week_credited_minutes: 0,
+          active_ms: 0,
+          lifetime_sessions: 0,
+          week_days: [],
+          year_days: [],
+        }),
+      );
+    }
+    return Promise.resolve(
+      Response.json(path === "/api/resources" ? [] : { configuration }),
+    );
+  });
 }
 
 afterEach(() => {
@@ -129,4 +146,15 @@ test("failed configuration lookup never shows first-launch setup", async () => {
   expect(
     screen.queryByRole("heading", { name: "Set up ChessForge" }),
   ).toBeNull();
+});
+
+test("shows empty history without inventing consistency percentages or rating", async () => {
+  withHealth(() => Promise.resolve(Response.json({ status: "ok" })));
+  render(<App />);
+  expect(await screen.findByText("Current streak")).toBeTruthy();
+  expect(screen.getByText("Lifetime sessions")).toBeTruthy();
+  expect(screen.getByText("No missions scheduled this week.")).toBeTruthy();
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(screen.queryByText("Monthly consistency")).toBeNull();
+  expect(screen.queryByText("Current rating", { selector: "dt" })).toBeNull();
 });

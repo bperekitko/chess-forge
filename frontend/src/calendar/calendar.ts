@@ -11,6 +11,22 @@ export const states = {
 };
 export type View = "Week" | "Month" | "Year";
 export type Activity = keyof typeof states;
+export type ActivityDay = { day: string; state: Activity };
+export const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+export const months = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 export type Outcome = RecordFields & {
   exercise_id: string;
   status: "unfinished" | "completed" | "skipped";
@@ -26,9 +42,7 @@ export type History = {
     after: Session;
   }[];
 };
-export type CalendarDay = {
-  day: string;
-  state: Activity;
+export type CalendarDay = ActivityDay & {
   mission: Mission | null;
   version_id: string | null;
   sessions: History[];

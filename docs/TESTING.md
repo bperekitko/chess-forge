@@ -130,3 +130,13 @@ Reset regressions cover completed and partial sessions, confirmation and cancell
 7. Change the active program or weekly availability. Earlier published days and their completion state should stay stable. Select a period with no due missions and verify overall completion is shown as a dash.
 8. Reset a finished timer session from **Overview**. Verify that its results and corrections disappear from **Calendar**, other sessions remain, and the current scheduled mission can restart.
 9. Open an existing 08.5 database. Confirm that initialization completes, creates the pre-migration backup, and preserves logged exercises, records, times and original plan revisions.
+
+## Stage 08.7 Manual Acceptance Checklist
+
+1. Open Overview with a configured campaign, rating and scheduled mission. Compare layout, typography, spacing and hierarchy with the approved dashboard mockup. Check keyboard navigation and a narrow viewport.
+2. Start today's mission from Overview. Pause, resume and finish it. Verify the summary, weekly progress, current and longest streak, active time and lifetime sessions. Reload and verify persisted results.
+3. Finish a mission partially at exactly 50% and verify the streak holds without growing. Check a lower partial result, a missed day, a weekend without obligations, and today while a session is unfinished.
+4. Move an unexecuted mission within the week, move it again, and finish it in the final slot. Check one weekly obligation and one credit. Repeat with an expired destination and a move to a later week. Check continuity and the original week's totals.
+5. Record a previous mission manually, correct its outcomes and active time, and reset a finished timer session. Open Overview after each change and check the recalculated metrics.
+6. Verify weekly completion includes future missions this week, monthly consistency includes only dates through today, and perfect weeks count only after Sunday. Check local midnight, a new month and a year boundary.
+7. Verify the seven-day strip, annual heatmap and activity legend match Calendar. Check that empty denominators and missing profile values produce no percentages or fabricated ratings, and verify core behavior with outbound traffic blocked.

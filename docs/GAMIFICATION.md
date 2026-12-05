@@ -4,7 +4,7 @@
 
 Stage **04 — Gamification Design** is completed. This document records approved rules and functional concepts, illustrative achievement proposals, and unresolved details. Stage **05 — Game Analyzer Design** is completed; see [Game Analyzer Design](GAME_ANALYZER.md). Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). See the [roadmap](ROADMAP.md) for implementation status and [MVP 0.1](MVP.md) for release scope.
 
-Stage 07 approves MVP 0.1 and technology in MVP.md and ARCHITECTURE.md. Only streak behavior is included from this design in 0.1; XP, levels, achievements, and challenges are explicitly excluded. Later detailed delivery boundaries remain Proposed/TBD in the [release plan](ROADMAP.md#release-plan--approved-direction). No implementation is authorized by this document. Preserve the approved [UX/UI design](UX_UI.md) and [Training Planner design](TRAINING_PLANNER.md).
+Stage 07 approves MVP 0.1 and technology in MVP.md and ARCHITECTURE.md. Streak behavior and consistency metrics are included from this design in 0.1; XP, levels, achievements, and challenges are explicitly excluded. Later detailed delivery boundaries remain Proposed/TBD in the [release plan](ROADMAP.md#release-plan--approved-direction). No implementation is authorized by this document. Preserve the approved [UX/UI design](UX_UI.md) and [Training Planner design](TRAINING_PLANNER.md).
 
 ## Core Principles — Approved
 
@@ -32,19 +32,25 @@ Stage 07 approves MVP 0.1 and technology in MVP.md and ARCHITECTURE.md. Only str
 - Losing a streak does not reset XP, levels, or achievements.
 - Weekend use remains optional under the approved product principles.
 
-Detailed rescheduling edge cases, and daily aggregation remain **TBD**. Session statuses and calendar activity states remain distinct; their detailed mapping is also **TBD**. These rules do not introduce new session statuses or calendar states.
+## Streak Aggregation and Rescheduling — Approved
+
+Use local calendar dates and the effective [Calendar history and daily credit](TRAINING_PLANNER.md#stage-086-calendar-and-history--implemented). Each completed date adds one, including additional completed training on a day without a published mission. A finished partial date preserves the series when credited original exercise minutes are at least half the original session budget, including exactly 50%. A lower result or a missed date resets it. Rest dates, including vacation dates with no published obligation, and unfinished today preserve the series. Future dates have no streak effect. Program and campaign changes preserve historical results.
+
+Weeks run Monday through Sunday, including weeks spanning months or years. Follow a mission's consecutive moves from the original source to its final destination. A same-week move provisionally preserves the original date through the destination date while the same mission is still scheduled and unfinished. Completion of that mission at the destination makes the protection effective. A partial result, removal, or expiry of the destination reverses the provisional protection at the original date. A chain that leaves the original week loses protection even if it later returns. Intermediate dates add no obligations. The calendar's ordinary day rules still apply at the destination. If a failed move and a separate completed execution share the original date, apply the break first, then credit that date once.
 
 ## Consistency Metrics — Approved
 
-- Current Streak.
-- Longest Streak.
-- Weekly Completion.
-- Monthly Consistency.
-- Perfect Weeks.
-- Total Training Time.
-- Lifetime Sessions.
+| Metric | Formula |
+| --- | --- |
+| Current Streak | Count of credited training dates in the current uninterrupted series. |
+| Longest Streak | Highest count reached by any historical series. |
+| Weekly Completion | Completed published missions divided by all missions scheduled for the current Monday–Sunday week. |
+| Monthly Consistency | Completed published missions divided by all missions scheduled from the first of the current month through today, inclusive. |
+| Perfect Weeks | Closed Monday–Sunday weeks with at least one published mission and every mission completed. |
+| Total Training Time | Sum of effective recorded active milliseconds across executions, including manual recordings and persisted time in an open session. Paused time is excluded. |
+| Lifetime Sessions | Count of finished timer and manually recorded sessions, including partial sessions. |
 
-Monthly Consistency measures completed scheduled sessions relative to scheduled sessions. Detailed aggregation and remaining metric definitions are **TBD**. Training-time statistics retain the approved exclusion of paused time; time spent training does not demonstrate mastery.
+For scheduled metrics, only a finished execution of the corresponding published mission satisfies its obligation. An effective move counts once at the final published date. If the denominator is zero, omit the percentage. Weekly credited planned minutes are capped per matching execution by its original budget and displayed against the published weekly budget. These minutes measure completion credit, while total training time measures actual recorded effort.
 
 ## Experience Points — Approved
 
@@ -66,7 +72,7 @@ Monthly Consistency measures completed scheduled sessions relative to scheduled 
 - Prevent duplicate rewards for the same event.
 - Losing a streak does not remove earned XP.
 
-Daily aggregation of session completion, detailed reward deduplication, and historical correction rules remain **TBD**. Recalculation following a history correction is distinct from losing XP because a streak ended. Reward interactions with challenges, weekly bonuses, and achievements remain **TBD**; no stacking rule is established here.
+XP aggregation, detailed reward deduplication, and historical XP correction rules remain **TBD**. Recalculation following a history correction is distinct from losing XP because a streak ended. Reward interactions with challenges, weekly bonuses, and achievements remain **TBD**; no stacking rule is established here.
 
 ## Levels — Approved Concept
 
@@ -148,9 +154,6 @@ Detailed challenge eligibility, completion criteria, and interactions with overl
 - Exact XP progression formula and gamification rank names.
 - Final achievement catalogue, thresholds, and rewards.
 - Detailed challenge definitions, eligibility, and completion criteria.
-- Aggregation of session completion across a training day.
-- Detailed consistency metric definitions and aggregation.
-- Calendar state aggregation, session/calendar mapping, and rescheduling edge cases.
 - Reward deduplication, reward overlap, and historical correction rules.
 - Competency-specific verification thresholds, evidence weighting, and downgrade criteria within the Approved Skill Tree assessment model.
 - Later detailed release assignments; MVP 0.1 boundaries are Approved in MVP.md.

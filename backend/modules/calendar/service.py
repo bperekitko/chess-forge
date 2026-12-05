@@ -1,4 +1,6 @@
 from collections import defaultdict
+from collections.abc import Iterator
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -20,6 +22,17 @@ from backend.modules.planner.models import DailyMission, PlanEdit, ScheduledExer
 from backend.modules.planner.rules import InvalidPlan, PlannerConflict, missions
 from backend.modules.session.models import Execution, Session
 from backend.modules.session.service import TrainingSessions
+
+
+@dataclass(frozen=True)
+class DailyActivity:
+    calendar: CalendarDay
+    scheduled_id: UUID | None
+    scheduled_completed: bool
+    scheduled_budget: int
+    scheduled_credit: int
+    finished_count: int
+    finished: dict[UUID, Session]
 
 
 class TrainingCalendar:
@@ -105,20 +118,43 @@ class TrainingCalendar:
         span = (end - start).days
         if not 0 <= span <= 365:
             raise InvalidPlan("Choose a date range of up to 366 days.")
-        today = self.sessions.today()
+        with self.engine.connect() as connection:
+            return [
+                activity.calendar
+                for activity in self.days(
+                    connection,
+                    start,
+                    end,
+                    self.sessions.today(),
+                    details=details,
+                    include_missions=details or span < 7,
+                )
+            ]
+
+    def days(
+        self,
+        connection: sa.Connection,
+        start: date,
+        end: date,
+        today: date,
+        *,
+        details: bool = False,
+        include_missions: bool = False,
+    ) -> Iterator[DailyActivity]:
+        span = (end - start).days
         table = self.store.missions
         moves = self.store.moves
         versions = self.planner.store.versions
         plans = self.planner.store.plans
-        with self.engine.connect() as connection:
-            scheduled = {
-                row.day: row
-                for row in connection.execute(
-                    table.select().where(table.c.day.between(start, end))
-                ).mappings()
-            }
-            move_history: defaultdict[date, list[Move]] = defaultdict(list)
+        scheduled = {
+            row.day: row
             for row in connection.execute(
+                table.select().where(table.c.day.between(start, end))
+            ).mappings()
+        }
+        move_history: defaultdict[date, list[Move]] = defaultdict(list)
+        for row in (
+            connection.execute(
                 moves.select()
                 .where(
                     sa.or_(
@@ -126,107 +162,109 @@ class TrainingCalendar:
                     )
                 )
                 .order_by(moves.c.id)
-            ).mappings():
-                move = Move(
-                    source=row.source,
-                    destination=row.destination,
-                    recorded_at=row.recorded_at,
-                    mission=self._mission(connection, row.version_id, row.mission_id)
-                    if details
-                    else None,
+            ).mappings()
+            if details
+            else ()
+        ):
+            move = Move(
+                source=row.source,
+                destination=row.destination,
+                recorded_at=row.recorded_at,
+                mission=self._mission(connection, row.version_id, row.mission_id),
+            )
+            move_history[row.source].append(move)
+            move_history[row.destination].append(move)
+        active = {
+            row.day: row.id
+            for row in connection.execute(
+                sa.select(self.planner.store.missions.c.day, self.planner.store.missions.c.id)
+                .join(versions, versions.c.id == self.planner.store.missions.c.version_id)
+                .join(
+                    plans,
+                    sa.and_(
+                        plans.c.id == versions.c.plan_id,
+                        plans.c.revision == versions.c.revision,
+                    ),
                 )
-                move_history[row.source].append(move)
-                move_history[row.destination].append(move)
-            active = {
-                row.day: row.id
-                for row in connection.execute(
-                    sa.select(self.planner.store.missions.c.day, self.planner.store.missions.c.id)
-                    .join(versions, versions.c.id == self.planner.store.missions.c.version_id)
-                    .join(
-                        plans,
-                        sa.and_(
-                            plans.c.id == versions.c.plan_id,
-                            plans.c.revision == versions.c.revision,
-                        ),
-                    )
-                    .where(
-                        plans.c.status == "active",
-                        self.planner.store.missions.c.day.between(start, end),
-                    )
+                .where(
+                    plans.c.status == "active",
+                    self.planner.store.missions.c.day.between(start, end),
                 )
-            }
-            history = self._history(connection, start, end)
-            result = []
-            for index in range(span + 1):
-                day = start + timedelta(days=index)
-                executions = history.get(day, [])
-                planned = scheduled.get(day)
-                finished = [
-                    item.session for item in executions if item.session.status != "in_progress"
-                ]
-                matching = [
-                    session
-                    for session in finished
-                    if planned is not None and session.mission_id == planned.mission_id
-                ]
-                credited = (matching or finished)[-1] if finished else None
-                if credited:
-                    state: Activity = "completed" if credited.status == "completed" else "partial"
-                elif planned is None and not executions:
-                    state = "rest"
-                else:
-                    state = "missed" if day < today else "planned"
-                reference = (
-                    planned
+            )
+        }
+        history = self._history(connection, start, end)
+        for index in range(span + 1):
+            day = start + timedelta(days=index)
+            executions = history.get(day, [])
+            planned = scheduled.get(day)
+            finished = [item.session for item in executions if item.session.status != "in_progress"]
+            matching = [
+                session
+                for session in finished
+                if planned is not None and session.mission_id == planned.mission_id
+            ]
+            credited = (matching or finished)[-1] if finished else None
+            if credited:
+                state: Activity = "completed" if credited.status == "completed" else "partial"
+            elif planned is None and not executions:
+                state = "rest"
+            else:
+                state = "missed" if day < today else "planned"
+            reference = (
+                planned if planned is not None else (executions[-1].session if executions else None)
+            )
+            original = (
+                self._mission(connection, reference.version_id, reference.mission_id)
+                if reference is not None and include_missions
+                else None
+            )
+            unexecuted = planned is not None and all(
+                item.session.mission_id != planned.mission_id for item in executions
+            )
+            budget = (
+                credited.budget_minutes
+                if credited
+                else (
+                    planned.budget_minutes
                     if planned is not None
-                    else (executions[-1].session if executions else None)
+                    else executions[-1].session.budget_minutes
+                    if executions
+                    else 0
                 )
-                original = (
-                    self._mission(connection, reference.version_id, reference.mission_id)
-                    if reference is not None and (details or span < 7)
-                    else None
+            )
+            calendar = CalendarDay(
+                day=day,
+                state=state,
+                mission=original,
+                version_id=reference.version_id if reference is not None else None,
+                sessions=executions if details else [],
+                moves=move_history[day] if details else [],
+                can_reschedule=unexecuted
+                and planned is not None
+                and planned.mission_id == active.get(day),
+                can_record=unexecuted and day < today,
+                budget_minutes=budget,
+                credited_minutes=min(
+                    budget,
+                    sum(
+                        ex.definition.minutes
+                        for ex in credited.exercises
+                        if ex.status == "completed"
+                    ),
                 )
-                unexecuted = planned is not None and all(
-                    item.session.mission_id != planned.mission_id for item in executions
-                )
-                budget = (
-                    credited.budget_minutes
-                    if credited
-                    else (
-                        planned.budget_minutes
-                        if planned is not None
-                        else executions[-1].session.budget_minutes
-                        if executions
-                        else 0
-                    )
-                )
-                result.append(
-                    CalendarDay(
-                        day=day,
-                        state=state,
-                        mission=original,
-                        version_id=reference.version_id if reference is not None else None,
-                        sessions=executions if details else [],
-                        moves=move_history[day] if details else [],
-                        can_reschedule=unexecuted
-                        and planned is not None
-                        and planned.mission_id == active.get(day),
-                        can_record=unexecuted and day < today,
-                        budget_minutes=budget,
-                        credited_minutes=min(
-                            budget,
-                            sum(
-                                ex.definition.minutes
-                                for ex in credited.exercises
-                                if ex.status == "completed"
-                            ),
-                        )
-                        if credited
-                        else 0,
-                        active_ms=sum(item.session.active_ms for item in executions),
-                    )
-                )
-            return result
+                if credited
+                else 0,
+                active_ms=sum(item.session.active_ms for item in executions),
+            )
+            yield DailyActivity(
+                calendar=calendar,
+                scheduled_id=planned.mission_id if planned is not None else None,
+                scheduled_completed=bool(matching and matching[-1].status == "completed"),
+                scheduled_budget=planned.budget_minutes if planned is not None else 0,
+                scheduled_credit=calendar.credited_minutes if matching else 0,
+                finished_count=len(finished),
+                finished={session.mission_id: session for session in finished},
+            )
 
     @staticmethod
     def stats(days: list[CalendarDay]) -> PeriodStats:

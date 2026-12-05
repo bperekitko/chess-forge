@@ -129,3 +129,7 @@ Migration `0008_calendar_history` adds three tables after the existing SQLite ba
 - `session_history_change` stores an append-only sequence of before and after snapshots, with UTC timestamps and optimistic revision checks. A manual recording begins with a null previous snapshot. Corrections preserve original live timer records. Explicitly resetting a finished timer session discards its associated corrections in the same deletion transaction.
 
 The upgrade reconstructs known days from existing sessions and the active plan. Earlier releases did not store when historical revisions were active. The migration cannot reconstruct unrecorded past obligations that have already disappeared from the active plan.
+
+## Stage 08.7 Dashboard and Streak — Implemented
+
+`GET /api/planner/calendar/dashboard` derives a dashboard snapshot from the published calendar, ordered move provenance, stored sessions and their latest effective corrections. SQLite provides a consistent read across these sources. No schema migration, streak counters or metric cache are introduced. Resetting a timer session removes its effects from the next dashboard snapshot. Manual sessions and corrections enter through the existing history log. See [Gamification Design](GAMIFICATION.md#consistency-metrics--approved) for formulas.

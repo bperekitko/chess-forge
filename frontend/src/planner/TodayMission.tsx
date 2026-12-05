@@ -233,9 +233,22 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
                   <p className="field-note">Loading today’s training…</p>
                 ) : mission ? (
                   <>
+                    {mission.objective && (
+                      <p className="dashboard-mission-title">
+                        {mission.objective}
+                      </p>
+                    )}
+                    <p className="field-note">
+                      <span>{duration(mission)} minutes planned</span> ·{" "}
+                      {mission.exercises.length}{" "}
+                      {mission.exercises.length === 1
+                        ? "exercise"
+                        : "exercises"}
+                    </p>
                     {!!mission.exercises.length && mission.id && snapshot && (
                       <div>
                         <Button
+                          className="button button-primary dashboard-start"
                           disabled={busy}
                           onClick={() =>
                             void submit("/sessions", {
@@ -248,10 +261,6 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
                         </Button>
                       </div>
                     )}
-                    {mission.objective && <p>{mission.objective}</p>}
-                    <p>
-                      <strong>{duration(mission)} minutes planned</strong>
-                    </p>
                     <ol className="planner-today-exercises">
                       {mission.exercises.map((exercise) => (
                         <li key={exercise.id}>

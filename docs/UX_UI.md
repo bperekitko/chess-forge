@@ -30,7 +30,7 @@ Only modules available in the approved release scope are shown.
 
 ## Application Shell — Implemented
 
-Stage 08.2 uses a persistent sidebar with ChessForge branding, a current-page indicator and the local connection status. The workspace shares a content width, page header and empty-state card. The shell provides Overview (`/`), Training (`/training`), Library (`/library`) and Settings (`/settings`). Stage 08.3 adds the saved profile to Overview and enables configuration in Settings. Stage 08.4.1 enables the Library workspace. Stage 08.4.2 enables the Training workspace and adds a read-only mission summary to Overview. The approved Analysis and Skills entries are reserved for later releases.
+Stage 08.2 uses a persistent sidebar with ChessForge branding, a current-page indicator and the local connection status. The workspace shares a content width, page header and empty-state card. The shell provides Overview (`/`), Training (`/training`), Library (`/library`) and Settings (`/settings`). Stage 08.3 enables profile configuration in Settings. Stage 08.4.1 enables the Library workspace. Stage 08.4.2 enables the Training workspace and adds a read-only mission summary to Overview. The approved Analysis and Skills entries are reserved for later releases.
 
 CSS custom properties in `frontend/src/index.css` define dark surfaces, secondary text, restrained gold accents, semantic colors, borders, typography, spacing and radii. System fonts and a chess knight glyph keep the shell offline. Shared components provide buttons, cards, page headers, navigation items, status indicators, empty states, loading states and error states. The shell's English copy lives in `frontend/src/shell/messages.ts` for future localization.
 
@@ -46,6 +46,8 @@ Navigation uses native links and browser history. The skip link, visible keyboar
 - Allow training to start with one click.
 
 Apply the unavailable-data rule in the progress overview: hide unavailable metrics rather than fabricate values.
+
+Stage 08.7 implements Overview with the mission and its primary Start Training button first, profile rating and campaign alongside it, a row of streak and consistency cards, weekly progress and a seven-day status strip, and an annual heatmap above lifetime totals. The approved sibling mockup guides layout and styling. The workspace shares the dark theme, controls, navigation, activity legend and heatmap with the application shell and Calendar. The heatmap uses Monday rows and the current calendar year and scrolls horizontally in narrow layouts. Calendar offers individual date selection and history details.
 
 ## Active Training Session — Approved
 
@@ -107,7 +109,7 @@ Single-user access does not prescribe a specific player: each installation uses 
 - Current streak, longest streak, and consistency metrics.
 - Planned rest days do not break streaks.
 
-Calendar activity states are distinct from the session statuses in [Training Planner Design](TRAINING_PLANNER.md#session-statuses--approved). Streak event effects and consistency metrics are Approved in [Gamification Design](GAMIFICATION.md#streak-system--approved). Stage 08.6 implements [calendar state mapping and aggregation](TRAINING_PLANNER.md#stage-086-calendar-and-history--implemented). Aggregation for streaks remains **TBD**. Existing principles concerning weekends and planned rest continue to apply.
+Calendar activity states are distinct from the session statuses in [Training Planner Design](TRAINING_PLANNER.md#session-statuses--approved). Streak event effects and consistency metrics are Approved in [Gamification Design](GAMIFICATION.md#streak-system--approved). Stage 08.6 implements [calendar state mapping and aggregation](TRAINING_PLANNER.md#stage-086-calendar-and-history--implemented). Stage 08.7 uses the [approved streak aggregation](GAMIFICATION.md#streak-aggregation-and-rescheduling--approved). Existing principles concerning weekends and planned rest continue to apply.
 
 ## Progress Overview — Approved
 

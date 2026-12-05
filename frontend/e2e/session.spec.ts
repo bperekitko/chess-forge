@@ -25,7 +25,12 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   const profile = await request.post("/api/configuration", {
     headers,
     data: {
-      profile: { display_name: "Demo Session" },
+      profile: { display_name: "Demo Session", rating: 1350 },
+      campaign: {
+        goal: "Practice calculation",
+        target_date: until,
+        time_control: "15+10",
+      },
       schedule: { days: [scheduleDay], session_minutes: 15 },
     },
   });
@@ -81,6 +86,23 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   const original = await created.json();
 
   await page.goto("/");
+  const metric = (label: string) =>
+    page
+      .getByText(label, { exact: true })
+      .locator("xpath=following-sibling::dd");
+  await expect(
+    page.getByText("Practice calculation", { exact: true }),
+  ).toBeVisible();
+  await expect(metric("Current rating")).toHaveText("1350");
+  await expect(metric("Current streak")).toHaveText(/0\s*training days/);
+  await expect(
+    page.getByRole("progressbar", { name: "Weekly completion" }),
+  ).toHaveAttribute("value", "0");
+  await expect(
+    page.getByRole("region", {
+      name: `Training activity heatmap for ${day.slice(0, 4)}`,
+    }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Start Training" }).click();
   await expect(
     page.getByRole("heading", { name: "Calculate variations" }),
@@ -223,6 +245,7 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
     page.getByRole("heading", { name: "Session summary" }),
   ).toBeVisible();
   await expect(page.getByText("33.33%")).toBeVisible();
+  await expect(metric("Lifetime sessions")).toHaveText("1");
   await expect(
     page.getByRole("heading", { name: "Completed (1)" }),
   ).toBeVisible();
@@ -295,6 +318,7 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   await expect(page.getByText("Notes: Corrected from Calendar")).toBeVisible();
   await page.getByRole("button", { name: "Reset session" }).click();
   await page.getByRole("button", { name: "Confirm reset" }).click();
+  await expect(metric("Lifetime sessions")).toHaveText("0");
   await expect(
     page.getByRole("heading", { name: "Session summary" }),
   ).toHaveCount(0);
@@ -308,6 +332,18 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
     notes: "",
     difficulty: null,
   });
+  for (const name of ["Endgame technique", "Find candidate moves"]) {
+    await page.getByRole("button", { name: "Complete exercise" }).click();
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Complete exercise" }).click();
+  await expect(metric("Current streak")).toHaveText(/1\s*training days/);
+  await expect(
+    page.getByRole("progressbar", { name: "Weekly completion" }),
+  ).toHaveAttribute("value", "1");
+  await page.reload();
+  await expect(metric("Lifetime sessions")).toHaveText("1");
+  await expect(metric("Monthly consistency")).toHaveText(/100%/);
   expect(await (await request.get("/api/planner/plans")).json()).toEqual([
     original,
   ]);

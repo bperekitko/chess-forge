@@ -2,7 +2,7 @@
 
 ## Status — Approved
 
-Stage 07 approves this release's scope, exclusions, and acceptance criteria. The user accepted 08.1. Stage 08.2 passed code review and awaits visual acceptance. Stage 08.3 was accepted by the user. Stage 08.4.1 Training Library was accepted by the user after code review and nine manual checks. Stage 08.4.2 Training Planner passed all 11 manual acceptance tests and was accepted by the user. Stage 08.4.3 Training Plan Import passed code review and user acceptance. Stage 08.5 Training Session was accepted after code review, CI and 10 manual checks. Stage 08.6 Calendar & History is implemented and awaiting code review and user acceptance. The [roadmap](ROADMAP.md) tracks the rest of the MVP.
+Stage 07 approves this release's scope, exclusions, and acceptance criteria. The user accepted 08.1. Stage 08.2 passed code review and awaits visual acceptance. Stage 08.3 was accepted by the user. Stage 08.4.1 Training Library was accepted by the user after code review and nine manual checks. Stage 08.4.2 Training Planner passed all 11 manual acceptance tests and was accepted by the user. Stage 08.4.3 Training Plan Import passed code review and user acceptance. Stage 08.5 Training Session was accepted after code review, CI and 10 manual checks. Stage 08.6 Calendar & History passed code review, CI and all nine manual checks and was accepted. Stage 08.7 Dashboard & Streak is implemented and awaiting code review and user acceptance. The [roadmap](ROADMAP.md) tracks the rest of the MVP.
 
 The functional designs remain the source of truth for included behavior. Excluded modules must remain hidden; their long-term functional approval does not include them in 0.1. See [Architecture](ARCHITECTURE.md), [Data Model](DATA_MODEL.md), and [Testing](TESTING.md).
 
@@ -12,7 +12,7 @@ The MVP must be useful for actual daily training without requiring automated che
 
 ### Included functionality
 
-- Dashboard with today's training, streak and weekly progress.
+- Dashboard with today's training, campaign, current rating, streaks, weekly and monthly progress, perfect weeks, annual activity, active training time and lifetime sessions.
 - Approved four-step onboarding.
 - Profile and settings.
 - Configurable training availability.
@@ -75,7 +75,7 @@ Hide unavailable modules and metrics rather than implementing misleading placeho
 - **Approved:** versioned JSON plan import uses validation, user preview, and approval before schedule creation. It works without automated diagnostic report generation or direct OpenAI API integration.
 - **Approved:** basic backup/restore, local persistence, and offline core operation are part of 0.1; the full backup-management UI and advanced automation may follow incrementally.
 - **Approved:** Linux/Windows/macOS are platform targets; initial installation/launch scripts must be validated on Ubuntu. Full graphical installers and a full automatic updater are excluded.
-- **TBD:** future interchange versions, daily aggregation of session completion for streaks, week/rescheduling edge cases, and detailed schema/migration/restore procedures.
+- **TBD:** future interchange versions and detailed schema/migration/restore procedures.
 - **TBD:** remaining installation/launcher/security mechanisms and the exact boundary of advanced backup automation. Resolve implementation-critical unknowns against approved requirements before implementing them.
 - **TBD:** exact dependency versions and compatibility, verified before implementation; review dependency licensing before distribution.
 

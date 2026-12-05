@@ -166,7 +166,7 @@ Respecting the planned budget does not automatically terminate a session when th
 
 These are session statuses. The approved calendar activity states remain **completed**, **partial**, **missed**, **planned**, and **rest**. Detailed mapping between session statuses and calendar activity states remains **TBD**; a rest day is not an additional session status.
 
-The [approved gamification rules](GAMIFICATION.md) now define streak effects: completed sessions add one training day; partial completion of at least 50% preserves the streak without incrementing; partial completion below 50% and missed training break it. Scheduled rest/vacation preserves the streak, additional completed training on rest days adds one training day, and same-week rescheduling preserves the streak upon completion. Daily XP is proportional to plan completion; ordinary competitive games and rest earn 0 XP. Stage 08.5 defines the session completion percentage. Streak-specific aggregation, rescheduling effects on streaks, and reward interactions remain **TBD**.
+The [approved gamification rules](GAMIFICATION.md) now define streak effects: completed sessions add one training day; partial completion of at least 50% preserves the streak without incrementing; partial completion below 50% and missed training break it. Scheduled rest/vacation preserves the streak, additional completed training on rest days adds one training day, and same-week rescheduling preserves the streak upon completion. Daily XP is proportional to plan completion; ordinary competitive games and rest earn 0 XP. Stage 08.5 defines the session completion percentage. Stage 08.7 applies the [approved streak aggregation and rescheduling rules](GAMIFICATION.md#streak-aggregation-and-rescheduling--approved). Reward interactions remain **TBD**.
 
 ## Constraints and Open Details
 
@@ -183,7 +183,7 @@ The [approved gamification rules](GAMIFICATION.md) now define streak effects: co
 - **Approved:** versioned JSON plan import with validation/preview/approval, and incremental SQLite/SQLAlchemy/Alembic persistence direction.
 - **TBD:** future JSON interchange versions, detailed technical schemas, future catalogue expansion, and book/course progress mechanisms.
 - **Approved:** streak event effects, proportional daily XP, weekly/achievement/challenge reward values, and lifetime progression concepts in GAMIFICATION.md. No rewards for artificially extended sessions or duplicate rewards for the same event; historical corrections trigger XP recalculation.
-- **TBD:** streak aggregation, streak effects of rescheduling, XP progression formula, reward deduplication, and overlapping rewards.
+- **TBD:** XP progression formula, reward deduplication, and overlapping rewards.
 - **Approved:** MVP 0.1 and stack in MVP.md and ARCHITECTURE.md. Basic planner/manual/JSON import/timer/recovery/library are included; automated reviews, analysis, mastery testing, and advanced adaptation are excluded. Later detailed delivery scopes and exact versions remain TBD.
 
 ## Stage 08.4.2 Manual Planner — Implemented
@@ -216,7 +216,7 @@ All endpoints are under `/api/planner` and use the existing protected loopback o
 
 Calendar dates use strict `YYYY-MM-DD`. Exercise and adjusted-day durations are whole minutes from 1 to 1,440. Names are required. Exercise metadata is descriptive, including result-metric definitions, completion criteria, and repetition rules. The revisioned [schema](DATA_MODEL.md#stage-0842-training-planner-schema) preserves previous planned contents for later session integration.
 
-The planner service accepts an internal aggregate independently of REST. Stage 08.4.3 maps versioned content into it and reuses structural and assignment validation at commit. See [Training Plan Import](TRAINING_PLAN_IMPORT.md) for v1 schemas, preview and reference validation. Stage 08.5 defines execution and session completion below. Stage 08.6 defines calendar aggregation, missed sessions and manual rescheduling. Streak week boundaries and rescheduling effects on streaks remain **TBD**. The planner's Monday weeks define the scheduling editor only.
+The planner service accepts an internal aggregate independently of REST. Stage 08.4.3 maps versioned content into it and reuses structural and assignment validation at commit. See [Training Plan Import](TRAINING_PLAN_IMPORT.md) for v1 schemas, preview and reference validation. Stage 08.5 defines execution and session completion below. Stage 08.6 defines calendar aggregation, missed sessions and manual rescheduling. Stage 08.7 also uses Monday-through-Sunday weeks for streaks and consistency metrics.
 
 ## Stage 08.5 Training Session — Implemented
 
@@ -242,4 +242,4 @@ Scheduled, completed, partial and missed statistics count dates in the respectiv
 
 A historical manual recording requires a published past mission without an execution for that mission. It starts an auditable history rather than a timer. A correction edits outcomes, active time and optional records per exercise. Both actions preserve the original mission and completed timer snapshot. A timer session can still be reset through Overview.
 
-Rescheduling moves an unexecuted mission that remains on the active program to an unoccupied date from today onward, within a training phase. The planner checks capacity, resources and destination-specific approvals. Weekly capacity is the sum of the seven daily budgets, including explicit approved overrides. An explicit move withdraws the source obligation, even if it had been missed, and records the former mission and both dates. This move creates a single obligation at the destination. An exercise session prevents moving its mission. Streak and XP effects remain outside this stage.
+Rescheduling moves an unexecuted mission that remains on the active program to an unoccupied date from today onward, within a training phase. The planner checks capacity, resources and destination-specific approvals. Weekly capacity is the sum of the seven daily budgets, including explicit approved overrides. An explicit move withdraws the source obligation, even if it had been missed, and records the former mission and both dates. This move creates a single obligation at the destination. An exercise session prevents moving its mission. Stage 08.7 uses the ordered move log for [streak continuity](GAMIFICATION.md#streak-aggregation-and-rescheduling--approved). XP remains outside MVP 0.1.

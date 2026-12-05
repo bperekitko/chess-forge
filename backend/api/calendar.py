@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter
 
 from backend.api.session import Sessions
+from backend.modules.calendar.dashboard import Dashboard, dashboard
 from backend.modules.calendar.models import (
     CalendarDay,
     CalendarPeriod,
@@ -23,6 +24,10 @@ def calendar_router() -> APIRouter:
         calendar = TrainingCalendar(sessions)
         days = calendar.period(start, end)
         return CalendarPeriod(days=days, stats=calendar.stats(days))
+
+    @router.get("/dashboard")
+    def overview(sessions: Sessions) -> Dashboard:
+        return dashboard(TrainingCalendar(sessions))
 
     @router.get("/{day}")
     def detail(day: CalendarDate, sessions: Sessions) -> CalendarDay:
