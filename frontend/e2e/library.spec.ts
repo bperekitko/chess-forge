@@ -26,11 +26,22 @@ test("manages the local library with external requests blocked and opens a resou
   await page.getByRole("link", { name: "Library", exact: true }).click();
   await expect(page).toHaveURL("/library");
 
+  const categories = page.getByRole("list", { name: "Training categories" });
+  await expect(
+    categories.getByRole("button", { name: /Tactics.*3 resources/ }),
+  ).toBeVisible();
+  await categories.getByRole("button", { name: /Tactics/ }).click();
   const results = page.getByRole("list", { name: "Training resources" });
-  await expect(results.getByRole("heading")).toHaveCount(6);
+  await expect(results.getByRole("heading")).toHaveCount(3);
+  await page.getByRole("button", { name: "Browse categories" }).click();
+  await page
+    .getByRole("button", { name: "All resources", exact: true })
+    .click();
   const filters = page.getByRole("group", {
     name: "Filter training resources",
   });
+  await expect(results.getByRole("heading")).toHaveCount(6);
+  await filters.getByText("More filters").click();
   await filters.getByLabel("Access model").selectOption("free");
   await expect(results.getByRole("heading")).toHaveText([
     "Lichess Practice",
@@ -69,6 +80,7 @@ test("manages the local library with external requests blocked and opens a resou
     .getByRole("combobox", { name: "Availability", exact: true })
     .selectOption("unavailable");
   await page.getByRole("button", { name: "Save resource" }).click();
+  await filters.getByText("More filters").click();
   await filters.getByLabel("Availability").selectOption("unavailable");
   await expect(results.getByRole("heading")).toHaveText([
     "Rook Final Positions",

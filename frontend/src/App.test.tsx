@@ -103,7 +103,7 @@ test("starts on a direct route and exposes only the current MVP workspaces", asy
     nav.getByRole("link", { name: "Library" }).getAttribute("aria-current"),
   ).toBe("page");
   expect(
-    screen.getByRole("heading", { name: "Library", level: 1 }),
+    screen.getByRole("heading", { name: "Training Library", level: 1 }),
   ).toBeTruthy();
 
   const settings = nav.getByRole("link", { name: "Settings" });
@@ -151,7 +151,7 @@ test("failed configuration lookup never shows first-launch setup", async () => {
 test("shows empty history without inventing consistency percentages or rating", async () => {
   withHealth(() => Promise.resolve(Response.json({ status: "ok" })));
   render(<App />);
-  expect(await screen.findByText("Current streak")).toBeTruthy();
+  expect(await screen.findByText("Training Streak")).toBeTruthy();
   expect(screen.getByText("Lifetime sessions")).toBeTruthy();
   expect(screen.getByText("No missions scheduled this week.")).toBeTruthy();
   expect(screen.queryByRole("progressbar")).toBeNull();

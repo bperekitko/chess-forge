@@ -7,6 +7,7 @@ import {
   LoadingState,
   StatusIndicator,
 } from "../ui/components";
+import { Icon } from "../ui/Icon";
 import { options, ResourceEditor } from "./ResourceEditor";
 import {
   accessModels,
@@ -27,6 +28,81 @@ function effectiveAvailability(resource: Resource) {
 }
 
 const availabilityOrder = { available: 0, unknown: 1, unavailable: 2 };
+
+const categoryArtwork = {
+  tactics: {
+    icon: "target",
+    description: "Find the best moves and win material.",
+  },
+  strategy: {
+    icon: "book",
+    description: "Study plans, key ideas and typical structures.",
+  },
+  endgames: {
+    icon: "crown",
+    description: "Practice essential endgame techniques.",
+  },
+  openings: {
+    icon: "training",
+    description: "Build and practice your opening repertoire.",
+  },
+  calculation: {
+    icon: "target",
+    description: "Train visualization and decision-making.",
+  },
+  patterns: {
+    icon: "puzzle",
+    description: "Recognize common motifs and recurring ideas.",
+  },
+} as const;
+
+function resourceCategory(resource: Resource) {
+  return resource.category?.trim() || "Uncategorized";
+}
+
+function CategoryCard({
+  category,
+  count,
+  select,
+}: {
+  category: string;
+  count: number;
+  select: () => void;
+}) {
+  const key = normalize(category);
+  const design = Object.hasOwn(categoryArtwork, key)
+    ? categoryArtwork[key as keyof typeof categoryArtwork]
+    : undefined;
+  return (
+    <li>
+      <button type="button" className="library-category-card" onClick={select}>
+        <span
+          className="library-category-visual"
+          data-art={design ? key : "general"}
+          aria-hidden="true"
+        />
+        <span className="library-category-body">
+          <span className="library-category-title">
+            <Icon name={design?.icon ?? "book"} />
+            {category}
+          </span>
+          {design && (
+            <span className="library-category-description">
+              {design.description}
+            </span>
+          )}
+          <span className="library-category-count">
+            <Icon name="library" />
+            {count} {count === 1 ? "resource" : "resources"}
+            <span className="library-category-arrow" aria-hidden="true">
+              ›
+            </span>
+          </span>
+        </span>
+      </button>
+    </li>
+  );
+}
 
 function ResourceCard({
   resource,
@@ -144,6 +220,8 @@ export function Library() {
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [archived, setArchived] = useState(false);
+  const [browseResources, setBrowseResources] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [type, setType] = useState("");
   const [category, setCategory] = useState("");
@@ -154,6 +232,7 @@ export function Library() {
   const [archiveBusy, setArchiveBusy] = useState(false);
   const [archiveError, setArchiveError] = useState(false);
   const [notice, setNotice] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const archiveHeading = useRef<HTMLHeadingElement>(null);
   const archiveLock = useRef(false);
@@ -180,17 +259,42 @@ export function Library() {
     }
   }, [archiving, editor]);
 
-  const categories = new Map<string, string>();
-  resources?.forEach(({ category }) => {
-    if (category) categories.set(normalize(category), category);
+  const categories = new Map<string, { name: string; count: number }>();
+  resources?.forEach((resource) => {
+    const name = resourceCategory(resource);
+    const key = normalize(name);
+    const previous = categories.get(key);
+    categories.set(key, {
+      name: previous?.name ?? name,
+      count: (previous?.count ?? 0) + 1,
+    });
   });
+  const preferredCategories = Object.keys(categoryArtwork);
+  const position = (key: string) => {
+    const index = preferredCategories.indexOf(key);
+    return index === -1 ? preferredCategories.length : index;
+  };
+  const orderedCategories = [...categories.entries()].sort(
+    ([firstKey, first], [secondKey, second]) =>
+      position(firstKey) - position(secondKey) ||
+      first.name.localeCompare(second.name),
+  );
   const activeCategory = categories.has(category) ? category : "";
+  const showCategories =
+    !archived &&
+    !browseResources &&
+    !normalize(search) &&
+    !type &&
+    !activeCategory &&
+    !availability &&
+    !accessModel &&
+    categories.size > 0;
   const result = resources?.filter(
     (resource) =>
       normalize(resource.name).includes(normalize(search)) &&
       (!type || resource.resource_type === type) &&
       (!activeCategory ||
-        normalize(resource.category ?? "") === activeCategory) &&
+        normalize(resourceCategory(resource)) === activeCategory) &&
       (!availability || effectiveAvailability(resource) === availability) &&
       (!accessModel || resource.access_model === accessModel),
   );
@@ -211,6 +315,7 @@ export function Library() {
       ...(current ?? []).filter(({ id }) => id !== resource.id),
       resource,
     ]);
+    setBrowseResources(true);
     setNotice(`${resource.name} saved.`);
     closeEditor();
   }
@@ -251,6 +356,24 @@ export function Library() {
           }
         >
           Add Resource
+        </Button>
+        <Button
+          disabled={archived}
+          onClick={() => {
+            if (showCategories) {
+              setBrowseResources(true);
+            } else {
+              setBrowseResources(false);
+              setSearch("");
+              setType("");
+              setCategory("");
+              setAvailability("");
+              setAccessModel("");
+              setAdvancedOpen(false);
+            }
+          }}
+        >
+          {showCategories ? "All resources" : "Browse categories"}
         </Button>
         <label className="library-archive-toggle">
           <input
@@ -340,63 +463,90 @@ export function Library() {
         <>
           <fieldset className="library-filters">
             <legend className="sr-only">Filter training resources</legend>
-            <label className="library-field">
-              Search by name
+            <label className="library-field library-search">
+              <span className="sr-only">Search by name</span>
+              <Icon name="search" />
               <input
+                ref={searchInput}
+                placeholder="Search in library…"
                 type="search"
                 maxLength={120}
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
             </label>
-            <label className="library-field">
-              Resource type
-              <select
-                value={type}
-                onChange={(event) => setType(event.target.value)}
-              >
-                <option value="">All types</option>
-                {options(resourceTypes)}
-              </select>
-            </label>
-            <label className="library-field">
-              Training category
+            <label className="library-field library-category-filter">
+              <span className="sr-only">Training category</span>
               <select
                 value={activeCategory}
                 onChange={(event) => setCategory(event.target.value)}
               >
-                <option value="">All categories</option>
-                {[...categories.entries()]
-                  .sort((first, second) => first[1].localeCompare(second[1]))
-                  .map(([key, name]) => (
-                    <option value={key} key={key}>
-                      {name}
-                    </option>
-                  ))}
+                <option value="">All Categories</option>
+                {orderedCategories.map(([key, { name }]) => (
+                  <option value={key} key={key}>
+                    {name}
+                  </option>
+                ))}
               </select>
             </label>
-            <label className="library-field">
-              Availability
-              <select
-                value={availability}
-                onChange={(event) => setAvailability(event.target.value)}
-              >
-                <option value="">Any availability</option>
-                {options(availabilityLabels)}
-              </select>
-            </label>
-            <label className="library-field">
-              Access model
-              <select
-                value={accessModel}
-                onChange={(event) => setAccessModel(event.target.value)}
-              >
-                <option value="">All access models</option>
-                {options(accessModels)}
-              </select>
-            </label>
+            <details
+              className="library-advanced-filters"
+              open={advancedOpen}
+              onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
+            >
+              <summary>More filters</summary>
+              <div className="library-advanced-controls">
+                <label className="library-field">
+                  Resource type
+                  <select
+                    value={type}
+                    onChange={(event) => setType(event.target.value)}
+                  >
+                    <option value="">All types</option>
+                    {options(resourceTypes)}
+                  </select>
+                </label>
+                <label className="library-field">
+                  Availability
+                  <select
+                    value={availability}
+                    onChange={(event) => setAvailability(event.target.value)}
+                  >
+                    <option value="">Any availability</option>
+                    {options(availabilityLabels)}
+                  </select>
+                </label>
+                <label className="library-field">
+                  Access model
+                  <select
+                    value={accessModel}
+                    onChange={(event) => setAccessModel(event.target.value)}
+                  >
+                    <option value="">All access models</option>
+                    {options(accessModels)}
+                  </select>
+                </label>
+              </div>
+            </details>
           </fieldset>
-          {result.length ? (
+          {showCategories ? (
+            <ul
+              className="library-category-grid"
+              aria-label="Training categories"
+            >
+              {orderedCategories.map(([key, item]) => (
+                <CategoryCard
+                  key={key}
+                  category={item.name}
+                  count={item.count}
+                  select={() => {
+                    setCategory(key);
+                    searchInput.current?.focus();
+                  }}
+                />
+              ))}
+            </ul>
+          ) : result.length ? (
             <ul
               className="library-results"
               aria-label={

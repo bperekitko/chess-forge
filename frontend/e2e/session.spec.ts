@@ -94,7 +94,7 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
     page.getByText("Practice calculation", { exact: true }),
   ).toBeVisible();
   await expect(metric("Current rating")).toHaveText("1350");
-  await expect(metric("Current streak")).toHaveText(/0\s*training days/);
+  await expect(metric("Training Streak")).toHaveText(/0\s*training days/);
   await expect(
     page.getByRole("progressbar", { name: "Weekly completion" }),
   ).toHaveAttribute("value", "0");
@@ -337,7 +337,7 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
     await expect(page.getByRole("heading", { name })).toBeVisible();
   }
   await page.getByRole("button", { name: "Complete exercise" }).click();
-  await expect(metric("Current streak")).toHaveText(/1\s*training days/);
+  await expect(metric("Training Streak")).toHaveText(/1\s*training days/);
   await expect(
     page.getByRole("progressbar", { name: "Weekly completion" }),
   ).toHaveAttribute("value", "1");
@@ -359,14 +359,27 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   await expect(
     page.getByRole("button", { name: "Regenerate Bonus Mission" }),
   ).toBeVisible();
+  const bonusCard = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Today’s Mission" }),
+  });
+  await expect(
+    bonusCard.getByText("Bonus Training", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    bonusCard.getByRole("heading", { name: "Today’s Mission" }),
+  ).toBeFocused();
+  await expect(
+    bonusCard.getByRole("button", { name: "Start Bonus Mission" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(bonusCard).toHaveCount(0);
   await expect(metric("Lifetime sessions")).toHaveText("1");
   await page.getByRole("button", { name: "Generate Bonus Mission" }).click();
-  await page.getByRole("button", { name: "Start Bonus Mission" }).click();
+  await bonusCard.getByRole("button", { name: "Start Bonus Mission" }).click();
   await expect(page.getByRole("timer")).toBeVisible();
   await page.getByRole("button", { name: "Complete exercise" }).click();
   await expect(metric("Lifetime sessions")).toHaveText("2");
-  await expect(metric("Current streak")).toHaveText(/1\s*training days/);
+  await expect(metric("Training Streak")).toHaveText(/1\s*training days/);
   await expect(metric("Monthly consistency")).toHaveText(/100%/);
   await page.getByRole("link", { name: "Calendar" }).click();
   await expect(
@@ -379,5 +392,5 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   ).toHaveCount(0);
   await page.getByRole("link", { name: "Overview" }).click();
   await expect(metric("Lifetime sessions")).toHaveText("1");
-  await expect(metric("Current streak")).toHaveText(/1\s*training days/);
+  await expect(metric("Training Streak")).toHaveText(/1\s*training days/);
 });

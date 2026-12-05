@@ -1,6 +1,7 @@
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
-import { BonusMission } from "./BonusMission";
-import { Icon } from "../ui/Icon";
+import { BonusMission, type BonusPreview } from "./BonusMission";
+import { MissionCard } from "./MissionCard";
 import { Button, Card } from "../ui/components";
 import { SessionSummary, TrainingSession } from "../session/TrainingSession";
 import type { Command, RecordFields, Session } from "../session/session";
@@ -12,7 +13,14 @@ import {
   type Today,
 } from "./plans";
 
-export function TodayMission({ visible = true }: { visible?: boolean }) {
+export function TodayMission({
+  visible = true,
+  bonusTarget,
+}: {
+  visible?: boolean;
+  bonusTarget?: HTMLElement | null;
+}) {
+  const [preview, setPreview] = useState<BonusPreview>();
   const [day, setDay] = useState(localDate);
   const [today, setToday] = useState<Today>();
   const [failed, setFailed] = useState(false);
@@ -150,6 +158,7 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
     try {
       if (body) {
         accept(await plannerRequest<Session>(path, { method: "POST", body }));
+        if (path === "/sessions/bonus") setPreview(undefined);
       } else {
         await plannerRequest<void>(path, { method: "DELETE" });
         accept(null);
@@ -168,6 +177,7 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
   const mission = today?.day === day ? today.mission : null;
   const session = snapshot?.session;
   const active = session?.status === "in_progress" ? session : null;
+  const bonus = preview?.day === day && visible ? preview : undefined;
   return (
     <>
       {syncFailed && (
@@ -201,6 +211,23 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
         />
       ) : (
         <>
+          {bonus && (
+            <MissionCard
+              key={bonus.id}
+              title="Bonus Mission"
+              exercises={bonus.exercises}
+              minutes={bonus.exercises.reduce(
+                (total, exercise) => total + exercise.minutes,
+                0,
+              )}
+              bonus
+              busy={busy}
+              onStart={() => {
+                const { id, day, minutes, templates } = bonus;
+                void submit("/sessions/bonus", { id, day, minutes, templates });
+              }}
+            />
+          )}
           {session && (
             <SessionSummary
               key={session.id}
@@ -209,12 +236,27 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
               onReset={() => void submit(`/sessions/${session.id}`)}
             />
           )}
-          {(!session ||
-            session.day !== day ||
-            (mission?.id && session.mission_id !== mission.id)) && (
-            <Card className={mission ? "dashboard-mission-art" : undefined}>
-              <div className="planner-stack">
-                <h2 className="dashboard-eyebrow">Today’s mission</h2>
+          {!bonus &&
+            (!session ||
+              session.day !== day ||
+              (mission?.id && session.mission_id !== mission.id)) && (
+              <MissionCard
+                key={mission?.id}
+                title={mission?.objective}
+                exercises={mission?.exercises}
+                minutes={mission ? duration(mission) : undefined}
+                resources={today?.resources}
+                busy={busy}
+                onStart={
+                  mission?.id && mission.exercises.length && snapshot
+                    ? () =>
+                        void submit("/sessions", {
+                          day,
+                          mission_id: mission.id,
+                        })
+                    : undefined
+                }
+              >
                 {failed ? (
                   <>
                     <p className="field-error">
@@ -234,62 +276,11 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
                 ) : today?.day !== day ? (
                   <p className="field-note">Loading today’s training…</p>
                 ) : mission ? (
-                  <>
-                    {mission.objective && (
-                      <p className="dashboard-mission-title dashboard-icon-label">
-                        <Icon name="target" />
-                        {mission.objective}
-                      </p>
-                    )}
-                    <p className="field-note">
-                      <span>{duration(mission)} minutes planned</span> ·{" "}
-                      {mission.exercises.length}{" "}
-                      {mission.exercises.length === 1
-                        ? "exercise"
-                        : "exercises"}
+                  today.warnings.map((warning, index) => (
+                    <p className="field-error" key={index}>
+                      {warning.message}
                     </p>
-                    {!!mission.exercises.length && mission.id && snapshot && (
-                      <div>
-                        <Button
-                          className="button button-primary dashboard-start"
-                          disabled={busy}
-                          onClick={() =>
-                            void submit("/sessions", {
-                              day,
-                              mission_id: mission.id,
-                            })
-                          }
-                        >
-                          <Icon name="training" /> Start Training
-                        </Button>
-                      </div>
-                    )}
-                    <details className="dashboard-exercises">
-                      <summary>Mission details</summary>
-                      <ol className="planner-today-exercises">
-                        {mission.exercises.map((exercise) => (
-                          <li key={exercise.id}>
-                            <strong>{exercise.name}</strong> ·{" "}
-                            {exercise.minutes} min
-                            {exercise.resource_id && (
-                              <p className="field-note">
-                                Resource:{" "}
-                                {today.resources[exercise.resource_id]}
-                              </p>
-                            )}
-                            {exercise.instructions && (
-                              <p>{exercise.instructions}</p>
-                            )}
-                          </li>
-                        ))}
-                      </ol>
-                    </details>
-                    {today.warnings.map((warning, index) => (
-                      <p className="field-error" key={index}>
-                        {warning.message}
-                      </p>
-                    ))}
-                  </>
+                  ))
                 ) : (
                   <p>
                     {today.state === "rest"
@@ -297,18 +288,22 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
                       : "Training day. No mission is scheduled."}
                   </p>
                 )}
-              </div>
-            </Card>
-          )}
-          {visible && snapshot && (
-            <BonusMission
-              key={day}
-              day={day}
-              refreshKey={`${session?.id ?? ""}:${session?.revision ?? ""}:${session?.status ?? ""}`}
-              busy={busy}
-              start={(draft) => void submit("/sessions/bonus", draft)}
-            />
-          )}
+              </MissionCard>
+            )}
+          {visible &&
+            snapshot &&
+            bonusTarget &&
+            createPortal(
+              <BonusMission
+                key={day}
+                day={day}
+                refreshKey={`${session?.id ?? ""}:${session?.revision ?? ""}:${session?.status ?? ""}`}
+                busy={busy}
+                preview={bonus}
+                setPreview={setPreview}
+              />,
+              bonusTarget,
+            )}
         </>
       )}
     </>

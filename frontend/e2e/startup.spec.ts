@@ -35,19 +35,49 @@ test("loads the built frontend and reads the local API without external network 
 test("supports direct routes, refresh and browser history", async ({
   page,
 }) => {
+  const sidebar = page.getByRole("complementary");
+  await page.goto("/");
+  const artwork = await sidebar.evaluate(
+    (element) => getComputedStyle(element, "::before").backgroundImage,
+  );
+  expect(artwork).toContain("sidebar-forge");
+  const backgroundSize = await sidebar.evaluate(
+    (element) => getComputedStyle(element, "::before").backgroundSize,
+  );
+  expect(backgroundSize).toContain("100% auto");
+  await page.setViewportSize({ width: 1280, height: 1200 });
+  expect(
+    await sidebar.evaluate(
+      (element) => getComputedStyle(element, "::before").backgroundSize,
+    ),
+  ).toBe(backgroundSize);
+  const assetUrl = artwork.match(/url\("([^"]+)"\)/)?.[1];
+  expect(assetUrl).toBeTruthy();
+  expect((await page.request.get(assetUrl!)).ok()).toBe(true);
   for (const [path, title] of [
     ["/training", "Training"],
+    ["/calendar", "Calendar"],
     ["/library", "Library"],
     ["/settings", "Settings"],
   ]) {
     expect((await page.goto(path))?.status()).toBe(200);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    expect(
+      await sidebar.evaluate(
+        (element) => getComputedStyle(element, "::before").backgroundImage,
+      ),
+    ).toBe(artwork);
+    await expect(sidebar.locator(".brand")).toHaveCSS("flex-direction", "row");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      title === "Library" ? "Training Library" : title,
+    );
     await expect(page.getByRole("link", { name: title })).toHaveAttribute(
       "aria-current",
       "page",
     );
     expect((await page.reload())?.status()).toBe(200);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      title === "Library" ? "Training Library" : title,
+    );
   }
 
   await page.getByRole("link", { name: "Overview" }).click();

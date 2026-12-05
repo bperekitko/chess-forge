@@ -77,78 +77,102 @@ function Metric({
   value,
   unit,
   icon,
+  progress,
 }: {
   label: string;
   value: string | number;
   unit: string;
   icon: ComponentProps<typeof Icon>["name"];
+  progress?: MissionProgress;
 }) {
   return (
-    <Card>
-      <dl>
-        <dt>
-          <Icon name={icon} />
-          {label}
-        </dt>
-        <dd>
-          <strong>{value}</strong>
-          <span>{unit}</span>
-        </dd>
-      </dl>
-    </Card>
+    <div>
+      <dt>
+        <Icon name={icon} />
+        {label}
+      </dt>
+      <dd>
+        <strong>{value}</strong>
+        <span>{unit}</span>
+        {progress && (
+          <progress
+            aria-label="Monthly consistency"
+            value={progress.completed}
+            max={progress.scheduled}
+          />
+        )}
+      </dd>
+    </div>
   );
 }
 
 function WeeklyProgress({ data }: { data: DashboardData }) {
   const { completed, scheduled } = data.week;
   return (
-    <Card>
-      <div className="dashboard-card-heading">
-        <h2>Weekly progress</h2>
-        {scheduled > 0 && (
-          <p>
-            <strong>
-              {completed}/{scheduled}
-            </strong>{" "}
-            missions
-          </p>
-        )}
-      </div>
-      {scheduled > 0 ? (
-        <progress
-          aria-label="Weekly completion"
-          value={completed}
-          max={scheduled}
-        />
-      ) : (
-        <p className="field-note">No missions scheduled this week.</p>
-      )}
-      <ul className="dashboard-week" aria-label="This week’s training status">
-        {data.week_days.map(({ day, state }, index) => (
-          <li key={day} aria-current={day === data.today ? "date" : undefined}>
-            <span aria-hidden="true">{weekdays[index]}</span>
-            <span
-              title={states[state]}
-              data-state={state}
-              className="calendar-swatch"
-              aria-hidden="true"
+    <Card className="dashboard-week-card">
+      <h2 className="dashboard-card-title">
+        <Icon name="calendar" />
+        This Week
+      </h2>
+      <div className="dashboard-week-layout">
+        <ul className="dashboard-week" aria-label="This week’s training status">
+          {data.week_days.map(({ day, state }, index) => (
+            <li
+              key={day}
+              aria-current={day === data.today ? "date" : undefined}
             >
-              {
+              <span aria-hidden="true" className="dashboard-week-date">
+                <strong>{weekdays[index]}</strong>
+                <time dateTime={day}>
+                  {new Intl.DateTimeFormat("en", {
+                    month: "short",
+                    day: "numeric",
+                    timeZone: "UTC",
+                  }).format(new Date(`${day}T00:00:00Z`))}
+                </time>
+              </span>
+              <span
+                title={states[state]}
+                data-state={state}
+                className="calendar-swatch"
+                aria-hidden="true"
+              >
                 {
-                  completed: "✓",
-                  partial: "◐",
-                  missed: "×",
-                  planned: "○",
-                  rest: "–",
-                }[state]
-              }
-            </span>
-            <span className="sr-only">
-              {dateLabel(day)}, {states[state]}
-            </span>
-          </li>
-        ))}
-      </ul>
+                  {
+                    completed: "✓",
+                    partial: "◐",
+                    missed: "×",
+                    planned: "○",
+                    rest: "–",
+                  }[state]
+                }
+              </span>
+              <span className="sr-only">
+                {dateLabel(day)}, {states[state]}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className="dashboard-week-completion">
+          {scheduled > 0 ? (
+            <>
+              <p>
+                Weekly Completion{" "}
+                <strong>
+                  {completed} / {scheduled}
+                </strong>
+              </p>
+              <progress
+                aria-label="Weekly completion"
+                value={completed}
+                max={scheduled}
+              />
+            </>
+          ) : (
+            <p className="field-note">No missions scheduled this week.</p>
+          )}
+        </div>
+      </div>
       {data.week_budget_minutes > 0 && (
         <p className="dashboard-icon-label">
           <Icon name="clock" />
@@ -171,7 +195,12 @@ export function Dashboard({
 }) {
   const { data, failed } = useDashboard(visible);
   const { campaign, profile } = saved;
-  const hasProfileDetails = campaign || profile.rating !== null;
+  const hasSummary = Boolean(data && !failed);
+  const hasProfileDetails = campaign || profile.rating !== null || hasSummary;
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const [bonusTarget, setBonusTarget] = useState<HTMLDivElement | null>(null);
 
   return (
     <div className="dashboard" hidden={!visible}>
@@ -181,99 +210,118 @@ export function Dashboard({
           {dateLabel(data.today)} {data.today.slice(0, 4)}
         </time>
       )}
-      <div className="dashboard-top" data-campaign={Boolean(hasProfileDetails)}>
+      <div className="dashboard-greeting">
+        <Icon name="crown" />
+        <p>
+          {greeting}, {profile.display_name}!
+        </p>
+      </div>
+      <div className="dashboard-top" data-profile={Boolean(hasProfileDetails)}>
         <div className="dashboard-mission">
-          <TodayMission visible={visible} />
+          <TodayMission visible={visible} bonusTarget={bonusTarget} />
         </div>
         {hasProfileDetails && (
-          <Card
-            className={
-              campaign
-                ? "dashboard-campaign dashboard-campaign-art"
-                : "dashboard-campaign"
-            }
-          >
+          <div className="dashboard-profile">
             {campaign && (
-              <>
-                <h2 className="dashboard-eyebrow">Active campaign</h2>
+              <Card className="dashboard-campaign dashboard-campaign-art">
+                <h2 className="dashboard-card-title">
+                  <Icon name="flag" />
+                  Active Campaign
+                </h2>
                 <p className="dashboard-mission-title">{campaign.goal}</p>
-                <p className="dashboard-icon-label">
-                  <Icon name="target" />
-                  {campaign.time_control}
-                </p>
-              </>
+                <p className="field-note">{campaign.time_control}</p>
+              </Card>
             )}
             {profile.rating !== null && (
-              <dl className="dashboard-rating">
-                <dt>Current rating</dt>
-                <dd>{profile.rating}</dd>
+              <Card className="dashboard-rating-card">
+                <dl className="dashboard-rating">
+                  <dt className="dashboard-card-title">
+                    <Icon name="rating" />
+                    Current rating
+                  </dt>
+                  <dd>{profile.rating}</dd>
+                </dl>
+              </Card>
+            )}
+            {data && !failed && (
+              <dl className="dashboard-lifetime">
+                <div className="card">
+                  <dt className="dashboard-card-title">
+                    <Icon name="library" />
+                    Lifetime sessions
+                  </dt>
+                  <dd>{data.lifetime_sessions}</dd>
+                </div>
+                <div className="card">
+                  <dt className="dashboard-card-title">
+                    <Icon name="clock" />
+                    Total training time
+                  </dt>
+                  <dd>{activeTime(data.active_ms)}</dd>
+                </div>
               </dl>
             )}
-          </Card>
+          </div>
         )}
       </div>
       {failed ? (
         <p role="alert">Unable to load training activity. Retrying…</p>
       ) : data ? (
         <>
-          <div className="dashboard-metrics">
-            <Metric
-              label="Current streak"
-              icon="streak"
-              value={data.current_streak}
-              unit="training days"
-            />
-            <Metric
-              label="Longest streak"
-              icon="trophy"
-              value={data.longest_streak}
-              unit="training days"
-            />
-            {data.month.scheduled > 0 && (
+          <Card className="dashboard-streak-card">
+            <dl className="dashboard-metrics">
               <Metric
-                label="Monthly consistency"
-                icon="target"
-                value={`${Math.round((100 * data.month.completed) / data.month.scheduled)}%`}
-                unit={`${data.month.completed} of ${data.month.scheduled} missions`}
+                label="Training Streak"
+                icon="streak"
+                value={data.current_streak}
+                unit="training days"
               />
-            )}
-            <Metric
-              label="Perfect weeks"
-              icon="perfect"
-              value={data.perfect_weeks}
-              unit="weeks"
-            />
-          </div>
+              <Metric
+                label="Longest Streak"
+                icon="trophy"
+                value={data.longest_streak}
+                unit="training days"
+              />
+              <Metric
+                label="Perfect Weeks"
+                icon="perfect"
+                value={data.perfect_weeks}
+                unit="weeks"
+              />
+              {data.month.scheduled > 0 && (
+                <Metric
+                  label="Monthly consistency"
+                  icon="target"
+                  progress={data.month}
+                  value={`${Math.round((100 * data.month.completed) / data.month.scheduled)}%`}
+                  unit={`${data.month.completed} of ${data.month.scheduled} missions`}
+                />
+              )}
+            </dl>
+          </Card>
           <div className="dashboard-bottom">
             <WeeklyProgress data={data} />
             <Card>
-              <h2>Training activity</h2>
+              <div className="dashboard-calendar-heading">
+                <h2 className="dashboard-card-title">
+                  <Icon name="calendar" />
+                  Training Calendar
+                </h2>
+                <span>{data.today.slice(0, 4)}</span>
+              </div>
               <ActivityHeatmap
                 year={data.today.slice(0, 4)}
                 days={data.year_days}
                 today={data.today}
               />
               <ActivityLegend />
-              <dl className="dashboard-totals">
-                <div>
-                  <dt>
-                    <Icon name="clock" />
-                    Total training time
-                  </dt>
-                  <dd>{activeTime(data.active_ms)}</dd>
-                </div>
-                <div>
-                  <dt>
-                    <Icon name="library" />
-                    Lifetime sessions
-                  </dt>
-                  <dd>{data.lifetime_sessions}</dd>
-                </div>
-              </dl>
             </Card>
           </div>
         </>
       ) : null}
+      <div className="dashboard-footer">
+        <div className="dashboard-bonus-slot" ref={setBonusTarget} />
+      </div>
     </div>
   );
 }

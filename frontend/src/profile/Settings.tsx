@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Icon } from "../ui/Icon";
 import { Button, Card, StatusIndicator } from "../ui/components";
 import {
   ConfigurationError,
@@ -92,7 +93,16 @@ export function Settings({
 
   return (
     <div hidden={!visible} className="settings-sections">
-      <div className="settings-status">
+      <div
+        className="settings-status"
+        data-status={
+          status === "Saved"
+            ? "saved"
+            : status === "Saving…"
+              ? "saving"
+              : "attention"
+        }
+      >
         <div role="status" aria-label="Settings save status">
           <StatusIndicator
             tone={
@@ -116,15 +126,29 @@ export function Settings({
         )}
       </div>
       <Card>
-        <h2 className="configuration-heading">Player Profile</h2>
+        <h2 className="configuration-heading">
+          <Icon name="profile" />
+          Player Profile
+        </h2>
         <ProfileFields draft={draft} edit={edit} errors={errors[0]} />
       </Card>
-      <Card>
-        <h2 className="configuration-heading">Training Schedule</h2>
-        <ScheduleFields draft={draft} edit={edit} errors={errors[1]} />
+      <Card className="settings-schedule">
+        <h2 className="configuration-heading">
+          <Icon name="calendar" />
+          Training Schedule
+        </h2>
+        <ScheduleFields
+          draft={draft}
+          edit={edit}
+          errors={errors[1]}
+          showBudgetIcon
+        />
       </Card>
       <Card>
-        <h2 className="configuration-heading">Optional Campaign</h2>
+        <h2 className="configuration-heading">
+          <Icon name="flag" />
+          Optional Campaign
+        </h2>
         <CampaignFields draft={draft} edit={edit} errors={errors[2]} />
       </Card>
     </div>

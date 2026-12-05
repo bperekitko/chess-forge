@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Icon } from "../ui/Icon";
 import { dayLabel, days, type Draft, type Errors } from "./configuration";
 
 type Props = {
@@ -80,7 +81,12 @@ export function ProfileFields({ draft, edit, errors }: Props) {
   );
 }
 
-export function ScheduleFields({ draft, edit, errors }: Props) {
+export function ScheduleFields({
+  draft,
+  edit,
+  errors,
+  showBudgetIcon,
+}: Props & { showBudgetIcon?: boolean }) {
   const errorId = useId();
   const validDuration =
     /^\d+$/.test(draft.minutes) &&
@@ -122,6 +128,7 @@ export function ScheduleFields({ draft, edit, errors }: Props) {
         error={errors.minutes}
       />
       <p className="weekly-budget">
+        {showBudgetIcon && <Icon name="clock" />}
         Weekly budget:{" "}
         <strong>
           {validDuration && draft.days.length

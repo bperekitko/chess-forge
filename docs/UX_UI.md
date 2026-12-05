@@ -34,7 +34,11 @@ Stage 08.2 uses a persistent sidebar with ChessForge branding, a current-page in
 
 CSS custom properties in `frontend/src/index.css` define dark surfaces, secondary text, restrained gold accents, semantic colors, borders, typography, spacing and radii. System fonts and a chess knight glyph keep the shell offline. Shared components provide buttons, cards, page headers, navigation items, status indicators, empty states, loading states and error states. The shell's English copy lives in `frontend/src/shell/messages.ts` for future localization.
 
-Navigation uses native links and browser history. The skip link, visible keyboard focus, current-page semantics and heading focus on route changes support keyboard use. The sidebar stays visible at narrower desktop widths. The status shows checking, connected or unavailable from the real API response and recovers automatically. A retry button is available when the backend is unavailable.
+Navigation uses native links and browser history. The skip link, visible keyboard focus, current-page semantics and heading focus on route changes support keyboard use. The shared sidebar uses the same branding, navigation styling and the bottom-aligned forge artwork from the Library mockup, sized at its intrinsic aspect ratio, across workspaces. It stays visible at narrower desktop widths. The status shows checking, connected or unavailable from the real API response and recovers automatically. A retry button is available when the backend is unavailable.
+
+## Settings — Implemented
+
+Settings follows the approved Settings mockup with warm charcoal surfaces, gold section icons, horizontal profile and campaign fields on desktop, and selectable day chips. The workspace shows the shared autosave status near the page title. Narrow layouts stack labels and controls; validation and retry feedback remain in the document flow.
 
 ## Dashboard — Approved
 
@@ -47,9 +51,9 @@ Navigation uses native links and browser history. The skip link, visible keyboar
 
 Apply the unavailable-data rule in the progress overview: hide unavailable metrics rather than fabricate values.
 
-Stage 08.7 implements Overview with the mission and its primary Start Training button first, profile rating and campaign alongside it, a row of streak and consistency cards, weekly progress and a seven-day status strip, and an annual heatmap above lifetime totals. The approved sibling mockup guides the charcoal and gold palette, icon-led navigation, chess-piece artwork and desktop card layout. The mission card keeps instructions and resources accessible under Mission details. The workspace shares the dark theme, controls, navigation, activity legend and heatmap with the application shell and Calendar. The heatmap uses Monday rows and the current calendar year and scrolls horizontally in narrow layouts. Calendar offers individual date selection and history details.
+Stage 08.7 implements Overview with the mission and its primary Start Training button first, profile rating and campaign alongside it, a row of streak and consistency cards, weekly progress and a seven-day status strip, and an annual heatmap above lifetime totals. The approved sibling mockup guides the charcoal and gold palette, icon-led navigation, chess-piece artwork and desktop card layout. The Overview mockup places the mission on the left and separate campaign and rating cards on the right. The right column also shows lifetime totals. The mission lists exercises and durations, with further instructions and resources under View Details. A shared streak strip, full-width current week and full-width calendar-year heatmap follow, with optional bonus training below. The workspace shares the dark theme, controls, navigation, activity legend and heatmap with the application shell and Calendar. The heatmap uses Monday rows and the current calendar year and scrolls horizontally in narrow layouts. Calendar offers individual date selection and history details.
 
-The Bonus Mission card appears on Overview on days without a scheduled mission and after regular completion. It offers an editable budget, a preview, regeneration, cancellation and the shared timer entry point. Calendar labels bonus executions and offers the same confirmation flow for resets.
+The Bonus Mission card appears on Overview on days without a scheduled mission and after regular completion. It offers an editable budget, regeneration and cancellation. A generated bonus appears in the Today’s Mission card with its exercises, details and shared timer entry point. The previous session summary remains available underneath. Calendar labels bonus executions and offers the same confirmation flow for resets.
 
 ## Active Training Session — Approved
 
@@ -132,6 +136,10 @@ Training contains a program list and a reusable template editor. The weekly view
 ## Training Library — Implemented
 
 The Library presents a searchable resource catalogue with filters for type, training category, availability, and access model. Available resources appear first. Cards identify the provider's access model and the user's access or ownership. Users can open an external resource in a new tab, add a personal entry, edit its details, or archive it. Archived entries are inspected through a separate view. See [Training Library](TRAINING_LIBRARY.md).
+
+## Library Workspace — Implemented
+
+The Library mockup guides the illustrated category grid, search and category control. Tiles reflect the categories and resource counts from the local catalogue. Choosing a tile filters the existing resource catalogue. Searching, advanced filters, All resources and the archive toggle expose resource details and management. The application preserves the existing Add Resource, Edit, Archive and external link workflows.
 
 ## Settings — Approved
 

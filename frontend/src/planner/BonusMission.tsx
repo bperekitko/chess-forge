@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Icon } from "../ui/Icon";
 import { Button, Card } from "../ui/components";
 import { errorText, plannerRequest, type ScheduledExercise } from "./plans";
 
@@ -10,22 +11,23 @@ type Draft = {
   minutes: number;
   templates: Selection[];
 };
-type Preview = Draft & { exercises: ScheduledExercise[] };
+export type BonusPreview = Draft & { exercises: ScheduledExercise[] };
 
 export function BonusMission({
   day,
   refreshKey,
   busy,
-  start,
+  preview,
+  setPreview,
 }: {
   day: string;
   refreshKey: string;
   busy: boolean;
-  start: (draft: Draft) => void;
+  preview: BonusPreview | undefined;
+  setPreview: (preview: BonusPreview | undefined) => void;
 }) {
   const [options, setOptions] = useState<Options>();
   const [minutes, setMinutes] = useState<string>();
-  const [preview, setPreview] = useState<Preview>();
   const [error, setError] = useState("");
   const [generating, setGenerating] = useState(false);
 
@@ -58,7 +60,7 @@ export function BonusMission({
     setError("");
     try {
       setPreview(
-        await plannerRequest<Preview>("/sessions/bonus/preview", {
+        await plannerRequest<BonusPreview>("/sessions/bonus/preview", {
           method: "POST",
           body: { minutes: Number(duration) },
         }),
@@ -72,9 +74,12 @@ export function BonusMission({
   }
 
   return (
-    <Card>
-      <div className="planner-stack">
-        <h2 className="dashboard-eyebrow">Bonus Mission</h2>
+    <Card className="dashboard-bonus">
+      <div className="bonus-layout" data-preview={Boolean(preview)}>
+        <h2 className="dashboard-card-title">
+          <Icon name="star" />
+          Bonus Mission
+        </h2>
         <label className="bonus-duration">
           Duration (minutes)
           <input
@@ -90,34 +95,8 @@ export function BonusMission({
             }}
           />
         </label>
-        {preview && (
-          <ol className="planner-today-exercises">
-            {preview.exercises.map((exercise) => (
-              <li key={exercise.id}>
-                <strong>{exercise.name}</strong> · {exercise.minutes} min
-                {exercise.instructions && <p>{exercise.instructions}</p>}
-              </li>
-            ))}
-          </ol>
-        )}
         {error && <p role="alert">{error}</p>}
         <div className="planner-actions">
-          {preview && (
-            <Button
-              className="button button-primary"
-              disabled={busy || generating}
-              onClick={() =>
-                start({
-                  id: preview.id,
-                  day: preview.day,
-                  minutes: preview.minutes,
-                  templates: preview.templates,
-                })
-              }
-            >
-              Start Bonus Mission
-            </Button>
-          )}
           <Button
             className={preview ? "button" : "button button-primary"}
             disabled={!valid || busy || generating}

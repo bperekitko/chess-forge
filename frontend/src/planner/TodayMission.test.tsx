@@ -66,7 +66,7 @@ test("shows scheduled instructions, duration and resource names", async () => {
   );
   render(<TodayMission />);
   expect(await screen.findByText("Verify variations")).toBeTruthy();
-  expect(screen.getByText("20 minutes planned")).toBeTruthy();
+  expect(screen.getByLabelText("20 minutes planned")).toBeTruthy();
   expect(screen.getByText("Resource: Analysis notebook")).toBeTruthy();
   expect(
     await screen.findByRole("button", { name: "Start Training" }),

@@ -51,6 +51,7 @@ test("filters the live catalogue by all controls and identifies inaccessible res
   const filters = await screen.findByRole("group", {
     name: "Filter training resources",
   });
+  fireEvent.click(screen.getByRole("button", { name: "All resources" }));
   const results = screen.getByRole("list", { name: "Training resources" });
   expect(
     within(results)
@@ -101,7 +102,7 @@ test("retries loading and preserves edits when validation or saving fails", asyn
     "Unable to load training resources.",
   );
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-  await screen.findByRole("heading", { name: "Lichess Puzzles" });
+  await screen.findByRole("list", { name: "Training categories" });
   fireEvent.click(screen.getByRole("button", { name: "Add Resource" }));
 
   const editor = screen.getByRole("group", { name: "Resource details" });

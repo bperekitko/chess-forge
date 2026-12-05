@@ -24,7 +24,10 @@ export function App() {
   const [attempt, setAttempt] = useState(0);
   const route = routes.find(({ path }) => path === pathname);
   const page = route ? messages.pages[route.key] : undefined;
-  const title = page?.title ?? messages.missingTitle;
+  const title =
+    route?.key === "library"
+      ? "Training Library"
+      : (page?.title ?? messages.missingTitle);
   const heading = useRef<HTMLHeadingElement>(null);
   const previousPath = useRef(pathname);
   const previousSetup = useRef(false);
@@ -85,7 +88,15 @@ export function App() {
                 active={pathname === path}
                 onClick={(event) => followLink(event, path)}
               >
-                <Icon name={key} />
+                <Icon
+                  name={
+                    key === "library"
+                      ? "book"
+                      : key === "training"
+                        ? "dumbbell"
+                        : key
+                  }
+                />
                 <span>{messages.pages[key].title}</span>
               </NavigationItem>
             ))}
