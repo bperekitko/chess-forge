@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from backup_helpers import pre_update_snapshot
 from httpx import AsyncClient, Response
 from test_calendar import ROOT, detail, outcome
 from test_configuration import HEADERS
@@ -224,7 +225,7 @@ async def test_migration_preserves_regular_execution_and_correction(tmp_path: Pa
         assert await detail(client) == previous
         assert (await overview(client))["active_ms"] == 8_000
 
-    (backup,) = tmp_path.glob("backups/pre-migration-*.sqlite3")
+    backup = pre_update_snapshot(tmp_path)
     with closing(sqlite3.connect(backup)) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
             "0008_calendar_history",

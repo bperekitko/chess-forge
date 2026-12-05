@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 from alembic import command
 from alembic.config import Config
+from backup_helpers import pre_update_snapshot
 from httpx import AsyncClient, Response
 from test_configuration import HEADERS, run_app
 from test_planner import REST, exercise, mission, plan, save, setup
@@ -352,7 +353,7 @@ async def test_import_migration_preserves_existing_plan(tmp_path: Path) -> None:
 
     async with run_app(db) as client:
         assert (await client.get(f"{ROOT}/plans")).json() == [previous]
-    (backup,) = (tmp_path / "backups").glob("*.sqlite3")
+    backup = pre_update_snapshot(tmp_path)
     with closing(sqlite3.connect(backup)) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
             "0004_planner",

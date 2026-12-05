@@ -1,6 +1,4 @@
-import sqlite3
-from contextlib import closing
-from datetime import UTC, datetime
+from collections.abc import Callable
 from pathlib import Path
 
 from alembic import command
@@ -10,30 +8,36 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import Engine
 
 
-def migrate_database(engine: Engine, database: Path) -> None:
+def migration_config() -> Config:
     config = Config()
     config.set_main_option(
         "script_location", str(Path(__file__).with_name("migrations")).replace("%", "%%")
     )
-    expected = set(ScriptDirectory.from_config(config).get_heads())
+    return config
+
+
+def migrate_database(
+    engine: Engine,
+    database: Path,
+    *,
+    before_upgrade: Callable[[], object] | None = None,
+    protect: bool = True,
+    revision: str = "head",
+) -> None:
+    config = migration_config()
+    expected = set(ScriptDirectory.from_config(config).get_revisions(revision))
     existing = database.exists()
 
     with engine.connect() as connection:
         context = MigrationContext.configure(connection)
-        if set(context.get_current_heads()) == expected:
+        if set(context.get_current_heads()) == {item.revision for item in expected}:
             return
 
-    if existing:
-        backup_directory = database.parent / "backups"
-        backup_directory.mkdir(mode=0o700, exist_ok=True)
-        timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
-        snapshot = backup_directory / f"pre-migration-{timestamp}.sqlite3"
-        with (
-            closing(sqlite3.connect(database)) as source,
-            closing(sqlite3.connect(snapshot)) as target,
-        ):
-            source.backup(target)
+    if existing and protect:
+        if before_upgrade is None:
+            raise RuntimeError("An existing database requires a pre-update backup callback.")
+        before_upgrade()
 
     with engine.begin() as connection:
         config.attributes["connection"] = connection
-        command.upgrade(config, "head")
+        command.upgrade(config, revision)

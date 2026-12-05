@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from backup_helpers import pre_update_snapshot
 from httpx import ASGITransport, AsyncClient
 
 from backend.app import create_app
@@ -176,7 +177,7 @@ async def test_upgrade_from_08_2_preserves_existing_database_and_snapshot(tmp_pa
 
     async with run_app(database) as client:
         assert (await client.get("/api/configuration")).json() == {"configuration": None}
-    (snapshot,) = (tmp_path / "backups").glob("*.sqlite3")
+    snapshot = pre_update_snapshot(tmp_path)
     for path, revision in [(database, "0009_bonus_sessions"), (snapshot, "0001_foundation")]:
         with closing(sqlite3.connect(path)) as connection:
             assert connection.execute("SELECT value FROM sentinel").fetchone() == ("keep",)

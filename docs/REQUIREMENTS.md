@@ -5,7 +5,7 @@ Status definitions are maintained in the [README](../README.md#status-convention
 ## Current Work Scope — Approved
 
 - Stage 08.1 Project Foundation and stage 08.3 Onboarding & Profile were accepted by the user. Stage 08.2 passed code review and awaits visual acceptance.
-- The user accepted stage 08.4.1 Training Library after code review and nine manual checks. Stage 08.4.2 Training Planner passed all 11 manual acceptance tests and was accepted by the user. Stages 08.4.3 and 08.5 were accepted. Stage 08.6 Calendar & History was accepted after code review, CI and all nine manual checks. Stage 08.7 Dashboard & Streak is implemented and awaits code review and user acceptance. Stage 08.8 and later require separate authorization.
+- The user accepted stage 08.4.1 Training Library after code review and nine manual checks. Stage 08.4.2 Training Planner passed all 11 manual acceptance tests and was accepted by the user. Stages 08.4.3 and 08.5 were accepted. Stage 08.6 Calendar & History was accepted after code review, CI and all nine manual checks. Stage 08.7 Dashboard & Streak, including Bonus Mission, passed code review, CI and all 12 manual checks and was accepted. Stage 08.8 Backup & Recovery is implemented and awaits code review and user acceptance. Stage 08.9 and later require separate authorization.
 
 The [manual planner](TRAINING_PLANNER.md#stage-0842-manual-planner--implemented) implements program scheduling, reusable exercise snapshots, Library access checks, recurring and date-specific budgets, and Overview's read-only current mission. Acceptance for future import and execution remains with their respective stages.
 

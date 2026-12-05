@@ -1,14 +1,17 @@
 import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, suppress
+from contextlib import asynccontextmanager
 from pathlib import Path
 
+from anyio import to_thread
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
+from backend.api.backup import backup_router
 from backend.api.calendar import calendar_router
 from backend.api.health import health_router
 from backend.api.library import library_router
@@ -17,9 +20,12 @@ from backend.api.planner import planner_router
 from backend.api.profile import configuration_router
 from backend.api.session import session_router
 from backend.core.config import DEFAULT_PORT
+from backend.core.restore_gate import RestoreGate, RestoreMiddleware
 from backend.core.security import local_requests_only
 from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database
+from backend.modules.backup.archive import APP_VERSION
+from backend.modules.backup.service import ERRORS, BackupService
 from backend.modules.library.store import ResourceStore
 from backend.modules.planner.service import TrainingPlanner
 from backend.modules.planner.transfer import PlanTransfer
@@ -29,49 +35,107 @@ from backend.modules.session.service import TrainingSessions
 logger = logging.getLogger(__name__)
 
 
-async def checkpoint_sessions(sessions: TrainingSessions) -> None:
-    while True:
-        await asyncio.sleep(1)
+def initialize(
+    engine: Engine,
+) -> tuple[ProfileStore, ResourceStore, TrainingPlanner, TrainingSessions]:
+    profiles = ProfileStore(engine)
+    resources = ResourceStore(engine)
+    resources.seed()
+    planner = TrainingPlanner(engine, profiles, resources)
+    planner.seed()
+    sessions = TrainingSessions(planner)
+    sessions.recover()
+    return profiles, resources, planner, sessions
+
+
+async def maintenance(
+    stop: asyncio.Event,
+    gate: RestoreGate,
+    sessions: TrainingSessions,
+    backups: BackupService,
+) -> None:
+    loop = asyncio.get_running_loop()
+    next_backup = loop.time() + 60
+    task: asyncio.Task[None] | None = None
+    while not stop.is_set():
         try:
-            await asyncio.to_thread(sessions.checkpoint)
-        except SQLAlchemyError:
-            logger.exception("Could not save the training timer checkpoint")
+            await asyncio.wait_for(stop.wait(), timeout=1)
+            break
+        except TimeoutError:
+            pass
+        async with gate.enter() as granted:
+            if not granted:
+                continue
+            try:
+                await to_thread.run_sync(sessions.checkpoint)
+            except SQLAlchemyError:
+                logger.exception("Could not save the training timer checkpoint")
+            if loop.time() >= next_backup:
+                # A separate task lets the one-second timer checkpoint continue during backup.
+                next_backup = loop.time() + 60
+                if task is None or task.done():
+                    task = asyncio.create_task(run_backup_check(gate, backups))
+    if task is not None:
+        await task
+
+
+async def run_backup_check(gate: RestoreGate, backups: BackupService) -> None:
+    async with gate.enter() as granted:
+        if granted:
+            try:
+                await to_thread.run_sync(backups.scheduled)
+            except ERRORS:
+                logger.exception("Could not check scheduled backups")
 
 
 def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None = None) -> FastAPI:
     engine = create_database_engine(database)
+    gate = RestoreGate()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        backups = BackupService(database)
+        app.state.backups = backups
         try:
-            migrate_database(engine, database)
-            app.state.profile_store = ProfileStore(engine)
-            app.state.resource_store = ResourceStore(engine)
-            app.state.resource_store.seed()
-            app.state.training_planner = TrainingPlanner(
-                engine, app.state.profile_store, app.state.resource_store
-            )
-            app.state.training_planner.seed()
-            app.state.plan_transfer = PlanTransfer(app.state.training_planner)
-            sessions = TrainingSessions(app.state.training_planner)
-            sessions.recover()
+            if (
+                database.is_file()
+                and backups.preferences.installed_version is not None
+                and backups.preferences.installed_version != APP_VERSION
+            ):
+                backups.create("pre-update")
+                migrate_database(engine, database, protect=False)
+            else:
+                migrate_database(
+                    engine, database, before_upgrade=lambda: backups.create("pre-update")
+                )
+            profiles, resources, planner, sessions = initialize(engine)
+            app.state.profile_store = profiles
+            app.state.resource_store = resources
+            app.state.training_planner = planner
+            app.state.plan_transfer = PlanTransfer(planner)
             app.state.training_sessions = sessions
-            checkpoint = asyncio.create_task(checkpoint_sessions(sessions))
+            backups.installed()
+            stop = asyncio.Event()
+            periodic = asyncio.create_task(maintenance(stop, gate, sessions, backups))
+            startup = asyncio.create_task(run_backup_check(gate, backups))
             try:
                 yield
             finally:
-                checkpoint.cancel()
-                with suppress(asyncio.CancelledError):
-                    await checkpoint
+                stop.set()
+                await periodic
+                await startup
                 sessions.checkpoint(pause=True)
         finally:
+            backups.close()
             engine.dispose()
 
     app = FastAPI(
         title="ChessForge", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
     )
+    app.add_middleware(RestoreMiddleware, gate=gate)
     app.middleware("http")(local_requests_only(port))
     app.include_router(health_router(engine))
+    app.include_router(backup_router(engine, initialize))
     app.include_router(configuration_router())
     app.include_router(library_router())
     app.include_router(planner_router())

@@ -165,7 +165,7 @@ Save settings automatically. Stage 08.3 exposes Player Profile, Training Schedul
 - **Approved:** functional Training Planner behavior in TRAINING_PLANNER.md, including the initial import/manual approach and session controls.
 - **TBD:** detailed planning/review/adaptation algorithms, setup validation, analytical export schemas, remaining data formats, reward deduplication/overlap, and historical correction rules. History corrections must trigger XP recalculation under the approved gamification rules.
 - **Approved:** Linux/Windows/macOS targets and the stack in ARCHITECTURE.md; Ubuntu is the initial validation environment. Exact versions/compatibility and platform-specific validation remain TBD.
-- **Approved:** Backup & Recovery design in ARCHITECTURE.md (status/latest success, available backups, location/usage, Create/Restore Backup, Export All Data, Change Backup Location). Basic backup/restore belongs to 0.1; the full management UI and advanced automation may follow incrementally.
+- **Approved:** stage 08.8 implements Backup & Recovery in Settings as described in [Backup & Recovery Operations](BACKUP_RECOVERY.md).
 
 ## Stage 08.5 Session Interface — Implemented
 
@@ -176,3 +176,7 @@ Overview shows **Start Training** for a scheduled mission with exercises. During
 **Reset session** in a completed or partial summary opens an inline confirmation that lists the results, notes, difficulty ratings and training time that will be discarded. **Cancel** retains the session. After **Confirm reset**, Overview shows the mission currently scheduled for today, if any.
 
 **Enable timer sound** unlocks audio through a click in the current page. **Mute timer sound** silences the alert. The visual expiration announcement and overtime remain available if audio is blocked or muted. Opening a new page or refreshing requires another click to enable audio.
+
+## Stage 08.8 Backup & Recovery — Implemented
+
+Settings has keyboard-operable Configuration and Backup & Recovery tabs within the existing shell. Backup management uses the shared dark cards, controls and status treatment. The restore preview identifies the selected archive, places focus on the confirmation heading, explains the replacement, and requires a separate Confirm Restore action. Settings displays storage and creation results reported by the backend.

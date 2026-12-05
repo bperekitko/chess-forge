@@ -10,6 +10,7 @@ from uuid import UUID
 import pytest
 from alembic import command
 from alembic.config import Config
+from backup_helpers import pre_update_snapshot
 from httpx import ASGITransport, AsyncClient, Response
 from test_configuration import HEADERS, ORIGIN
 from test_plan_import import approve, preview
@@ -387,7 +388,7 @@ async def test_migration_preserves_existing_program_and_creates_backup(tmp_path:
         assert (await client.get("/api/planner/plans")).json()[0] == saved
         service.today = lambda: date.fromisoformat(mission(saved)["day"])
         assert (await start(client, mission(saved))).is_success
-    (backup,) = tmp_path.glob("backups/pre-migration-*.sqlite3")
+    backup = pre_update_snapshot(tmp_path)
     with closing(sqlite3.connect(backup)) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
             "0005_plan_import",

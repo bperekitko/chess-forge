@@ -137,3 +137,7 @@ The upgrade reconstructs known days from existing sessions and the active plan. 
 ### Bonus Mission persistence
 
 Migration 0009 adds a checked session kind and allows a null plan-version reference for bonus sessions. The existing mission identifier stores a bonus preview identifier for retry safety, scoped to the date. Exercise definitions, access references and results are stored in the shared execution snapshots. The single unfinished-session index covers both kinds. The migration preserves regular sessions, exercises and correction logs in the same transaction. Old correction snapshots default to regular. Downgrading is refused while bonus history exists.
+
+## Stage 08.8 Backup and Recovery — Implemented
+
+No application schema migration is required. Backup location, policy, last successful creation and period markers are stored in an atomically replaced `backup-settings.json` beside the live database. These are per-installation choices. ZIP snapshots include the complete user database and a manifest that records the format, type, schema revision and checksum. The JSON export serializes the application tables as data. See [Backup & Recovery Operations](BACKUP_RECOVERY.md).

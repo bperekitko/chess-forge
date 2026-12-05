@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 from alembic import command
 from alembic.config import Config
+from backup_helpers import pre_update_snapshot
 from httpx import AsyncClient, Response
 from test_configuration import HEADERS, run_app
 
@@ -328,7 +329,7 @@ async def test_migration_from_library_preserves_data_and_snapshot(tmp_path: Path
         resource = (await client.get(f"/api/resources/{saved_resource.id}")).json()
         assert resource == saved_resource.model_dump(mode="json")
         assert (await client.get(f"{ROOT}/plans")).json() == []
-    (snapshot,) = (tmp_path / "backups").glob("*.sqlite3")
+    snapshot = pre_update_snapshot(tmp_path)
     with closing(sqlite3.connect(snapshot)) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
             "0003_library",

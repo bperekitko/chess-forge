@@ -148,3 +148,13 @@ Reset regressions cover completed and partial sessions, confirmation and cancell
 3. Start a bonus. Pause, reload, resume and finish with result, notes and difficulty. Check recovery and the labeled Calendar record.
 4. Finish a bonus on a rest date and one after a completed regular mission. Verify one streak credit per date, unchanged scheduled-mission completion and increased lifetime totals.
 5. Finish a bonus early or skip an exercise. Verify it does not break the streak. Correct and reset bonus history, then verify the recalculated totals and preserved regular records.
+
+## Stage 08.8 Manual Acceptance Checklist
+
+1. Open Settings. Verify Configuration still autosaves and that both tabs work by keyboard and on a narrow screen. Confirm the main navigation retains the existing set of destinations.
+2. Create a manual backup. Verify its timestamp, type, size, latest-success status and location. Change the backup location to an existing external folder, create another backup and verify the first archive is still present.
+3. With the new drive disconnected, try a backup. Verify a useful error appears and earlier archives remain available when the drive is reconnected. Check the persisted location, policy and retention after restarting.
+4. With known profile and training records, create a backup, edit the data, validate the listed backup, and cancel. Check that the edit remains. Confirm restoration on a second attempt. Verify reloaded history and a Pre-Restore archive of the edited state.
+5. Repeat with an older compatible ZIP chosen from disk. Verify a modified ZIP is rejected and an unfinished timer prevents confirmation. Finish the timer and verify restoration succeeds.
+6. Set low automatic retention values and verify daily, weekly and monthly archives occur once per local period as applicable. Verify only the intended types are pruned and manual archives remain.
+7. Download Export All Data while offline. Inspect configuration, identifiers, session and correction records in the JSON. Verify ZIP restoration rejects the JSON file.

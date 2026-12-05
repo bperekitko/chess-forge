@@ -131,5 +131,38 @@ test("completes setup and edits configuration offline with the real local API", 
   await expect(
     page.getByRole("heading", { name: "Set up ChessForge" }),
   ).toHaveCount(0);
+  const settingsTabs = page.getByRole("tablist", { name: "Settings sections" });
+  await settingsTabs.getByRole("tab", { name: "Configuration" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(
+    settingsTabs.getByRole("tab", { name: "Backup & Recovery" }),
+  ).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: "Create Backup" }).click();
+  await expect(page.getByText("Backup created and verified.")).toBeVisible();
+  const manualBackup = page.getByRole("button", {
+    name: /Restore Manual backup from/,
+  });
+  await expect(manualBackup).toBeVisible();
+
+  await settingsTabs.getByRole("tab", { name: "Configuration" }).click();
+  await name.fill("Changed after backup");
+  await expect(saveStatus).toHaveText("Saved");
+  await settingsTabs.getByRole("tab", { name: "Backup & Recovery" }).click();
+  await manualBackup.click();
+  await expect(
+    page.getByRole("heading", { name: "Confirm restore" }),
+  ).toBeFocused();
+  await expect(
+    page.getByText(/Restoring replaces the current profile/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Confirm Restore" }).click();
+  await expect(name).toHaveValue("Saved after retry");
+  await settingsTabs.getByRole("tab", { name: "Backup & Recovery" }).click();
+  await expect(
+    page.getByRole("button", { name: /Restore Pre-Restore backup from/ }),
+  ).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export All Data" }).click();
+  expect((await download).suggestedFilename()).toBe("chessforge-data-v1.json");
   expect(externalRequests).toEqual([]);
 });

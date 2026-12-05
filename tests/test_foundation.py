@@ -3,6 +3,7 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
+from backup_helpers import pre_update_snapshot
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
@@ -11,6 +12,7 @@ from backend.app import create_app
 from backend.core.config import PROJECT_ROOT, resolve_data_directory
 from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database
+from backend.modules.backup.service import BackupService
 
 ORIGIN = "http://127.0.0.1:8765"
 
@@ -85,10 +87,11 @@ def test_migration_backs_up_existing_wal_data_and_is_idempotent(tmp_path: Path) 
     database = tmp_path / "db"
     engine = create_database_engine(database)
     try:
+        backups = BackupService(database)
         with engine.begin() as writer:
             writer.exec_driver_sql("CREATE TABLE example (name TEXT)")
             writer.exec_driver_sql("INSERT INTO example VALUES ('existing')")
-        migrate_database(engine, database)
+        migrate_database(engine, database, before_upgrade=lambda: backups.create("pre-update"))
         migrate_database(engine, database)
 
         assert set(inspect(engine).get_table_names()) == {
@@ -114,7 +117,7 @@ def test_migration_backs_up_existing_wal_data_and_is_idempotent(tmp_path: Path) 
             "calendar_move",
             "session_history_change",
         }
-        (snapshot,) = (tmp_path / "backups").glob("*.sqlite3")
+        snapshot = pre_update_snapshot(tmp_path)
         with closing(sqlite3.connect(snapshot)) as connection:
             assert connection.execute("SELECT name FROM example").fetchone() == ("existing",)
             assert connection.execute("PRAGMA integrity_check").fetchone() == ("ok",)

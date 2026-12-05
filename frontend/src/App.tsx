@@ -8,7 +8,7 @@ import {
   type SavedConfiguration,
 } from "./profile/configuration";
 import { Onboarding } from "./profile/Onboarding";
-import { Settings } from "./profile/Settings";
+import { SettingsWorkspace } from "./profile/SettingsWorkspace";
 import { BackendStatus } from "./shell/BackendStatus";
 import { Icon } from "./ui/Icon";
 import { messages } from "./shell/messages";
@@ -143,7 +143,7 @@ export function App() {
               }
               headingRef={heading}
             />
-            <Settings
+            <SettingsWorkspace
               saved={saved}
               onSaved={setSaved}
               visible={route?.key === "settings"}

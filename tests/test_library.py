@@ -6,6 +6,7 @@ from uuid import UUID
 import pytest
 from alembic import command
 from alembic.config import Config
+from backup_helpers import pre_update_snapshot
 from test_configuration import HEADERS, payload, run_app
 
 from backend.core.config import PROJECT_ROOT
@@ -224,7 +225,7 @@ async def test_library_migration_keeps_08_3_configuration_and_snapshots_before_u
         assert configuration == previous.model_dump(mode="json")
         assert len((await client.get(RESOURCES)).json()) == 6
 
-    (snapshot,) = (tmp_path / "backups").glob("*.sqlite3")
+    snapshot = pre_update_snapshot(tmp_path)
     with closing(sqlite3.connect(snapshot)) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
             "0002_profile",

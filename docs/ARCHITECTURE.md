@@ -268,9 +268,10 @@ Default backup policy:
 | Backup type | Frequency | Retention |
 |---|---|---|
 | Daily | Once per day while application is in use | 7 |
-| Weekly | Weekly | 4 |
-| Monthly | Monthly | 12 |
+| Weekly | Once per local Monday–Sunday week | 4 |
+| Monthly | Once per local calendar month | 12 |
 | Pre-Update | Before application/database updates | 3 |
+| Pre-Restore | Before replacing the live database | 3 |
 | Manual | On demand | No automatic deletion |
 
 These defaults are user-configurable.
@@ -310,9 +311,7 @@ Backup & Recovery UI should support:
 - Export All Data.
 - Change Backup Location.
 
-Basic backup and restore are included in MVP. Full backup-management UI and advanced automation may be delivered incrementally.
-
-Document exact restore procedures, compatibility policies and archive validation during implementation.
+Stage 08.8 implements local backup management, scheduled creation and retention, verified restoration, and versioned JSON export. See [Backup & Recovery Operations](BACKUP_RECOVERY.md) for archive format, compatibility and recovery procedures.
 
 ## Related Specifications
 
@@ -328,10 +327,10 @@ Document exact restore procedures, compatibility policies and archive validation
 - Platform targets are Linux, Windows, and macOS. The 08.1 foundation was validated on Ubuntu. Cross-platform installers are later work.
 - The earlier Approved no-registration/no-authentication access model remains in force. The new wording “no mandatory authentication” does not introduce an optional authentication feature. Stage 08.1 implements the local HTTP boundary described below.
 - Startup migrates SQLite before serving the browser. The browser loads configuration from the local API and opens onboarding only when the API confirms setup is incomplete. See [Local configuration](CONFIGURATION.md).
-- Exact API contracts, adapter retries/rate limits, graphical packaging, updates, rollback, restore validation, and backup compatibility policies remain TBD. Foundation launch, request protections, instance control and logging are implemented as described below.
+- Remaining integration API contracts, adapter retries and rate limits, graphical packaging, and complete application update and rollback remain TBD. Foundation launch, request protections, instance control and logging are implemented as described below.
 - MVP approval includes streak behavior, and D-042 defines completion percentage for a single session. Daily aggregation, week boundaries, and detailed rescheduling edge cases remain open from Gamification Design. Resolve relevant acceptance-critical details before implementing those rules; do not silently invent them.
 - Versioned JSON plan interchange is Approved, including validation, preview, and user approval. The [v1 context and plan contracts](TRAINING_PLAN_IMPORT.md) define reference handling and validation. Future schema compatibility remains TBD. Automated diagnostic reports are unavailable in 0.1; importing a ChatGPT-prepared plan does not require them.
-- Full backup defaults describe the target strategy. Basic backup/restore is mandatory in 0.1; exact delivery boundaries for advanced automation and the full management UI remain TBD.
+- Stage 08.8 implements the approved backup defaults and management UI for 0.1.
 - Preserve the Approved weekly training hierarchy even though the conceptual entity table does not prescribe a separate WeeklyPlan entity. Exact mapping, cardinalities, and constraints remain TBD in DATA_MODEL.md.
 
 
@@ -341,7 +340,7 @@ Build the React frontend with Vite during installation. FastAPI serves the built
 
 The launcher binds only to IPv4 loopback, disables proxy-header trust, and holds a per-data-directory OS file lock through shutdown. The HTTP boundary validates the exact Host and any Origin, rejects foreign Fetch Metadata and requires the same Origin for write methods. Server responses restrict framing and resource loading. The server closes its database pool and releases the instance lock on shutdown.
 
-Use the platform user data directory for SQLite and rotating diagnostic logs. SQLite enables foreign keys and WAL on connection. Run Alembic at startup. The baseline revision adds only migration metadata. A pending upgrade of an existing database takes a SQLite snapshot before the migration. The user-facing backup archive and restore workflow are scheduled for stage 08.8.
+Use the platform user data directory for SQLite and rotating diagnostic logs. SQLite enables foreign keys and WAL on connection. Run Alembic at startup. The baseline revision adds only migration metadata. A pending upgrade of an existing database takes a SQLite snapshot before the migration. Stage 08.8 publishes verified pre-migration snapshots through the same ZIP backup service used by Settings.
 
 ### Training Library — Implemented
 

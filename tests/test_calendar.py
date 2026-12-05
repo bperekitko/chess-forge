@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from backup_helpers import pre_update_snapshot
 from httpx import AsyncClient
 from test_configuration import HEADERS
 from test_planner import DAY, END, REST, exercise, mission, plan, save
@@ -247,7 +248,7 @@ async def test_migration_from_session_presence_keeps_executions(tmp_path: Path) 
         assert migrated["version_id"] == expected_version
         assert migrated["sessions"][0]["session"] == finished
         assert (await client.get("/api/planner/plans")).json() == [saved]
-    (backup,) = tmp_path.glob("backups/pre-migration-*.sqlite3")
+    backup = pre_update_snapshot(tmp_path)
     with closing(sqlite3.connect(backup)) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
             "0007_session_presence",
