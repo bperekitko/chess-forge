@@ -70,10 +70,9 @@ test("supports direct routes, refresh and browser history", async ({
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       title === "Library" ? "Training Library" : title,
     );
-    await expect(page.getByRole("link", { name: title })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await expect(
+      page.getByRole("link", { name: title, exact: true }),
+    ).toHaveAttribute("aria-current", "page");
     expect((await page.reload())?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       title === "Library" ? "Training Library" : title,
