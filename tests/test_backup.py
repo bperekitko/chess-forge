@@ -10,6 +10,7 @@ from zipfile import ZipFile, ZipInfo
 
 import pytest
 from httpx import AsyncClient, Response
+from sqlalchemy import event
 from test_configuration import HEADERS, run_app
 from test_planner import mission
 from test_session import Clock, apply, running_app, seed, start
@@ -123,6 +124,23 @@ def test_sqlite_snapshot_and_scheduled_period_retention(tmp_path: Path) -> None:
         engine.dispose()
 
 
+def test_scheduled_storage_failure_is_reported_in_backup_status(tmp_path: Path) -> None:
+    database = tmp_path / "live.db"
+    engine = create_database_engine(database)
+    try:
+        migrate_database(engine, database)
+        location = tmp_path / "external"
+        location.mkdir()
+        service = BackupService(database)
+        service.configure(str(location), Policy())
+        location.rename(tmp_path / "disconnected")
+        service.scheduled()
+        assert "schedule" in service.status().errors
+        assert "unavailable" in service.status().errors["schedule"]
+    finally:
+        engine.dispose()
+
+
 @pytest.mark.anyio
 async def test_location_changes_and_unavailable_storage(tmp_path: Path) -> None:
     target = tmp_path / "external"
@@ -211,6 +229,49 @@ async def test_restore_round_trip_and_export_as_json(tmp_path: Path) -> None:
         status = await backup_status(client)
         assert status["latest_success"]["type"] == "pre-restore"
         assert (await confirm(client, simulation["token"])).status_code == 422
+
+
+@pytest.mark.anyio
+async def test_backup_listing_rejects_archive_with_invalid_database_checksum(
+    tmp_path: Path,
+) -> None:
+    async with run_app(tmp_path / "live.db") as client:
+        created = await manual(client)
+        identity = created["id"].replace("-", "")
+        archive_path = tmp_path / "backups" / f"chessforge-manual-{identity}.zip"
+        with ZipFile(archive_path) as source:
+            manifest = source.read(MANIFEST_ENTRY)
+        with ZipFile(archive_path, "w") as archive:
+            archive.writestr(MANIFEST_ENTRY, manifest)
+            archive.writestr(DATABASE_ENTRY, b"corrupted database contents")
+
+        status = await backup_status(client)
+        assert all(entry["manifest"]["id"] != created["id"] for entry in status["backups"])
+        assert "archives" in status["errors"]
+
+
+def test_json_export_opens_explicit_read_snapshot(tmp_path: Path) -> None:
+    database = tmp_path / "live.db"
+    engine = create_database_engine(database)
+    try:
+        migrate_database(engine, database)
+        service = BackupService(database)
+        snapshot_states: list[bool] = []
+
+        def capture(connection: Any, _cursor: Any, _statement: str, *_: Any) -> None:
+            driver_connection = connection.connection.driver_connection
+            snapshot_states.append(driver_connection.in_transaction)
+
+        event.listen(engine, "before_cursor_execute", capture)
+        try:
+            exported = service.export(engine)
+        finally:
+            event.remove(engine, "before_cursor_execute", capture)
+
+        assert exported["format"] == "chessforge-data-export"
+        assert snapshot_states and all(snapshot_states)
+    finally:
+        engine.dispose()
 
 
 @pytest.mark.anyio

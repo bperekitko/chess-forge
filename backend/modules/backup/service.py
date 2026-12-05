@@ -174,18 +174,24 @@ class BackupService:
             self.settings_error = None
             return self.status()
 
-    def _entries(self) -> tuple[list[BackupEntry], int]:
+    def _verify_archive(self, path: Path) -> Manifest:
+        with TemporaryDirectory(prefix=".verify-", dir=self.database.parent) as folder:
+            return read_archive(path, Path(folder) / "verified.sqlite3")
+
+    def _entries(self, *, verify_integrity: bool = False) -> tuple[list[BackupEntry], int]:
         entries = []
         ignored = 0
         if self.location == self.default_location and not self.location.exists():
             return [], ignored
+        if not self.location.is_dir():
+            raise BackupError("The configured backup folder is unavailable.")
         for path in self.location.iterdir():
             if not path.name.startswith("chessforge-") or path.suffix != ".zip":
                 continue
             if path.is_symlink() or not path.is_file():
                 continue
             try:
-                manifest = read_archive(path)
+                manifest = self._verify_archive(path) if verify_integrity else read_archive(path)
                 if manifest.filename == path.name:
                     entries.append(BackupEntry(manifest=manifest, size_bytes=path.stat().st_size))
                 else:
@@ -202,7 +208,7 @@ class BackupService:
             try:
                 if not self.location.is_dir() and self.location != self.default_location:
                     raise BackupError("The configured backup folder is unavailable.")
-                entries, ignored = self._entries()
+                entries, ignored = self._entries(verify_integrity=True)
                 used: int | None = sum(item.size_bytes for item in entries)
                 free: int | None = shutil.disk_usage(
                     self.location if self.location.is_dir() else self.database.parent
@@ -284,7 +290,7 @@ class BackupService:
         ]
         for expired in owned[keep - 1 :]:
             path = self.location / expired.filename
-            if not path.is_symlink() and read_archive(path) == expired:
+            if not path.is_symlink() and self._verify_archive(path) == expired:
                 path.unlink()
 
     def scheduled(self) -> None:
@@ -294,19 +300,34 @@ class BackupService:
             now = self.now()
             if self.pending is not None and self.pending.expires_at <= monotonic():
                 self.close()
-            entries, _ = self._entries()
+            try:
+                entries, _ = self._entries()
+            except ERRORS as error:
+                self.errors["schedule"] = str(error)
+                return
+            self.errors.pop("schedule", None)
             for kind in AUTOMATIC:
                 if not getattr(self.preferences.policy, kind):
                     continue
                 current = period(kind, now)
                 if self.preferences.periods.get(kind, "") >= current:
                     continue
-                if any(
-                    entry.manifest.type == kind
-                    and entry.manifest.installation_id == self.preferences.installation_id
-                    and period(kind, entry.manifest.created_at) == current
-                    for entry in entries
-                ):
+                already_created = False
+                for entry in entries:
+                    manifest = entry.manifest
+                    if (
+                        manifest.type == kind
+                        and manifest.installation_id == self.preferences.installation_id
+                        and period(kind, manifest.created_at) == current
+                    ):
+                        try:
+                            already_created = (
+                                self._verify_archive(self.location / manifest.filename) == manifest
+                            )
+                        except ERRORS:
+                            already_created = False
+                        break
+                if already_created:
                     continue
                 try:
                     self.create(kind)
@@ -400,20 +421,23 @@ class BackupService:
 
     def export(self, engine: sa.Engine) -> dict[str, object]:
         with engine.connect() as connection:
-            metadata = sa.MetaData()
-            metadata.reflect(bind=connection)
-            rows = {
-                name: [dict(row) for row in connection.execute(table.select()).mappings()]
-                for name, table in sorted(metadata.tables.items())
-                if name != "alembic_version"
-            }
-            return {
-                "format": "chessforge-data-export",
-                "version": 1,
-                "application_version": APP_VERSION,
-                "schema_revision": connection.scalar(
-                    sa.text("SELECT version_num FROM alembic_version")
-                ),
-                "exported_at": self.now().isoformat(),
-                "tables": jsonable_encoder(rows),
-            }
+            # create_database_engine keeps sqlite3 autocommit disabled. The DBAPI
+            # transaction spans reflection and every table read on this connection.
+            with connection.begin():
+                metadata = sa.MetaData()
+                metadata.reflect(bind=connection)
+                rows = {
+                    name: [dict(row) for row in connection.execute(table.select()).mappings()]
+                    for name, table in sorted(metadata.tables.items())
+                    if name != "alembic_version"
+                }
+                return {
+                    "format": "chessforge-data-export",
+                    "version": 1,
+                    "application_version": APP_VERSION,
+                    "schema_revision": connection.scalar(
+                        sa.text("SELECT version_num FROM alembic_version")
+                    ),
+                    "exported_at": self.now().isoformat(),
+                    "tables": jsonable_encoder(rows),
+                }
