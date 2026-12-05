@@ -3,6 +3,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -124,7 +125,7 @@ test("retries loading and preserves edits when validation or saving fails", asyn
   expect((await screen.findByRole("alert")).textContent).toContain(
     "HTTP or HTTPS",
   );
-  expect(document.activeElement).toBe(url);
+  await waitFor(() => expect(document.activeElement).toBe(url));
   fireEvent.change(url, { target: { value: "" } });
   fireEvent.click(save);
   expect((await screen.findByRole("alert")).textContent).toContain(
