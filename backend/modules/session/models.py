@@ -12,6 +12,7 @@ from backend.modules.planner.models import (
     ScheduledExercise,
 )
 
+SessionKind = Literal["regular", "bonus"]
 SessionStatus = Literal["in_progress", "completed", "partial"]
 ExecutionStatus = Literal["unfinished", "completed", "skipped"]
 Difficulty = Annotated[int, Field(strict=True, ge=1, le=5)]
@@ -74,8 +75,9 @@ class Execution(ExerciseRecord):
 
 class Session(Model):
     id: UUID
-    version_id: UUID
+    version_id: UUID | None
     mission_id: UUID
+    kind: SessionKind = "regular"
     day: CalendarDate
     status: SessionStatus
     revision: Revision

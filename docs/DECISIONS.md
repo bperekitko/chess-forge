@@ -274,6 +274,10 @@ The user authorized the weekly and monthly calendar, annual activity heatmap, fi
 
 **Approved:** Use the calendar's existing daily credit and effective history for dashboard metrics. Calculate the read model from the published schedule, effective executions and move provenance on demand. A separate persisted streak counter would duplicate state that can change after a correction, reset or reschedule. See the [approved formulas](GAMIFICATION.md#consistency-metrics--approved) and [data model](DATA_MODEL.md#stage-087-dashboard-and-streak--implemented).
 
+## D-045 — Stage 08.7 Bonus Mission — Approved
+
+Represent bonus training as an explicit kind of training session. Bonus sessions share execution snapshots, recovery, the single unfinished-session constraint and correction history. They have no plan version and do not create published calendar obligations. Preview generation reads the local template catalogue and effective history. Starting revalidates the preview in the transaction that creates the session. See [Bonus Mission](TRAINING_PLANNER.md#stage-087-bonus-mission--approved-and-implemented).
+
 ## Pending Decisions
 
 | ID | Topic | Status | Current position |

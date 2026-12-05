@@ -133,3 +133,7 @@ The upgrade reconstructs known days from existing sessions and the active plan. 
 ## Stage 08.7 Dashboard and Streak — Implemented
 
 `GET /api/planner/calendar/dashboard` derives a dashboard snapshot from the published calendar, ordered move provenance, stored sessions and their latest effective corrections. SQLite provides a consistent read across these sources. No schema migration, streak counters or metric cache are introduced. Resetting a timer session removes its effects from the next dashboard snapshot. Manual sessions and corrections enter through the existing history log. See [Gamification Design](GAMIFICATION.md#consistency-metrics--approved) for formulas.
+
+### Bonus Mission persistence
+
+Migration 0009 adds a checked session kind and allows a null plan-version reference for bonus sessions. The existing mission identifier stores a bonus preview identifier for retry safety, scoped to the date. Exercise definitions, access references and results are stored in the shared execution snapshots. The single unfinished-session index covers both kinds. The migration preserves regular sessions, exercises and correction logs in the same transaction. Old correction snapshots default to regular. Downgrading is refused while bonus history exists.

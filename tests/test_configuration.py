@@ -177,7 +177,7 @@ async def test_upgrade_from_08_2_preserves_existing_database_and_snapshot(tmp_pa
     async with run_app(database) as client:
         assert (await client.get("/api/configuration")).json() == {"configuration": None}
     (snapshot,) = (tmp_path / "backups").glob("*.sqlite3")
-    for path, revision in [(database, "0008_calendar_history"), (snapshot, "0001_foundation")]:
+    for path, revision in [(database, "0009_bonus_sessions"), (snapshot, "0001_foundation")]:
         with closing(sqlite3.connect(path)) as connection:
             assert connection.execute("SELECT value FROM sentinel").fetchone() == ("keep",)
             assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (

@@ -361,6 +361,9 @@ export function TrainingSession({
   const currentId = current.exercise_id;
   return (
     <Card>
+      {session.kind === "bonus" && (
+        <p className="dashboard-eyebrow">Bonus Mission</p>
+      )}
       <div className="planner-stack">
         <h2 className="configuration-heading">Training session</h2>
         <p>
@@ -431,9 +434,11 @@ export function SessionSummary({
   busy: boolean;
   onReset: () => void;
 }) {
-  const [confirmReset, setConfirmReset] = useState(false);
   return (
     <Card>
+      {session.kind === "bonus" && (
+        <p className="dashboard-eyebrow">Bonus Mission</p>
+      )}
       <div className="planner-stack">
         <h2 className="configuration-heading">Session summary</h2>
         <p>
@@ -493,27 +498,40 @@ export function SessionSummary({
             </div>
           );
         })}
-        <div className="planner-actions">
-          {confirmReset ? (
-            <>
-              <p>
-                Resetting this session permanently discards its recorded
-                results, notes, difficulty ratings and training time.
-              </p>
-              <Button disabled={busy} onClick={onReset}>
-                Confirm reset
-              </Button>
-              <Button disabled={busy} onClick={() => setConfirmReset(false)}>
-                Cancel
-              </Button>
-            </>
-          ) : (
-            <Button disabled={busy} onClick={() => setConfirmReset(true)}>
-              Reset session
-            </Button>
-          )}
-        </div>
+        <ResetSession busy={busy} onReset={onReset} />
       </div>
     </Card>
+  );
+}
+
+export function ResetSession({
+  busy,
+  onReset,
+}: {
+  busy: boolean;
+  onReset: () => void;
+}) {
+  const [confirmReset, setConfirmReset] = useState(false);
+  return (
+    <div className="planner-actions">
+      {confirmReset ? (
+        <>
+          <p>
+            Resetting this session permanently discards its recorded results,
+            notes, difficulty ratings and training time.
+          </p>
+          <Button disabled={busy} onClick={onReset}>
+            Confirm reset
+          </Button>
+          <Button disabled={busy} onClick={() => setConfirmReset(false)}>
+            Cancel
+          </Button>
+        </>
+      ) : (
+        <Button disabled={busy} onClick={() => setConfirmReset(true)}>
+          Reset session
+        </Button>
+      )}
+    </div>
   );
 }

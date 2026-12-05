@@ -21,6 +21,7 @@ export type Execution = RecordFields & {
 export type Session = {
   id: string;
   mission_id: string;
+  kind?: "regular" | "bonus";
   day: string;
   status: "in_progress" | "completed" | "partial";
   revision: number;

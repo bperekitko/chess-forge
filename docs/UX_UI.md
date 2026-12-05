@@ -49,6 +49,8 @@ Apply the unavailable-data rule in the progress overview: hide unavailable metri
 
 Stage 08.7 implements Overview with the mission and its primary Start Training button first, profile rating and campaign alongside it, a row of streak and consistency cards, weekly progress and a seven-day status strip, and an annual heatmap above lifetime totals. The approved sibling mockup guides the charcoal and gold palette, icon-led navigation, chess-piece artwork and desktop card layout. The mission card keeps instructions and resources accessible under Mission details. The workspace shares the dark theme, controls, navigation, activity legend and heatmap with the application shell and Calendar. The heatmap uses Monday rows and the current calendar year and scrolls horizontally in narrow layouts. Calendar offers individual date selection and history details.
 
+The Bonus Mission card appears on Overview on days without a scheduled mission and after regular completion. It offers an editable budget, a preview, regeneration, cancellation and the shared timer entry point. Calendar labels bonus executions and offers the same confirmation flow for resets.
+
 ## Active Training Session — Approved
 
 - Present exercises sequentially.

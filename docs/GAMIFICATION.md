@@ -159,3 +159,7 @@ Detailed challenge eligibility, completion criteria, and interactions with overl
 - Later detailed release assignments; MVP 0.1 boundaries are Approved in MVP.md.
 
 These open details do not reopen the approved event effects, reward values, persistence rules, or excluded mechanics. No implementation or technology choice is authorized by this document.
+
+## Bonus Mission — Approved
+
+A completed bonus on a rest date can credit that date once. A bonus adds no credit when the date already has regular completion credit and cannot replace a missed regular obligation, including a failed original rescheduling date. Partial, skipped and cancelled bonuses never break a streak. Effective active time and finished bonus executions join the lifetime totals. Weekly Completion, Monthly Consistency, Perfect Weeks and scheduled Calendar totals continue to use regular training. Calendar shows bonus executions separately in history. A correction or reset recomputes results from the remaining effective records.

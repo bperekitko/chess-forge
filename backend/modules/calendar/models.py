@@ -59,6 +59,7 @@ class CalendarDay(Model):
     version_id: UUID | None = None
     sessions: list[HistorySession] = Field(default_factory=list)
     moves: list[Move] = Field(default_factory=list)
+    bonus_only: bool = False
     can_reschedule: bool = False
     can_record: bool = False
     budget_minutes: int = 0

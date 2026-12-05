@@ -1287,3 +1287,17 @@
     grid-row: auto;
   }
 }
+
+.bonus-duration {
+  display: grid;
+  gap: var(--space-1);
+  width: min(100%, 12rem);
+}
+
+.bonus-duration input {
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--background);
+}

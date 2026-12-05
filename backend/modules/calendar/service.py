@@ -198,24 +198,38 @@ class TrainingCalendar:
             executions = history.get(day, [])
             planned = scheduled.get(day)
             finished = [item.session for item in executions if item.session.status != "in_progress"]
+            regular = [session for session in finished if session.kind == "regular"]
+            regular_executions = [item for item in executions if item.session.kind == "regular"]
             matching = [
                 session
-                for session in finished
+                for session in regular
                 if planned is not None and session.mission_id == planned.mission_id
             ]
-            credited = (matching or finished)[-1] if finished else None
+            credited = (matching or regular)[-1] if regular else None
+            bonus_only = (
+                planned is None
+                and not regular_executions
+                and any(
+                    session.kind == "bonus" and session.status == "completed"
+                    for session in finished
+                )
+            )
             if credited:
                 state: Activity = "completed" if credited.status == "completed" else "partial"
-            elif planned is None and not executions:
+            elif bonus_only:
+                state = "completed"
+            elif planned is None and not regular_executions:
                 state = "rest"
             else:
                 state = "missed" if day < today else "planned"
             reference = (
-                planned if planned is not None else (executions[-1].session if executions else None)
+                planned
+                if planned is not None
+                else (regular_executions[-1].session if regular_executions else None)
             )
             original = (
                 self._mission(connection, reference.version_id, reference.mission_id)
-                if reference is not None and include_missions
+                if reference is not None and reference.version_id is not None and include_missions
                 else None
             )
             unexecuted = planned is not None and all(
@@ -227,8 +241,8 @@ class TrainingCalendar:
                 else (
                     planned.budget_minutes
                     if planned is not None
-                    else executions[-1].session.budget_minutes
-                    if executions
+                    else regular_executions[-1].session.budget_minutes
+                    if regular_executions
                     else 0
                 )
             )
@@ -255,6 +269,7 @@ class TrainingCalendar:
                 if credited
                 else 0,
                 active_ms=sum(item.session.active_ms for item in executions),
+                bonus_only=bonus_only,
             )
             yield DailyActivity(
                 calendar=calendar,
@@ -263,19 +278,20 @@ class TrainingCalendar:
                 scheduled_budget=planned.budget_minutes if planned is not None else 0,
                 scheduled_credit=calendar.credited_minutes if matching else 0,
                 finished_count=len(finished),
-                finished={session.mission_id: session for session in finished},
+                finished={session.mission_id: session for session in regular},
             )
 
     @staticmethod
     def stats(days: list[CalendarDay]) -> PeriodStats:
         # Planned obligations are counted in Scheduled, and omitted from completion until due.
-        due = [day for day in days if day.state in ("completed", "partial", "missed")]
+        regular = [day for day in days if not day.bonus_only]
+        due = [day for day in regular if day.state in ("completed", "partial", "missed")]
         budget = sum(day.budget_minutes for day in due)
         return PeriodStats(
-            scheduled=sum(day.state != "rest" for day in days),
-            completed=sum(day.state == "completed" for day in days),
-            partial=sum(day.state == "partial" for day in days),
-            missed=sum(day.state == "missed" for day in days),
+            scheduled=sum(day.state != "rest" for day in regular),
+            completed=sum(day.state == "completed" for day in regular),
+            partial=sum(day.state == "partial" for day in regular),
+            missed=sum(day.state == "missed" for day in regular),
             active_ms=sum(day.active_ms for day in days),
             completion_percentage=100 * sum(day.credited_minutes for day in due) / budget
             if budget

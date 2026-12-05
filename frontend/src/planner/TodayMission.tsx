@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { BonusMission } from "./BonusMission";
 import { Icon } from "../ui/Icon";
 import { Button, Card } from "../ui/components";
 import { SessionSummary, TrainingSession } from "../session/TrainingSession";
@@ -298,6 +299,15 @@ export function TodayMission({ visible = true }: { visible?: boolean }) {
                 )}
               </div>
             </Card>
+          )}
+          {visible && snapshot && (
+            <BonusMission
+              key={day}
+              day={day}
+              refreshKey={`${session?.id ?? ""}:${session?.revision ?? ""}:${session?.status ?? ""}`}
+              busy={busy}
+              start={(draft) => void submit("/sessions/bonus", draft)}
+            />
           )}
         </>
       )}

@@ -6,6 +6,8 @@ from uuid import UUID, uuid4
 import sqlalchemy as sa
 from sqlalchemy.engine import RowMapping
 
+from backend.modules.library.models import Resource
+from backend.modules.planner.models import DailyMission
 from backend.modules.planner.rules import InvalidPlan, PlannerConflict
 from backend.modules.planner.service import TrainingPlanner
 from backend.modules.session.models import (
@@ -93,6 +95,7 @@ class TrainingSessions:
         return Session(
             id=row.id,
             version_id=row.version_id,
+            kind=row.kind,
             mission_id=row.mission_id,
             day=row.day,
             status=row.status,
@@ -128,7 +131,7 @@ class TrainingSessions:
                     connection.execute(
                         table.select()
                         .where(table.c.day == day)
-                        .order_by(table.c.started_at.desc())
+                        .order_by(table.c.started_at.desc(), table.c.id.desc())
                         .limit(1)
                     )
                     .mappings()
@@ -144,7 +147,9 @@ class TrainingSessions:
             previous = (
                 connection.execute(
                     table.select().where(
-                        table.c.day == data.day, table.c.mission_id == data.mission_id
+                        table.c.day == data.day,
+                        table.c.mission_id == data.mission_id,
+                        table.c.kind == "regular",
                     )
                 )
                 .mappings()
@@ -158,51 +163,61 @@ class TrainingSessions:
                 raise InvalidPlan("Only today’s mission can be started.")
             source = self.planner.session_mission(connection, data.day, data.mission_id)
             version_id, mission, budget, resources = source
-            if not mission.exercises:
-                raise InvalidPlan("Today’s mission has no exercises.")
-            session_id = uuid4()
-            now = self.clock()
-            connection.execute(
-                table.insert().values(
-                    id=session_id,
-                    version_id=version_id,
-                    mission_id=mission.id,
-                    day=mission.day,
-                    status="in_progress",
-                    revision=1,
-                    budget_minutes=budget,
-                    planned_minutes=mission.planned_minutes,
-                    started_at=datetime.now(UTC).isoformat(),
-                    anchor_ms=now,
-                    presence_until_ms=now + PRESENCE_GRACE_MS,
-                )
+            return self.start_mission(connection, version_id, mission, budget, resources)
+
+    def start_mission(
+        self,
+        connection: sa.Connection,
+        version_id: UUID | None,
+        mission: DailyMission,
+        budget: int,
+        resources: dict[UUID, Resource],
+    ) -> Session:
+        table = self.sessions
+        if not mission.exercises:
+            raise InvalidPlan("Today’s mission has no exercises.")
+        session_id = uuid4()
+        now = self.clock()
+        connection.execute(
+            table.insert().values(
+                id=session_id,
+                version_id=version_id,
+                kind="bonus" if version_id is None else "regular",
+                mission_id=mission.id,
+                day=mission.day,
+                status="in_progress",
+                revision=1,
+                budget_minutes=budget,
+                planned_minutes=mission.planned_minutes,
+                started_at=datetime.now(UTC).isoformat(),
+                anchor_ms=now,
+                presence_until_ms=now + PRESENCE_GRACE_MS,
             )
-            executions = []
-            for index, exercise in enumerate(mission.exercises):
-                resource = resources.get(exercise.resource_id) if exercise.resource_id else None
-                executions.append(
-                    {
-                        "session_id": session_id,
-                        "exercise_id": exercise.id,
-                        "original_position": index,
-                        "position": index,
-                        "definition": exercise.model_dump(mode="json"),
-                        "resource_name": resource.name if resource else None,
-                        "resource_url": resource.url if resource else None,
-                        "resource_reference": resource.reference if resource else None,
-                        "status": "unfinished",
-                        "planned_minutes": exercise.minutes,
-                        "active_ms": 0,
-                        "result": "",
-                        "notes": "",
-                        "difficulty": None,
-                    }
-                )
-            connection.execute(self.executions.insert(), executions)
-            row = (
-                connection.execute(table.select().where(table.c.id == session_id)).mappings().one()
+        )
+        executions = []
+        for index, exercise in enumerate(mission.exercises):
+            resource = resources.get(exercise.resource_id) if exercise.resource_id else None
+            executions.append(
+                {
+                    "session_id": session_id,
+                    "exercise_id": exercise.id,
+                    "original_position": index,
+                    "position": index,
+                    "definition": exercise.model_dump(mode="json"),
+                    "resource_name": resource.name if resource else None,
+                    "resource_url": resource.url if resource else None,
+                    "resource_reference": resource.reference if resource else None,
+                    "status": "unfinished",
+                    "planned_minutes": exercise.minutes,
+                    "active_ms": 0,
+                    "result": "",
+                    "notes": "",
+                    "difficulty": None,
+                }
             )
-            return self._snapshot(connection, row)
+        connection.execute(self.executions.insert(), executions)
+        row = connection.execute(table.select().where(table.c.id == session_id)).mappings().one()
+        return self._snapshot(connection, row)
 
     def _settle(
         self, connection: sa.Connection, session: RowMapping, current: RowMapping, now: int

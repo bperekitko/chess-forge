@@ -140,3 +140,11 @@ Reset regressions cover completed and partial sessions, confirmation and cancell
 5. Record a previous mission manually, correct its outcomes and active time, and reset a finished timer session. Open Overview after each change and check the recalculated metrics.
 6. Verify weekly completion includes future missions this week, monthly consistency includes only dates through today, and perfect weeks count only after Sunday. Check local midnight, a new month and a year boundary.
 7. Verify the seven-day strip, annual heatmap and activity legend match Calendar. Check that empty denominators and missing profile values produce no percentages or fabricated ratings, and verify core behavior with outbound traffic blocked.
+
+### Bonus Mission acceptance checklist
+
+1. Open Overview on a rest day without an active program or campaign. Verify the default daily budget, choose a shorter duration, preview, regenerate and cancel. Check that history and metrics stay unchanged.
+2. Check selection with archived, inaccessible and too-long templates. Verify an empty candidate set gives a clear explanation and changing access between preview and start rejects the stale selection.
+3. Start a bonus. Pause, reload, resume and finish with result, notes and difficulty. Check recovery and the labeled Calendar record.
+4. Finish a bonus on a rest date and one after a completed regular mission. Verify one streak credit per date, unchanged scheduled-mission completion and increased lifetime totals.
+5. Finish a bonus early or skip an exercise. Verify it does not break the streak. Correct and reset bonus history, then verify the recalculated totals and preserved regular records.

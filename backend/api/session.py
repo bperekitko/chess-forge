@@ -11,6 +11,13 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from backend.modules.planner.models import CalendarDate
 from backend.modules.planner.rules import InvalidPlan, PlannerConflict
+from backend.modules.session.bonus import (
+    BonusMissions,
+    BonusOptions,
+    BonusPreview,
+    GenerateBonus,
+    StartBonus,
+)
 from backend.modules.session.models import Command, ExerciseRecord, Session, StartSession
 from backend.modules.session.service import TrainingSessions
 
@@ -43,6 +50,19 @@ def session_router() -> APIRouter:
     @router.post("")
     def start(data: StartSession, sessions: Sessions) -> Session:
         return sessions.start(data)
+
+    @router.get("/bonus")
+    def bonus_options(sessions: Sessions) -> BonusOptions:
+        with sessions.engine.connect() as connection:
+            return BonusMissions(sessions).options(connection, sessions.today())
+
+    @router.post("/bonus/preview")
+    def preview_bonus(data: GenerateBonus, sessions: Sessions) -> BonusPreview:
+        return BonusMissions(sessions).generate(data)
+
+    @router.post("/bonus")
+    def start_bonus(data: StartBonus, sessions: Sessions) -> Session:
+        return BonusMissions(sessions).start(data)
 
     @router.get("/{session_id}/presence")
     async def presence(session_id: UUID, sessions: Sessions) -> StreamingResponse:

@@ -1,3 +1,4 @@
+import { ResetSession } from "../session/TrainingSession";
 import { useState } from "react";
 import { dateLabel, localDate, plannerRequest } from "../planner/plans";
 import type { Mission } from "../planner/plans";
@@ -174,12 +175,15 @@ function OutcomeForm({
 function SessionDetails({
   history,
   submit,
+  reset,
 }: {
   history: History;
   submit: Submit;
+  reset: (id: string) => Promise<void>;
 }) {
   const { session, manual, changes } = history;
   const [editing, setEditing] = useState<number>();
+  const [resetting, setResetting] = useState(false);
   const status =
     session.status === "in_progress"
       ? session.running
@@ -189,7 +193,7 @@ function SessionDetails({
   const revision = changes.at(-1)?.id ?? 0;
   return (
     <section className="planner-stack calendar-session">
-      <h3>{status}</h3>
+      <h3>{session.kind === "bonus" ? `Bonus Mission · ${status}` : status}</h3>
       <p>
         {activeTime(session.active_ms)} active ·{" "}
         {session.completion_percentage.toFixed(2)}% completion
@@ -245,6 +249,17 @@ function SessionDetails({
             </Button>
           </div>
         ))}
+      {session.kind === "bonus" &&
+        session.status !== "in_progress" &&
+        editing === undefined && (
+          <ResetSession
+            busy={resetting}
+            onReset={() => {
+              setResetting(true);
+              void reset(session.id).finally(() => setResetting(false));
+            }}
+          />
+        )}
       {changes.length > 0 && (
         <details>
           <summary>History of changes ({changes.length})</summary>
@@ -401,6 +416,20 @@ export function DayDetails({
     }
   }
 
+  async function reset(id: string) {
+    setError("");
+    try {
+      await plannerRequest(`/sessions/${id}`, { method: "DELETE" });
+      refresh();
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : "Unable to reset the bonus session.",
+      );
+    }
+  }
+
   return (
     <Card>
       <div className="planner-stack">
@@ -429,6 +458,7 @@ export function DayDetails({
           <SessionDetails
             key={history.session.id}
             history={history}
+            reset={reset}
             submit={submit}
           />
         ))}

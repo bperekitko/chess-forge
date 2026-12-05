@@ -28,6 +28,7 @@ The MVP must be useful for actual daily training without requiring automated che
 - Weekly, monthly and annual calendar views.
 - Training history and corrections.
 - Approved streak behavior.
+- Optional Bonus Mission generated from accessible exercise templates on rest days or after completing today's scheduled mission.
 - Basic backup and restore.
 - Persistent local data.
 - Offline operation for core functionality.

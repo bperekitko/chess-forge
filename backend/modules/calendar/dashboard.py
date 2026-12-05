@@ -97,7 +97,7 @@ def _streaks(days: dict[date, DailyActivity], failures: set[date], today: date) 
             or (item.state == "partial" and 2 * item.credited_minutes < item.budget_minutes)
         ):
             current = 0
-        if item.state == "completed":
+        if item.state == "completed" and not (item.bonus_only and day in failures):
             current += 1
             longest = max(longest, current)
     return current, longest
