@@ -56,31 +56,19 @@ export function MissionCard({
           <>
             {title && <p className="dashboard-mission-title">{title}</p>}
             <p className="dashboard-mission-meta">
-              {exercises.length}{" "}
-              {exercises.length === 1 ? "exercise" : "exercises"}
-              <span aria-hidden="true">•</span>
+              <Icon name="clock" />
               <span>{minutes} minutes planned</span>
+              <span aria-hidden="true">|</span>
+              <Icon name="library" />
+              <span>
+                {exercises.length}{" "}
+                {exercises.length === 1 ? "exercise" : "exercises"}
+              </span>
             </p>
-            <ol
-              className="planner-today-exercises dashboard-exercise-list"
-              role="list"
-            >
+            <ol className="dashboard-exercise-list" role="list">
               {exercises.map((exercise) => (
                 <li key={exercise.id}>
-                  <div className="dashboard-exercise-title">
-                    <Icon
-                      name={
-                        exercise.exercise_type === "study" ||
-                        exercise.exercise_type === "review"
-                          ? "book"
-                          : exercise.exercise_type === "quantity"
-                            ? "puzzle"
-                            : "target"
-                      }
-                    />
-                    <strong>{exercise.name}</strong>
-                    <span>{exercise.minutes} min</span>
-                  </div>
+                  {exercise.name} <span>· {exercise.minutes} min</span>
                 </li>
               ))}
             </ol>

@@ -40,11 +40,11 @@ test("supports direct routes, refresh and browser history", async ({
   const artwork = await sidebar.evaluate(
     (element) => getComputedStyle(element, "::before").backgroundImage,
   );
-  expect(artwork).toContain("sidebar-forge");
+  expect(artwork).toContain("overview-sidebar");
   const backgroundSize = await sidebar.evaluate(
     (element) => getComputedStyle(element, "::before").backgroundSize,
   );
-  expect(backgroundSize).toContain("100% auto");
+  expect(backgroundSize).toContain("cover");
   await page.setViewportSize({ width: 1280, height: 1200 });
   expect(
     await sidebar.evaluate(
@@ -54,6 +54,7 @@ test("supports direct routes, refresh and browser history", async ({
   const assetUrl = artwork.match(/url\("([^"]+)"\)/)?.[1];
   expect(assetUrl).toBeTruthy();
   expect((await page.request.get(assetUrl!)).ok()).toBe(true);
+  let sharedArtwork: string | undefined;
   for (const [path, title] of [
     ["/training", "Training"],
     ["/calendar", "Calendar"],
@@ -61,11 +62,12 @@ test("supports direct routes, refresh and browser history", async ({
     ["/settings", "Settings"],
   ]) {
     expect((await page.goto(path))?.status()).toBe(200);
-    expect(
-      await sidebar.evaluate(
-        (element) => getComputedStyle(element, "::before").backgroundImage,
-      ),
-    ).toBe(artwork);
+    const routeArtwork = await sidebar.evaluate(
+      (element) => getComputedStyle(element, "::before").backgroundImage,
+    );
+    expect(routeArtwork).toContain("sidebar-forge");
+    sharedArtwork ??= routeArtwork;
+    expect(routeArtwork).toBe(sharedArtwork);
     await expect(sidebar.locator(".brand")).toHaveCSS("flex-direction", "row");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       title === "Library" ? "Training Library" : title,

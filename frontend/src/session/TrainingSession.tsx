@@ -60,9 +60,7 @@ function Timer({
         <span>{minutes} min planned</span>
         <span>{elapsedLabel(Math.floor(elapsed / 1000))} active</span>
       </p>
-      <p className="field-note session-clock-state">
-        {running ? "Running" : "Paused"}
-      </p>
+
       <p className="sr-only" role="status">
         {remaining <= 0 &&
           "Planned time has ended. Confirm completion when you are ready."}
@@ -73,6 +71,9 @@ function Timer({
 
 function CurrentExercise({
   exercise,
+  title,
+  pendingCount,
+  onAdjustQueue,
   headingRef,
   session,
   receivedAt,
@@ -85,6 +86,9 @@ function CurrentExercise({
   onExpiration,
 }: {
   exercise: Execution;
+  title?: string;
+  pendingCount: number;
+  onAdjustQueue: () => void;
   headingRef?: Ref<HTMLHeadingElement>;
   session: Session;
   receivedAt: number;
@@ -112,21 +116,96 @@ function CurrentExercise({
 
   return (
     <div className="planner-stack">
-      <div className="session-current">
+      <header className="session-current">
+        <div className="session-heading">
+          <Icon name="target" />
+          <div>
+            <h2 className="session-eyebrow">Today’s Mission</h2>
+            <p className="dashboard-mission-title">
+              {title || "Training session"}
+            </p>
+            <p className="field-note">
+              {session.kind === "bonus" ? "Bonus Mission" : "Regular Mission"} ·{" "}
+              {session.running ? "In progress" : "Paused"}
+            </p>
+          </div>
+        </div>
+        <div className="session-timing">
+          <Icon name="clock" />
+          <div className="session-clock">
+            <Timer
+              activeMs={exercise.active_ms}
+              minutes={exercise.planned_minutes}
+              running={session.running}
+              receivedAt={receivedAt}
+              onExpiration={onExpiration}
+            />
+          </div>
+          <div className="session-timer-actions">
+            <Button
+              className="session-icon-button"
+              aria-label={session.running ? "Pause timer" : "Resume timer"}
+              title={session.running ? "Pause timer" : "Resume timer"}
+              aria-disabled={busy}
+              onClick={() => {
+                if (!busy)
+                  send({ action: session.running ? "pause" : "resume" });
+              }}
+            >
+              <Icon name={session.running ? "pause" : "training"} />
+            </Button>
+            <Button
+              className="session-icon-button"
+              ref={confirmFinish ? undefined : finishFocus}
+              aria-label="End session early"
+              title="End session early"
+              disabled={busy || Boolean(confirmFinish)}
+              onClick={() => setConfirmFinish(true)}
+            >
+              <Icon name="stop" />
+            </Button>
+          </div>
+        </div>
+      </header>
+      <div className="session-progress">
+        <p>
+          Exercise {session.exercises.length - pendingCount + 1} of{" "}
+          {session.exercises.length}
+        </p>
+        {session.exercises.length <= 12 ? (
+          <div
+            className="session-segments"
+            role="progressbar"
+            aria-label="Exercises processed"
+            aria-valuemin={0}
+            aria-valuemax={session.exercises.length}
+            aria-valuenow={session.exercises.length - pendingCount}
+          >
+            {session.exercises.map((item) => (
+              <span
+                key={item.exercise_id}
+                data-current={item.exercise_id === exercise_id}
+                data-processed={item.status !== "unfinished"}
+                aria-hidden="true"
+              />
+            ))}
+          </div>
+        ) : (
+          <progress
+            aria-label="Exercises processed"
+            max={session.exercises.length}
+            value={session.exercises.length - pendingCount}
+          />
+        )}
+        <p className="field-note">{pendingCount} remaining</p>
+      </div>
+      <div className="session-exercise-heading">
+        <Icon name="clipboard" />
         <div>
-          <p className="field-note">Current exercise</p>
+          <p className="field-note">Current Exercise</p>
           <h3 ref={headingRef} tabIndex={-1}>
             {definition.name}
           </h3>
-        </div>
-        <div className="session-clock">
-          <Timer
-            activeMs={exercise.active_ms}
-            minutes={exercise.planned_minutes}
-            running={session.running}
-            receivedAt={receivedAt}
-            onExpiration={onExpiration}
-          />
         </div>
       </div>
       <div className="planner-actions session-main-actions">
@@ -135,29 +214,14 @@ function CurrentExercise({
           disabled={busy}
           onClick={() => submit("complete")}
         >
-          Complete exercise
-        </Button>
-        <Button
-          className="session-pause"
-          aria-disabled={busy}
-          onClick={() => {
-            if (!busy) send({ action: session.running ? "pause" : "resume" });
-          }}
-        >
-          {session.running ? "Pause timer" : "Resume timer"}
+          <Icon name="check" /> Complete exercise
         </Button>
         <Button disabled={busy} onClick={() => submit("skip")}>
-          Skip exercise
+          <Icon name="skip" /> Skip exercise
         </Button>
-        {!confirmFinish && (
-          <Button
-            ref={finishFocus}
-            disabled={busy}
-            onClick={() => setConfirmFinish(true)}
-          >
-            End session early
-          </Button>
-        )}
+        <Button onClick={onAdjustQueue}>
+          <Icon name="adjust" /> Adjust Queue
+        </Button>
       </div>
       {confirmFinish && (
         <div
@@ -198,11 +262,15 @@ function CurrentExercise({
               <p>
                 {exercise.resource_url ? (
                   <a
+                    className="button session-resource"
                     href={exercise.resource_url}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    {exercise.resource_name} (opens in a new tab)
+                    <Icon name="book" />
+                    {exercise.resource_name}
+                    <span className="sr-only"> (opens in a new tab)</span>
+                    <Icon name="external" />
                   </a>
                 ) : (
                   exercise.resource_name
@@ -221,80 +289,82 @@ function CurrentExercise({
           </div>
         )}
       </div>
-      {(definition.result_metrics || definition.repetition_rules) && (
-        <details className="session-disclosure">
-          <summary>Exercise metrics and repetition rules</summary>
-          <dl className="configuration-summary session-text">
-            {definition.result_metrics && (
-              <div>
-                <dt>Result metrics</dt>
-                <dd>{definition.result_metrics}</dd>
-              </div>
-            )}
-            {definition.repetition_rules && (
-              <div>
-                <dt>Repetition rules</dt>
-                <dd>{definition.repetition_rules}</dd>
-              </div>
-            )}
-          </dl>
-        </details>
-      )}
-      <div>
-        <Button
-          aria-expanded={showRecord}
-          onClick={() => setShowRecord(!showRecord)}
-        >
-          Result, difficulty and notes
-        </Button>
+      <div className="session-disclosures">
+        {(definition.result_metrics || definition.repetition_rules) && (
+          <details className="session-disclosure">
+            <summary>Exercise metrics and repetition rules</summary>
+            <dl className="configuration-summary session-text">
+              {definition.result_metrics && (
+                <div>
+                  <dt>Result metrics</dt>
+                  <dd>{definition.result_metrics}</dd>
+                </div>
+              )}
+              {definition.repetition_rules && (
+                <div>
+                  <dt>Repetition rules</dt>
+                  <dd>{definition.repetition_rules}</dd>
+                </div>
+              )}
+            </dl>
+          </details>
+        )}
+        <div className="session-record">
+          <Button
+            aria-expanded={showRecord}
+            onClick={() => setShowRecord(!showRecord)}
+          >
+            Result, difficulty and notes
+          </Button>
+          {showRecord && (
+            <fieldset className="planner-stack" disabled={busy}>
+              <legend>Optional exercise record</legend>
+              <label className="planner-stack">
+                Result
+                <input
+                  maxLength={4000}
+                  value={record.result}
+                  onChange={(event) =>
+                    setRecord({ ...record, result: event.target.value })
+                  }
+                />
+              </label>
+              <label className="planner-stack">
+                Difficulty
+                <select
+                  value={record.difficulty ?? ""}
+                  onChange={(event) =>
+                    setRecord({
+                      ...record,
+                      difficulty: event.target.value
+                        ? Number(event.target.value)
+                        : null,
+                    })
+                  }
+                >
+                  <option value="">Not recorded</option>
+                  {[1, 2, 3, 4, 5].map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="planner-stack">
+                Notes
+                <textarea
+                  maxLength={4000}
+                  value={record.notes}
+                  onChange={(event) =>
+                    setRecord({ ...record, notes: event.target.value })
+                  }
+                />
+              </label>
+              <p className="field-note" role="status">
+                {savingRecord ? "Saving record…" : "Saved automatically."}
+              </p>
+            </fieldset>
+          )}
+        </div>
       </div>
-      {showRecord && (
-        <fieldset className="planner-stack" disabled={busy}>
-          <legend>Optional exercise record</legend>
-          <label className="planner-stack">
-            Result
-            <input
-              maxLength={4000}
-              value={record.result}
-              onChange={(event) =>
-                setRecord({ ...record, result: event.target.value })
-              }
-            />
-          </label>
-          <label className="planner-stack">
-            Difficulty
-            <select
-              value={record.difficulty ?? ""}
-              onChange={(event) =>
-                setRecord({
-                  ...record,
-                  difficulty: event.target.value
-                    ? Number(event.target.value)
-                    : null,
-                })
-              }
-            >
-              <option value="">Not recorded</option>
-              {[1, 2, 3, 4, 5].map((value) => (
-                <option key={value}>{value}</option>
-              ))}
-            </select>
-          </label>
-          <label className="planner-stack">
-            Notes
-            <textarea
-              maxLength={4000}
-              value={record.notes}
-              onChange={(event) =>
-                setRecord({ ...record, notes: event.target.value })
-              }
-            />
-          </label>
-          <p className="field-note" role="status">
-            {savingRecord ? "Saving record…" : "Saved automatically."}
-          </p>
-        </fieldset>
-      )}
     </div>
   );
 }
@@ -397,6 +467,7 @@ export function TrainingSession({
   send: (command: Command) => void;
   onRecordSaved: (exerciseId: string, record: RecordFields) => void;
 }) {
+  const queue = useRef<HTMLDetailsElement>(null);
   const { drafts, warning, edit } = useRecordDrafts(session, onRecordSaved);
   const sound = useTimerSound(session.id);
   const { id, running } = session;
@@ -416,34 +487,21 @@ export function TrainingSession({
   );
   if (!current) return null;
   const currentId = current.exercise_id;
-  const processed = session.exercises.length - pending.length;
   return (
     <Card className="mission-panel session-panel session-panel-active">
       <div className="planner-stack">
-        <header className="dashboard-mission-header">
-          <h2 className="dashboard-eyebrow dashboard-icon-label">
-            <Icon name="target" />
-            Training session
-          </h2>
-          <span className="dashboard-daily-badge">
-            {session.kind === "bonus" ? "Bonus Mission" : "Regular Mission"}
-          </span>
-        </header>
-        {title && <p className="dashboard-mission-title">{title}</p>}
-        <div className="session-progress">
-          <p className="field-note">
-            {processed} of {session.exercises.length} exercises processed ·{" "}
-            {pending.length} remaining
-          </p>
-          <progress
-            aria-label="Exercises processed"
-            max={session.exercises.length}
-            value={processed}
-          />
-        </div>
         <CurrentExercise
           key={current.exercise_id}
           exercise={current}
+          title={title}
+          pendingCount={pending.length}
+          onAdjustQueue={() => {
+            if (queue.current) {
+              queue.current.open = !queue.current.open;
+              if (queue.current.open)
+                queue.current.querySelector("summary")?.focus();
+            }
+          }}
           headingRef={headingRef}
           session={session}
           receivedAt={receivedAt}
@@ -465,37 +523,39 @@ export function TrainingSession({
             sound.signal(currentId, current.duration_revision)
           }
         />
-        {warning && (
-          <p className="field-error" role="alert">
-            {warning}
-          </p>
-        )}
-        <details className="session-disclosure">
-          <summary>Adjust remaining exercises</summary>
-          <ol className="planner-stack">
-            {pending.map((exercise, index) => (
-              <QueueItem
-                key={`${exercise.exercise_id}:${exercise.planned_minutes}`}
-                exercise={exercise}
-                draft={drafts[exercise.exercise_id]}
-                index={index}
-                length={pending.length}
-                current={exercise.exercise_id === session.current_id}
-                busy={busy}
-                send={send}
-              />
-            ))}
-          </ol>
-        </details>
-        <details className="session-disclosure">
-          <summary>Timer settings</summary>
-          <Button onClick={() => void sound.toggle()}>{sound.label}</Button>
-          {sound.unavailable && (
-            <p role="status">
-              Timer sound is unavailable. The visual timer is still active.
+        <div className="session-disclosures">
+          {warning && (
+            <p className="field-error" role="alert">
+              {warning}
             </p>
           )}
-        </details>
+          <details className="session-disclosure" ref={queue}>
+            <summary>Adjust remaining exercises</summary>
+            <ol className="planner-stack">
+              {pending.map((exercise, index) => (
+                <QueueItem
+                  key={`${exercise.exercise_id}:${exercise.planned_minutes}`}
+                  exercise={exercise}
+                  draft={drafts[exercise.exercise_id]}
+                  index={index}
+                  length={pending.length}
+                  current={exercise.exercise_id === session.current_id}
+                  busy={busy}
+                  send={send}
+                />
+              ))}
+            </ol>
+          </details>
+          <details className="session-disclosure">
+            <summary>Timer settings</summary>
+            <Button onClick={() => void sound.toggle()}>{sound.label}</Button>
+            {sound.unavailable && (
+              <p role="status">
+                Timer sound is unavailable. The visual timer is still active.
+              </p>
+            )}
+          </details>
+        </div>
       </div>
     </Card>
   );
@@ -518,43 +578,66 @@ export function SessionSummary({
   return (
     <Card className="mission-panel session-panel">
       <div className="planner-stack">
-        <header className="dashboard-mission-header">
-          <h2
-            ref={headingRef}
-            tabIndex={-1}
-            className="dashboard-eyebrow dashboard-icon-label"
-          >
-            <Icon name="perfect" />
-            Session summary
-          </h2>
-          <span className="dashboard-daily-badge">
-            {session.kind === "bonus" ? "Bonus Mission" : "Regular Mission"}
-          </span>
+        <header className="session-summary-header">
+          <div className="session-heading">
+            <Icon name="checkCircle" />
+            <div>
+              <h2 ref={headingRef} tabIndex={-1} className="session-eyebrow">
+                Session summary
+              </h2>
+              {title && <p className="dashboard-mission-title">{title}</p>}
+              <p className="field-note">
+                {session.kind === "bonus" ? "Bonus Mission" : "Regular Mission"}{" "}
+                · {session.day}
+              </p>
+            </div>
+          </div>
+          <p className="session-outcome" data-state={session.status}>
+            <Icon name={session.status === "completed" ? "check" : "partial"} />
+            <span>
+              {outcome}
+              {session.corrected && " · Corrected"}
+            </span>
+          </p>
         </header>
-        {title && <p className="dashboard-mission-title">{title}</p>}
-        <p className="session-outcome">
-          <span
-            className="calendar-swatch"
-            data-state={session.status}
-            aria-hidden="true"
-          />
-          <span>
-            {session.day} · {outcome}
-            {session.corrected && " · Corrected"}
-          </span>
-        </p>
         <div className="session-summary-body">
           <dl className="session-summary-metrics">
             <div>
-              <dt>Completion</dt>
+              <dt>
+                <Icon name="target" /> Exercises
+              </dt>
+              <dd>
+                {
+                  session.exercises.filter(
+                    (exercise) => exercise.status === "completed",
+                  ).length
+                }{" "}
+                / {session.exercises.length}
+              </dd>
+            </div>
+            <div>
+              <dt>
+                <Icon name="rating" /> Completion
+              </dt>
               <dd>{Number(session.completion_percentage.toFixed(2))}%</dd>
             </div>
             <div>
-              <dt>Actual active duration</dt>
+              <dt>
+                <Icon name="clock" /> Active time
+              </dt>
               <dd>{elapsedLabel(Math.floor(session.active_ms / 1000))}</dd>
             </div>
+            <div>
+              <dt>
+                <Icon name="star" /> Outcome
+              </dt>
+              <dd>{outcome}</dd>
+            </div>
           </dl>
-          <div className="session-outcome-groups">
+          <section className="session-outcome-groups">
+            <h3>
+              <Icon name="clipboard" /> Exercise outcomes
+            </h3>
             {(["completed", "skipped", "unfinished"] as const).map((status) => {
               const exercises = session.exercises.filter(
                 (exercise) => exercise.status === status,
@@ -568,22 +651,37 @@ export function SessionSummary({
                   {!!exercises.length && (
                     <ul>
                       {exercises.map((exercise) => (
-                        <li key={exercise.exercise_id}>
-                          <strong>{exercise.definition.name}</strong> ·{" "}
-                          {elapsedLabel(Math.floor(exercise.active_ms / 1000))}{" "}
-                          active
-                          {exercise.result && (
-                            <p className="session-text">
-                              Result: {exercise.result}
-                            </p>
-                          )}
-                          {exercise.difficulty && (
-                            <p>Difficulty: {exercise.difficulty}/5</p>
-                          )}
-                          {exercise.notes && (
-                            <p className="session-text">
-                              Notes: {exercise.notes}
-                            </p>
+                        <li
+                          key={exercise.exercise_id}
+                          className="session-outcome-entry"
+                        >
+                          <strong>{exercise.definition.name}</strong>
+                          <p className="field-note">
+                            {status[0].toUpperCase() + status.slice(1)} ·{" "}
+                            {elapsedLabel(
+                              Math.floor(exercise.active_ms / 1000),
+                            )}{" "}
+                            active
+                          </p>
+                          {(exercise.result ||
+                            exercise.difficulty ||
+                            exercise.notes) && (
+                            <details open>
+                              <summary>Exercise record</summary>
+                              {exercise.result && (
+                                <p className="session-text">
+                                  Result: {exercise.result}
+                                </p>
+                              )}
+                              {exercise.difficulty && (
+                                <p>Difficulty: {exercise.difficulty}/5</p>
+                              )}
+                              {exercise.notes && (
+                                <p className="session-text">
+                                  Notes: {exercise.notes}
+                                </p>
+                              )}
+                            </details>
                           )}
                         </li>
                       ))}
@@ -592,7 +690,7 @@ export function SessionSummary({
                 </div>
               );
             })}
-          </div>
+          </section>
         </div>
         <details className="session-disclosure">
           <summary>Original plan and budget</summary>

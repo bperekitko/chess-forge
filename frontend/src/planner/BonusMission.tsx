@@ -85,24 +85,34 @@ export function BonusMission({
   }
 
   return (
-    <Card className="dashboard-bonus">
+    <Card
+      className={
+        available ? "dashboard-bonus bonus-available" : "dashboard-bonus"
+      }
+    >
       <div className="bonus-layout" data-preview={Boolean(preview)}>
         <h2 className="dashboard-card-title">
-          <Icon name="star" />
+          <Icon name="trophy" />
           Bonus Mission
         </h2>
         {!available ? (
-          <p className="field-note">
-            {active
-              ? "Finish the current session first."
-              : loadFailed
-                ? "Unable to check bonus availability."
-                : options?.day !== day
-                  ? "Checking bonus availability…"
-                  : "Available after completing today’s scheduled mission."}
-          </p>
-        ) : (
           <>
+            <p className="field-note">
+              {active
+                ? "Finish the current session first."
+                : loadFailed
+                  ? "Unable to check bonus availability."
+                  : options?.day !== day
+                    ? "Checking bonus availability…"
+                    : "Available after completing today’s scheduled mission."}
+            </p>
+            <span className="bonus-lock">
+              <Icon name="lock" />
+            </span>
+          </>
+        ) : (
+          <div className="bonus-form">
+            <p className="field-note">Optional extra training is available.</p>
             <label className="bonus-duration">
               Duration (minutes)
               <input
@@ -142,7 +152,7 @@ export function BonusMission({
                 </Button>
               )}
             </div>
-          </>
+          </div>
         )}
       </div>
     </Card>
