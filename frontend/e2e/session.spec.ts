@@ -117,7 +117,27 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
     page.getByRole("button", { name: "Complete exercise" }),
   ).toBeInViewport({ ratio: 1 });
   await page.setViewportSize(desktopViewport);
-  await expect(page.getByRole("timer")).toHaveText(/Time left/);
+  const controlGeometry = () =>
+    page.evaluate(() =>
+      [".session-clock", ".session-main-actions .button-primary"].map(
+        (selector) => {
+          const rect = document
+            .querySelector(selector)!
+            .getBoundingClientRect();
+          return [
+            Math.round(rect.left + scrollX),
+            Math.round(rect.top + scrollY),
+            Math.round(rect.width),
+          ];
+        },
+      ),
+    );
+  const initialControls = await controlGeometry();
+  const timer = page.getByRole("timer");
+  await expect(timer).toHaveText(/Time left/);
+  const initialTime = await timer.textContent();
+  await expect(timer).not.toHaveText(initialTime!);
+  expect(await controlGeometry()).toEqual(initialControls);
   await expect(page.getByText("Verify all lines.")).toBeVisible();
   await page
     .getByText("Exercise metrics and repetition rules", { exact: true })
@@ -129,6 +149,10 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   ).toHaveAttribute("href", resource.url);
 
   await page.getByRole("button", { name: "Pause timer" }).click();
+  await expect(
+    page.getByRole("button", { name: "Resume timer" }),
+  ).toBeVisible();
+  expect(await controlGeometry()).toEqual(initialControls);
   await page
     .getByRole("button", { name: "Result, difficulty and notes" })
     .click();
@@ -144,6 +168,7 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
     .getByRole("textbox", { name: "Notes" })
     .fill("Check the last line.");
   await expect(page.getByRole("alert")).toHaveText(/Could not save/);
+  expect(await controlGeometry()).toEqual(initialControls);
   await page.reload();
   rejectAutosave = false;
   await expect(
@@ -173,6 +198,7 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   await expect(
     page.getByRole("heading", { name: "Endgame technique" }),
   ).toBeVisible();
+  expect(await controlGeometry()).toEqual(initialControls);
   await page.getByText("Adjust remaining exercises").click();
   await page
     .getByRole("spinbutton", { name: "Minutes for Find candidate moves" })

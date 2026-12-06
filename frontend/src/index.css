@@ -1052,6 +1052,11 @@
   gap: var(--space-3);
 }
 
+.dashboard-bonus-slot {
+  display: grid;
+  min-width: 0;
+}
+
 .dashboard-mission,
 .dashboard-lifetime,
 .bonus-layout {
@@ -1093,7 +1098,7 @@
 .dashboard-mission-art::before {
   background: url("./dashboard/assets/todays-mission-knight.webp") right
     center / cover no-repeat;
-  opacity: 0.35;
+  opacity: 0.5;
 }
 
 .dashboard-campaign-art::before {
@@ -1394,7 +1399,30 @@
 }
 
 .session-clock .session-timer {
+  display: flex;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  font-weight: var(--weight-semibold);
+}
+
+.session-timer-label {
+  min-inline-size: 8ch;
+  font-size: var(--text-small);
+}
+
+.session-timer-value {
+  min-inline-size: 7ch;
   font-size: 1.5rem;
+  white-space: nowrap;
+}
+
+.session-clock-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.session-clock-state {
   font-weight: var(--weight-semibold);
 }
 
@@ -1408,6 +1436,10 @@
 
 .session-main-actions .button-primary {
   min-width: min(100%, 12rem);
+}
+
+.session-main-actions .session-pause {
+  min-inline-size: min(100%, 8.5rem);
 }
 
 .session-main-actions [aria-disabled="true"] {
@@ -1454,10 +1486,16 @@
   flex: none;
 }
 
+.session-summary-body,
+.session-outcome-groups,
 .session-summary-metrics {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
   gap: var(--space-2);
+}
+
+.session-summary-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .session-summary-metrics > div,
@@ -1491,8 +1529,16 @@
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
 
-  .dashboard-top:has(.dashboard-mission-art) .dashboard-bonus-slot:not(:empty) {
-    display: grid;
+  .session-panel-active {
+    min-block-size: 28rem;
+  }
+
+  .session-summary-body {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .session-summary-metrics {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .dashboard-profile:has(> :nth-child(2)) {
@@ -1505,14 +1551,14 @@
 }
 
 @media (min-width: 38rem) {
-  .session-current,
-  .session-progress {
-    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
-    align-items: center;
+  .session-current {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 13rem);
+    align-items: start;
   }
 
   .session-progress {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    align-items: center;
   }
 
   .session-guidance:has(> :nth-child(2)) {
@@ -1538,6 +1584,20 @@
   .dashboard-start-row > .dashboard-start,
   .session-main-actions .button-primary {
     width: 100%;
+  }
+}
+
+@media (max-width: 22rem) {
+  .session-panel .planner-stack {
+    gap: var(--space-2);
+  }
+
+  .session-guidance {
+    padding: var(--space-2);
+  }
+
+  .session-progress {
+    padding-block: var(--space-1);
   }
 }
 

@@ -128,6 +128,14 @@ The three mockups guide composition. The session keeps actions close to the time
 
 Playwright evidence is in `../chess-forge-audit/D2/`. The before and after runs each cover 15 states at 1440 × 900, 1280 × 720, 390 × 844 and 320 × 800. The after run found no whole-page overflow or confirmed axe A/AA violations in the sampled Overview and session states. Playwright measured weekly symbol contrast at 4.74:1 or higher and confirmed stable column positions and widths across mission states. See `verification.json` alongside the screenshots. The annual heatmap can scroll inside its own labeled region. Axe contrast checks over artwork remain incomplete. Assistive-technology and real-device coverage remain **TBD** for final verification. The Calendar year-target issue remains D3, and import error-list semantics remain D4.
 
+### D2 layout stability refinement
+
+The desktop timer used an intrinsic-width column. Adding the paused label shifted the timer 56 px horizontally. The primary action followed variable-length guidance and shifted 122 px upward on the first desktop exercise transition. Save failures inserted an alert above the controls. The first visual correction stretched the bonus panel only while planned mission artwork was present.
+
+The timer now has a stable column and uses tabular numerals. Its pause indicator and time values have separate positions. The primary action precedes variable-length guidance, confirmations and optional disclosures in both visual and keyboard order. Record alerts appear below the controls. The active card has a desktop minimum height and grows with content. The bonus panel stretches to the full height of the adjoining mission column on desktop and follows it in the document flow on narrow screens. The wide summary places completion and active time beside exercise outcomes.
+
+Playwright measured 19 states at four viewports before and after, including a timer tick, pause, delayed record save, exercise transition and extended instructions. The sampled timer and primary action positions stayed stable across the ordinary active transitions. Both desktop cards share their top and bottom edges. Screenshots, axe results and geometry are in `../chess-forge-audit/D2/refinement/`. D2 remains open for manual acceptance.
+
 ### D2 manual acceptance checklist
 
 - [ ] At desktop and laptop sizes, compare planned, running and summary states. Confirm the bonus panel, profile, streak, week and annual sections keep their order and the mission card grows as needed.

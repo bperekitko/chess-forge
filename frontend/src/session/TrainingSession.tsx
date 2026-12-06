@@ -45,19 +45,25 @@ function Timer({
   return (
     <>
       <p className="session-timer" role="timer">
-        {remaining > 0 ? "Time left" : "Overtime"}{" "}
-        {elapsedLabel(
-          remaining > 0
-            ? Math.ceil(remaining / 1000)
-            : Math.floor(-remaining / 1000),
-        )}
+        <span className="session-timer-label">
+          {remaining > 0 ? "Time left" : "Overtime"}
+        </span>{" "}
+        <span className="session-timer-value">
+          {elapsedLabel(
+            remaining > 0
+              ? Math.ceil(remaining / 1000)
+              : Math.floor(-remaining / 1000),
+          )}
+        </span>
       </p>
-      <p className="field-note">
-        {minutes} min planned · {elapsedLabel(Math.floor(elapsed / 1000))}{" "}
-        active
-        {!running && " · Paused"}
+      <p className="field-note session-clock-meta">
+        <span>{minutes} min planned</span>
+        <span>{elapsedLabel(Math.floor(elapsed / 1000))} active</span>
       </p>
-      <p role="status">
+      <p className="field-note session-clock-state">
+        {running ? "Running" : "Paused"}
+      </p>
+      <p className="sr-only" role="status">
         {remaining <= 0 &&
           "Planned time has ended. Confirm completion when you are ready."}
       </p>
@@ -132,6 +138,7 @@ function CurrentExercise({
           Complete exercise
         </Button>
         <Button
+          className="session-pause"
           aria-disabled={busy}
           onClick={() => {
             if (!busy) send({ action: session.running ? "pause" : "resume" });
@@ -284,9 +291,7 @@ function CurrentExercise({
             />
           </label>
           <p className="field-note" role="status">
-            {savingRecord
-              ? "Saving record…"
-              : "Changes are saved automatically."}
+            {savingRecord ? "Saving record…" : "Saved automatically."}
           </p>
         </fieldset>
       )}
@@ -413,7 +418,7 @@ export function TrainingSession({
   const currentId = current.exercise_id;
   const processed = session.exercises.length - pending.length;
   return (
-    <Card className="mission-panel session-panel">
+    <Card className="mission-panel session-panel session-panel-active">
       <div className="planner-stack">
         <header className="dashboard-mission-header">
           <h2 className="dashboard-eyebrow dashboard-icon-label">
@@ -436,7 +441,6 @@ export function TrainingSession({
             value={processed}
           />
         </div>
-        {warning && <p role="alert">{warning}</p>}
         <CurrentExercise
           key={current.exercise_id}
           exercise={current}
@@ -461,6 +465,11 @@ export function TrainingSession({
             sound.signal(currentId, current.duration_revision)
           }
         />
+        {warning && (
+          <p className="field-error" role="alert">
+            {warning}
+          </p>
+        )}
         <details className="session-disclosure">
           <summary>Adjust remaining exercises</summary>
           <ol className="planner-stack">
@@ -534,50 +543,57 @@ export function SessionSummary({
             {session.corrected && " · Corrected"}
           </span>
         </p>
-        <dl className="session-summary-metrics">
-          <div>
-            <dt>Completion</dt>
-            <dd>{Number(session.completion_percentage.toFixed(2))}%</dd>
-          </div>
-          <div>
-            <dt>Actual active duration</dt>
-            <dd>{elapsedLabel(Math.floor(session.active_ms / 1000))}</dd>
-          </div>
-        </dl>
-        {(["completed", "skipped", "unfinished"] as const).map((status) => {
-          const exercises = session.exercises.filter(
-            (exercise) => exercise.status === status,
-          );
-          return (
-            <div key={status} className="session-outcome-group">
-              <h3>
-                {status[0].toUpperCase() + status.slice(1)} ({exercises.length})
-              </h3>
-              {!!exercises.length && (
-                <ul>
-                  {exercises.map((exercise) => (
-                    <li key={exercise.exercise_id}>
-                      <strong>{exercise.definition.name}</strong> ·{" "}
-                      {elapsedLabel(Math.floor(exercise.active_ms / 1000))}{" "}
-                      active
-                      {exercise.result && (
-                        <p className="session-text">
-                          Result: {exercise.result}
-                        </p>
-                      )}
-                      {exercise.difficulty && (
-                        <p>Difficulty: {exercise.difficulty}/5</p>
-                      )}
-                      {exercise.notes && (
-                        <p className="session-text">Notes: {exercise.notes}</p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
+        <div className="session-summary-body">
+          <dl className="session-summary-metrics">
+            <div>
+              <dt>Completion</dt>
+              <dd>{Number(session.completion_percentage.toFixed(2))}%</dd>
             </div>
-          );
-        })}
+            <div>
+              <dt>Actual active duration</dt>
+              <dd>{elapsedLabel(Math.floor(session.active_ms / 1000))}</dd>
+            </div>
+          </dl>
+          <div className="session-outcome-groups">
+            {(["completed", "skipped", "unfinished"] as const).map((status) => {
+              const exercises = session.exercises.filter(
+                (exercise) => exercise.status === status,
+              );
+              return (
+                <div key={status} className="session-outcome-group">
+                  <h3>
+                    {status[0].toUpperCase() + status.slice(1)} (
+                    {exercises.length})
+                  </h3>
+                  {!!exercises.length && (
+                    <ul>
+                      {exercises.map((exercise) => (
+                        <li key={exercise.exercise_id}>
+                          <strong>{exercise.definition.name}</strong> ·{" "}
+                          {elapsedLabel(Math.floor(exercise.active_ms / 1000))}{" "}
+                          active
+                          {exercise.result && (
+                            <p className="session-text">
+                              Result: {exercise.result}
+                            </p>
+                          )}
+                          {exercise.difficulty && (
+                            <p>Difficulty: {exercise.difficulty}/5</p>
+                          )}
+                          {exercise.notes && (
+                            <p className="session-text">
+                              Notes: {exercise.notes}
+                            </p>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
         <details className="session-disclosure">
           <summary>Original plan and budget</summary>
           <dl className="configuration-summary">
