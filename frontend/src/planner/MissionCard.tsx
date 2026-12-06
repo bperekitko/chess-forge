@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { Icon } from "../ui/Icon";
 import { Button, Card } from "../ui/components";
 import type { ScheduledExercise } from "./plans";
 
 export function MissionCard({
   title,
+  headingRef,
   exercises,
   minutes,
   resources,
@@ -14,6 +15,7 @@ export function MissionCard({
   children,
 }: {
   title?: string;
+  headingRef?: Ref<HTMLHeadingElement>;
   exercises?: ScheduledExercise[];
   minutes?: number;
   resources?: Record<string, string>;
@@ -29,13 +31,17 @@ export function MissionCard({
     if (bonus) heading.current?.focus();
   }, [bonus]);
   return (
-    <Card className={exercises ? "dashboard-mission-art" : undefined}>
+    <Card
+      className={
+        exercises ? "mission-panel dashboard-mission-art" : "mission-panel"
+      }
+    >
       <div className="planner-stack dashboard-mission-content">
         <header className="dashboard-mission-header">
           <h2
             className="dashboard-eyebrow dashboard-icon-label"
-            ref={heading}
-            tabIndex={bonus ? -1 : undefined}
+            ref={bonus ? heading : headingRef}
+            tabIndex={-1}
           >
             <Icon name="target" />
             Today’s Mission
@@ -53,11 +59,12 @@ export function MissionCard({
               {exercises.length}{" "}
               {exercises.length === 1 ? "exercise" : "exercises"}
               <span aria-hidden="true">•</span>
-              <span aria-label={`${minutes} minutes planned`}>
-                {minutes} min
-              </span>
+              <span>{minutes} minutes planned</span>
             </p>
-            <ol className="planner-today-exercises dashboard-exercise-list">
+            <ol
+              className="planner-today-exercises dashboard-exercise-list"
+              role="list"
+            >
               {exercises.map((exercise) => (
                 <li key={exercise.id}>
                   <div className="dashboard-exercise-title">

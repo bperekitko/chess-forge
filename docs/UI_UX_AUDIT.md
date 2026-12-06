@@ -107,10 +107,38 @@ Settings carries over the reference's warm surfaces, section icons, desktop fiel
 4. **D4 — Remaining application views.** Address PR-01, PL-01, IM-01–02, ET-01, LI-01, ST-01, BK-01–02 and ON-01–02. Verify keyboard and touch flows, explicit activation after import, backup and restore, and the onboarding time target.
 5. **D5 — Final UI/UX verification.** Repeat desktop, laptop and mobile checks, including keyboard, focus, contrast, screen-reader use, reduced motion and responsive reflow. Run the existing quality gates from [Testing](TESTING.md).
 
-## D1 implementation and verification
+## D1 implementation and verification — Accepted
 
-D1 uses a persistent desktop sidebar and a compact navigation row at widths up to 48 rem. Shared styling covers colors, typography, spacing, form controls, action variants and interactions. Inter is bundled by Vite and Lucide icons use a common stroke width. The distribution assets carry the upstream Inter (OFL-1.1) and Lucide (ISC and MIT for Feather portions) notices.
+D1 passed code review, CI Quality #23 and user acceptance. D1 uses a persistent desktop sidebar and a compact navigation row at widths up to 48 rem. Shared styling covers colors, typography, spacing, form controls, action variants and interactions. Inter is bundled by Vite and Lucide icons use a common stroke width. The distribution assets carry the upstream Inter (OFL-1.1) and Lucide (ISC and MIT for Feather portions) notices.
 
 Playwright captured the same 42 states before and after at 1440 × 900, 1280 × 720, 390 × 844 and 320 × 800. Each phase has 168 PNGs and a measurement report in `../chess-forge-audit/D1/`. The after run found no whole-page horizontal overflow in those states. At 320 px a keyboard probe verified all five labeled links, visible focus, the current-page indicator, heading focus after navigation, the skip link and connection status. It also checked the bundled font, 40 px input and primary-button height, 8 px control radius, hover and active color, and reduced motion. Shared color pairs passed the measured contrast thresholds. The lowest measured text ratio was 6.18:1 and the field boundary measured 4.05:1.
 
-The remaining axe failures were the previously identified annual date targets and import validation list semantics. Contrast over artwork and gradients still has incomplete automated results. Full screen-reader, cross-browser and physical touch verification remain **TBD** for D5. D2 requires separate approval before implementation.
+The remaining axe failures were the previously identified annual date targets and import validation list semantics. Contrast over artwork and gradients still has incomplete automated results. Full screen-reader, cross-browser and physical touch verification remain **TBD** for D5.
+
+
+## D2 implementation and verification
+
+- **OV-01.** The secondary bonus panel sits beside Today’s Mission on desktop and directly after it on narrow screens. It shows availability, options and generation feedback together.
+- **OV-02.** Overview checks existing day history after a bonus to distinguish a completed or partial regular session for the current scheduled mission from a session for a different mission. Regression tests cover the matched and superseded mission identities and reload after bonus completion.
+- **OV-03.** Overview uses the five approved state colors for weekly markers, annual cells and the legend. Weekly symbols and annual date/state names supplement color. The heatmap uses a single color per state.
+- **SE-01 and SE-02.** The current exercise, timer and primary completion action appear together. The card keeps resource access, criteria and existing optional fields. The keyboard starts and advances training from a focused exercise heading, moves into early-finish and reset confirmations, returns on cancel and reaches the resulting mission or summary after success.
+- **SE-03.** Regular and bonus summaries identify the outcome, completion percentage and active time before the exercise groups. Original duration and budget are disclosed separately. Reset sits in a separate action area with explicit confirmation.
+
+The three mockups guide composition. The session keeps actions close to the timer for consistent keyboard order and mobile visibility. Progress uses recorded exercise counts. Summary uses recorded per-exercise results, difficulty and notes. Mockup-only actions, shortcuts, board interactions and aggregate metrics are outside the approved scope.
+
+Playwright evidence is in `../chess-forge-audit/D2/`. The before and after runs each cover 15 states at 1440 × 900, 1280 × 720, 390 × 844 and 320 × 800. The after run found no whole-page overflow or confirmed axe A/AA violations in the sampled Overview and session states. Playwright measured weekly symbol contrast at 4.74:1 or higher and confirmed stable column positions and widths across mission states. See `verification.json` alongside the screenshots. The annual heatmap can scroll inside its own labeled region. Axe contrast checks over artwork remain incomplete. Assistive-technology and real-device coverage remain **TBD** for final verification. The Calendar year-target issue remains D3, and import error-list semantics remain D4.
+
+### D2 manual acceptance checklist
+
+- [ ] At desktop and laptop sizes, compare planned, running and summary states. Confirm the bonus panel, profile, streak, week and annual sections keep their order and the mission card grows as needed.
+- [ ] On a phone, start training and confirm the exercise, remaining time and Complete exercise are visible together. Pause, resume, open the resource and verify notes, result, difficulty, timer sound and queue controls remain reachable.
+- [ ] By keyboard, start and advance a session. Open and cancel early-finish confirmation, then confirm it. Check focus on the next exercise, the safe confirmation action, the returning trigger and the summary.
+- [ ] Review partial and completed summaries. Confirm exercise outcomes, notes, original plan and budget. Cancel reset and verify the record remains, then confirm reset on a disposable session.
+- [ ] On a rest day and after completing a regular mission, check bonus eligibility and preview. Complete a bonus after regular training and reload Overview. Confirm there is no new Start Training for that same regular mission and the credited streak remains correct.
+- [ ] Review the weekly state markers and annual legend. At narrow widths, scroll the heatmap horizontally and confirm the surrounding page remains within the viewport.
+
+### D4 follow-up
+
+The user reported visual inconsistency in Settings after accepting D1. Compare Settings against the approved design system and the applicable reference during D4. Specific visual changes are **TBD**.
+
+D3 requires separate approval before implementation.

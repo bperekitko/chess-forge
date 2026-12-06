@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
 import { Button, Card } from "../ui/components";
 import { errorText, plannerRequest, type ScheduledExercise } from "./plans";
@@ -16,12 +16,14 @@ export type BonusPreview = Draft & { exercises: ScheduledExercise[] };
 export function BonusMission({
   day,
   refreshKey,
+  active,
   busy,
   preview,
   setPreview,
 }: {
   day: string;
   refreshKey: string;
+  active: boolean;
   busy: boolean;
   preview: BonusPreview | undefined;
   setPreview: (preview: BonusPreview | undefined) => void;
@@ -30,8 +32,11 @@ export function BonusMission({
   const [minutes, setMinutes] = useState<string>();
   const [error, setError] = useState("");
   const [generating, setGenerating] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const generateButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    if (active) return;
     const controller = new AbortController();
     void plannerRequest<Options>(
       "/sessions/bonus",
@@ -39,21 +44,27 @@ export function BonusMission({
       controller.signal,
     ).then(
       (result) => {
-        if (!controller.signal.aborted) setOptions(result);
+        if (!controller.signal.aborted) {
+          setOptions(result);
+          setLoadFailed(false);
+        }
       },
       () => {
-        if (!controller.signal.aborted) setOptions(undefined);
+        if (!controller.signal.aborted) {
+          setOptions(undefined);
+          setLoadFailed(true);
+        }
       },
     );
     return () => controller.abort();
-  }, [day, refreshKey]);
+  }, [day, refreshKey, active]);
 
-  if (!options?.available || options.day !== day) return null;
-  const duration = minutes ?? String(options.default_minutes);
+  const available = !active && options?.day === day && options.available;
+  const duration = minutes ?? String(options?.default_minutes ?? "");
   const valid =
     /^\d+$/.test(duration) &&
     Number(duration) >= 1 &&
-    Number(duration) <= options.default_minutes;
+    Number(duration) <= (options?.default_minutes ?? 0);
 
   async function generate() {
     setGenerating(true);
@@ -80,39 +91,59 @@ export function BonusMission({
           <Icon name="star" />
           Bonus Mission
         </h2>
-        <label className="bonus-duration">
-          Duration (minutes)
-          <input
-            type="number"
-            min={1}
-            max={options.default_minutes}
-            value={duration}
-            disabled={busy || generating}
-            onChange={(event) => {
-              setMinutes(event.target.value);
-              setPreview(undefined);
-              setError("");
-            }}
-          />
-        </label>
-        {error && <p role="alert">{error}</p>}
-        <div className="planner-actions">
-          <Button
-            variant={preview ? "secondary" : "primary"}
-            disabled={!valid || busy || generating}
-            onClick={() => void generate()}
-          >
-            {preview ? "Regenerate Bonus Mission" : "Generate Bonus Mission"}
-          </Button>
-          {preview && (
-            <Button
-              disabled={busy || generating}
-              onClick={() => setPreview(undefined)}
-            >
-              Cancel
-            </Button>
-          )}
-        </div>
+        {!available ? (
+          <p className="field-note">
+            {active
+              ? "Finish the current session first."
+              : loadFailed
+                ? "Unable to check bonus availability."
+                : options?.day !== day
+                  ? "Checking bonus availability…"
+                  : "Available after completing today’s scheduled mission."}
+          </p>
+        ) : (
+          <>
+            <label className="bonus-duration">
+              Duration (minutes)
+              <input
+                type="number"
+                min={1}
+                max={options?.default_minutes}
+                value={duration}
+                disabled={busy || generating}
+                onChange={(event) => {
+                  setMinutes(event.target.value);
+                  setPreview(undefined);
+                  setError("");
+                }}
+              />
+            </label>
+            {error && <p role="alert">{error}</p>}
+            <div className="planner-actions">
+              <Button
+                ref={generateButton}
+                aria-busy={generating}
+                disabled={!valid || busy || generating}
+                onClick={() => void generate()}
+              >
+                {preview
+                  ? "Regenerate Bonus Mission"
+                  : "Generate Bonus Mission"}
+              </Button>
+              {preview && (
+                <Button
+                  disabled={busy || generating}
+                  onClick={() => {
+                    setPreview(undefined);
+                    generateButton.current?.focus();
+                  }}
+                >
+                  Cancel
+                </Button>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </Card>
   );

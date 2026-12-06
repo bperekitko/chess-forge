@@ -28,16 +28,21 @@ export function TodayMission({
   const [snapshot, setSnapshot] = useState<{
     session: Session | null;
     receivedAt: number;
+    regularMissionIds?: string[];
   }>();
   const [sessionError, setSessionError] = useState("");
   const [syncFailed, setSyncFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
   const commandCount = useRef(0);
+  const missionHeading = useRef<HTMLHeadingElement>(null);
+  const exerciseHeading = useRef<HTMLHeadingElement>(null);
+  const summaryHeading = useRef<HTMLHeadingElement>(null);
+  const focusRequested = useRef<"exercise" | "summary" | "mission" | null>(
+    null,
+  );
 
-  function accept(session: Session | null) {
-    setSnapshot({ session, receivedAt: performance.now() });
-  }
+  const focusAfterReset = useRef(false);
 
   useEffect(() => {
     const timer = window.setInterval(() => setDay(localDate()), 15_000);
@@ -92,6 +97,24 @@ export function TodayMission({
             controller.signal,
           );
         }
+        let regularMissionIds: string[] | undefined;
+        if (
+          visible &&
+          session?.kind === "bonus" &&
+          session.status !== "in_progress" &&
+          session.day === day
+        ) {
+          const history = await plannerRequest<{
+            sessions: { session: Session }[];
+          }>(`/calendar/${day}`, undefined, controller.signal);
+          regularMissionIds = history.sessions
+            .map((item) => item.session)
+            .filter(
+              (entry) =>
+                entry.kind === "regular" && entry.status !== "in_progress",
+            )
+            .map((entry) => entry.mission_id);
+        }
         if (
           !controller.signal.aborted &&
           !submitting.current &&
@@ -99,7 +122,11 @@ export function TodayMission({
         ) {
           const receivedAt = performance.now();
           setSyncFailed(false);
-          setSnapshot({ session, receivedAt });
+          if (focusAfterReset.current) {
+            focusAfterReset.current = false;
+            focusRequested.current = "mission";
+          }
+          setSnapshot({ session, receivedAt, regularMissionIds });
         }
       } catch {
         if (
@@ -157,12 +184,24 @@ export function TodayMission({
     setSessionError("");
     try {
       if (body) {
-        accept(await plannerRequest<Session>(path, { method: "POST", body }));
+        const result = await plannerRequest<Session>(path, {
+          method: "POST",
+          body,
+        });
+        if (result.status !== "in_progress") {
+          focusRequested.current = "summary";
+        } else if (
+          result.id !== snapshot?.session?.id ||
+          result.current_id !== snapshot?.session?.current_id
+        ) {
+          focusRequested.current = "exercise";
+        }
+        setSnapshot({ session: result, receivedAt: performance.now() });
         if (path === "/sessions/bonus") setPreview(undefined);
       } else {
         await plannerRequest<void>(path, { method: "DELETE" });
-        accept(null);
-        setToday(undefined);
+        focusAfterReset.current = true;
+        setSnapshot(undefined);
         setAttempt((value) => value + 1);
       }
     } catch (error) {
@@ -178,6 +217,35 @@ export function TodayMission({
   const session = snapshot?.session;
   const active = session?.status === "in_progress" ? session : null;
   const bonus = preview?.day === day && visible ? preview : undefined;
+  const regularHistoryPending =
+    session?.kind === "bonus" &&
+    session.day === day &&
+    session.status !== "in_progress" &&
+    snapshot?.regularMissionIds === undefined;
+  const missionRecorded =
+    session?.day === day &&
+    mission?.id &&
+    (session.mission_id === mission.id ||
+      snapshot?.regularMissionIds?.includes(mission.id));
+  const showMission =
+    !bonus &&
+    !regularHistoryPending &&
+    (!session || session.day !== day || (mission?.id && !missionRecorded));
+
+  useEffect(() => {
+    if (!visible || !focusRequested.current) return;
+    const target =
+      focusRequested.current === "exercise"
+        ? exerciseHeading.current
+        : focusRequested.current === "summary"
+          ? summaryHeading.current
+          : (missionHeading.current ?? summaryHeading.current);
+    if (target) {
+      focusRequested.current = null;
+      target.focus();
+    }
+  }, [snapshot, today, visible]);
+
   return (
     <>
       {syncFailed && (
@@ -197,6 +265,10 @@ export function TodayMission({
         <TrainingSession
           key={active.id}
           session={active}
+          title={
+            mission?.id === active.mission_id ? mission.objective : undefined
+          }
+          headingRef={exerciseHeading}
           receivedAt={snapshot.receivedAt}
           busy={busy}
           onRecordSaved={(exerciseId, record) =>
@@ -232,80 +304,85 @@ export function TodayMission({
             <SessionSummary
               key={session.id}
               session={session}
+              title={
+                mission?.id === session.mission_id
+                  ? mission.objective
+                  : undefined
+              }
+              headingRef={summaryHeading}
               busy={busy}
               onReset={() => void submit(`/sessions/${session.id}`)}
             />
           )}
-          {!bonus &&
-            (!session ||
-              session.day !== day ||
-              (mission?.id && session.mission_id !== mission.id)) && (
-              <MissionCard
-                key={mission?.id}
-                title={mission?.objective}
-                exercises={mission?.exercises}
-                minutes={mission ? duration(mission) : undefined}
-                resources={today?.resources}
-                busy={busy}
-                onStart={
-                  mission?.id && mission.exercises.length && snapshot
-                    ? () =>
-                        void submit("/sessions", {
-                          day,
-                          mission_id: mission.id,
-                        })
-                    : undefined
-                }
-              >
-                {failed ? (
-                  <>
-                    <p className="field-error">
-                      Unable to load today’s training.
-                    </p>
-                    <div>
-                      <Button
-                        onClick={() => {
-                          setFailed(false);
-                          setAttempt((value) => value + 1);
-                        }}
-                      >
-                        Retry today’s training
-                      </Button>
-                    </div>
-                  </>
-                ) : today?.day !== day ? (
-                  <p className="field-note">Loading today’s training…</p>
-                ) : mission ? (
-                  today.warnings.map((warning, index) => (
-                    <p className="field-error" key={index}>
-                      {warning.message}
-                    </p>
-                  ))
-                ) : (
-                  <p>
-                    {today.state === "rest"
-                      ? "Planned rest day."
-                      : "Training day. No mission is scheduled."}
+          {showMission && (
+            <MissionCard
+              key={mission?.id}
+              headingRef={missionHeading}
+              title={mission?.objective}
+              exercises={mission?.exercises}
+              minutes={mission ? duration(mission) : undefined}
+              resources={today?.resources}
+              busy={busy}
+              onStart={
+                mission?.id && mission.exercises.length && snapshot
+                  ? () =>
+                      void submit("/sessions", {
+                        day,
+                        mission_id: mission.id,
+                      })
+                  : undefined
+              }
+            >
+              {failed ? (
+                <>
+                  <p className="field-error">
+                    Unable to load today’s training.
                   </p>
-                )}
-              </MissionCard>
-            )}
-          {visible &&
-            snapshot &&
-            bonusTarget &&
-            createPortal(
-              <BonusMission
-                key={day}
-                day={day}
-                refreshKey={`${session?.id ?? ""}:${session?.revision ?? ""}:${session?.status ?? ""}`}
-                busy={busy}
-                preview={bonus}
-                setPreview={setPreview}
-              />,
-              bonusTarget,
-            )}
+                  <div>
+                    <Button
+                      onClick={() => {
+                        setFailed(false);
+                        setAttempt((value) => value + 1);
+                      }}
+                    >
+                      Retry today’s training
+                    </Button>
+                  </div>
+                </>
+              ) : today?.day !== day ? (
+                <p className="field-note">Loading today’s training…</p>
+              ) : mission ? (
+                today.warnings.map((warning, index) => (
+                  <p className="field-error" key={index}>
+                    {warning.message}
+                  </p>
+                ))
+              ) : (
+                <p>
+                  {today.state === "rest"
+                    ? "Planned rest day."
+                    : "Training day. No mission is scheduled."}
+                </p>
+              )}
+            </MissionCard>
+          )}
         </>
       )}
+      {visible &&
+        snapshot &&
+        bonusTarget &&
+        createPortal(
+          <BonusMission
+            key={day}
+            day={day}
+            active={Boolean(active)}
+            refreshKey={`${session?.id ?? ""}:${session?.revision ?? ""}:${session?.status ?? ""}`}
+            busy={busy}
+            preview={bonus}
+            setPreview={setPreview}
+          />,
+          bonusTarget,
+        )}
     </>
   );
 }

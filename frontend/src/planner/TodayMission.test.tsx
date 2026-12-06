@@ -66,7 +66,7 @@ test("shows scheduled instructions, duration and resource names", async () => {
   );
   render(<TodayMission />);
   expect(await screen.findByText("Verify variations")).toBeTruthy();
-  expect(screen.getByLabelText("20 minutes planned")).toBeTruthy();
+  expect(screen.getByText("20 minutes planned")).toBeTruthy();
   expect(screen.getByText("Resource: Analysis notebook")).toBeTruthy();
   expect(
     await screen.findByRole("button", { name: "Start Training" }),
@@ -113,3 +113,79 @@ test("refreshes the finished summary immediately when returning to Overview", as
   rerender(<TodayMission visible />);
   expect(await screen.findByText("50%")).toBeTruthy();
 });
+
+test.each([
+  ["scheduled", false],
+  ["superseded", true],
+])(
+  "uses mission identity when a bonus follows a %s regular session",
+  async (recordedMission, canStart) => {
+    const day = localDate();
+    const bonus = {
+      id: "bonus",
+      day,
+      kind: "bonus",
+      status: "completed",
+      mission_id: "bonus-preview",
+      budget_minutes: 20,
+      planned_minutes: 10,
+      active_ms: 60_000,
+      completion_percentage: 100,
+      exercises: [],
+    };
+    vi.stubGlobal("fetch", (path: string) => {
+      if (path.includes("/calendar/")) {
+        return Promise.resolve(
+          Response.json({
+            sessions: [
+              { session: bonus },
+              {
+                session: {
+                  ...bonus,
+                  id: "regular",
+                  kind: "regular",
+                  mission_id: recordedMission,
+                },
+              },
+            ],
+          }),
+        );
+      }
+      return Promise.resolve(
+        Response.json(
+          path.includes("/sessions")
+            ? bonus
+            : {
+                day,
+                state: "mission",
+                mission: {
+                  id: "scheduled",
+                  objective: "Verify variations",
+                  exercises: [
+                    {
+                      ...emptyExercise,
+                      id: "exercise",
+                      name: "Analyse",
+                      minutes: 20,
+                    },
+                  ],
+                },
+                resources: {},
+                warnings: [],
+              },
+        ),
+      );
+    });
+    render(<TodayMission />);
+    await screen.findByRole("heading", { name: "Session summary" });
+    if (canStart) {
+      expect(
+        await screen.findByRole("button", { name: "Start Training" }),
+      ).toBeTruthy();
+    } else {
+      expect(
+        screen.queryByRole("button", { name: "Start Training" }),
+      ).toBeNull();
+    }
+  },
+);

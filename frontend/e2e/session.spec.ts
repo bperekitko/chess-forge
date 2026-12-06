@@ -103,12 +103,25 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
       name: `Training activity heatmap for ${day.slice(0, 4)}`,
     }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Start Training" }).click();
+  const desktopViewport = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Start Training" }).press("Enter");
+  const currentExercise = page.getByRole("heading", {
+    name: "Calculate variations",
+  });
+  await expect(currentExercise).toBeFocused();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(currentExercise).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("timer")).toBeInViewport({ ratio: 1 });
   await expect(
-    page.getByRole("heading", { name: "Calculate variations" }),
-  ).toBeVisible();
+    page.getByRole("button", { name: "Complete exercise" }),
+  ).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize(desktopViewport);
   await expect(page.getByRole("timer")).toHaveText(/Time left/);
   await expect(page.getByText("Verify all lines.")).toBeVisible();
+  await page
+    .getByText("Exercise metrics and repetition rules", { exact: true })
+    .click();
   await expect(page.getByText("Number of correct lines.")).toBeVisible();
   await expect(page.getByText("Review missed ideas.")).toBeVisible();
   await expect(
@@ -238,12 +251,21 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   await expect(
     page.getByRole("heading", { name: "Endgame technique" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "End session early" }).click();
-  await page.getByRole("button", { name: "Confirm finish" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Endgame technique" }),
+  ).toBeFocused();
+  const endEarly = page.getByRole("button", { name: "End session early" });
+  await endEarly.press("Enter");
+  const keepTraining = page.getByRole("button", { name: "Keep training" });
+  await expect(keepTraining).toBeFocused();
+  await keepTraining.press("Enter");
+  await expect(endEarly).toBeFocused();
+  await endEarly.press("Enter");
+  await page.getByRole("button", { name: "Confirm finish" }).press("Enter");
 
   await expect(
     page.getByRole("heading", { name: "Session summary" }),
-  ).toBeVisible();
+  ).toBeFocused();
   await expect(page.getByText("33.33%")).toBeVisible();
   await expect(metric("Lifetime sessions")).toHaveText("1");
   await expect(
@@ -314,11 +336,19 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   await expect(
     page.getByText(/permanently discards.*recorded results/),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  const cancelReset = page.getByRole("button", { name: "Cancel", exact: true });
+  await expect(cancelReset).toBeFocused();
+  await cancelReset.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Reset session" }),
+  ).toBeFocused();
   await expect(page.getByText("Notes: Corrected from Calendar")).toBeVisible();
   await page.getByRole("button", { name: "Reset session" }).click();
   await page.getByRole("button", { name: "Confirm reset" }).click();
   await expect(metric("Lifetime sessions")).toHaveText("0");
+  await expect(
+    page.getByRole("heading", { name: "Today’s Mission" }),
+  ).toBeFocused();
   await expect(
     page.getByRole("heading", { name: "Session summary" }),
   ).toHaveCount(0);
@@ -381,6 +411,17 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   await expect(metric("Lifetime sessions")).toHaveText("2");
   await expect(metric("Training Streak")).toHaveText(/1\s*training days/);
   await expect(metric("Monthly consistency")).toHaveText(/100%/);
+  const startRegular = page.getByRole("button", {
+    name: "Start Training",
+    exact: true,
+  });
+  await expect(startRegular).toHaveCount(0);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Session summary" }),
+  ).toBeVisible();
+  await expect(startRegular).toHaveCount(0);
+  await expect(metric("Lifetime sessions")).toHaveText("2");
   await page.getByRole("link", { name: "Calendar" }).click();
   await expect(
     page.getByRole("heading", { name: "Bonus Mission · Completed" }),

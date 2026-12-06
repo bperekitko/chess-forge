@@ -109,12 +109,46 @@ function Metric({
 function WeeklyProgress({ data }: { data: DashboardData }) {
   const { completed, scheduled } = data.week;
   return (
-    <Card className="dashboard-week-card">
-      <h2 className="dashboard-card-title">
-        <Icon name="calendar" />
-        This Week
-      </h2>
-      <div className="dashboard-week-layout">
+    <div className="dashboard-week-layout">
+      <Card className="dashboard-week-card">
+        <h2 className="dashboard-card-title">
+          <Icon name="rating" />
+          Weekly Progress
+        </h2>
+        <div className="dashboard-week-completion">
+          {scheduled > 0 ? (
+            <>
+              <p>
+                Weekly Completion{" "}
+                <strong>
+                  {completed} / {scheduled}
+                </strong>
+              </p>
+              <progress
+                aria-label="Weekly completion"
+                value={completed}
+                max={scheduled}
+              />
+            </>
+          ) : (
+            <p className="field-note">No missions scheduled this week.</p>
+          )}
+        </div>
+        {data.week_budget_minutes > 0 && (
+          <p className="dashboard-icon-label">
+            <Icon name="clock" />
+            <span>
+              {data.week_credited_minutes} / {data.week_budget_minutes} planned
+              minutes credited
+            </span>
+          </p>
+        )}
+      </Card>
+      <Card className="dashboard-week-card">
+        <h2 className="dashboard-card-title">
+          <Icon name="calendar" />
+          This Week’s Training
+        </h2>
         <ul className="dashboard-week" aria-label="This week’s training status">
           {data.week_days.map(({ day, state }, index) => (
             <li
@@ -153,36 +187,8 @@ function WeeklyProgress({ data }: { data: DashboardData }) {
             </li>
           ))}
         </ul>
-        <div className="dashboard-week-completion">
-          {scheduled > 0 ? (
-            <>
-              <p>
-                Weekly Completion{" "}
-                <strong>
-                  {completed} / {scheduled}
-                </strong>
-              </p>
-              <progress
-                aria-label="Weekly completion"
-                value={completed}
-                max={scheduled}
-              />
-            </>
-          ) : (
-            <p className="field-note">No missions scheduled this week.</p>
-          )}
-        </div>
-      </div>
-      {data.week_budget_minutes > 0 && (
-        <p className="dashboard-icon-label">
-          <Icon name="clock" />
-          <span>
-            {data.week_credited_minutes} / {data.week_budget_minutes} planned
-            minutes credited
-          </span>
-        </p>
-      )}
-    </Card>
+      </Card>
+    </div>
   );
 }
 
@@ -195,8 +201,7 @@ export function Dashboard({
 }) {
   const { data, failed } = useDashboard(visible);
   const { campaign, profile } = saved;
-  const hasSummary = Boolean(data && !failed);
-  const hasProfileDetails = campaign || profile.rating !== null || hasSummary;
+  const hasProfileDetails = campaign || profile.rating !== null;
   const hour = new Date().getHours();
   const greeting =
     hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -216,54 +221,46 @@ export function Dashboard({
           {greeting}, {profile.display_name}!
         </p>
       </div>
-      <div className="dashboard-top" data-profile={Boolean(hasProfileDetails)}>
+      <div className="dashboard-top">
         <div className="dashboard-mission">
           <TodayMission visible={visible} bonusTarget={bonusTarget} />
         </div>
-        {hasProfileDetails && (
-          <div className="dashboard-profile">
-            {campaign && (
-              <Card className="dashboard-campaign dashboard-campaign-art">
-                <h2 className="dashboard-card-title">
-                  <Icon name="flag" />
-                  Active Campaign
-                </h2>
-                <p className="dashboard-mission-title">{campaign.goal}</p>
-                <p className="field-note">{campaign.time_control}</p>
-              </Card>
-            )}
-            {profile.rating !== null && (
-              <Card className="dashboard-rating-card">
-                <dl className="dashboard-rating">
-                  <dt className="dashboard-card-title">
-                    <Icon name="rating" />
-                    Current rating
-                  </dt>
-                  <dd>{profile.rating}</dd>
-                </dl>
-              </Card>
-            )}
-            {data && !failed && (
-              <dl className="dashboard-lifetime">
-                <div className="card">
-                  <dt className="dashboard-card-title">
-                    <Icon name="library" />
-                    Lifetime sessions
-                  </dt>
-                  <dd>{data.lifetime_sessions}</dd>
-                </div>
-                <div className="card">
-                  <dt className="dashboard-card-title">
-                    <Icon name="clock" />
-                    Total training time
-                  </dt>
-                  <dd>{activeTime(data.active_ms)}</dd>
-                </div>
-              </dl>
-            )}
-          </div>
-        )}
+        <div className="dashboard-bonus-slot" ref={setBonusTarget} />
       </div>
+      {hasProfileDetails && (
+        <div className="dashboard-profile">
+          {campaign && (
+            <Card className="dashboard-campaign dashboard-campaign-art">
+              <h2 className="dashboard-card-title">
+                <Icon name="flag" />
+                Active Campaign
+              </h2>
+              <p className="dashboard-mission-title">{campaign.goal}</p>
+              <p className="field-note dashboard-campaign-meta">
+                <span>
+                  Target{" "}
+                  <time dateTime={campaign.target_date}>
+                    {dateLabel(campaign.target_date)}{" "}
+                    {campaign.target_date.slice(0, 4)}
+                  </time>
+                </span>
+                <span>Time control {campaign.time_control}</span>
+              </p>
+            </Card>
+          )}
+          {profile.rating !== null && (
+            <Card className="dashboard-rating-card">
+              <dl className="dashboard-rating">
+                <dt className="dashboard-card-title">
+                  <Icon name="rating" />
+                  Current rating
+                </dt>
+                <dd>{profile.rating}</dd>
+              </dl>
+            </Card>
+          )}
+        </div>
+      )}
       {failed ? (
         <p role="alert">Unable to load training activity. Retrying…</p>
       ) : data ? (
@@ -299,13 +296,13 @@ export function Dashboard({
               )}
             </dl>
           </Card>
+          <WeeklyProgress data={data} />
           <div className="dashboard-bottom">
-            <WeeklyProgress data={data} />
             <Card>
               <div className="dashboard-calendar-heading">
                 <h2 className="dashboard-card-title">
                   <Icon name="calendar" />
-                  Training Calendar
+                  Annual Activity
                 </h2>
                 <span>{data.today.slice(0, 4)}</span>
               </div>
@@ -316,12 +313,25 @@ export function Dashboard({
               />
               <ActivityLegend />
             </Card>
+            <dl className="dashboard-lifetime">
+              <div className="card">
+                <dt className="dashboard-card-title">
+                  <Icon name="library" />
+                  Lifetime sessions
+                </dt>
+                <dd>{data.lifetime_sessions}</dd>
+              </div>
+              <div className="card">
+                <dt className="dashboard-card-title">
+                  <Icon name="clock" />
+                  Total training time
+                </dt>
+                <dd>{activeTime(data.active_ms)}</dd>
+              </div>
+            </dl>
           </div>
         </>
       ) : null}
-      <div className="dashboard-footer">
-        <div className="dashboard-bonus-slot" ref={setBonusTarget} />
-      </div>
     </div>
   );
 }

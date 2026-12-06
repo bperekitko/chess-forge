@@ -1,6 +1,7 @@
 import { useRecordDrafts } from "./recordDrafts";
 import { useTimerSound } from "./timerSound";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
+import { Icon } from "../ui/Icon";
 import { Button, Card } from "../ui/components";
 import {
   elapsedLabel,
@@ -66,6 +67,7 @@ function Timer({
 
 function CurrentExercise({
   exercise,
+  headingRef,
   session,
   receivedAt,
   busy,
@@ -77,6 +79,7 @@ function CurrentExercise({
   onExpiration,
 }: {
   exercise: Execution;
+  headingRef?: Ref<HTMLHeadingElement>;
   session: Session;
   receivedAt: number;
   busy: boolean;
@@ -87,7 +90,11 @@ function CurrentExercise({
   pendingOtherRecords: boolean;
   onExpiration: () => void;
 }) {
-  const [confirmFinish, setConfirmFinish] = useState(false);
+  const [confirmFinish, setConfirmFinish] = useState<boolean | null>(null);
+  const finishFocus = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (confirmFinish !== null) finishFocus.current?.focus();
+  }, [confirmFinish]);
   const [showRecord, setShowRecord] = useState(
     Boolean(record.result || record.notes || record.difficulty),
   );
@@ -99,69 +106,133 @@ function CurrentExercise({
 
   return (
     <div className="planner-stack">
-      <h3>{definition.name}</h3>
-      <Timer
-        activeMs={exercise.active_ms}
-        minutes={exercise.planned_minutes}
-        running={session.running}
-        receivedAt={receivedAt}
-        onExpiration={onExpiration}
-      />
-      {definition.instructions && (
-        <p className="session-text">{definition.instructions}</p>
-      )}
-      {exercise.resource_name && (
-        <p>
-          {exercise.resource_url ? (
-            <a
-              href={exercise.resource_url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {exercise.resource_name} (opens in a new tab)
-            </a>
-          ) : (
-            exercise.resource_name
-          )}
-        </p>
-      )}
-      {exercise.resource_reference && (
-        <p className="session-text">{exercise.resource_reference}</p>
-      )}
-      <dl className="configuration-summary session-text">
-        {definition.completion_criteria && (
-          <div>
-            <dt>Completion criteria</dt>
-            <dd>{definition.completion_criteria}</dd>
-          </div>
-        )}
-        {definition.result_metrics && (
-          <div>
-            <dt>Result metrics</dt>
-            <dd>{definition.result_metrics}</dd>
-          </div>
-        )}
-        {definition.repetition_rules && (
-          <div>
-            <dt>Repetition rules</dt>
-            <dd>{definition.repetition_rules}</dd>
-          </div>
-        )}
-      </dl>
-      <div className="planner-actions">
-        <Button disabled={busy} onClick={() => submit("complete")}>
+      <div className="session-current">
+        <div>
+          <p className="field-note">Current exercise</p>
+          <h3 ref={headingRef} tabIndex={-1}>
+            {definition.name}
+          </h3>
+        </div>
+        <div className="session-clock">
+          <Timer
+            activeMs={exercise.active_ms}
+            minutes={exercise.planned_minutes}
+            running={session.running}
+            receivedAt={receivedAt}
+            onExpiration={onExpiration}
+          />
+        </div>
+      </div>
+      <div className="planner-actions session-main-actions">
+        <Button
+          variant="primary"
+          disabled={busy}
+          onClick={() => submit("complete")}
+        >
           Complete exercise
         </Button>
         <Button
-          disabled={busy}
-          onClick={() => send({ action: session.running ? "pause" : "resume" })}
+          aria-disabled={busy}
+          onClick={() => {
+            if (!busy) send({ action: session.running ? "pause" : "resume" });
+          }}
         >
           {session.running ? "Pause timer" : "Resume timer"}
         </Button>
         <Button disabled={busy} onClick={() => submit("skip")}>
           Skip exercise
         </Button>
+        {!confirmFinish && (
+          <Button
+            ref={finishFocus}
+            disabled={busy}
+            onClick={() => setConfirmFinish(true)}
+          >
+            End session early
+          </Button>
+        )}
       </div>
+      {confirmFinish && (
+        <div
+          className="session-confirmation planner-stack"
+          role="group"
+          aria-label="End session early"
+        >
+          <p>Finish this session with the remaining exercises unfinished?</p>
+          {pendingOtherRecords && (
+            <p>Waiting for other exercise records to be saved.</p>
+          )}
+          <div className="planner-actions">
+            <Button
+              ref={finishFocus}
+              disabled={busy}
+              onClick={() => setConfirmFinish(false)}
+            >
+              Keep training
+            </Button>
+            <Button
+              disabled={busy || pendingOtherRecords}
+              onClick={() => submit("finish")}
+            >
+              Confirm finish
+            </Button>
+          </div>
+        </div>
+      )}
+      <div className="session-guidance">
+        {(definition.instructions ||
+          exercise.resource_name ||
+          exercise.resource_reference) && (
+          <div className="planner-stack">
+            {definition.instructions && (
+              <p className="session-text">{definition.instructions}</p>
+            )}
+            {exercise.resource_name && (
+              <p>
+                {exercise.resource_url ? (
+                  <a
+                    href={exercise.resource_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {exercise.resource_name} (opens in a new tab)
+                  </a>
+                ) : (
+                  exercise.resource_name
+                )}
+              </p>
+            )}
+            {exercise.resource_reference && (
+              <p className="session-text">{exercise.resource_reference}</p>
+            )}
+          </div>
+        )}
+        {definition.completion_criteria && (
+          <div>
+            <p className="field-note">Completion criteria</p>
+            <p className="session-text">{definition.completion_criteria}</p>
+          </div>
+        )}
+      </div>
+      {(definition.result_metrics || definition.repetition_rules) && (
+        <details className="session-disclosure">
+          <summary>Exercise metrics and repetition rules</summary>
+          <dl className="configuration-summary session-text">
+            {definition.result_metrics && (
+              <div>
+                <dt>Result metrics</dt>
+                <dd>{definition.result_metrics}</dd>
+              </div>
+            )}
+            {definition.repetition_rules && (
+              <div>
+                <dt>Repetition rules</dt>
+                <dd>{definition.repetition_rules}</dd>
+              </div>
+            )}
+          </dl>
+        </details>
+      )}
       <div>
         <Button
           aria-expanded={showRecord}
@@ -219,29 +290,6 @@ function CurrentExercise({
           </p>
         </fieldset>
       )}
-      <div className="planner-actions">
-        {confirmFinish ? (
-          <>
-            <p>Finish this session with the remaining exercises unfinished?</p>
-            {pendingOtherRecords && (
-              <p>Waiting for other exercise records to be saved.</p>
-            )}
-            <Button
-              disabled={busy || pendingOtherRecords}
-              onClick={() => submit("finish")}
-            >
-              Confirm finish
-            </Button>
-            <Button disabled={busy} onClick={() => setConfirmFinish(false)}>
-              Keep training
-            </Button>
-          </>
-        ) : (
-          <Button disabled={busy} onClick={() => setConfirmFinish(true)}>
-            End session early
-          </Button>
-        )}
-      </div>
     </div>
   );
 }
@@ -329,12 +377,16 @@ function QueueItem({
 
 export function TrainingSession({
   session,
+  title,
+  headingRef,
   receivedAt,
   busy,
   send,
   onRecordSaved,
 }: {
   session: Session;
+  title?: string;
+  headingRef?: Ref<HTMLHeadingElement>;
   receivedAt: number;
   busy: boolean;
   send: (command: Command) => void;
@@ -359,30 +411,36 @@ export function TrainingSession({
   );
   if (!current) return null;
   const currentId = current.exercise_id;
+  const processed = session.exercises.length - pending.length;
   return (
-    <Card>
-      {session.kind === "bonus" && (
-        <p className="dashboard-eyebrow">Bonus Mission</p>
-      )}
+    <Card className="mission-panel session-panel">
       <div className="planner-stack">
-        <h2 className="configuration-heading">Training session</h2>
-        <p>
-          {session.exercises.length - pending.length} of{" "}
-          {session.exercises.length} exercises processed · {pending.length}{" "}
-          remaining
-        </p>
-        <div>
-          <Button onClick={() => void sound.toggle()}>{sound.label}</Button>
-          {sound.unavailable && (
-            <p role="status">
-              Timer sound is unavailable. The visual timer is still active.
-            </p>
-          )}
+        <header className="dashboard-mission-header">
+          <h2 className="dashboard-eyebrow dashboard-icon-label">
+            <Icon name="target" />
+            Training session
+          </h2>
+          <span className="dashboard-daily-badge">
+            {session.kind === "bonus" ? "Bonus Mission" : "Regular Mission"}
+          </span>
+        </header>
+        {title && <p className="dashboard-mission-title">{title}</p>}
+        <div className="session-progress">
+          <p className="field-note">
+            {processed} of {session.exercises.length} exercises processed ·{" "}
+            {pending.length} remaining
+          </p>
+          <progress
+            aria-label="Exercises processed"
+            max={session.exercises.length}
+            value={processed}
+          />
         </div>
         {warning && <p role="alert">{warning}</p>}
         <CurrentExercise
           key={current.exercise_id}
           exercise={current}
+          headingRef={headingRef}
           session={session}
           receivedAt={receivedAt}
           busy={busy}
@@ -403,7 +461,7 @@ export function TrainingSession({
             sound.signal(currentId, current.duration_revision)
           }
         />
-        <details>
+        <details className="session-disclosure">
           <summary>Adjust remaining exercises</summary>
           <ol className="planner-stack">
             {pending.map((exercise, index) => (
@@ -420,6 +478,15 @@ export function TrainingSession({
             ))}
           </ol>
         </details>
+        <details className="session-disclosure">
+          <summary>Timer settings</summary>
+          <Button onClick={() => void sound.toggle()}>{sound.label}</Button>
+          {sound.unavailable && (
+            <p role="status">
+              Timer sound is unavailable. The visual timer is still active.
+            </p>
+          )}
+        </details>
       </div>
     </Card>
   );
@@ -427,41 +494,54 @@ export function TrainingSession({
 
 export function SessionSummary({
   session,
+  title,
+  headingRef,
   busy,
   onReset,
 }: {
   session: Session;
+  title?: string;
+  headingRef?: Ref<HTMLHeadingElement>;
   busy: boolean;
   onReset: () => void;
 }) {
+  const outcome = session.status === "completed" ? "Completed" : "Partial";
   return (
-    <Card>
-      {session.kind === "bonus" && (
-        <p className="dashboard-eyebrow">Bonus Mission</p>
-      )}
+    <Card className="mission-panel session-panel">
       <div className="planner-stack">
-        <h2 className="configuration-heading">Session summary</h2>
-        <p>
-          {session.day} ·{" "}
-          {session.status === "completed" ? "Completed" : "Partial"}
-          {session.corrected && " · Corrected"}
+        <header className="dashboard-mission-header">
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className="dashboard-eyebrow dashboard-icon-label"
+          >
+            <Icon name="perfect" />
+            Session summary
+          </h2>
+          <span className="dashboard-daily-badge">
+            {session.kind === "bonus" ? "Bonus Mission" : "Regular Mission"}
+          </span>
+        </header>
+        {title && <p className="dashboard-mission-title">{title}</p>}
+        <p className="session-outcome">
+          <span
+            className="calendar-swatch"
+            data-state={session.status}
+            aria-hidden="true"
+          />
+          <span>
+            {session.day} · {outcome}
+            {session.corrected && " · Corrected"}
+          </span>
         </p>
-        <dl className="configuration-summary">
+        <dl className="session-summary-metrics">
           <div>
-            <dt>Original planned duration</dt>
-            <dd>{session.planned_minutes} min</dd>
-          </div>
-          <div>
-            <dt>Original mission budget</dt>
-            <dd>{session.budget_minutes} min</dd>
+            <dt>Completion</dt>
+            <dd>{Number(session.completion_percentage.toFixed(2))}%</dd>
           </div>
           <div>
             <dt>Actual active duration</dt>
             <dd>{elapsedLabel(Math.floor(session.active_ms / 1000))}</dd>
-          </div>
-          <div>
-            <dt>Completion</dt>
-            <dd>{Number(session.completion_percentage.toFixed(2))}%</dd>
           </div>
         </dl>
         {(["completed", "skipped", "unfinished"] as const).map((status) => {
@@ -469,7 +549,7 @@ export function SessionSummary({
             (exercise) => exercise.status === status,
           );
           return (
-            <div key={status}>
+            <div key={status} className="session-outcome-group">
               <h3>
                 {status[0].toUpperCase() + status.slice(1)} ({exercises.length})
               </h3>
@@ -498,7 +578,22 @@ export function SessionSummary({
             </div>
           );
         })}
-        <ResetSession busy={busy} onReset={onReset} />
+        <details className="session-disclosure">
+          <summary>Original plan and budget</summary>
+          <dl className="configuration-summary">
+            <div>
+              <dt>Original planned duration</dt>
+              <dd>{session.planned_minutes} min</dd>
+            </div>
+            <div>
+              <dt>Original mission budget</dt>
+              <dd>{session.budget_minutes} min</dd>
+            </div>
+          </dl>
+        </details>
+        <div className="session-reset">
+          <ResetSession busy={busy} onReset={onReset} manageFocus />
+        </div>
       </div>
     </Card>
   );
@@ -507,13 +602,25 @@ export function SessionSummary({
 export function ResetSession({
   busy,
   onReset,
+  manageFocus = false,
 }: {
   busy: boolean;
   onReset: () => void;
+  manageFocus?: boolean;
 }) {
-  const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmReset, setConfirmReset] = useState<boolean | null>(null);
+  const resetFocus = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (manageFocus && confirmReset !== null) resetFocus.current?.focus();
+  }, [confirmReset, manageFocus]);
   return (
-    <div className="planner-actions">
+    <div
+      className="planner-actions"
+      role={confirmReset && manageFocus ? "group" : undefined}
+      aria-label={
+        confirmReset && manageFocus ? "Confirm reset session" : undefined
+      }
+    >
       {confirmReset ? (
         <>
           <p>
@@ -523,12 +630,20 @@ export function ResetSession({
           <Button variant="destructive" disabled={busy} onClick={onReset}>
             Confirm reset
           </Button>
-          <Button disabled={busy} onClick={() => setConfirmReset(false)}>
+          <Button
+            ref={resetFocus}
+            disabled={busy}
+            onClick={() => setConfirmReset(false)}
+          >
             Cancel
           </Button>
         </>
       ) : (
-        <Button disabled={busy} onClick={() => setConfirmReset(true)}>
+        <Button
+          ref={resetFocus}
+          disabled={busy}
+          onClick={() => setConfirmReset(true)}
+        >
           Reset session
         </Button>
       )}

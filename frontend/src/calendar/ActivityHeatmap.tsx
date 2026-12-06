@@ -41,7 +41,11 @@ export function ActivityHeatmap({
             <span key={day}>{day}</span>
           ))}
         </div>
-        <div className="calendar-grid calendar-year" aria-label="Year calendar">
+        <div
+          className="calendar-grid calendar-year"
+          role={selection ? undefined : "group"}
+          aria-label="Year calendar"
+        >
           {Array.from({ length: offset }, (_, i) => (
             <span key={i} aria-hidden="true" />
           ))}
@@ -62,6 +66,8 @@ export function ActivityHeatmap({
             ) : (
               <span
                 key={day}
+                role="img"
+                aria-label={label}
                 className="calendar-day"
                 data-state={state}
                 aria-current={day === today ? "date" : undefined}

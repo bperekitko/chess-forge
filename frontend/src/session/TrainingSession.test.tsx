@@ -111,6 +111,7 @@ test("a presence update in a background tab sounds once and overtime continues",
     />,
   );
   expect(screen.getByRole("timer").textContent).toBe("Time left 0:01");
+  fireEvent.click(screen.getByText("Timer settings"));
   await act(async () =>
     fireEvent.click(screen.getByRole("button", { name: "Enable timer sound" })),
   );
@@ -144,6 +145,7 @@ test("muting keeps the countdown and overtime silent", async () => {
       send={vi.fn()}
     />,
   );
+  fireEvent.click(screen.getByText("Timer settings"));
   await act(async () =>
     fireEvent.click(screen.getByRole("button", { name: "Enable timer sound" })),
   );
@@ -164,6 +166,7 @@ test("restricted audio leaves the visual timer available", async () => {
       send={vi.fn()}
     />,
   );
+  fireEvent.click(screen.getByText("Timer settings"));
   await act(async () =>
     fireEvent.click(screen.getByRole("button", { name: "Enable timer sound" })),
   );
