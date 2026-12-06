@@ -8,6 +8,8 @@ This UX specification does not authorize implementation. Stage 07 approves the s
 
 ## Visual Design — Approved
 
+See the [ChessForge Design System](DESIGN_SYSTEM.md) for the approved Dark Forge tokens and component standards.
+
 - Desktop-first interface.
 - Default dark theme with a gold accent color.
 - Minimalist, professional presentation with subtle RPG elements.

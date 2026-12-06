@@ -1,0 +1,111 @@
+# ChessForge 08.8.2 — UI & UX Audit
+
+The [Dark Forge design system](DESIGN_SYSTEM.md) is **Approved**. The solutions, implementation plan and acceptance criteria in this audit are **Proposed** and await approval.
+
+The highest priorities are making the active exercise easy to use on a phone, carrying keyboard focus through session transitions, and making Calendar's year view operable. No Critical finding was observed in the sampled flows.
+
+## Method and evidence
+
+- Audited build `63bfa1b` on 2026-12-06 using Chromium and Playwright 1.65.2 against a running local application. Used an isolated database, fictional profile and program, built-in resources and the example import. The browser blocked external requests. Dates use Europe/Warsaw.
+- Captured 149 full-page screenshots, including 48 states at each of the three main sizes and five additional reflow captures. Main sizes were 1440 × 900 (desktop), 1280 × 720 (laptop) and 390 × 844 (mobile). Also probed reflow at 320 × 800 on all five main routes. Coordinates below are CSS pixels from the top of the document at scroll position zero.
+- Ran axe-core 4.10.3 with WCAG 2.0, 2.1 and 2.2 A/AA tags on the captured states at the three main sizes. It confirmed two distinct failing rules, target size and list semantics. Some checks, especially contrast over gradients and imagery, returned incomplete results. Visual and interaction review supplemented automation. Instrumented contrast checks on those surfaces, assistive-technology testing, other browsers and physical touch devices remain **TBD** for acceptance.
+- Evidence is in `../chess-forge-audit/`. Prefix a screenshot stem below with `desktop-`, `laptop-` or `mobile-` and append `.png`. See also `measurements.json` for element geometry, focus and axe results, `keyboard.json` for the keyboard transition probe, and `reflow.json` for the 320 px probe.
+- Reviewed `Overview.webp`, `Calendar.webp`, `Library.webp`, `Settings.webp` and `ChessForgeTheme.webp` from `../chess-forge-mockups/` for composition, hierarchy and atmosphere. The remaining views have no dedicated mockup in that directory. Approved behavior comes from [UX/UI](UX_UI.md), [MVP](MVP.md), [Training Planner](TRAINING_PLANNER.md), [Plan Import](TRAINING_PLAN_IMPORT.md), [Library](TRAINING_LIBRARY.md), [Backup & Recovery](BACKUP_RECOVERY.md), [Gamification](GAMIFICATION.md) and [Data Model](DATA_MODEL.md). Priorities follow the [product principles](VISION.md#overarching-product-principles--approved).
+
+Severity reflects user impact. **Critical** means a core workflow is unusable or the interaction exposes data to loss without a practical recovery. **High** means a substantial daily training or accessibility barrier. **Medium** means meaningful friction with a usable path. **Low** means primarily visual or editorial drift.
+
+## Shared shell and responsive layout
+
+| ID | Severity | Observation and evidence | Proposed solution |
+| --- | --- | --- | --- |
+| SH-01 | High | At 320 px the sidebar takes 136 px and leaves 184 px for the entire main panel before padding. Overview reaches 333 px document width. At 390 px the permanent sidebar and artwork still squeeze calendars and forms. Overview also spills to 1441 px at 1440 and 1284 px at 1280 in sampled states. See `reflow-320-overview.png`, `reflow.json` and `session-running`. | Give narrow workspaces the viewport width with compact, keyboard-accessible navigation. Contain horizontal chart scrolling within its own region. Preserve navigation labels, current location, skip link and connection status. |
+| SH-02 | Medium | Root background, surface, border and accent are `#0D1015`, `#171B21`, `#353B43` and `#E6B95E`. Headings use Georgia and body uses system UI. Desktop Training h1 is 50.4 px at weight 700 and Overview h1 34.56 px at weight 700. Common actions measure about 37–39 px and some mobile actions wrap to 60 px. See `measurements.json`, `training-programs` and `backup-restore`. | Apply the approved tokens in shared components, deliver Inter locally and allocate enough width for action labels. Use consistent icon stroke, spacing, radii and functional motion. Check contrast and focus against rendered backgrounds. |
+
+## Overview and Bonus Mission
+
+The desktop view follows `Overview.webp` through the primary mission card, gold start action, chess artwork, adjacent metrics, streak strip and heatmap. Start Training takes one action and View Details reveals additional instructions.
+
+| ID | Severity | Observation and evidence | Proposed solution |
+| --- | --- | --- | --- |
+| OV-01 | Medium | On mobile, Generate Bonus Mission starts at y=1510 on an empty dashboard and y=2237 after regular completion. Its validation error shares that distant area below metrics and the heatmap. The generated preview correctly receives heading focus. See `overview-empty`, `summary-completed`, `bonus-error` and `bonus-preview`. | Put a quiet optional entry beside the eligibility state and keep feedback by the initiating control. Retain the successful preview focus and priority of the regular mission. |
+| OV-02 | Medium | Completing a bonus after the regular session exposes Start Training for the already completed regular mission below the bonus summary. The page gives conflicting cues about the day's outcome. See `bonus-summary`. | Derive the regular card from the regular session outcome and label regular and bonus results clearly. Preserve rest-day and streak rules. |
+| OV-03 | Low | Planned and rest appear in gray variants in the Overview activity treatment and as pale blue and gray in Calendar. See `overview-planned` and `calendar-month`. | Share approved state colors and readable text or symbol cues across time scales. |
+
+## Training Session and Session Summary
+
+| ID | Severity | Observation and evidence | Proposed solution |
+| --- | --- | --- | --- |
+| SE-01 | High | Complete exercise, Pause timer and Skip exercise share the secondary button treatment and follow instructions, resource, completion criteria, metrics and repetition rules. On the mobile keyboard-start capture, Complete exercise starts at y=919 and Pause timer at y=966 on a viewport 844 px high. Opening notes pushes early finish and queue adjustment farther down the phone layout. See `session-running`, `session-paused-notes`, `session-adjust` and `session-keyboard`. | Group the current exercise, timer and visually primary completion action. Keep the resource and essential instructions close, with optional results and queue editing secondary. Preserve timer and autosave behavior. |
+| SE-02 | High | Starting a session, opening early-finish confirmation, reaching the summary and opening reset confirmation leave focus on `body` when the triggering control disappears. After starting with Enter, the first Tab reached Enable timer sound. See the active-element measurements for `session-running`, `session-end-confirm`, `summary-partial` and `summary-reset`. | Focus the new exercise or summary heading and a meaningful control or heading in confirmations. Return focus to the invoking control on cancel. |
+| SE-03 | Medium | The summary puts duration and budget detail before completion and exercise outcomes, lengthening the scan on mobile. Reset uses generic button styling directly after results. See `summary-partial`, `summary-completed` and `summary-reset`. | Lead with outcome, completion and active time. Keep planned vs. actual detail and place destructive reset in a distinct secondary area. |
+
+## Calendar and History
+
+| ID | Severity | Observation and evidence | Proposed solution |
+| --- | --- | --- | --- |
+| CA-01 | High | Axe flagged all 365 year-view date buttons at each main viewport under WCAG 2.2 target size. A representative button is 13.1 × 13.1 px with 8.6 px safe space per axe. Individual tab stops also lengthen sequential keyboard navigation. See `calendar-year` and `measurements.json`. | Provide larger spaced date targets or a dense annual overview with a directly accessible month/date selector. Verify keyboard movement and visible focus within scrollable content. |
+| CA-02 | Medium | Week and month use broad pale fills. The reference uses dark date cells and smaller state accents. On mobile, week is a vertical stack and month compresses date and status text into narrow cells. See `calendar-week` and `calendar-month`. | Use surface-colored cells with consistent state cues. Distinguish today and selection from outcome, and use the width recovered by SH-01. |
+| CA-03 | Medium | The original mission and recorded outcome repeat details in a long linear view. Correct session opens the form with focus on `body`. See `history-day`, `history-correction` and `history-revisions`. The future-mission reschedule form is shown in `calendar-reschedule`. | Present recorded outcome and correction status first, with easy access to the scheduled mission and revision evidence. Focus the edit heading or first field and return focus on cancel. |
+
+## Training Programs
+
+| ID | Severity | Observation and evidence | Proposed solution |
+| --- | --- | --- | --- |
+| PR-01 | Medium | Export Training Context, Import Training Plan and Create Training Plan stack before the active program on mobile. The state label sits adjacent to the name while Edit, Deactivate and Archive wrap. See `training-programs`. | Make the active program and its dates easy to identify. Group interchange actions and de-emphasize infrequent state-changing row actions. Preserve explicit activation. |
+
+## Plan Editor and Import
+
+| ID | Severity | Observation and evidence | Proposed solution |
+| --- | --- | --- | --- |
+| PL-01 | Medium | Save training plan is at y=909 and Apply mission at y=2631 on mobile. The mission form follows the whole week. Entry to the plan editor leaves focus on `body`; the mission form moves it to the date field. See `plan-editor` and `plan-mission`. | Place mission editing nearer the selected day or give it a focused editing surface. Distinguish applying a mission to the draft from saving the program and connect validation to the relevant controls. |
+| IM-01 | Medium | Axe reports `listitem` at each viewport when the import displays a schema-version error. The alert role on the parent removes its exposed list semantics. The error starts with the technical path `/schema_version`. See `import-validation`. | Use an alert wrapper with a semantic list inside. Lead with the needed correction and retain the JSON path for diagnosis. |
+| IM-02 | Medium | File controls, nested plan content, budget, prerequisites and approval form one long column. Approve and save inactive plan is at y=1831 on the phone and disabled while a resource must be confirmed. See `import-upload` and `import-preview`. | Summarize validation and the remaining prerequisites near the top and beside approval. Preserve file validation, budget detail, confirmation and explicit activation. |
+
+## Exercise Templates
+
+| ID | Severity | Observation and evidence | Proposed solution |
+| --- | --- | --- | --- |
+| ET-01 | Medium | Create exercise template opens the form with focus on `body`. The disabled create button remains gold above the editor and competes with Save template at y=950 on mobile. See `templates-list` and `templates-editor`. | Focus the editor heading or first field. Return to the initiating control or saved row. Give Save template the primary emphasis while editing and keep optional exercise details available. |
+
+## Library
+
+The illustrated category cards follow the reference's direction and reflect available resource records. Add Resource properly focuses Name.
+
+| ID | Severity | Observation and evidence | Proposed solution |
+| --- | --- | --- | --- |
+| LI-01 | Medium | On mobile, archive controls and filters stack before results. In the editor, Add Resource stays prominent at the top while Save resource appears at y=1350. See `library-categories`, `library-category`, `library-filters`, `library-empty` and `library-editor`. | Keep search and active category prominent, place rare filters behind the existing disclosure, and raise the editor's action above catalogue controls while editing. Keep explicit external openings and archived status. |
+
+## Settings and Backup & Recovery
+
+Settings carries over the reference's warm surfaces, section icons, desktop field alignment and day chips. Backup has no dedicated reference. The isolated run verified manual backup creation, restore with a Pre-Restore copy, and download of the open-format export. See `backup-restored`.
+
+| ID | Severity | Observation and evidence | Proposed solution |
+| --- | --- | --- | --- |
+| ST-01 | Low | On mobile, Saved sits by the title outside the viewport when editing the lower schedule and campaign fields. See `settings-configuration` and `settings-campaign`. | Make save status discoverable in the editing context, reusing the existing status announcement and retry affordance. |
+| BK-01 | Medium | Restore preview correctly focuses Confirm restore and explains the replacement. Create Backup, Confirm Restore and Save Backup Policy nevertheless all retain gold emphasis on the same long mobile page. See `backup-empty`, `backup-created` and `backup-restore`. | Give restore confirmation a clear visual boundary. Keep source metadata, replacement scope, cancel and confirm together. Preserve verification and the Pre-Restore copy. |
+| BK-02 | Low | Location, capacity and archive history take several wrapped rows at phone width, reducing the visibility of the latest verified copy. See `backup-created`. | Lead with the latest verified copy. Make capacity and local paths separately readable while preserving export and schedule controls. |
+
+## Onboarding
+
+| ID | Severity | Observation and evidence | Proposed solution |
+| --- | --- | --- | --- |
+| ON-01 | Medium | The four step names stack above a card that repeats the step number and active step title. At 390 px, Schedule Continue begins at y=1016 and the final confirmation at y=986. Brand artwork occupies a permanent side column. See `onboarding-profile`, `onboarding-schedule` and `onboarding-summary`. | Use compact progress and the full mobile content width. Preserve four steps, optional campaign, retained values on back, and the under-two-minute target. |
+| ON-02 | Low | Campaign fields appear disabled beneath the optional campaign checkbox and sit between the choice and Skip campaign. Required-name validation correctly focuses the failing field in step one. See `onboarding-campaign` and `onboarding-validation`. | Make the optional choice clear and reveal its details on opt-in. Preserve the direct skip path and field-level validation focus. |
+
+## Shared component improvements — Proposed
+
+- Update shared buttons, cards, headings, fields and state tokens together. Give each task surface one primary action and consistent secondary, destructive, disabled, busy and success treatments.
+- Reuse the shell's navigation and focus mechanisms where possible. Apply a consistent focus handoff for changed views, inline editors and confirmation surfaces, with focus return on cancel. Associate field errors and hints with their inputs.
+- Align Calendar and Overview state rendering. Use text or symbol cues with color. Keep focus visible inside scroll regions and provide appropriately spaced interactive date targets.
+- Reduce daily decisions first, keep bonus training optional and planned rest intact, retain source and revision evidence, keep activity distinct from mastery, and preserve local backup and export.
+
+## Implementation plan and acceptance criteria — Proposed
+
+| Order | Scope | Acceptance criteria |
+| --- | --- | --- |
+| 1 | Daily training and responsive shell (SH-01, SE-01, SE-02, OV-02) | Overview has a one-action regular start when due and accurately shows its completion after bonus training. At 390 × 844, the current exercise, timer and completion action are initially visible together with the representative three-exercise fixture. Optional recording and queue editing remain available. Tab proceeds from meaningful focus after start, advance, finish and reset/cancel. Main routes have no whole-page horizontal overflow at the three audit widths and the 320 px probe. Existing timer, interruption, partial completion and result persistence checks pass. |
+| 2 | Calendar, history, summary and optional training (CA-01–03, SE-03, OV-01) | Interactive dates meet WCAG 2.2 AA criterion 2.5.8, including valid exceptions where applicable. Keyboard users can reach dates and history without tabbing through a year of cells. Week, month and year show today, selection and status. Original and corrected records remain readable. Results are easy to find and the bonus entry sits beside its eligibility context. Rest, rescheduling, correction and bonus/streak regression checks pass. |
+| 3 | Planning and configuration (PR-01, PL-01, IM-01–02, ET-01, LI-01, ST-01, BK-01–02, ON-01–02) | Complete keyboard and touch flows for plan creation, mission editing, import rejection and approval, template and resource editing, settings save/retry and backup/export/restore. Imported plans stay inactive until explicit activation. Restore shows the source and replacement scope and keeps verified Pre-Restore behavior. Validate onboarding with a representative first-time walkthrough against the under-two-minute target. |
+| 4 | Design-system alignment and regression verification (SH-02, OV-03 and shared visual work) | Computed typography, palette, spacing, radii and button geometry match the [approved standard](DESIGN_SYSTEM.md). Desktop, laptop and mobile screenshots show the intended hierarchy. Sampled states have zero confirmed axe A/AA violations, with manual reflow, keyboard, focus, reduced-motion, screen-reader and contrast checks completing the WCAG review. Run existing functional tests for affected workflows according to [Testing](TESTING.md). |
+
+The plan assumes the existing release scope and data model. The exact mobile navigation and annual date interaction patterns remain **TBD** pending approval.
