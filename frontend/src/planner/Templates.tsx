@@ -87,7 +87,7 @@ export function Templates({
       <div className="planner-heading">
         <h2 className="configuration-heading">Exercise templates</h2>
         <Button
-          className="button button-primary"
+          variant="primary"
           disabled={selected !== undefined || Boolean(archive)}
           onClick={() => open(null)}
         >
@@ -114,11 +114,7 @@ export function Templates({
             />
           </fieldset>
           <div className="planner-actions">
-            <Button
-              className="button button-primary"
-              type="submit"
-              disabled={busy}
-            >
+            <Button variant="primary" type="submit" disabled={busy}>
               Save template
             </Button>
             <Button

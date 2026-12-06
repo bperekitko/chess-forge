@@ -98,7 +98,7 @@ export function BonusMission({
         {error && <p role="alert">{error}</p>}
         <div className="planner-actions">
           <Button
-            className={preview ? "button" : "button button-primary"}
+            variant={preview ? "secondary" : "primary"}
             disabled={!valid || busy || generating}
             onClick={() => void generate()}
           >

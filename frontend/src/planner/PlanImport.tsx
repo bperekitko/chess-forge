@@ -296,7 +296,7 @@ export function PlanImport({
             )}
             <div className="planner-actions">
               <Button
-                className="button button-primary"
+                variant="primary"
                 disabled={
                   busy || selected.length !== preview.confirmations.length
                 }

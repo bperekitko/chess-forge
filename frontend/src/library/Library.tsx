@@ -345,7 +345,7 @@ export function Library() {
     <div className="library">
       <div className="library-toolbar">
         <Button
-          className="button button-primary"
+          variant="primary"
           onClick={() => {
             setNotice("");
             setEditor(null);
@@ -415,7 +415,7 @@ export function Library() {
           </p>
           <div className="configuration-actions">
             <Button
-              className="button button-primary"
+              variant="primary"
               disabled={archiveBusy}
               onClick={() => void confirmArchive(archiving)}
             >

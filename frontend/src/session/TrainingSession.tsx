@@ -520,7 +520,7 @@ export function ResetSession({
             Resetting this session permanently discards its recorded results,
             notes, difficulty ratings and training time.
           </p>
-          <Button disabled={busy} onClick={onReset}>
+          <Button variant="destructive" disabled={busy} onClick={onReset}>
             Confirm reset
           </Button>
           <Button disabled={busy} onClick={() => setConfirmReset(false)}>

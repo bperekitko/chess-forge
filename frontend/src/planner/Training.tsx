@@ -182,7 +182,7 @@ export function Training() {
                 Import Training Plan
               </Button>
               <Button
-                className="button button-primary"
+                variant="primary"
                 disabled={Boolean(archive)}
                 onClick={() => setEditorId(null)}
               >

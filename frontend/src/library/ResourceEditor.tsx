@@ -223,7 +223,8 @@ export function ResourceEditor({
         <div className="configuration-actions">
           <Button
             type="submit"
-            className="button button-primary"
+            variant="primary"
+            aria-busy={saving}
             disabled={saving}
           >
             {saving ? "Saving…" : "Save resource"}

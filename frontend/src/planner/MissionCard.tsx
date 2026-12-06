@@ -80,7 +80,8 @@ export function MissionCard({
             {onStart && (
               <div className="dashboard-start-row">
                 <Button
-                  className="button button-primary dashboard-start"
+                  variant="primary"
+                  className="dashboard-start"
                   disabled={busy}
                   onClick={onStart}
                 >

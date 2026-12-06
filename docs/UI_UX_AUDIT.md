@@ -1,6 +1,6 @@
 # ChessForge 08.8.2 — UI & UX Audit
 
-The [Dark Forge design system](DESIGN_SYSTEM.md) is **Approved**. The solutions, implementation plan and acceptance criteria in this audit are **Proposed** and await approval.
+The [Dark Forge design system](DESIGN_SYSTEM.md) is **Approved**. The audit and revised implementation order are **Approved**. Detailed acceptance criteria for subsequent stages are **Proposed**.
 
 The highest priorities are making the active exercise easy to use on a phone, carrying keyboard focus through session transitions, and making Calendar's year view operable. No Critical finding was observed in the sampled flows.
 
@@ -99,13 +99,18 @@ Settings carries over the reference's warm surfaces, section icons, desktop fiel
 - Align Calendar and Overview state rendering. Use text or symbol cues with color. Keep focus visible inside scroll regions and provide appropriately spaced interactive date targets.
 - Reduce daily decisions first, keep bonus training optional and planned rest intact, retain source and revision evidence, keep activity distinct from mastery, and preserve local backup and export.
 
-## Implementation plan and acceptance criteria — Proposed
+## Implementation order — Approved
 
-| Order | Scope | Acceptance criteria |
-| --- | --- | --- |
-| 1 | Daily training and responsive shell (SH-01, SE-01, SE-02, OV-02) | Overview has a one-action regular start when due and accurately shows its completion after bonus training. At 390 × 844, the current exercise, timer and completion action are initially visible together with the representative three-exercise fixture. Optional recording and queue editing remain available. Tab proceeds from meaningful focus after start, advance, finish and reset/cancel. Main routes have no whole-page horizontal overflow at the three audit widths and the 320 px probe. Existing timer, interruption, partial completion and result persistence checks pass. |
-| 2 | Calendar, history, summary and optional training (CA-01–03, SE-03, OV-01) | Interactive dates meet WCAG 2.2 AA criterion 2.5.8, including valid exceptions where applicable. Keyboard users can reach dates and history without tabbing through a year of cells. Week, month and year show today, selection and status. Original and corrected records remain readable. Results are easy to find and the bonus entry sits beside its eligibility context. Rest, rescheduling, correction and bonus/streak regression checks pass. |
-| 3 | Planning and configuration (PR-01, PL-01, IM-01–02, ET-01, LI-01, ST-01, BK-01–02, ON-01–02) | Complete keyboard and touch flows for plan creation, mission editing, import rejection and approval, template and resource editing, settings save/retry and backup/export/restore. Imported plans stay inactive until explicit activation. Restore shows the source and replacement scope and keeps verified Pre-Restore behavior. Validate onboarding with a representative first-time walkthrough against the under-two-minute target. |
-| 4 | Design-system alignment and regression verification (SH-02, OV-03 and shared visual work) | Computed typography, palette, spacing, radii and button geometry match the [approved standard](DESIGN_SYSTEM.md). Desktop, laptop and mobile screenshots show the intended hierarchy. Sampled states have zero confirmed axe A/AA violations, with manual reflow, keyboard, focus, reduced-motion, screen-reader and contrast checks completing the WCAG review. Run existing functional tests for affected workflows according to [Testing](TESTING.md). |
+1. **D1 — Design System Foundation.** Implement shared styling and address SH-01 and SH-02. Verify four viewport sizes, computed styles, offline assets, keyboard navigation, contrast and motion.
+2. **D2 — Overview and Training Session.** Address OV-01–03 and SE-01–03. Verify one-action daily start, visible exercise controls, session focus transitions, accurate regular and bonus outcomes, and existing timer and persistence behavior.
+3. **D3 — Calendar and History.** Address CA-01–03. Verify interactive target size, keyboard date navigation, state and selection cues, and access to original and corrected records.
+4. **D4 — Remaining application views.** Address PR-01, PL-01, IM-01–02, ET-01, LI-01, ST-01, BK-01–02 and ON-01–02. Verify keyboard and touch flows, explicit activation after import, backup and restore, and the onboarding time target.
+5. **D5 — Final UI/UX verification.** Repeat desktop, laptop and mobile checks, including keyboard, focus, contrast, screen-reader use, reduced motion and responsive reflow. Run the existing quality gates from [Testing](TESTING.md).
 
-The plan assumes the existing release scope and data model. The exact mobile navigation and annual date interaction patterns remain **TBD** pending approval.
+## D1 implementation and verification
+
+D1 uses a persistent desktop sidebar and a compact navigation row at widths up to 48 rem. Shared styling covers colors, typography, spacing, form controls, action variants and interactions. Inter is bundled by Vite and Lucide icons use a common stroke width. The distribution assets carry the upstream Inter (OFL-1.1) and Lucide (ISC and MIT for Feather portions) notices.
+
+Playwright captured the same 42 states before and after at 1440 × 900, 1280 × 720, 390 × 844 and 320 × 800. Each phase has 168 PNGs and a measurement report in `../chess-forge-audit/D1/`. The after run found no whole-page horizontal overflow in those states. At 320 px a keyboard probe verified all five labeled links, visible focus, the current-page indicator, heading focus after navigation, the skip link and connection status. It also checked the bundled font, 40 px input and primary-button height, 8 px control radius, hover and active color, and reduced motion. Shared color pairs passed the measured contrast thresholds. The lowest measured text ratio was 6.18:1 and the field boundary measured 4.05:1.
+
+The remaining axe failures were the previously identified annual date targets and import validation list semantics. Contrast over artwork and gradients still has incomplete automated results. Full screen-reader, cross-browser and physical touch verification remain **TBD** for D5. D2 requires separate approval before implementation.

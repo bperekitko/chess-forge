@@ -337,7 +337,7 @@ export function MissionEditor({
           </p>
         )}
         <div className="planner-actions">
-          <Button type="submit" className="button button-primary">
+          <Button type="submit" variant="primary">
             Apply mission
           </Button>
           {mission && <Button onClick={onRemove}>Remove mission</Button>}

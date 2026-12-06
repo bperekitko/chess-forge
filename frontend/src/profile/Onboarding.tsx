@@ -174,13 +174,14 @@ export function Onboarding({
               </Button>
             )}
             {conflict ? (
-              <Button className="button button-primary" onClick={onLoadSaved}>
+              <Button variant="primary" onClick={onLoadSaved}>
                 Open saved setup
               </Button>
             ) : (
               <Button
-                className="button button-primary"
+                variant="primary"
                 type="submit"
+                aria-busy={saving}
                 disabled={saving}
               >
                 {step < 3

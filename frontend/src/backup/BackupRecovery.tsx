@@ -230,7 +230,7 @@ export function BackupRecovery() {
             </dl>
             <div className="planner-actions">
               <Button
-                className="button button-primary"
+                variant="primary"
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {
@@ -312,11 +312,7 @@ export function BackupRecovery() {
                   Enter the absolute path to an existing folder. Existing
                   archives stay in their current location.
                 </p>
-                <Button
-                  type="submit"
-                  className="button button-primary"
-                  disabled={busy}
-                >
+                <Button type="submit" variant="primary" disabled={busy}>
                   Save Backup Location
                 </Button>
               </form>
@@ -351,7 +347,7 @@ export function BackupRecovery() {
               </p>
               <div className="planner-actions">
                 <Button
-                  className="button button-primary"
+                  variant="destructive"
                   disabled={busy}
                   onClick={() =>
                     void run(async () => {
@@ -434,11 +430,7 @@ export function BackupRecovery() {
                 </p>
               </fieldset>
               <div>
-                <Button
-                  type="submit"
-                  className="button button-primary"
-                  disabled={busy}
-                >
+                <Button type="submit" variant="primary" disabled={busy}>
                   Save Backup Policy
                 </Button>
               </div>

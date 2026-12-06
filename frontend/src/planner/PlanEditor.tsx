@@ -392,7 +392,7 @@ export function PlanEditor({
             <div className="planner-actions">
               <Button
                 type="submit"
-                className="button button-primary"
+                variant="primary"
                 disabled={busy || editing !== undefined}
               >
                 {busy ? "Saving…" : "Save training plan"}

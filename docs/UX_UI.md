@@ -14,7 +14,7 @@ See the [ChessForge Design System](DESIGN_SYSTEM.md) for the approved Dark Forge
 - Default dark theme with a gold accent color.
 - Minimalist, professional presentation with subtle RPG elements.
 - English as the initial interface language, with future localization support.
-- Persistent sidebar navigation.
+- Persistent sidebar navigation on desktop and a compact labeled navigation row on narrow screens.
 - Hide modules unavailable in the current release.
 
 ## Navigation — Approved
@@ -32,11 +32,11 @@ Only modules available in the approved release scope are shown.
 
 ## Application Shell — Implemented
 
-Stage 08.2 uses a persistent sidebar with ChessForge branding, a current-page indicator and the local connection status. The workspace shares a content width, page header and empty-state card. The shell provides Overview (`/`), Training (`/training`), Library (`/library`) and Settings (`/settings`). Stage 08.3 enables profile configuration in Settings. Stage 08.4.1 enables the Library workspace. Stage 08.4.2 enables the Training workspace and adds a read-only mission summary to Overview. The approved Analysis and Skills entries are reserved for later releases.
+The shell uses ChessForge branding, a current-page indicator and the local connection status. The workspace shares a content width, page header and empty-state card. The shell provides Overview (`/`), Training (`/training`), Calendar (`/calendar`), Library (`/library`) and Settings (`/settings`). Stage 08.3 enables profile configuration in Settings. Stage 08.4.1 enables the Library workspace. Stage 08.4.2 enables the Training workspace and adds a read-only mission summary to Overview. The approved Analysis and Skills entries are reserved for later releases.
 
-CSS custom properties in `frontend/src/index.css` define dark surfaces, secondary text, restrained gold accents, semantic colors, borders, typography, spacing and radii. System fonts and a chess knight glyph keep the shell offline. Shared components provide buttons, cards, page headers, navigation items, status indicators, empty states, loading states and error states. The shell's English copy lives in `frontend/src/shell/messages.ts` for future localization.
+CSS custom properties in `frontend/src/index.css` define dark surfaces, secondary text, restrained gold accents, semantic colors, borders, typography, spacing and radii. Locally bundled Inter and Lucide support offline use alongside the chess knight brand mark. Shared components provide primary, secondary and destructive buttons, cards, page headers, navigation items, status indicators, empty states, loading states and errors. Common form controls and validation styles use the same tokens. The shell's English copy lives in `frontend/src/shell/messages.ts` for future localization.
 
-Navigation uses native links and browser history. The skip link, visible keyboard focus, current-page semantics and heading focus on route changes support keyboard use. The shared sidebar uses the same branding, navigation styling and the bottom-aligned forge artwork from the Library mockup, sized at its intrinsic aspect ratio, across workspaces. It stays visible at narrower desktop widths. The status shows checking, connected or unavailable from the real API response and recovers automatically. A retry button is available when the backend is unavailable.
+Navigation uses native links and browser history. The skip link, visible keyboard focus, current-page semantics and heading focus on route changes support keyboard use. The shared sidebar uses the same branding, navigation styling and the bottom-aligned forge artwork from the Library mockup, sized at its intrinsic aspect ratio, across workspaces. At widths up to 48 rem the shell places all five labeled links and connection status above the workspace. Heatmaps keep their own horizontal scroll regions. The status shows checking, connected or unavailable from the real API response and recovers automatically. A retry button is available when the backend is unavailable.
 
 ## Settings — Implemented
 

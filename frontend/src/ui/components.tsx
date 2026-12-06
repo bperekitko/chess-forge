@@ -5,12 +5,22 @@ import type {
   Ref,
 } from "react";
 
-export function Button(
-  props: ButtonHTMLAttributes<HTMLButtonElement> & {
-    ref?: Ref<HTMLButtonElement>;
-  },
-) {
-  return <button type="button" className="button" {...props} />;
+export function Button({
+  className,
+  variant = "secondary",
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "primary" | "secondary" | "destructive";
+  ref?: Ref<HTMLButtonElement>;
+}) {
+  const variantClass = variant === "secondary" ? "" : ` button-${variant}`;
+  return (
+    <button
+      type="button"
+      className={`button${variantClass}${className ? ` ${className}` : ""}`}
+      {...props}
+    />
+  );
 }
 
 export function Card({
