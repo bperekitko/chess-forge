@@ -116,7 +116,7 @@ Playwright captured the same 42 states before and after at 1440 × 900, 1280 × 
 The remaining axe failures were the previously identified annual date targets and import validation list semantics. Contrast over artwork and gradients still has incomplete automated results. Full screen-reader, cross-browser and physical touch verification remain **TBD** for D5.
 
 
-## D2 implementation and verification
+## D2 implementation and verification — Approved
 
 - **OV-01.** The secondary bonus panel sits beside Today’s Mission on desktop and directly after it on narrow screens. It shows availability, options and generation feedback together.
 - **OV-02.** Overview checks existing day history after a bonus to distinguish a completed or partial regular session for the current scheduled mission from a session for a different mission. Regression tests cover the matched and superseded mission identities and reload after bonus completion.
@@ -134,7 +134,7 @@ The desktop timer used an intrinsic-width column. Adding the paused label shifte
 
 The timer now has a stable column and uses tabular numerals. Its pause indicator and time values have separate positions. The primary action precedes variable-length guidance, confirmations and optional disclosures in both visual and keyboard order. Record alerts appear below the controls. The active card has a desktop minimum height and grows with content. The bonus panel stretches to the full height of the adjoining mission column on desktop and follows it in the document flow on narrow screens. The wide summary places completion and active time beside exercise outcomes.
 
-Playwright measured 19 states at four viewports before and after, including a timer tick, pause, delayed record save, exercise transition and extended instructions. The sampled timer and primary action positions stayed stable across the ordinary active transitions. Both desktop cards share their top and bottom edges. Screenshots, axe results and geometry are in `../chess-forge-audit/D2/refinement/`. D2 remains open for manual acceptance.
+Playwright measured 19 states at four viewports before and after, including a timer tick, pause, delayed record save, exercise transition and extended instructions. The sampled timer and primary action positions stayed stable across the ordinary active transitions. Both desktop cards share their top and bottom edges. Screenshots, axe results and geometry are in `../chess-forge-audit/D2/refinement/`. This refinement was included in D2 manual acceptance.
 
 ### D2 final visual alignment — Approved reference
 
@@ -146,6 +146,8 @@ Production keeps the real Overview heading and navigation, exercise names and du
 
 ### D2 manual acceptance checklist
 
+D2 was accepted by the user.
+
 - [ ] At desktop and laptop sizes, compare planned, running and summary states. Confirm the bonus panel, profile, streak, week and annual sections keep their order and the mission card grows as needed.
 - [ ] On a phone, start training and confirm the exercise, remaining time and Complete exercise are visible together. Pause, resume, open the resource and verify notes, result, difficulty, timer sound and queue controls remain reachable.
 - [ ] By keyboard, start and advance a session. Open and cancel early-finish confirmation, then confirm it. Check focus on the next exercise, the safe confirmation action, the returning trigger and the summary.
@@ -153,8 +155,25 @@ Production keeps the real Overview heading and navigation, exercise names and du
 - [ ] On a rest day and after completing a regular mission, check bonus eligibility and preview. Complete a bonus after regular training and reload Overview. Confirm there is no new Start Training for that same regular mission and the credited streak remains correct.
 - [ ] Review the weekly state markers and annual legend. At narrow widths, scroll the heatmap horizontally and confirm the surrounding page remains within the viewport.
 
+## D3 implementation and verification — Open for user acceptance
+
+- **CA-01.** Year uses square date targets organized into responsive Monday-start bands. A single day is in the Tab order. Arrow keys move by day or week, including across bands. Dates expose the full date and training state, with visible symbols and separate current, selected and focus treatments.
+- **CA-02.** Week and Month use dark tiles, consistent outcome symbols, independent selection and today indicators, and readable active and planned durations in Week. The period statistics cards use the existing API aggregates in every view.
+- **CA-03.** Selected Day leads with the outcome and time, then recorded sessions, correction status, exercise fields, original schedule and move records. Per-exercise details and revision snapshots are expandable. Editors receive focus on open, return it to the trigger on cancel and focus the corresponding record on save. Bonus and reset behavior follow the existing workflow.
+
+The approved HTML reference is `../chess-forge-mockups/CalendarPrototype.html`. The [design system](DESIGN_SYSTEM.md#calendar-annual-heatmap--approved) records the approved Calendar annual palette and geometry. Visual evidence is in `../chess-forge-audit/D3/`. It pairs application and prototype captures of Week, Month, Year, selected day, correction, revisions and rescheduling at 1440 × 900, 1280 × 720, 390 × 844 and 320 × 800. The comparison uses a fixed date and matching schedule and history fixture data. The application preserves the production completion formula, per-exercise correction fields, revision snapshots and validation controls. The prototype uses demonstration calculations and simulated interactions. The committed shared shell and local Inter produce additional differences in geometry and typography. Calendar WebP was unavailable in the mockup directory.
+
+The sampled app states had zero page-level horizontal overflow and zero confirmed axe-core WCAG A/AA violations. Year targets were square and at least 32 px at all four sizes. Annual state symbols meet at least 4.26:1 contrast against their composited swatches. Keyboard checks covered arrow selection, one date tab stop, visible focus, and focus on correction open, cancel and save and rescheduling open and cancel. Axe flagged contrast over layered backgrounds for manual review. Assistive-technology and real-device checks remain part of manual acceptance.
+
+### D3 manual acceptance checklist
+
+- [ ] Compare Week, Month and Year with the reference at all four sizes. Verify today, selection and state on the same and different dates, including a leap year and a week crossing a year boundary.
+- [ ] Tab into and out of Year. Move across week and band boundaries with arrows. Select dates by pointer and with Go to date, then verify the matching detail panel and visible focus.
+- [ ] Compare period totals and a Planned or Rest-only period with the existing calculation rules. Verify active time and planned duration on Week cards and the selected-day panel.
+- [ ] Open and cancel Correct session, then save an edit. Verify focus, exercise fields, original schedule, and previous and recorded values in History of changes.
+- [ ] On disposable data, record a missed session and reschedule an eligible mission. Check validation, cancellation, focus, period updates and move history.
+- [ ] Verify a regular and Bonus Mission on the same day. Cancel and then confirm a bonus reset on disposable data. Verify the retained regular history. Repeat core navigation with external requests blocked.
+
 ### D4 follow-up
 
 The user reported visual inconsistency in Settings after accepting D1. Compare Settings against the approved design system and the applicable reference during D4. Specific visual changes are **TBD**.
-
-D3 requires separate approval before implementation.

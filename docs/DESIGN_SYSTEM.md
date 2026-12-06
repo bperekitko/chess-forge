@@ -49,3 +49,9 @@ Use Inter.
 ### Accessibility
 
 Meet WCAG 2.2 AA across supported workflows. Verify text and non-text contrast, keyboard access, focus order and visibility, responsive reflow, touch targets, accessible names, form errors and status announcements. The [W3C recommendation](https://www.w3.org/TR/2024/REC-WCAG22-20241212/) defines the applicable criteria.
+
+### Calendar annual heatmap — Approved
+
+The interactive Calendar follows `CalendarPrototype.html`. Flow chronological Monday-start week columns into horizontal bands using the available card width. Balance the bands and keep square date targets at least 32 px wide and tall, with visible swatches inset to 85%. Use the same five training states and use 83% swatch opacity on the card surface. The annual Calendar treatment uses `#56866A` for Completed, `#B99A58` for Partial and `#A7615D` for Missed. Planned and Rest use the base state tokens. The legend uses the corresponding swatches.
+
+State icons supplement color. A gold selection frame, an inner current-date outline and a separate keyboard focus outline can appear together. The annual Calendar has one sequential date tab stop. Up and Down move a day. Left and Right move a week. The Calendar treatment applies to the interactive year view. Overview retains its compact activity display.

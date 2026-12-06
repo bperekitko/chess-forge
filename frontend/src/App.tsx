@@ -134,22 +134,29 @@ export function App() {
         )}
         {saved && (
           <>
-            <PageHeader
-              title={title}
-              description={
-                route?.key === "overview"
-                  ? saved.profile.display_name
-                  : (page?.description ?? messages.missingDescription)
-              }
-              headingRef={heading}
-            />
+            {route?.key !== "calendar" && (
+              <PageHeader
+                title={title}
+                description={
+                  route?.key === "overview"
+                    ? saved.profile.display_name
+                    : (page?.description ?? messages.missingDescription)
+                }
+                headingRef={heading}
+              />
+            )}
             <SettingsWorkspace
               saved={saved}
               onSaved={setSaved}
               visible={route?.key === "settings"}
             />
             <Dashboard saved={saved} visible={route?.key === "overview"} />
-            {route?.key === "calendar" && <Calendar />}
+            {route?.key === "calendar" && (
+              <Calendar
+                headingRef={heading}
+                description={messages.pages.calendar.description}
+              />
+            )}
             {route?.key === "library" && <Library />}
             {route?.key === "training" && <Training />}
           </>

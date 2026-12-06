@@ -5,12 +5,10 @@ export function ActivityHeatmap({
   year,
   days,
   today,
-  selection,
 }: {
   year: string;
   days: ActivityDay[];
   today: string;
-  selection?: { day: string; select: (day: string) => void };
 }) {
   const start = `${year}-01-01`;
   const startWeek = Date.parse(monday(start));
@@ -43,7 +41,7 @@ export function ActivityHeatmap({
         </div>
         <div
           className="calendar-grid calendar-year"
-          role={selection ? undefined : "group"}
+          role="group"
           aria-label="Year calendar"
         >
           {Array.from({ length: offset }, (_, i) => (
@@ -51,19 +49,7 @@ export function ActivityHeatmap({
           ))}
           {days.map(({ day, state }) => {
             const label = `${day}, ${states[state]}`;
-            return selection ? (
-              <button
-                key={day}
-                type="button"
-                className="calendar-day"
-                data-state={state}
-                aria-label={label}
-                aria-current={day === today ? "date" : undefined}
-                aria-pressed={day === selection.day}
-                title={label}
-                onClick={() => selection.select(day)}
-              />
-            ) : (
+            return (
               <span
                 key={day}
                 role="img"

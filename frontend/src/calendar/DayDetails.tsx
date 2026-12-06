@@ -1,16 +1,25 @@
 import { ResetSession } from "../session/TrainingSession";
-import { useState } from "react";
-import { dateLabel, localDate, plannerRequest } from "../planner/plans";
+import { useLayoutEffect, useRef, useState } from "react";
+import { CalendarDays } from "lucide-react";
+import { CalendarState } from "./CalendarState";
+import { duration, localDate, plannerRequest } from "../planner/plans";
 import type { Mission } from "../planner/plans";
 import type { Session } from "../session/session";
 import { Button, Card } from "../ui/components";
 import {
-  activeTime,
+  compactActiveTime,
+  fullDate,
   states,
   type CalendarDay,
   type History,
   type Outcome,
 } from "./calendar";
+
+function useEditorHeading() {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => heading.current?.focus(), []);
+  return heading;
+}
 
 type Submit = (path: string, body: object) => Promise<void>;
 
@@ -37,20 +46,42 @@ function Outcomes({ session }: { session: Session }) {
     <ul className="calendar-exercises">
       {session.exercises.map((exercise) => (
         <li key={exercise.exercise_id}>
-          <strong>{exercise.definition.name}</strong> · {exercise.status} ·{" "}
-          {activeTime(exercise.active_ms)}
-          {" · "}
-          {exercise.planned_minutes} min planned
-          {exercise.definition.instructions && (
-            <p className="session-text">{exercise.definition.instructions}</p>
+          <div className="calendar-record-row">
+            <div>
+              <strong>{exercise.definition.name}</strong>
+              <small>
+                {compactActiveTime(exercise.active_ms)} active ·{" "}
+                {exercise.planned_minutes} min planned
+                {exercise.difficulty &&
+                  ` · Difficulty ${exercise.difficulty}/5`}
+              </small>
+            </div>
+            <span>
+              {exercise.status[0].toUpperCase() + exercise.status.slice(1)}
+            </span>
+          </div>
+          {(exercise.result ||
+            exercise.notes ||
+            exercise.definition.instructions) && (
+            <details>
+              <summary>
+                {exercise.result || exercise.notes
+                  ? "Result and notes"
+                  : "Original instructions"}
+              </summary>
+              {exercise.result && (
+                <p className="session-text">Result: {exercise.result}</p>
+              )}
+              {exercise.notes && (
+                <p className="session-text">Notes: {exercise.notes}</p>
+              )}
+              {exercise.definition.instructions && (
+                <p className="session-text">
+                  Instructions: {exercise.definition.instructions}
+                </p>
+              )}
+            </details>
           )}
-          {exercise.result && (
-            <p className="session-text">Result: {exercise.result}</p>
-          )}
-          {exercise.notes && (
-            <p className="session-text">Notes: {exercise.notes}</p>
-          )}
-          {exercise.difficulty && <p>Difficulty: {exercise.difficulty}/5</p>}
         </li>
       ))}
     </ul>
@@ -62,16 +93,20 @@ function OutcomeForm({
   submit,
   close,
   label,
+  title,
 }: {
   entries: { name: string; outcome: Outcome }[];
   submit: (outcomes: Outcome[]) => Promise<void>;
-  close: () => void;
+  close: (saved: boolean) => void;
   label: string;
+  title: string;
 }) {
   const [outcomes, setOutcomes] = useState(
     entries.map(({ outcome }) => outcome),
   );
   const [busy, setBusy] = useState(false);
+
+  const heading = useEditorHeading();
 
   function edit(index: number, patch: Partial<Outcome>) {
     setOutcomes((previous) =>
@@ -88,10 +123,16 @@ function OutcomeForm({
         event.preventDefault();
         setBusy(true);
         void submit(outcomes)
-          .then(close, () => undefined)
+          .then(
+            () => close(true),
+            () => undefined,
+          )
           .finally(() => setBusy(false));
       }}
     >
+      <h3 ref={heading} tabIndex={-1}>
+        {title}
+      </h3>
       {outcomes.map((item, index) => (
         <fieldset
           key={item.exercise_id}
@@ -161,10 +202,10 @@ function OutcomeForm({
         </fieldset>
       ))}
       <div className="planner-actions">
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" variant="primary" disabled={busy}>
           {label}
         </Button>
-        <Button disabled={busy} onClick={close}>
+        <Button disabled={busy} onClick={() => close(false)}>
           Cancel
         </Button>
       </div>
@@ -183,6 +224,15 @@ function SessionDetails({
 }) {
   const { session, manual, changes } = history;
   const [editing, setEditing] = useState<number>();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const correctionButton = useRef<HTMLButtonElement>(null);
+  const returnToCorrection = useRef(false);
+  useLayoutEffect(() => {
+    if (editing === undefined && returnToCorrection.current) {
+      correctionButton.current?.focus();
+      returnToCorrection.current = false;
+    }
+  }, [editing]);
   const [resetting, setResetting] = useState(false);
   const status =
     session.status === "in_progress"
@@ -193,9 +243,11 @@ function SessionDetails({
   const revision = changes.at(-1)?.id ?? 0;
   return (
     <section className="planner-stack calendar-session">
-      <h3>{session.kind === "bonus" ? `Bonus Mission · ${status}` : status}</h3>
+      <h3 tabIndex={-1} ref={heading}>
+        {session.kind === "bonus" ? "Bonus Mission" : "Recorded session"}
+      </h3>
       <p>
-        {activeTime(session.active_ms)} active ·{" "}
+        {status} · {compactActiveTime(session.active_ms)} active ·{" "}
         {session.completion_percentage.toFixed(2)}% completion
       </p>
       {(manual || changes.length > 0) && (
@@ -213,7 +265,12 @@ function SessionDetails({
         (editing !== undefined ? (
           <OutcomeForm
             label="Save correction"
-            close={() => setEditing(undefined)}
+            title="Correct session"
+            close={(saved) => {
+              if (saved) heading.current?.focus();
+              else returnToCorrection.current = true;
+              setEditing(undefined);
+            }}
             entries={session.exercises.map(
               ({
                 exercise_id,
@@ -243,8 +300,8 @@ function SessionDetails({
             }
           />
         ) : (
-          <div>
-            <Button onClick={() => setEditing(revision)}>
+          <div className="calendar-session-actions">
+            <Button ref={correctionButton} onClick={() => setEditing(revision)}>
               Correct session
             </Button>
           </div>
@@ -292,8 +349,9 @@ function RescheduleForm({
 }: {
   day: CalendarDay;
   submit: Submit;
-  close: () => void;
+  close: (saved: boolean) => void;
 }) {
+  const heading = useEditorHeading();
   const [destination, setDestination] = useState("");
   const [budget, setBudget] = useState("");
   const [approved, setApproved] = useState(false);
@@ -318,10 +376,16 @@ function RescheduleForm({
           adjusted_minutes: approved ? Number(budget) : null,
           confirmed_resources: confirmed,
         })
-          .then(close, () => undefined)
+          .then(
+            () => close(true),
+            () => undefined,
+          )
           .finally(() => setBusy(false));
       }}
     >
+      <h3 ref={heading} tabIndex={-1}>
+        Reschedule mission
+      </h3>
       <label>
         Destination date
         <input
@@ -376,10 +440,10 @@ function RescheduleForm({
         </label>
       ))}
       <div className="planner-actions">
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" variant="primary" disabled={busy}>
           Move mission
         </Button>
-        <Button disabled={busy} onClick={close}>
+        <Button disabled={busy} onClick={() => close(false)}>
           Cancel
         </Button>
       </div>
@@ -396,7 +460,22 @@ export function DayDetails({
 }) {
   const [form, setForm] = useState<"record" | "move">();
   const [error, setError] = useState("");
-  const close = () => {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const recordButton = useRef<HTMLButtonElement>(null);
+  const moveButton = useRef<HTMLButtonElement>(null);
+  const returnToAction = useRef<typeof form>(undefined);
+  useLayoutEffect(() => {
+    if (!form && returnToAction.current) {
+      const trigger =
+        returnToAction.current === "move" ? moveButton : recordButton;
+      (trigger.current ?? heading.current)?.focus();
+      returnToAction.current = undefined;
+    }
+  }, [form]);
+
+  const close = (saved: boolean) => {
+    if (saved) heading.current?.focus();
+    else returnToAction.current = form;
     setForm(undefined);
     setError("");
   };
@@ -431,18 +510,67 @@ export function DayDetails({
   }
 
   return (
-    <Card>
+    <Card className="calendar-details">
       <div className="planner-stack">
-        <h2 className="configuration-heading">
-          <time dateTime={day.day}>
-            {dateLabel(day.day)}, {day.day.slice(0, 4)}
-          </time>{" "}
-          · {states[day.state]}
-        </h2>
+        <header className="calendar-detail-head">
+          <div>
+            <p className="calendar-detail-label">
+              <CalendarDays size={20} aria-hidden="true" /> Selected Day
+            </p>
+            <h2 tabIndex={-1} ref={heading}>
+              <time dateTime={day.day}>
+                {fullDate(day.day, {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+                })}
+              </time>
+            </h2>
+            <p className="calendar-secondary">{day.day.slice(0, 4)}</p>
+          </div>
+          <span
+            className="calendar-swatch calendar-status-label"
+            data-state={day.state}
+          >
+            <CalendarState state={day.state} /> {states[day.state]}
+          </span>
+        </header>
+        {(day.mission || day.sessions.length > 0) && (
+          <dl className="calendar-day-metrics">
+            <div>
+              <dt>Active time</dt>
+              <dd>{compactActiveTime(day.active_ms)}</dd>
+            </div>
+            {day.mission && (
+              <div>
+                <dt>Planned budget</dt>
+                <dd>{day.budget_minutes} min</dd>
+              </div>
+            )}
+          </dl>
+        )}
+        {day.state === "rest" && !day.mission && (
+          <p className="calendar-secondary">No regular mission scheduled.</p>
+        )}
+        {day.sessions.map((history) => (
+          <SessionDetails
+            key={history.session.id}
+            history={history}
+            reset={reset}
+            submit={submit}
+          />
+        ))}
         {day.mission && (
-          <section>
-            <h3>Original scheduled mission</h3>
-            <MissionDetails mission={day.mission} />
+          <section className="calendar-detail-section">
+            <h3>
+              {day.sessions.length
+                ? "Original scheduled mission"
+                : "Scheduled mission"}
+            </h3>
+            <details open={day.sessions.length === 0 || undefined}>
+              <summary>Exercises · {duration(day.mission)} min planned</summary>
+              <MissionDetails mission={day.mission} />
+            </details>
           </section>
         )}
         {day.moves.map((move, index) => (
@@ -454,24 +582,16 @@ export function DayDetails({
             {move.mission && <MissionDetails mission={move.mission} />}
           </details>
         ))}
-        {day.sessions.map((history) => (
-          <SessionDetails
-            key={history.session.id}
-            history={history}
-            reset={reset}
-            submit={submit}
-          />
-        ))}
         {error && <p role="alert">{error}</p>}
-        {!form && (
+        {!form && (day.can_record || day.can_reschedule) && (
           <div className="planner-actions">
             {day.can_record && (
-              <Button onClick={() => setForm("record")}>
+              <Button ref={recordButton} onClick={() => setForm("record")}>
                 Record past training
               </Button>
             )}
             {day.can_reschedule && (
-              <Button onClick={() => setForm("move")}>
+              <Button ref={moveButton} onClick={() => setForm("move")}>
                 Reschedule mission
               </Button>
             )}
@@ -483,6 +603,7 @@ export function DayDetails({
         {form === "record" && day.mission && (
           <OutcomeForm
             label="Save manual session"
+            title="Record past training"
             close={close}
             entries={day.mission.exercises.flatMap((exercise) =>
               exercise.id

@@ -54,6 +54,8 @@ export type CalendarDay = ActivityDay & {
   }[];
   can_reschedule: boolean;
   can_record: boolean;
+  active_ms: number;
+  budget_minutes: number;
 };
 
 export type Period = {
@@ -92,4 +94,30 @@ export function rangeFor(day: string, view: View) {
 export function activeTime(activeMs: number) {
   const seconds = Math.floor(activeMs / 1000);
   return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m ${seconds % 60}s`;
+}
+
+export function fullDate(
+  day: string,
+  options: Intl.DateTimeFormatOptions = { dateStyle: "full" },
+) {
+  return new Intl.DateTimeFormat("en-GB", {
+    ...options,
+    timeZone: "UTC",
+  }).format(new Date(`${day}T00:00:00Z`));
+}
+
+export function compactActiveTime(activeMs: number) {
+  const seconds = Math.floor(activeMs / 1000);
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remaining = seconds % 60;
+  return (
+    [
+      hours && `${hours}h`,
+      minutes && `${minutes}m`,
+      remaining && `${remaining}s`,
+    ]
+      .filter(Boolean)
+      .join(" ") || "0m"
+  );
 }

@@ -306,30 +306,50 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   await expect(page.getByText("Notes: Save from Library.")).toBeVisible();
   await expect(page.getByText("Difficulty: 4/5")).toBeVisible();
   await page.getByRole("link", { name: "Calendar" }).click();
-  await expect(
-    page.getByRole("button", { name: `${day}, Partial` }),
-  ).toBeVisible();
+  const calendarLabel = new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "full",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T00:00:00Z`));
+  const calendarDay = page.getByRole("button", {
+    name: `${calendarLabel}, Partial`,
+    exact: true,
+  });
+  await expect(calendarDay).toBeVisible();
   await page.getByRole("button", { name: "Previous week" }).click();
-  await expect(
-    page.getByRole("button", { name: `${day}, Partial` }),
-  ).toHaveCount(0);
+  await expect(calendarDay).toHaveCount(0);
   await page.getByRole("button", { name: "Next week" }).click();
   await page.getByRole("button", { name: "Today", exact: true }).click();
   await page.getByRole("button", { name: "Month", exact: true }).click();
   await page.getByRole("button", { name: "Previous month" }).click();
   await page.getByRole("button", { name: "Next month" }).click();
-  await expect(
-    page.getByRole("button", { name: `${day}, Partial` }),
-  ).toBeVisible();
+  await expect(calendarDay).toBeVisible();
   await page.getByRole("button", { name: "Year", exact: true }).click();
   await page.getByRole("button", { name: "Next year" }).click();
   await page.getByRole("button", { name: "Previous year" }).click();
   await page.getByRole("button", { name: "Today", exact: true }).click();
-  await page.getByRole("button", { name: `${day}, Partial` }).click();
+  await calendarDay.focus();
+  const firstDayOfYear = day.endsWith("-01-01");
+  await calendarDay.press(firstDayOfYear ? "ArrowDown" : "ArrowUp");
+  await expect(calendarDay).not.toBeFocused();
+  await page
+    .locator(".calendar-annual-day[tabindex='0']")
+    .press(firstDayOfYear ? "ArrowUp" : "ArrowDown");
+  await expect(calendarDay).toBeFocused();
+  await expect(page.locator(".calendar-annual-day[tabindex='0']")).toHaveCount(
+    1,
+  );
   await expect(
     page.getByRole("heading", { name: "Original scheduled mission" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Correct session" }).click();
+  const correct = page.getByRole("button", { name: "Correct session" });
+  const correctionHeading = page.getByRole("heading", {
+    name: "Correct session",
+  });
+  await correct.click();
+  await expect(correctionHeading).toBeFocused();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(correct).toBeFocused();
+  await correct.click();
   const exerciseFields = page.getByRole("group", {
     name: "Calculate variations",
   });
@@ -340,7 +360,11 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
     .getByRole("spinbutton", { name: "Actual active time (seconds)" })
     .fill("75");
   await page.getByRole("button", { name: "Save correction" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Recorded session" }),
+  ).toBeFocused();
   await expect(page.getByText("Corrected", { exact: true })).toBeVisible();
+  await page.getByText("Result and notes", { exact: true }).first().click();
   await expect(
     page.getByText("Notes: Corrected from Calendar").filter({ visible: true }),
   ).toBeVisible();
@@ -348,6 +372,14 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   await page
     .locator("summary")
     .filter({ hasText: /· Correction$/ })
+    .click();
+  await page
+    .locator("details")
+    .filter({
+      has: page.getByText("Notes: Save from Library.", { exact: true }),
+    })
+    .locator(":scope > summary")
+    .filter({ hasText: /^Result and notes$/ })
     .click();
   await expect(
     page.getByText("Notes: Save from Library.").filter({ visible: true }),
@@ -450,12 +482,12 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   await expect(metric("Lifetime sessions")).toHaveText("2");
   await page.getByRole("link", { name: "Calendar" }).click();
   await expect(
-    page.getByRole("heading", { name: "Bonus Mission · Completed" }),
+    page.getByRole("heading", { name: "Bonus Mission", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Reset session" }).click();
   await page.getByRole("button", { name: "Confirm reset" }).click();
   await expect(
-    page.getByRole("heading", { name: "Bonus Mission · Completed" }),
+    page.getByRole("heading", { name: "Bonus Mission", exact: true }),
   ).toHaveCount(0);
   await page.getByRole("link", { name: "Overview" }).click();
   await expect(metric("Lifetime sessions")).toHaveText("1");
