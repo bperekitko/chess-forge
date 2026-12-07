@@ -45,6 +45,7 @@ export function ResourceEditor({
 }) {
   const form = useRef<HTMLFormElement>(null);
   const busy = useRef(false);
+  const alert = useRef<HTMLParagraphElement>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<{ message: string; field?: string }>();
 
@@ -53,11 +54,16 @@ export function ResourceEditor({
   }, []);
 
   useEffect(() => {
-    if (error?.field) {
-      const field = form.current?.elements.namedItem(error.field);
-      if (field instanceof HTMLElement) field.focus();
+    if (!error || saving) return;
+    const field = error.field && form.current?.elements.namedItem(error.field);
+    if (field instanceof HTMLElement) {
+      const details = field.closest("details");
+      if (details) details.open = true;
+      field.focus();
+    } else {
+      alert.current?.focus();
     }
-  }, [error]);
+  }, [error, saving]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -128,6 +134,12 @@ export function ResourceEditor({
     }
   }
 
+  function fieldError(name: string) {
+    return error?.field === name
+      ? { "aria-invalid": true, "aria-describedby": "resource-form-error" }
+      : {};
+  }
+
   function textField(name: string, maximum: number, initial?: string | null) {
     return (
       <label className="library-field">
@@ -138,21 +150,58 @@ export function ResourceEditor({
           maxLength={maximum}
           defaultValue={initial ?? ""}
           required={name === "name"}
-          aria-invalid={error?.field === name || undefined}
-          aria-describedby={
-            error?.field === name ? "resource-form-error" : undefined
-          }
+          {...fieldError(name)}
         />
       </label>
     );
   }
 
   return (
-    <Card>
-      <h2 className="configuration-heading">
-        {resource ? "Edit resource" : "Add resource"}
-      </h2>
-      <form ref={form} onSubmit={(event) => void submit(event)}>
+    <Card className="library-editor">
+      <form
+        ref={form}
+        className="library-editor-form"
+        aria-labelledby="library-editor-title"
+        onChange={(event) => {
+          if (
+            error?.field &&
+            event.target.getAttribute("name") === error.field
+          ) {
+            setError(undefined);
+          }
+        }}
+        onSubmit={(event) => void submit(event)}
+      >
+        <div className="library-toolbar">
+          <h2 className="library-editor-title" id="library-editor-title">
+            {resource ? "Edit resource" : "Add resource"}
+          </h2>
+          <div className="library-actions library-editor-actions">
+            <Button
+              type="submit"
+              variant="primary"
+              aria-busy={saving}
+              disabled={saving}
+            >
+              {saving ? "Saving…" : "Save resource"}
+            </Button>
+            <Button onClick={onCancel} disabled={saving}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+        {error && (
+          <p
+            id="resource-form-error"
+            ref={alert}
+            tabIndex={-1}
+            role="alert"
+            className="library-notice"
+            data-tone="error"
+          >
+            {error.message}
+          </p>
+        )}
         <fieldset className="library-fields" disabled={saving}>
           <legend className="sr-only">Resource details</legend>
           {textField("name", 120, resource?.name)}
@@ -160,6 +209,7 @@ export function ResourceEditor({
             Resource type
             <select
               name="resource_type"
+              {...fieldError("resource_type")}
               defaultValue={resource?.resource_type ?? ""}
               required
             >
@@ -174,6 +224,7 @@ export function ResourceEditor({
             Access model
             <select
               name="access_model"
+              {...fieldError("access_model")}
               defaultValue={resource?.access_model ?? ""}
             >
               <option value="">Not specified</option>
@@ -184,6 +235,7 @@ export function ResourceEditor({
             Description
             <textarea
               name="description"
+              {...fieldError("description")}
               rows={3}
               maxLength={2000}
               defaultValue={resource?.description ?? ""}
@@ -191,53 +243,45 @@ export function ResourceEditor({
           </label>
           {textField("url", 2048, resource?.url)}
           {textField("reference", 500, resource?.reference)}
-          <label className="library-field">
-            Availability
-            <select
-              name="availability"
-              defaultValue={resource?.availability ?? "unknown"}
-            >
-              {options(availabilityLabels)}
-            </select>
-          </label>
-          <label className="library-field">
-            Access or ownership
-            <select
-              name="access_status"
-              defaultValue={resource?.access_status ?? "unknown"}
-            >
-              {options(accessStatuses)}
-            </select>
-          </label>
-          {textField("recommended_level", 80, resource?.recommended_level)}
-          {textField("difficulty", 80, resource?.difficulty)}
-          <div className="library-field library-field-wide">
-            {textField(
-              "competency_labels",
-              1638,
-              resource?.competency_labels.join(", "),
-            )}
-            <p className="field-note">Separate labels with commas.</p>
-          </div>
+          <fieldset className="library-fields library-field-wide library-access-fields">
+            <legend>Availability &amp; access</legend>
+            <label className="library-field">
+              Availability
+              <select
+                name="availability"
+                {...fieldError("availability")}
+                defaultValue={resource?.availability ?? "unknown"}
+              >
+                {options(availabilityLabels)}
+              </select>
+            </label>
+            <label className="library-field">
+              Access or ownership
+              <select
+                name="access_status"
+                {...fieldError("access_status")}
+                defaultValue={resource?.access_status ?? "unknown"}
+              >
+                {options(accessStatuses)}
+              </select>
+            </label>
+          </fieldset>
+          <details className="library-field-wide library-editor-details">
+            <summary>Additional resource details</summary>
+            <div className="library-fields">
+              {textField("recommended_level", 80, resource?.recommended_level)}
+              {textField("difficulty", 80, resource?.difficulty)}
+              <div className="library-field library-field-wide">
+                {textField(
+                  "competency_labels",
+                  1638,
+                  resource?.competency_labels.join(", "),
+                )}
+                <p className="field-note">Separate labels with commas.</p>
+              </div>
+            </div>
+          </details>
         </fieldset>
-        <div className="configuration-actions">
-          <Button
-            type="submit"
-            variant="primary"
-            aria-busy={saving}
-            disabled={saving}
-          >
-            {saving ? "Saving…" : "Save resource"}
-          </Button>
-          <Button onClick={onCancel} disabled={saving}>
-            Cancel
-          </Button>
-        </div>
-        {error && (
-          <p id="resource-form-error" role="alert" className="field-error">
-            {error.message}
-          </p>
-        )}
       </form>
     </Card>
   );

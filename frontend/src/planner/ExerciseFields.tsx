@@ -85,7 +85,7 @@ export function ExerciseFields<T extends Exercise>({
           onChange={(e) => update({ name: e.target.value })}
         />
       </label>
-      {missionLayout && minutes}
+      {minutes}
       <label>
         Exercise type
         <select
@@ -103,7 +103,7 @@ export function ExerciseFields<T extends Exercise>({
           ))}
         </select>
       </label>
-      {missionLayout ? textField(textFields[0]) : minutes}
+      {missionLayout && textField(textFields[0])}
       <label>
         Training resource
         <select
@@ -137,11 +137,9 @@ export function ExerciseFields<T extends Exercise>({
           onChange={(e) => update({ instructions: e.target.value })}
         />
       </label>
-      {missionLayout && noteField(noteFields[0])}
+      {noteField(noteFields[0])}
       <details className="planner-wide">
-        <summary>
-          {missionLayout ? "Additional exercise details" : "Exercise details"}
-        </summary>
+        <summary>Additional exercise details</summary>
         <div className="planner-fields">
           {(missionLayout ? textFields.slice(1) : textFields).map(textField)}
           <label>
@@ -156,7 +154,7 @@ export function ExerciseFields<T extends Exercise>({
               }
             />
           </label>
-          {(missionLayout ? noteFields.slice(1) : noteFields).map(noteField)}
+          {noteFields.slice(1).map(noteField)}
         </div>
       </details>
     </div>

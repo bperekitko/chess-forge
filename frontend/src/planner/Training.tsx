@@ -156,9 +156,9 @@ export function Training() {
     );
 
   return (
-    <div className={view === "programs" ? "training-stack" : "planner-stack"}>
+    <div className="training-stack">
       <div
-        className={view === "programs" ? "training-tabs" : "planner-actions"}
+        className="training-tabs"
         role="group"
         aria-label="Training workspace"
       >

@@ -119,8 +119,21 @@ test("retries loading and preserves edits when validation or saving fails", asyn
       target: { value: "book" },
     },
   );
-  fireEvent.change(url, { target: { value: "javascript:alert(1)" } });
+  const extra = within(editor).getByText("Additional resource details");
+  const extraFields = extra.closest("details")!;
+  const labels = within(editor).getByLabelText("Competency labels");
   const save = screen.getByRole("button", { name: "Save resource" });
+  fireEvent.change(labels, { target: { value: "x".repeat(81) } });
+  fireEvent.click(save);
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "each at most 80 characters",
+  );
+  expect(extraFields.open).toBe(true);
+  expect(document.activeElement).toBe(labels);
+  expect(labels.getAttribute("aria-invalid")).toBe("true");
+  fireEvent.change(labels, { target: { value: "" } });
+
+  fireEvent.change(url, { target: { value: "javascript:alert(1)" } });
   fireEvent.click(save);
   expect((await screen.findByRole("alert")).textContent).toContain(
     "HTTP or HTTPS",

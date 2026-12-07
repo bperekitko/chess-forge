@@ -63,18 +63,33 @@ test("manages the local library with external requests blocked and opens a resou
   await editor.getByLabel("External URL").fill("file:///tmp/notes");
   await page.getByRole("button", { name: "Save resource" }).click();
   await expect(page.getByRole("alert")).toHaveText(/absolute HTTP or HTTPS/);
+  await expect(editor.getByLabel("External URL")).toBeFocused();
+  await expect(editor.getByLabel("External URL")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
   await editor.getByLabel("External URL").clear();
   await page.getByRole("button", { name: "Save resource" }).click();
   await expect(
     results.getByRole("heading", { name: "Rook Endgame Notes" }),
-  ).toBeVisible();
+  ).toBeFocused();
 
   await page.reload();
   await filters.getByLabel("Search by name").fill("rook");
   await expect(results.getByRole("heading")).toHaveText(["Rook Endgame Notes"]);
   await expect(results.getByText("Notebook, page 17")).toBeVisible();
   await expect(results.getByText("Owned")).toBeVisible();
-  await page.getByRole("button", { name: "Edit Rook Endgame Notes" }).click();
+  const edit = page.getByRole("button", { name: "Edit Rook Endgame Notes" });
+  await edit.press("Enter");
+  await expect(editor.getByLabel("Name", { exact: true })).toBeFocused();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(edit).toBeFocused();
+  await edit.click();
+  await page
+    .locator("summary")
+    .filter({ hasText: "Additional resource details" })
+    .click();
+  await editor.getByLabel("Recommended skill level").fill("Intermediate");
   await editor.getByLabel("Name", { exact: true }).fill("Rook Final Positions");
   await editor
     .getByRole("combobox", { name: "Availability", exact: true })
@@ -85,10 +100,18 @@ test("manages the local library with external requests blocked and opens a resou
   await expect(results.getByRole("heading")).toHaveText([
     "Rook Final Positions",
   ]);
-  await page
-    .getByRole("button", { name: "Archive Rook Final Positions" })
-    .click();
+  const archive = page.getByRole("button", {
+    name: "Archive Rook Final Positions",
+  });
+  await archive.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Archive Rook Final Positions?" }),
+  ).toBeFocused();
+  await page.getByRole("button", { name: "Cancel archive" }).click();
+  await expect(archive).toBeFocused();
+  await archive.click();
   await page.getByRole("button", { name: "Confirm archive" }).click();
+  await expect(filters.getByLabel("Search by name")).toBeFocused();
   await expect(
     page.getByRole("heading", { name: "No resources match" }),
   ).toBeVisible();
@@ -96,6 +119,11 @@ test("manages the local library with external requests blocked and opens a resou
   await expect(
     page.getByRole("list", { name: "Archived resources" }).getByRole("heading"),
   ).toHaveText(["Rook Final Positions"]);
+  await expect(
+    page
+      .getByRole("list", { name: "Archived resources" })
+      .getByText("Intermediate"),
+  ).toBeVisible();
   await page.getByLabel("Show archived resources").uncheck();
   await filters.getByLabel("Search by name").clear();
   await filters.getByLabel("Availability").selectOption("");

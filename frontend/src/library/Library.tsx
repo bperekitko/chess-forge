@@ -5,7 +5,6 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
-  StatusIndicator,
 } from "../ui/components";
 import { Icon } from "../ui/Icon";
 import { options, ResourceEditor } from "./ResourceEditor";
@@ -18,6 +17,7 @@ import {
   resourceTypes,
   type Resource,
 } from "./resources";
+import "./library.css";
 
 const normalize = (value: string) => value.trim().toLowerCase();
 
@@ -43,7 +43,7 @@ const categoryArtwork = {
     description: "Practice essential endgame techniques.",
   },
   openings: {
-    icon: "training",
+    icon: "rating",
     description: "Build and practice your opening repertoire.",
   },
   calculation: {
@@ -51,8 +51,8 @@ const categoryArtwork = {
     description: "Train visualization and decision-making.",
   },
   patterns: {
-    icon: "puzzle",
-    description: "Recognize common motifs and recurring ideas.",
+    icon: "library",
+    description: "Recognize recurring motifs and ideas.",
   },
 } as const;
 
@@ -76,23 +76,17 @@ function CategoryCard({
   return (
     <li>
       <button type="button" className="library-category-card" onClick={select}>
-        <span
-          className="library-category-visual"
-          data-art={design ? key : "general"}
-          aria-hidden="true"
-        />
+        <span className="library-category-visual" aria-hidden="true">
+          <Icon name={design?.icon ?? "book"} />
+        </span>
         <span className="library-category-body">
-          <span className="library-category-title">
-            <Icon name={design?.icon ?? "book"} />
-            {category}
-          </span>
+          <span className="library-category-title">{category}</span>
           {design && (
             <span className="library-category-description">
               {design.description}
             </span>
           )}
           <span className="library-category-count">
-            <Icon name="library" />
             {count} {count === 1 ? "resource" : "resources"}
             <span className="library-category-arrow" aria-hidden="true">
               ›
@@ -120,10 +114,12 @@ function ResourceCard({
 
   return (
     <li>
-      <Card>
+      <Card className="library-resource-card">
         <div className="library-resource-header">
           <div>
-            <h2>{name}</h2>
+            <h2 id={`resource-${resource.id}`} tabIndex={-1}>
+              {name}
+            </h2>
             <p className="field-note">
               {[
                 resourceTypes[resource.resource_type],
@@ -134,17 +130,12 @@ function ResourceCard({
                 .join(" · ")}
             </p>
           </div>
-          <StatusIndicator
-            tone={
-              availability === "unavailable"
-                ? "error"
-                : availability === "available"
-                  ? "success"
-                  : "warning"
-            }
+          <span
+            className="library-availability"
+            data-availability={availability}
           >
             {availabilityLabels[availability]}
-          </StatusIndicator>
+          </span>
         </div>
         {resource.description && <p>{resource.description}</p>}
         <dl className="library-resource-details">
@@ -200,10 +191,19 @@ function ResourceCard({
             )}
             {canManage && (
               <>
-                <Button aria-label={`Edit ${name}`} onClick={onEdit}>
+                <Button
+                  id={`edit-resource-${resource.id}`}
+                  aria-label={`Edit ${name}`}
+                  onClick={onEdit}
+                >
                   Edit
                 </Button>
-                <Button aria-label={`Archive ${name}`} onClick={onArchive}>
+                <Button
+                  id={`archive-resource-${resource.id}`}
+                  className="library-subtle"
+                  aria-label={`Archive ${name}`}
+                  onClick={onArchive}
+                >
                   Archive
                 </Button>
               </>
@@ -236,7 +236,8 @@ export function Library() {
   const addButton = useRef<HTMLButtonElement>(null);
   const archiveHeading = useRef<HTMLHeadingElement>(null);
   const archiveLock = useRef(false);
-  const focusToolbar = useRef(false);
+  const returnTarget = useRef<string>(null);
+  const archiveErrorMessage = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -253,11 +254,19 @@ export function Library() {
 
   useEffect(() => {
     if (archiving) archiveHeading.current?.focus();
-    if (!archiving && editor === undefined && focusToolbar.current) {
-      focusToolbar.current = false;
-      addButton.current?.focus();
+    else if (editor === undefined && returnTarget.current) {
+      (
+        document.getElementById(returnTarget.current) ??
+        searchInput.current ??
+        addButton.current
+      )?.focus();
+      returnTarget.current = null;
     }
   }, [archiving, editor]);
+
+  useEffect(() => {
+    if (archiveError) archiveErrorMessage.current?.focus();
+  }, [archiveError]);
 
   const categories = new Map<string, { name: string; count: number }>();
   resources?.forEach((resource) => {
@@ -306,7 +315,6 @@ export function Library() {
   );
 
   function closeEditor() {
-    focusToolbar.current = true;
     setEditor(undefined);
   }
 
@@ -317,6 +325,7 @@ export function Library() {
     ]);
     setBrowseResources(true);
     setNotice(`${resource.name} saved.`);
+    returnTarget.current = `resource-${resource.id}`;
     closeEditor();
   }
 
@@ -331,7 +340,7 @@ export function Library() {
         current?.filter(({ id }) => id !== resource.id),
       );
       setNotice(`${resource.name} archived.`);
-      focusToolbar.current = true;
+      returnTarget.current = "library-search";
       setArchiving(undefined);
     } catch {
       setArchiveError(true);
@@ -344,37 +353,44 @@ export function Library() {
   return (
     <div className="library">
       <div className="library-toolbar">
-        <Button
-          variant="primary"
-          onClick={() => {
-            setNotice("");
-            setEditor(null);
-          }}
-          ref={addButton}
-          disabled={
-            !resources || archived || editor !== undefined || Boolean(archiving)
-          }
-        >
-          Add Resource
-        </Button>
-        <Button
-          disabled={archived}
-          onClick={() => {
-            if (showCategories) {
-              setBrowseResources(true);
-            } else {
-              setBrowseResources(false);
-              setSearch("");
-              setType("");
-              setCategory("");
-              setAvailability("");
-              setAccessModel("");
-              setAdvancedOpen(false);
+        <div className="library-actions">
+          <Button
+            id="library-add"
+            variant="primary"
+            onClick={() => {
+              setNotice("");
+              returnTarget.current = "library-add";
+              setEditor(null);
+            }}
+            ref={addButton}
+            disabled={
+              !resources ||
+              archived ||
+              editor !== undefined ||
+              Boolean(archiving)
             }
-          }}
-        >
-          {showCategories ? "All resources" : "Browse categories"}
-        </Button>
+          >
+            <span aria-hidden="true">+</span> Add Resource
+          </Button>
+          <Button
+            disabled={archived}
+            onClick={() => {
+              if (showCategories) {
+                setBrowseResources(true);
+              } else {
+                setBrowseResources(false);
+                setSearch("");
+                setType("");
+                setCategory("");
+                setAvailability("");
+                setAccessModel("");
+                setAdvancedOpen(false);
+              }
+            }}
+          >
+            {showCategories ? "All resources" : "Browse categories"}
+          </Button>
+        </div>
         <label className="library-archive-toggle">
           <input
             type="checkbox"
@@ -391,7 +407,11 @@ export function Library() {
           Show archived resources
         </label>
       </div>
-      {notice && <p role="status">{notice}</p>}
+      {notice && (
+        <p className="library-notice" data-tone="success" role="status">
+          {notice}
+        </p>
+      )}
       {editor !== undefined && (
         <ResourceEditor
           key={editor?.id ?? "new"}
@@ -401,21 +421,21 @@ export function Library() {
         />
       )}
       {archiving && (
-        <Card>
+        <Card className="library-editor library-archive-confirmation">
           <h2
-            className="configuration-heading"
+            className="library-editor-title"
             ref={archiveHeading}
             tabIndex={-1}
           >
             Archive {archiving.name}?
           </h2>
-          <p>
+          <p className="field-note">
             Archived resources are hidden from the active library. Their records
             are kept.
           </p>
-          <div className="configuration-actions">
+          <div className="library-actions">
             <Button
-              variant="primary"
+              variant="destructive"
               disabled={archiveBusy}
               onClick={() => void confirmArchive(archiving)}
             >
@@ -424,16 +444,21 @@ export function Library() {
             <Button
               disabled={archiveBusy}
               onClick={() => {
-                focusToolbar.current = true;
                 setArchiving(undefined);
                 setArchiveError(false);
               }}
             >
-              Cancel
+              Cancel archive
             </Button>
           </div>
           {archiveError && (
-            <p role="alert" className="field-error">
+            <p
+              ref={archiveErrorMessage}
+              tabIndex={-1}
+              role="alert"
+              className="library-notice"
+              data-tone="error"
+            >
               Unable to archive the resource. Try again.
             </p>
           )}
@@ -461,12 +486,12 @@ export function Library() {
         </p>
       ) : (
         <>
-          <fieldset className="library-filters">
+          <fieldset className="card library-filters">
             <legend className="sr-only">Filter training resources</legend>
             <label className="library-field library-search">
-              <span className="sr-only">Search by name</span>
-              <Icon name="search" />
+              Search by name
               <input
+                id="library-search"
                 ref={searchInput}
                 placeholder="Search in library…"
                 type="search"
@@ -476,7 +501,7 @@ export function Library() {
               />
             </label>
             <label className="library-field library-category-filter">
-              <span className="sr-only">Training category</span>
+              Training category
               <select
                 value={activeCategory}
                 onChange={(event) => setCategory(event.target.value)}
@@ -532,6 +557,7 @@ export function Library() {
           {showCategories ? (
             <ul
               className="library-category-grid"
+              role="list"
               aria-label="Training categories"
             >
               {orderedCategories.map(([key, item]) => (
@@ -549,6 +575,7 @@ export function Library() {
           ) : result.length ? (
             <ul
               className="library-results"
+              role="list"
               aria-label={
                 archived ? "Archived resources" : "Training resources"
               }
@@ -562,10 +589,12 @@ export function Library() {
                   }
                   onEdit={() => {
                     setNotice("");
+                    returnTarget.current = `edit-resource-${resource.id}`;
                     setEditor(resource);
                   }}
                   onArchive={() => {
                     setNotice("");
+                    returnTarget.current = `archive-resource-${resource.id}`;
                     setArchiveError(false);
                     setArchiving(resource);
                   }}

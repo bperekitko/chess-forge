@@ -176,7 +176,9 @@ The sampled app states had zero page-level horizontal overflow and zero confirme
 - [ ] On disposable data, record a missed session and reschedule an eligible mission. Check validation, cancellation, focus, period updates and move history.
 - [ ] Verify a regular and Bonus Mission on the same day. Cancel and then confirm a bonus reset on disposable data. Verify the retained regular history. Repeat core navigation with external requests blocked.
 
-## D4.1 Training Programs & Plan Editor — Open for user acceptance
+## D4.1 Training Programs & Plan Editor — Approved
+
+The user visually accepted D4.1 after code review and CI Quality #28.
 
 The user approved `../chess-forge-mockups/TrainingPrototype.html` as the visual reference for D4.1, with `OverviewPrototype.html` and `CalendarPrototype.html` as consistency references. The approved Planner and Import specifications govern behavior.
 
@@ -197,6 +199,26 @@ Playwright captured the prototype and production build in seven states at 1440 �
 - [ ] Open a mission with the keyboard. Add template and custom exercises, reorder them and check resource access and budget validation. Apply and verify that the change appears in the draft. Save the program and confirm that the change persists after reload. Check cancellation and removal.
 - [ ] Import invalid JSON and check message order and focus. Validate a correct plan, expand phases, weeks and missions, then jump to approval. Confirm the button requires each listed resource confirmation. Approve once and verify that the imported plan is inactive and the previous active program remains active.
 - [ ] Verify keyboard focus and visible indicators across editor, cancel and approval transitions. Check touch and reflow at 320 px and repeat the workflow with external requests blocked.
+
+## D4.2 Exercise Templates & Library — Open for user acceptance
+
+The user approved `../chess-forge-mockups/TemplatesLibraryPrototype.html` as the D4.2 visual reference, with the Overview, Calendar and Training prototypes as consistency references. The approved [Training Planner](TRAINING_PLANNER.md#stage-0842-manual-planner--implemented) and [Training Library](TRAINING_LIBRARY.md) specifications govern behavior.
+
+| Finding | Implementation |
+| --- | --- |
+| ET-01 | Template cards show exercise type, minutes, linked resource and built-in or archived state. The inline editor puts Save template and Cancel template edit beside its title. Secondary fields are expandable. Focus enters the first field, returns to the initiating control on cancel and moves to the saved or archived card on completion. |
+| LI-01 | The category grid keeps actual counts and opens the corresponding resource list. Search and Training category lead the filter card, with type, availability and access model under More filters. Resource cards show availability, access model and personal access separately. The editor groups availability and access, puts actions at the top and connects validation feedback to the affected field. |
+
+The Playwright evidence in `../chess-forge-audit/D4.2/` pairs 11 prototype and application states at 1440 × 900, 1280 × 720, 390 × 844 and 320 × 800. The 44 application captures fit their viewport widths and had zero confirmed axe-core WCAG A/AA violations. Keyboard checks covered form entry, required-field focus, editor and archive cancellation, category navigation and save-button visibility at all four sizes. The application preserves the delivered shared shell, local Inter, real exercise type labels, and available link and archive behavior. The prototype uses example records, a reference banner and a simulated workspace switch.
+
+### D4.2 manual acceptance checklist
+
+- [ ] Compare Exercise templates, the Library category grid, and resource cards at 1440 × 900, 1280 × 720, 390 × 844 and 320 × 800. Confirm real counts, labels, availability, built-in and archived states, and two-column resource reflow.
+- [ ] Create and edit a template, including secondary details and an associated resource. Check required fields and focus on entry, cancel and save. Verify that a saved mission retains its snapshot after editing and archiving the template.
+- [ ] Cancel and confirm template and resource archive on disposable data. Verify focus restoration on cancel and suitable focus after confirmation. Inspect the retained records and their available actions.
+- [ ] Select a Library category and use search, then combine type, availability and access model filters. Verify effective availability when personal access is denied and check an explicit external link in a new tab.
+- [ ] Add and edit a resource, including optional details. Try a missing name, an invalid URL and an invalid competency label. Confirm that the editor retains the draft, identifies the invalid field and restores focus on save and cancel.
+- [ ] Repeat essential flows offline and with keyboard navigation. Check visible focus, contrast and touch reflow on a narrow device.
 
 ### D4 follow-up
 

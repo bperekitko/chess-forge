@@ -2,6 +2,8 @@
 
 Stage 08.4.1 implements the Approved basic library in [MVP 0.1](MVP.md). The user accepted this stage after code review and nine manual checks. The Library workspace is available after onboarding and uses the local database for browsing, searching, filtering, and managing resources. It requires no library setup or remote account connection.
 
+The D4.2 category grid derives its counts from the active catalogue. The resource browser keeps search and category selection visible, with type, availability and provider access model in **More filters**. Each result identifies effective availability and shows the provider's access model and the user's access or ownership. The resource editor groups those preferences, with level, difficulty and competency labels under **Additional resource details**. See the [D4.2 manual acceptance checklist](UI_UX_AUDIT.md#d42-manual-acceptance-checklist).
+
 ## Resource records
 
 The seven resource types are training platform, book, course, personal material, training position, local tool, and video. A stable UUID identifies each record. The definition holds the name, description, type, training category, competency labels, recommended player level, material difficulty, external URL, textual reference, access model, origin, and archive state. Player level and difficulty are descriptive fields. Competency labels are plain text.

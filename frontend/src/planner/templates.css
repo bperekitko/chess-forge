@@ -1,0 +1,75 @@
+.templates.training-card,
+.templates .template-editor {
+  padding: var(--space-5);
+}
+
+.templates .template-editor {
+  border-color: var(--accent-border);
+}
+
+.templates .template-editor textarea {
+  min-height: 70px;
+}
+
+.templates .template-archive {
+  padding: var(--space-4);
+}
+
+.template-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--background) 32%, transparent);
+}
+
+.template-description {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.template-title,
+.template-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.template-title {
+  justify-content: space-between;
+}
+
+.template-title h3 {
+  font-size: 1.125rem;
+  font-weight: var(--weight-semibold);
+}
+
+.template-row[data-archived="true"] h3 {
+  color: var(--text-secondary);
+}
+
+.templates #create-template {
+  transition-property: border-color;
+}
+
+@media (max-width: 43.75rem) {
+  .template-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .template-editor-actions .button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 37.5rem) {
+  .templates.training-card,
+  .templates .template-editor {
+    padding: var(--space-4);
+  }
+}

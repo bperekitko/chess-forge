@@ -143,7 +143,7 @@ The Library presents a searchable resource catalogue with filters for type, trai
 
 ## Library Workspace — Implemented
 
-The Library mockup guides the illustrated category grid, search and category control. Tiles reflect the categories and resource counts from the local catalogue. Choosing a tile filters the existing resource catalogue. Searching, advanced filters, All resources and the archive toggle expose resource details and management. The application preserves the existing Add Resource, Edit, Archive and external link workflows.
+The approved D4.2 prototype guides the illustrated category grid, resource cards and editor. Tiles reflect categories and resource counts from the local catalogue. Choosing a tile filters the catalogue and focuses search. Search and category selection stay visible, with type, availability and access model under More filters. Resource cards use two columns on wide screens and one on narrow screens. The editor places save and cancel beside its heading. See the [D4.2 visual verification and manual acceptance checklist](UI_UX_AUDIT.md#d42-manual-acceptance-checklist).
 
 ## Settings — Approved
 

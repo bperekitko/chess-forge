@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Resource } from "../library/resources";
+import { Icon } from "../ui/Icon";
 import { Button, Card } from "../ui/components";
 import { ExerciseFields } from "./ExerciseFields";
 import {
@@ -11,6 +12,7 @@ import {
   type Exercise,
   type Template,
 } from "./plans";
+import "./templates.css";
 
 export function Templates({
   templates,
@@ -26,14 +28,41 @@ export function Templates({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [archive, setArchive] = useState<Template>();
+  const [notice, setNotice] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const archiveHeading = useRef<HTMLHeadingElement>(null);
+  const errorMessage = useRef<HTMLParagraphElement>(null);
+  const returnTarget = useRef<string>(null);
+  const locked = selected !== undefined || Boolean(archive);
+
+  useEffect(() => {
+    if (selected !== undefined) form.current?.querySelector("input")?.focus();
+    else if (archive) archiveHeading.current?.focus();
+    else if (returnTarget.current) {
+      (
+        document.getElementById(returnTarget.current) ?? heading.current
+      )?.focus();
+      returnTarget.current = null;
+    }
+  }, [selected, archive]);
+
+  useEffect(() => {
+    if (error) errorMessage.current?.focus();
+  }, [error]);
 
   function open(template: Template | null) {
+    returnTarget.current = template
+      ? `edit-template-${template.id}`
+      : "create-template";
+    setNotice("");
     setDraft(template ? exerciseDefinition(template) : emptyExercise);
     setSelected(template);
     setError("");
   }
 
   async function save() {
+    if (busy) return;
     setBusy(true);
     setError("");
     try {
@@ -51,6 +80,8 @@ export function Templates({
         },
       );
       onChange([...templates.filter(({ id }) => id !== result.id), result]);
+      returnTarget.current = `template-${result.id}`;
+      setNotice(`${result.name} saved.`);
       setSelected(undefined);
     } catch (failure) {
       setError(errorText(failure));
@@ -74,6 +105,8 @@ export function Templates({
             : item,
         ),
       );
+      returnTarget.current = `template-${template.id}`;
+      setNotice(`${template.name} archived.`);
       setArchive(undefined);
     } catch (failure) {
       setError(errorText(failure));
@@ -82,65 +115,93 @@ export function Templates({
     }
   }
 
+  const errorNotice = error && (
+    <p
+      ref={errorMessage}
+      tabIndex={-1}
+      role="alert"
+      className="training-notice"
+      data-tone="error"
+    >
+      {error}
+    </p>
+  );
+
   return (
-    <Card>
-      <div className="planner-heading">
-        <h2 className="configuration-heading">Exercise templates</h2>
+    <Card className="training-card templates">
+      <div className="training-toolbar">
+        <h2 className="training-heading" ref={heading} tabIndex={-1}>
+          <Icon name="library" /> Exercise templates
+        </h2>
         <Button
+          id="create-template"
           variant="primary"
-          disabled={selected !== undefined || Boolean(archive)}
+          disabled={locked}
           onClick={() => open(null)}
         >
-          Create exercise template
+          <span aria-hidden="true">+</span> Create exercise template
         </Button>
       </div>
+      <p className="field-note">
+        Reusable exercise definitions for your daily training missions.
+      </p>
       {selected !== undefined && (
-        <form
-          className="planner-stack planner-exercise"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save();
-          }}
-        >
-          <h3>
-            {selected ? "Edit exercise template" : "New exercise template"}
-          </h3>
-          <fieldset disabled={busy}>
-            <legend className="sr-only">Template fields</legend>
-            <ExerciseFields
-              value={draft}
-              onChange={setDraft}
-              resources={resources}
-            />
-          </fieldset>
-          <div className="planner-actions">
-            <Button variant="primary" type="submit" disabled={busy}>
-              Save template
-            </Button>
-            <Button
-              disabled={busy}
-              onClick={() => {
-                setSelected(undefined);
-                setError("");
-              }}
-            >
-              Cancel template edit
-            </Button>
-          </div>
-        </form>
+        <Card className="training-card template-editor">
+          <form
+            ref={form}
+            className="training-stack"
+            aria-labelledby="template-editor-title"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save();
+            }}
+          >
+            <div className="training-toolbar">
+              <h3 className="training-heading" id="template-editor-title">
+                {selected ? "Edit exercise template" : "New exercise template"}
+              </h3>
+              <div className="planner-actions template-editor-actions">
+                <Button variant="primary" type="submit" disabled={busy}>
+                  {busy ? "Saving…" : "Save template"}
+                </Button>
+                <Button
+                  disabled={busy}
+                  onClick={() => {
+                    setSelected(undefined);
+                    setError("");
+                  }}
+                >
+                  Cancel template edit
+                </Button>
+              </div>
+            </div>
+            {errorNotice}
+            <fieldset disabled={busy}>
+              <legend className="sr-only">Template fields</legend>
+              <ExerciseFields
+                value={draft}
+                onChange={setDraft}
+                resources={resources}
+              />
+            </fieldset>
+          </form>
+        </Card>
       )}
       {archive && (
-        <div className="planner-exercise planner-stack">
-          <p>
-            Archive {archive.name}? Existing mission exercises will keep their
-            saved details.
+        <Card className="training-card template-archive">
+          <h3 className="training-heading" ref={archiveHeading} tabIndex={-1}>
+            Archive {archive.name}?
+          </h3>
+          <p className="field-note">
+            Existing mission exercises will keep their saved details.
           </p>
           <div className="planner-actions">
             <Button
+              variant="destructive"
               disabled={busy}
               onClick={() => void confirmArchive(archive)}
             >
-              Confirm template archive
+              {busy ? "Archiving…" : "Confirm template archive"}
             </Button>
             <Button
               disabled={busy}
@@ -152,53 +213,95 @@ export function Templates({
               Cancel archive
             </Button>
           </div>
-        </div>
+          {errorNotice}
+        </Card>
       )}
-      {error && (
-        <p role="alert" className="field-error">
-          {error}
+      {notice && (
+        <p className="training-notice" data-tone="success" role="status">
+          {notice}
         </p>
       )}
-      <ul className="planner-list">
+      <ul
+        className="training-stack"
+        role="list"
+        aria-label="Exercise templates"
+      >
         {[...templates]
           .sort(
             (a, b) =>
               Number(a.archived) - Number(b.archived) ||
               a.name.localeCompare(b.name),
           )
-          .map((template) => (
-            <li key={template.id}>
-              <div>
-                <strong>{template.name}</strong>
-                <p className="field-note">
-                  {exerciseTypes[template.exercise_type]} · {template.minutes}{" "}
-                  min{template.built_in && " · Built-in"}
-                  {template.archived && " · Archived"}
-                </p>
-              </div>
-              {!template.archived && (
-                <div className="planner-actions">
-                  <Button
-                    disabled={selected !== undefined || Boolean(archive)}
-                    onClick={() => open(template)}
-                    aria-label={`Edit template ${template.name}`}
-                  >
-                    Edit
-                  </Button>
-                  <Button
-                    disabled={selected !== undefined || Boolean(archive)}
-                    onClick={() => {
-                      setArchive(template);
-                      setError("");
-                    }}
-                    aria-label={`Archive template ${template.name}`}
-                  >
-                    Archive
-                  </Button>
+          .map((template) => {
+            const resource = resources.find(
+              ({ id }) => id === template.resource_id,
+            );
+            return (
+              <li
+                key={template.id}
+                className="template-row"
+                data-archived={template.archived}
+              >
+                <div className="template-description">
+                  <div className="template-title">
+                    <h3 id={`template-${template.id}`} tabIndex={-1}>
+                      {template.name}
+                    </h3>
+                    <div className="template-status">
+                      {template.built_in && (
+                        <span className="training-status">Built-in</span>
+                      )}
+                      {template.archived && (
+                        <span className="training-status">Archived</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="training-meta">
+                    <span>
+                      <Icon name="target" />{" "}
+                      {exerciseTypes[template.exercise_type]}
+                    </span>
+                    <span>
+                      <Icon name="clock" /> {template.minutes} min
+                    </span>
+                    {template.resource_id && (
+                      <span>
+                        <Icon name="book" />{" "}
+                        {resource?.name ?? "Saved resource"}
+                        {resource?.archived && " (archived)"}
+                      </span>
+                    )}
+                  </div>
                 </div>
-              )}
-            </li>
-          ))}
+                {!template.archived && (
+                  <div className="planner-actions">
+                    <Button
+                      id={`edit-template-${template.id}`}
+                      disabled={locked}
+                      onClick={() => open(template)}
+                      aria-label={`Edit template ${template.name}`}
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      id={`archive-template-${template.id}`}
+                      className="training-subtle"
+                      disabled={locked}
+                      onClick={() => {
+                        returnTarget.current = `archive-template-${template.id}`;
+                        setNotice("");
+                        setArchive(template);
+                        setError("");
+                      }}
+                      aria-label={`Archive template ${template.name}`}
+                    >
+                      Archive
+                    </Button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
       </ul>
     </Card>
   );

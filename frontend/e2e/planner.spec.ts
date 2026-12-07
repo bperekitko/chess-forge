@@ -144,6 +144,62 @@ test("builds and activates a weekly program in a separate offline demo database"
     page.getByRole("button", { name: `Edit mission on ${next}` }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Back to programs" }).click();
+  await page
+    .getByRole("button", { name: "Exercise templates", exact: true })
+    .click();
+  const editTemplate = page.getByRole("button", {
+    name: "Edit template Candidate moves",
+  });
+  const exerciseName = page.getByRole("textbox", { name: "Exercise name" });
+  await editTemplate.press("Enter");
+  await expect(exerciseName).toBeFocused();
+  await page.getByRole("button", { name: "Cancel template edit" }).click();
+  await expect(editTemplate).toBeFocused();
+  await editTemplate.click();
+  await exerciseName.fill("Candidate moves revised");
+  await page
+    .getByRole("textbox", { name: "Completion criteria" })
+    .fill("Explain a candidate move.");
+  await page.getByRole("button", { name: "Save template" }).click();
+  const savedTemplate = page.getByRole("heading", {
+    name: "Candidate moves revised",
+    exact: true,
+  });
+  await expect(savedTemplate).toBeFocused();
+
+  const archiveTemplate = page.getByRole("button", {
+    name: "Archive template Candidate moves revised",
+  });
+  await archiveTemplate.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Archive Candidate moves revised?" }),
+  ).toBeFocused();
+  await page.getByRole("button", { name: "Cancel archive" }).click();
+  await expect(archiveTemplate).toBeFocused();
+  await archiveTemplate.click();
+  await page.getByRole("button", { name: "Confirm template archive" }).click();
+  await expect(savedTemplate).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Edit template Candidate moves revised" }),
+  ).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Programs", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Edit plan Weekly calculation and endgames" })
+    .click();
+  if (monday(next) !== start)
+    await page.getByRole("button", { name: "Next week" }).click();
+  const dayCard = page.getByRole("listitem").filter({
+    has: page.getByRole("button", { name: `Edit mission on ${next}` }),
+  });
+  await dayCard.getByText("View exercises", { exact: true }).click();
+  await expect(
+    dayCard.getByText("Candidate moves", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    dayCard.getByText("Candidate moves revised", { exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Back to programs" }).click();
   const archive = page.getByRole("button", {
     name: "Archive plan Weekly calculation and endgames",
   });
