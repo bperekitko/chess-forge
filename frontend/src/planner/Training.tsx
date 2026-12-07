@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { listResources, type Resource } from "../library/resources";
+import { Icon } from "../ui/Icon";
 import { Button, Card, LoadingState } from "../ui/components";
 import { PlanImport } from "./PlanImport";
 import { PlanEditor } from "./PlanEditor";
 import { Templates } from "./Templates";
+import { ProgramStatus, programDate } from "./trainingPresentation";
+import "./training.css";
 import {
   asPlan,
   errorText,
@@ -30,6 +33,21 @@ export function Training() {
   const [archive, setArchive] = useState<SavedPlan>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const focusReturn = useRef<string | null>(null);
+  const programs = useRef<HTMLDivElement>(null);
+  const archiveHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (archive) archiveHeading.current?.focus();
+    else if (!importOpen && editorId === undefined && focusReturn.current) {
+      const area = programs.current;
+      const trigger = area?.querySelector<HTMLElement>(
+        `[id="${CSS.escape(focusReturn.current)}"]`,
+      );
+      (trigger ?? area?.querySelector<HTMLElement>("h2"))?.focus();
+      focusReturn.current = null;
+    }
+  }, [archive, editorId, importOpen]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -138,9 +156,9 @@ export function Training() {
     );
 
   return (
-    <div className="planner-stack">
+    <div className={view === "programs" ? "training-stack" : "planner-stack"}>
       <div
-        className="planner-actions"
+        className={view === "programs" ? "training-tabs" : "planner-actions"}
         role="group"
         aria-label="Training workspace"
       >
@@ -164,90 +182,120 @@ export function Training() {
           onChange={(templates) => setData({ ...data, templates })}
         />
       ) : (
-        <Card>
-          <div className="planner-heading">
-            <h2 className="configuration-heading">Training programs</h2>
-            <div className="planner-actions">
-              <a
-                className="button"
-                href="/api/planner/training-context"
-                download
-              >
-                Export Training Context
-              </a>
-              <Button
-                disabled={Boolean(archive)}
-                onClick={() => setImportOpen(true)}
-              >
-                Import Training Plan
-              </Button>
-              <Button
-                variant="primary"
-                disabled={Boolean(archive)}
-                onClick={() => setEditorId(null)}
-              >
-                Create Training Plan
-              </Button>
-            </div>
-          </div>
-          <label className="planner-check">
-            <input
-              type="checkbox"
-              checked={showArchived}
-              disabled={Boolean(archive)}
-              onChange={(event) => setShowArchived(event.target.checked)}
-            />{" "}
-            Show archived plans
-          </label>
-          {error && (
-            <p role="alert" className="field-error">
-              {error}
-            </p>
-          )}
-          {archive && (
-            <div className="planner-stack planner-exercise">
-              <p>
-                Archive {archive.name}? Its saved plan will remain available to
-                view.
-              </p>
+        <div ref={programs}>
+          <Card className="training-card">
+            <div className="training-toolbar">
+              <h2 className="training-heading" tabIndex={-1}>
+                <Icon name="library" /> Training programs
+              </h2>
               <div className="planner-actions">
-                <Button
-                  disabled={busy}
-                  onClick={() => void changeStatus(archive, "archived")}
+                <div
+                  className="planner-actions"
+                  role="group"
+                  aria-label="Plan interchange"
                 >
-                  Confirm plan archive
-                </Button>
+                  <a
+                    className="button"
+                    href="/api/planner/training-context"
+                    download
+                  >
+                    Export Training Context
+                  </a>
+                  <Button
+                    id="training-import"
+                    disabled={Boolean(archive)}
+                    onClick={() => {
+                      setError("");
+                      focusReturn.current = "training-import";
+                      setImportOpen(true);
+                    }}
+                  >
+                    Import Training Plan
+                  </Button>
+                </div>
                 <Button
-                  disabled={busy}
+                  variant="primary"
+                  id="training-create"
+                  disabled={Boolean(archive)}
                   onClick={() => {
-                    setArchive(undefined);
                     setError("");
+                    focusReturn.current = "training-create";
+                    setEditorId(null);
                   }}
                 >
-                  Cancel archive
+                  <span aria-hidden="true">+</span> Create Training Plan
                 </Button>
               </div>
             </div>
-          )}
-          <ul className="planner-list">
-            {[...data.plans]
-              .filter((plan) => (plan.status === "archived") === showArchived)
-              .sort(
-                (a, b) =>
-                  a.status.localeCompare(b.status) ||
-                  a.name.localeCompare(b.name),
-              )
-              .map((plan) => (
-                <li key={plan.id}>
-                  <div>
-                    <h3>
-                      {plan.name}{" "}
-                      <span className="planner-badge">{plan.status}</span>
+            <label className="planner-check">
+              <input
+                type="checkbox"
+                checked={showArchived}
+                disabled={Boolean(archive)}
+                onChange={(event) => setShowArchived(event.target.checked)}
+              />{" "}
+              Show archived plans
+            </label>
+            {error && (
+              <p role="alert" className="training-notice" data-tone="error">
+                {error}
+              </p>
+            )}
+            {archive && (
+              <div className="training-stack training-notice">
+                <h3 ref={archiveHeading} tabIndex={-1}>
+                  Archive {archive.name}?
+                </h3>
+                <p>Its saved plan will remain available to view.</p>
+                <div className="planner-actions">
+                  <Button
+                    variant="destructive"
+                    disabled={busy}
+                    onClick={() => void changeStatus(archive, "archived")}
+                  >
+                    Confirm plan archive
+                  </Button>
+                  <Button
+                    disabled={busy}
+                    onClick={() => {
+                      setArchive(undefined);
+                      setError("");
+                    }}
+                  >
+                    Cancel archive
+                  </Button>
+                </div>
+              </div>
+            )}
+            <ul className="training-stack" role="list">
+              {[...data.plans]
+                .filter((plan) => (plan.status === "archived") === showArchived)
+                .sort(
+                  (a, b) =>
+                    a.status.localeCompare(b.status) ||
+                    a.name.localeCompare(b.name),
+                )
+                .map((plan) => (
+                  <li
+                    key={plan.id}
+                    className="training-program"
+                    data-status={plan.status}
+                  >
+                    <h3 className="training-program-title">
+                      <span>{plan.name}</span>{" "}
+                      <ProgramStatus status={plan.status} />
                     </h3>
-                    <p className="field-note">
-                      {plan.starts_on} – {plan.ends_on}
-                      {plan.campaign_goal && ` · ${plan.campaign_goal}`}
-                    </p>
+                    <div className="training-meta">
+                      <span>
+                        <Icon name="calendar" /> {programDate(plan.starts_on)} –{" "}
+                        {programDate(plan.ends_on)}
+                      </span>
+                      {plan.campaign_goal && (
+                        <span>
+                          <Icon name="flag" /> {plan.campaign_goal}
+                        </span>
+                      )}
+                    </div>
                     {plan.objective && <p>{plan.objective}</p>}
                     {plan.warnings.length > 0 && (
                       <p className="field-error">
@@ -256,57 +304,69 @@ export function Training() {
                         affected mission dates.
                       </p>
                     )}
-                  </div>
-                  <div className="planner-actions">
-                    <Button
-                      disabled={busy || Boolean(archive)}
-                      onClick={() => {
-                        setError("");
-                        setEditorId(plan.id);
-                      }}
-                      aria-label={`${showArchived ? "View" : "Edit"} plan ${plan.name}`}
-                    >
-                      {showArchived ? "View" : "Edit"}
-                    </Button>
-                    {!showArchived && (
-                      <>
-                        <Button
-                          disabled={busy || Boolean(archive)}
-                          onClick={() =>
-                            void changeStatus(
-                              plan,
-                              plan.status === "active" ? "inactive" : "active",
-                            )
-                          }
-                        >
-                          {plan.status === "active" ? "Deactivate" : "Activate"}
-                        </Button>
-                        <Button
-                          disabled={busy || Boolean(archive)}
-                          onClick={() => {
-                            setError("");
-                            setArchive(plan);
-                          }}
-                          aria-label={`Archive plan ${plan.name}`}
-                        >
-                          Archive
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </li>
-              ))}
-          </ul>
-          {!data.plans.some(
-            (plan) => (plan.status === "archived") === showArchived,
-          ) && (
-            <p className="field-note">
-              {showArchived
-                ? "No archived training plans."
-                : "Create a training plan to schedule your first mission."}
-            </p>
-          )}
-        </Card>
+                    <div className="planner-actions">
+                      <Button
+                        id={`training-edit-${plan.id}`}
+                        variant={
+                          plan.status === "active" ? "primary" : "secondary"
+                        }
+                        disabled={busy || Boolean(archive)}
+                        onClick={() => {
+                          setError("");
+                          focusReturn.current = `training-edit-${plan.id}`;
+                          setEditorId(plan.id);
+                        }}
+                        aria-label={`${showArchived ? "View" : "Edit"} plan ${plan.name}`}
+                      >
+                        {showArchived ? "View" : "Edit"}
+                      </Button>
+                      {!showArchived && (
+                        <>
+                          <Button
+                            disabled={busy || Boolean(archive)}
+                            onClick={() =>
+                              void changeStatus(
+                                plan,
+                                plan.status === "active"
+                                  ? "inactive"
+                                  : "active",
+                              )
+                            }
+                          >
+                            {plan.status === "active"
+                              ? "Deactivate"
+                              : "Activate"}
+                          </Button>
+                          <Button
+                            id={`training-archive-${plan.id}`}
+                            className="training-subtle"
+                            disabled={busy || Boolean(archive)}
+                            onClick={() => {
+                              setError("");
+                              focusReturn.current = `training-archive-${plan.id}`;
+                              setArchive(plan);
+                            }}
+                            aria-label={`Archive plan ${plan.name}`}
+                          >
+                            Archive
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                ))}
+            </ul>
+            {!data.plans.some(
+              (plan) => (plan.status === "archived") === showArchived,
+            ) && (
+              <p className="field-note">
+                {showArchived
+                  ? "No archived training plans."
+                  : "Create a training plan to schedule your first mission."}
+              </p>
+            )}
+          </Card>
+        </div>
       )}
     </div>
   );

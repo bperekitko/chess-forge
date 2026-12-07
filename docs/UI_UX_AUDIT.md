@@ -155,7 +155,9 @@ D2 was accepted by the user.
 - [ ] On a rest day and after completing a regular mission, check bonus eligibility and preview. Complete a bonus after regular training and reload Overview. Confirm there is no new Start Training for that same regular mission and the credited streak remains correct.
 - [ ] Review the weekly state markers and annual legend. At narrow widths, scroll the heatmap horizontally and confirm the surrounding page remains within the viewport.
 
-## D3 implementation and verification — Open for user acceptance
+## D3 implementation and verification — Approved
+
+The user visually accepted D3 after code review and CI Quality #27.
 
 - **CA-01.** Year uses square date targets organized into responsive Monday-start bands. A single day is in the Tab order. Arrow keys move by day or week, including across bands. Dates expose the full date and training state, with visible symbols and separate current, selected and focus treatments.
 - **CA-02.** Week and Month use dark tiles, consistent outcome symbols, independent selection and today indicators, and readable active and planned durations in Week. The period statistics cards use the existing API aggregates in every view.
@@ -163,7 +165,7 @@ D2 was accepted by the user.
 
 The approved HTML reference is `../chess-forge-mockups/CalendarPrototype.html`. The [design system](DESIGN_SYSTEM.md#calendar-annual-heatmap--approved) records the approved Calendar annual palette and geometry. Visual evidence is in `../chess-forge-audit/D3/`. It pairs application and prototype captures of Week, Month, Year, selected day, correction, revisions and rescheduling at 1440 × 900, 1280 × 720, 390 × 844 and 320 × 800. The comparison uses a fixed date and matching schedule and history fixture data. The application preserves the production completion formula, per-exercise correction fields, revision snapshots and validation controls. The prototype uses demonstration calculations and simulated interactions. The committed shared shell and local Inter produce additional differences in geometry and typography. Calendar WebP was unavailable in the mockup directory.
 
-The sampled app states had zero page-level horizontal overflow and zero confirmed axe-core WCAG A/AA violations. Year targets were square and at least 32 px at all four sizes. Annual state symbols meet at least 4.26:1 contrast against their composited swatches. Keyboard checks covered arrow selection, one date tab stop, visible focus, and focus on correction open, cancel and save and rescheduling open and cancel. Axe flagged contrast over layered backgrounds for manual review. Assistive-technology and real-device checks remain part of manual acceptance.
+The sampled app states had zero page-level horizontal overflow and zero confirmed axe-core WCAG A/AA violations. Year targets were square and at least 32 px at all four sizes. Annual state symbols meet at least 4.26:1 contrast against their composited swatches. Keyboard checks covered arrow selection, one date tab stop, visible focus, and focus on correction open, cancel and save and rescheduling open and cancel. Axe flagged contrast over layered backgrounds for manual review. The evidence records Chromium checks. Assistive-technology and real-device results are unrecorded.
 
 ### D3 manual acceptance checklist
 
@@ -173,6 +175,28 @@ The sampled app states had zero page-level horizontal overflow and zero confirme
 - [ ] Open and cancel Correct session, then save an edit. Verify focus, exercise fields, original schedule, and previous and recorded values in History of changes.
 - [ ] On disposable data, record a missed session and reschedule an eligible mission. Check validation, cancellation, focus, period updates and move history.
 - [ ] Verify a regular and Bonus Mission on the same day. Cancel and then confirm a bonus reset on disposable data. Verify the retained regular history. Repeat core navigation with external requests blocked.
+
+## D4.1 Training Programs & Plan Editor — Open for user acceptance
+
+The user approved `../chess-forge-mockups/TrainingPrototype.html` as the visual reference for D4.1, with `OverviewPrototype.html` and `CalendarPrototype.html` as consistency references. The approved Planner and Import specifications govern behavior.
+
+| Finding | Implementation |
+| --- | --- |
+| PR-01 | The active program leads with a distinct outline, a named state, dates, campaign and objective. Program creation is primary, with related interchange controls grouped together. Archive confirmation keeps focus in the workflow, and the archive view opens saved plans read-only. |
+| PL-01 | Program details place Save training plan beside the heading. The Week section shows recurring, planned and available time with day cards, named states and exercise summaries. The mission editor focuses the date field and keeps draft actions visible while scrolling. Apply, remove and cancel return focus to the relevant day. |
+| IM-01 | The alert wraps a semantic list. Each item starts with the validation message and retains its JSON path. |
+| IM-02 | The preview shows validation status and remaining prerequisites beside a shortcut to approval. Weekly budgets precede expandable phases, weeks and missions. Review and approval uses a separate card with explicit assignment confirmations and a save-inactive action. |
+
+Playwright captured the prototype and production build in seven states at 1440 × 900, 1280 × 720, 390 × 844 and 320 × 800. All 28 application states fit the viewport width and had zero confirmed axe-core WCAG A/AA violations. Playwright verified focus transitions and the sticky mission action at all four widths. The screenshots, overlays, pixel differences and verification data are in `../chess-forge-audit/D4.1/`. The prototype includes sample workflow controls and a reference banner. The application preserves the delivered shared shell, local Inter, range-limited week navigation, real validation and inactive imports. Secondary program fields and imported mission contents remain available in disclosures.
+
+### D4.1 manual acceptance checklist
+
+- [ ] Compare Programs and the archive with the prototype at 1440 × 900, 1280 × 720, 390 × 844 and 320 × 800. Confirm program dates, states, campaign, objective and available actions.
+- [ ] On disposable data, activate and deactivate explicitly, cancel and confirm archive, then open the archived plan and verify read-only behavior.
+- [ ] Create or edit a program. Verify campaign, additional details, phase fields, week navigation, adjusted budgets and expandable exercise summaries. Save and reload.
+- [ ] Open a mission with the keyboard. Add template and custom exercises, reorder them and check resource access and budget validation. Apply and verify that the change appears in the draft. Save the program and confirm that the change persists after reload. Check cancellation and removal.
+- [ ] Import invalid JSON and check message order and focus. Validate a correct plan, expand phases, weeks and missions, then jump to approval. Confirm the button requires each listed resource confirmation. Approve once and verify that the imported plan is inactive and the previous active program remains active.
+- [ ] Verify keyboard focus and visible indicators across editor, cancel and approval transitions. Check touch and reflow at 320 px and repeat the workflow with external requests blocked.
 
 ### D4 follow-up
 

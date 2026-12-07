@@ -61,14 +61,20 @@ test("exports local context and explicitly approves a previewed file offline", a
   await open.click();
   await upload({ ...file, schema_version: 2 });
   await visualize.click();
-  await expect(page.getByRole("alert")).toContainText("/schema_version");
+  await expect(
+    page.getByRole("alert").getByRole("listitem").first(),
+  ).toContainText("/schema_version");
+  await expect(page.getByRole("alert")).toBeFocused();
   await expect(approve).toHaveCount(0);
 
   await upload(file);
   await visualize.click();
   await expect(
-    page.getByText("15 min planned / 60 min available"),
-  ).toBeVisible();
+    page.getByRole("progressbar", { name: /Budget for week/ }),
+  ).toHaveAttribute("aria-valuetext", "15 min planned / 60 min available");
+  await expect(
+    page.getByRole("heading", { name: "Validation passed" }),
+  ).toBeFocused();
   await expect(approve).toBeDisabled();
   await page.getByRole("button", { name: "Cancel import" }).click();
   await expect(
@@ -78,14 +84,28 @@ test("exports local context and explicitly approves a previewed file offline", a
   await open.click();
   await upload(file);
   await visualize.click();
-  await page
-    .getByRole("checkbox", { name: /I can use Chess.com Puzzles/ })
-    .check();
+  await page.getByRole("button", { name: "Go to approval" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Review & approval" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  const prerequisite = page.getByRole("checkbox", {
+    name: /I can use Chess.com Puzzles/,
+  });
+  await expect(prerequisite).toBeFocused();
+  await prerequisite.press("Space");
   await expect(approve).toBeEnabled();
   await approve.click();
   await expect(
-    page.getByRole("heading", { name: "Example weekly plan" }),
-  ).toBeVisible();
+    page.getByRole("heading", { name: "Program details" }),
+  ).toBeFocused();
+  await expect(page.getByLabel("Program name")).toHaveValue(
+    "Example weekly plan",
+  );
+  await page
+    .locator("summary")
+    .filter({ hasText: "Additional program details" })
+    .click();
   await expect(page.getByLabel("Rationale")).toHaveValue(file.rationale);
   await page
     .getByRole("button", { name: "Edit mission on 2027-01-06" })

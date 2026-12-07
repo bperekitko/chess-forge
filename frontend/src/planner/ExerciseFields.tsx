@@ -13,10 +13,12 @@ export function ExerciseFields<T extends Exercise>({
   value,
   onChange,
   resources,
+  missionLayout = false,
 }: {
   value: T;
   onChange: (exercise: T) => void;
   resources: Resource[];
+  missionLayout?: boolean;
 }) {
   const update = (patch: Partial<Exercise>) => onChange({ ...value, ...patch });
   const selected = resources.find(({ id }) => id === value.resource_id);
@@ -31,6 +33,47 @@ export function ExerciseFields<T extends Exercise>({
     ["repetition_rules", "Repetition rules"],
   ] as const;
 
+  function textField([key, label]: (typeof textFields)[number]) {
+    return (
+      <label key={key}>
+        {label}
+        <input
+          maxLength={80}
+          value={value[key] ?? ""}
+          onChange={(e) => update({ [key]: e.target.value || null })}
+        />
+      </label>
+    );
+  }
+
+  function noteField([key, label]: (typeof noteFields)[number]) {
+    return (
+      <label key={key} className="planner-wide">
+        {label}
+        <textarea
+          rows={2}
+          maxLength={4000}
+          value={value[key]}
+          onChange={(e) => update({ [key]: e.target.value })}
+        />
+      </label>
+    );
+  }
+
+  const minutes = (
+    <label>
+      Planned minutes
+      <input
+        type="number"
+        required
+        min={1}
+        max={1440}
+        value={value.minutes || ""}
+        onChange={(e) => update({ minutes: Number(e.target.value) })}
+      />
+    </label>
+  );
+
   return (
     <div className="planner-fields">
       <label>
@@ -42,6 +85,7 @@ export function ExerciseFields<T extends Exercise>({
           onChange={(e) => update({ name: e.target.value })}
         />
       </label>
+      {missionLayout && minutes}
       <label>
         Exercise type
         <select
@@ -59,17 +103,7 @@ export function ExerciseFields<T extends Exercise>({
           ))}
         </select>
       </label>
-      <label>
-        Planned minutes
-        <input
-          type="number"
-          required
-          min={1}
-          max={1440}
-          value={value.minutes || ""}
-          onChange={(e) => update({ minutes: Number(e.target.value) })}
-        />
-      </label>
+      {missionLayout ? textField(textFields[0]) : minutes}
       <label>
         Training resource
         <select
@@ -103,19 +137,13 @@ export function ExerciseFields<T extends Exercise>({
           onChange={(e) => update({ instructions: e.target.value })}
         />
       </label>
+      {missionLayout && noteField(noteFields[0])}
       <details className="planner-wide">
-        <summary>Exercise details</summary>
+        <summary>
+          {missionLayout ? "Additional exercise details" : "Exercise details"}
+        </summary>
         <div className="planner-fields">
-          {textFields.map(([key, label]) => (
-            <label key={key}>
-              {label}
-              <input
-                maxLength={80}
-                value={value[key] ?? ""}
-                onChange={(e) => update({ [key]: e.target.value || null })}
-              />
-            </label>
-          ))}
+          {(missionLayout ? textFields.slice(1) : textFields).map(textField)}
           <label>
             Competency labels
             <input
@@ -128,17 +156,7 @@ export function ExerciseFields<T extends Exercise>({
               }
             />
           </label>
-          {noteFields.map(([key, label]) => (
-            <label key={key} className="planner-wide">
-              {label}
-              <textarea
-                rows={2}
-                maxLength={4000}
-                value={value[key]}
-                onChange={(e) => update({ [key]: e.target.value })}
-              />
-            </label>
-          ))}
+          {(missionLayout ? noteFields.slice(1) : noteFields).map(noteField)}
         </div>
       </details>
     </div>

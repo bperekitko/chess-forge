@@ -93,8 +93,11 @@ test("builds and activates a weekly program in a separate offline demo database"
     .click();
   await page.getByRole("button", { name: "Apply mission" }).click();
   await expect(
-    page.getByText("22 min planned / 25 min available"),
-  ).toBeVisible();
+    page.getByRole("progressbar", { name: "Weekly budget used" }),
+  ).toHaveAttribute("aria-valuetext", "22 min planned / 25 min available");
+  await expect(
+    page.getByRole("button", { name: `Edit mission on ${day}` }),
+  ).toBeFocused();
   await page.getByRole("button", { name: "Save training plan" }).click();
   await expect(page.getByText("Plan saved.")).toBeVisible();
   await page.getByRole("button", { name: "Back to programs" }).click();
@@ -140,5 +143,34 @@ test("builds and activates a weekly program in a separate offline demo database"
   await expect(
     page.getByRole("button", { name: `Edit mission on ${next}` }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Back to programs" }).click();
+  const archive = page.getByRole("button", {
+    name: "Archive plan Weekly calculation and endgames",
+  });
+  await archive.press("Enter");
+  await expect(
+    page.getByRole("heading", {
+      name: "Archive Weekly calculation and endgames?",
+    }),
+  ).toBeFocused();
+  await page.getByRole("button", { name: "Cancel archive" }).click();
+  await expect(archive).toBeFocused();
+
+  await archive.click();
+  await page.getByRole("button", { name: "Confirm plan archive" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Training programs" }),
+  ).toBeFocused();
+  await page.getByRole("checkbox", { name: "Show archived plans" }).check();
+  const view = page.getByRole("button", {
+    name: "View plan Weekly calculation and endgames",
+  });
+  await view.click();
+  await expect(page.getByLabel("Program name")).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Save training plan" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Back to programs" }).click();
+  await expect(view).toBeFocused();
   expect(unexpected).toEqual([]);
 });

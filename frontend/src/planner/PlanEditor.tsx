@@ -1,7 +1,14 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { fullDate } from "../calendar/calendar";
 import type { Resource } from "../library/resources";
+import { Icon } from "../ui/Icon";
 import { Button, Card } from "../ui/components";
 import { MissionEditor } from "./MissionEditor";
+import {
+  BudgetUsage,
+  ProgramStatus,
+  programDate,
+} from "./trainingPresentation";
 import {
   asPlan,
   baseline,
@@ -96,6 +103,27 @@ export function PlanEditor({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const weekHeading = useRef<HTMLHeadingElement>(null);
+  const missionButtons = useRef(new Map<string, HTMLButtonElement>());
+  const restoreDay = useRef<string>(null);
+
+  useEffect(() => heading.current?.focus(), []);
+
+  useEffect(() => {
+    if (!editing && restoreDay.current) {
+      (
+        missionButtons.current.get(restoreDay.current) ?? weekHeading.current
+      )?.focus();
+      restoreDay.current = null;
+    }
+  }, [editing, week]);
+
+  function finishEditing(day: string) {
+    restoreDay.current = day;
+    setEditing(undefined);
+  }
+
   const readonly = draft.status === "archived";
   const missions = allMissions(draft);
   const dates = Array.from({ length: 7 }, (_, index) => offsetDay(week, index));
@@ -175,21 +203,51 @@ export function PlanEditor({
   }
 
   return (
-    <div className="planner-stack">
-      <Card>
-        <div className="planner-heading">
-          <h2 className="configuration-heading">
-            {saved?.name ?? "Create Training Plan"}
-          </h2>
-          <Button onClick={onClose}>Back to programs</Button>
-        </div>
+    <div className="training-stack">
+      <div className="training-toolbar">
+        <Button className="training-subtle" disabled={busy} onClick={onClose}>
+          <span aria-hidden="true">‹</span> Back to programs
+        </Button>
+        <ProgramStatus status={draft.status} />
+      </div>
+      <Card className="training-card">
         <form
-          className="planner-stack"
+          className="training-stack"
+          onInvalidCapture={(event) => {
+            const disclosure = (event.target as HTMLElement).closest("details");
+            if (disclosure) disclosure.open = true;
+          }}
           onSubmit={(event) => {
             event.preventDefault();
-            void save();
+            if (!readonly && !editing) void save();
           }}
         >
+          <div className="training-toolbar">
+            <h2 className="training-heading" ref={heading} tabIndex={-1}>
+              <Icon name="target" />{" "}
+              {saved ? "Program details" : "Create Training Plan"}
+            </h2>
+            {!readonly && (
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={busy || Boolean(editing)}
+              >
+                {busy ? "Saving…" : "Save training plan"}
+              </Button>
+            )}
+          </div>
+          {saved && <p className="training-plan-name">{saved.name}</p>}
+          {error && (
+            <p role="alert" className="training-notice" data-tone="error">
+              {error}
+            </p>
+          )}
+          {notice === "Plan saved." && (
+            <p role="status" className="training-notice" data-tone="success">
+              {notice}
+            </p>
+          )}
           <fieldset
             className="planner-fields"
             disabled={readonly || busy || editing !== undefined}
@@ -255,31 +313,40 @@ export function PlanEditor({
                 }
               />
             </label>
-            {saved?.rationale && (
+          </fieldset>
+          <details>
+            <summary>Additional program details</summary>
+            <fieldset
+              className="planner-fields"
+              disabled={readonly || busy || Boolean(editing)}
+            >
+              <legend className="sr-only">Additional program details</legend>
+              {saved?.rationale && (
+                <label className="planner-wide">
+                  Rationale
+                  <textarea
+                    rows={2}
+                    maxLength={4000}
+                    value={draft.rationale ?? ""}
+                    onChange={(event) =>
+                      setDraft({ ...draft, rationale: event.target.value })
+                    }
+                  />
+                </label>
+              )}
               <label className="planner-wide">
-                Rationale
+                Description
                 <textarea
                   rows={2}
                   maxLength={4000}
-                  value={draft.rationale ?? ""}
-                  onChange={(event) =>
-                    setDraft({ ...draft, rationale: event.target.value })
+                  value={draft.description}
+                  onChange={(e) =>
+                    setDraft({ ...draft, description: e.target.value })
                   }
                 />
               </label>
-            )}
-            <label className="planner-wide">
-              Description
-              <textarea
-                rows={2}
-                maxLength={4000}
-                value={draft.description}
-                onChange={(e) =>
-                  setDraft({ ...draft, description: e.target.value })
-                }
-              />
-            </label>
-          </fieldset>
+            </fieldset>
+          </details>
           <details>
             <summary>Training phases ({draft.phases.length})</summary>
             <fieldset
@@ -340,47 +407,51 @@ export function PlanEditor({
                     <p className="field-note">
                       {phase.weeks.length} weekly plans
                     </p>
-                    <Button
-                      disabled={phase.weeks.some(
-                        (item) => item.missions.length > 0,
-                      )}
-                      onClick={() =>
-                        setDraft({
-                          ...draft,
-                          phases: draft.phases.filter(
-                            (_, position) => index !== position,
-                          ),
-                        })
-                      }
-                    >
-                      Remove empty phase
-                    </Button>
+                    {!readonly && (
+                      <Button
+                        disabled={phase.weeks.some(
+                          (item) => item.missions.length > 0,
+                        )}
+                        onClick={() =>
+                          setDraft({
+                            ...draft,
+                            phases: draft.phases.filter(
+                              (_, position) => index !== position,
+                            ),
+                          })
+                        }
+                      >
+                        Remove empty phase
+                      </Button>
+                    )}
                   </div>
                 </fieldset>
               ))}
-              <div>
-                <Button
-                  onClick={() => {
-                    const end = draft.phases.at(-1)?.ends_on;
-                    const start = end ? offsetDay(end, 1) : draft.starts_on;
-                    setDraft({
-                      ...draft,
-                      phases: [
-                        ...draft.phases,
-                        {
-                          name: "",
-                          objective: "",
-                          starts_on: start,
-                          ends_on: draft.ends_on,
-                          weeks: [],
-                        },
-                      ],
-                    });
-                  }}
-                >
-                  Add phase
-                </Button>
-              </div>
+              {!readonly && (
+                <div>
+                  <Button
+                    onClick={() => {
+                      const end = draft.phases.at(-1)?.ends_on;
+                      const start = end ? offsetDay(end, 1) : draft.starts_on;
+                      setDraft({
+                        ...draft,
+                        phases: [
+                          ...draft.phases,
+                          {
+                            name: "",
+                            objective: "",
+                            starts_on: start,
+                            ends_on: draft.ends_on,
+                            weeks: [],
+                          },
+                        ],
+                      });
+                    }}
+                  >
+                    <span aria-hidden="true">+</span> Add phase
+                  </Button>
+                </div>
+              )}
             </fieldset>
           </details>
           <p className="field-note">
@@ -388,34 +459,14 @@ export function PlanEditor({
             {missions.reduce((total, mission) => total + duration(mission), 0)}{" "}
             min planned
           </p>
-          {!readonly && (
-            <div className="planner-actions">
-              <Button
-                type="submit"
-                variant="primary"
-                disabled={busy || editing !== undefined}
-              >
-                {busy ? "Saving…" : "Save training plan"}
-              </Button>
-              {editing && (
-                <p className="field-note">
-                  Apply or cancel the current mission edit before saving.
-                </p>
-              )}
-            </div>
-          )}
-          {error && (
-            <p role="alert" className="field-error">
-              {error}
-            </p>
-          )}
-          {notice && <p role="status">{notice}</p>}
         </form>
       </Card>
-      <Card>
-        <div className="planner-heading">
-          <h2 className="configuration-heading">Weekly plan</h2>
-          <div className="planner-actions">
+      <Card className="training-card">
+        <div className="training-toolbar">
+          <h2 className="training-heading" ref={weekHeading} tabIndex={-1}>
+            <Icon name="calendar" /> Weekly plan
+          </h2>
+          <div className="planner-actions training-week-controls">
             <Button
               disabled={
                 !draft.starts_on ||
@@ -424,8 +475,11 @@ export function PlanEditor({
               }
               onClick={() => setWeek(offsetDay(week, -7))}
             >
-              Previous week
+              <span aria-hidden="true">‹</span> Previous week
             </Button>
+            <strong aria-live="polite">
+              {programDate(week)} – {programDate(dates[6])}
+            </strong>
             <Button
               disabled={
                 !draft.ends_on ||
@@ -434,20 +488,32 @@ export function PlanEditor({
               }
               onClick={() => setWeek(offsetDay(week, 7))}
             >
-              Next week
+              Next week <span aria-hidden="true">›</span>
             </Button>
           </div>
         </div>
-        <p>
-          {dateLabel(week)} – {dateLabel(dates[6])} ·{" "}
-          <strong>
-            {planned} min planned / {budget} min available
-          </strong>
-        </p>
+        <dl className="training-week-budget">
+          <div className="training-budget">
+            <dt>Recurring weekly budget</dt>
+            <dd>{recurringBudget} min</dd>
+          </div>
+          <div className="training-budget">
+            <dt>Planned this week</dt>
+            <dd>{planned} min</dd>
+          </div>
+          <div className="training-budget">
+            <dt>Available this week</dt>
+            <dd>{budget} min</dd>
+          </div>
+        </dl>
+        <BudgetUsage
+          planned={planned}
+          budget={budget}
+          label="Weekly budget used"
+        />
         {budget !== recurringBudget && (
           <p className="field-note">
-            Recurring budget: {recurringBudget} min. Date-specific adjustments
-            are included above.
+            Available time includes date-specific adjustments.
           </p>
         )}
         {planned > budget && (
@@ -455,7 +521,12 @@ export function PlanEditor({
             Planned duration exceeds this week’s adjusted budget.
           </p>
         )}
-        <ol className="planner-week">
+        {notice && notice !== "Plan saved." && (
+          <p role="status" className="training-notice" data-tone="success">
+            {notice}
+          </p>
+        )}
+        <ol className="training-week" role="list">
           {dates.map((day) => {
             const mission = missions.find((item) => item.day === day);
             const phase = draft.phases.find(
@@ -463,71 +534,86 @@ export function PlanEditor({
             );
             const available = mission?.adjusted_minutes ?? base(day);
             return (
-              <li key={day}>
-                <div>
-                  <strong>{dateLabel(day)}</strong>
-                  <p className="field-note">
-                    {mission?.adjusted_minutes
-                      ? "Adjusted day"
+              <li
+                key={day}
+                className="training-day"
+                data-selected={editing === day}
+                data-rest={!base(day) && !mission?.adjusted_minutes}
+              >
+                <time dateTime={day} className="training-day-date">
+                  <strong>{fullDate(day, { weekday: "short" })}</strong>
+                  <span>
+                    {fullDate(day, { day: "numeric", month: "short" })}
+                  </span>
+                </time>
+                <p
+                  className="training-day-status"
+                  data-planned={Boolean(mission)}
+                >
+                  {mission?.adjusted_minutes
+                    ? "Adjusted day"
+                    : mission
+                      ? "Planned"
                       : base(day)
                         ? "Training day"
                         : "Rest day"}
-                    {phase && ` · ${phase.name}`}
-                  </p>
-                </div>
-                <div>
-                  {mission ? (
-                    <p>
-                      {duration(mission)} / {available} min
-                    </p>
-                  ) : (
-                    <p className="field-note">{available} min available</p>
+                </p>
+                <p className="training-day-objective">
+                  {mission
+                    ? mission.objective ||
+                      mission.exercises.map(({ name }) => name).join(", ")
+                    : "No mission"}
+                </p>
+                <p className="field-note">
+                  {mission ? duration(mission) : 0} / {available} min
+                </p>
+                {mission && (duration(mission) > available || !available) && (
+                  <p className="field-error">Review availability</p>
+                )}
+                <div className="training-day-actions">
+                  {mission && (
+                    <details>
+                      <summary>View exercises</summary>
+                      <ol className="planner-today-exercises">
+                        {mission.exercises.map((exercise, index) => (
+                          <li key={exercise.id ?? index}>
+                            <strong>{exercise.name}</strong> ·{" "}
+                            {exercise.minutes} min
+                            {readonly && exercise.instructions && (
+                              <p>{exercise.instructions}</p>
+                            )}
+                            {readonly && exercise.resource_id && (
+                              <p className="field-note">
+                                Resource:{" "}
+                                {
+                                  resources.find(
+                                    ({ id }) => id === exercise.resource_id,
+                                  )?.name
+                                }
+                              </p>
+                            )}
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
                   )}
-                  {mission && (duration(mission) > available || !available) && (
-                    <p className="field-error">Review availability</p>
+                  {phase && !readonly && (
+                    <Button
+                      ref={(button) => {
+                        if (button) missionButtons.current.set(day, button);
+                        else missionButtons.current.delete(day);
+                      }}
+                      disabled={editing !== undefined || busy}
+                      onClick={() => {
+                        setNotice("");
+                        setEditing(day);
+                      }}
+                      aria-label={`${mission ? "Edit" : "Add"} mission on ${day}`}
+                    >
+                      {mission ? "Edit mission" : "Add mission"}
+                    </Button>
                   )}
                 </div>
-                {mission && (
-                  <p>
-                    {mission.objective ||
-                      mission.exercises.map(({ name }) => name).join(", ")}
-                  </p>
-                )}
-                {mission && readonly && (
-                  <details>
-                    <summary>View exercises</summary>
-                    <ol className="planner-today-exercises">
-                      {mission.exercises.map((exercise) => (
-                        <li key={exercise.id}>
-                          <strong>{exercise.name}</strong> · {exercise.minutes}{" "}
-                          min
-                          {exercise.instructions && (
-                            <p>{exercise.instructions}</p>
-                          )}
-                          {exercise.resource_id && (
-                            <p className="field-note">
-                              Resource:{" "}
-                              {
-                                resources.find(
-                                  ({ id }) => id === exercise.resource_id,
-                                )?.name
-                              }
-                            </p>
-                          )}
-                        </li>
-                      ))}
-                    </ol>
-                  </details>
-                )}
-                {phase && !readonly && (
-                  <Button
-                    disabled={editing !== undefined || busy}
-                    onClick={() => setEditing(day)}
-                    aria-label={`${mission ? "Edit" : "Add"} mission on ${day}`}
-                  >
-                    {mission ? "Edit mission" : "Add mission"}
-                  </Button>
-                )}
               </li>
             );
           })}
@@ -539,31 +625,37 @@ export function PlanEditor({
               {dateLabel(warning.day)} · {warning.message}
             </p>
           ))}
+        {editing && (
+          <MissionEditor
+            key={editing}
+            mission={activeMission}
+            date={editing}
+            minimum={draft.starts_on}
+            maximum={draft.ends_on}
+            base={base}
+            resources={resources}
+            templates={templates}
+            moveError={moveError}
+            selectedDay={editing}
+            onApply={(mission) => {
+              setDraft(replaceMission(draft, editing, mission));
+              setWeek(monday(mission.day));
+              setNotice(
+                "Mission applied to the draft. Save the training plan to keep the change.",
+              );
+              finishEditing(mission.day);
+            }}
+            onRemove={() => {
+              setDraft(replaceMission(draft, editing));
+              setNotice(
+                "Mission removed from the draft. Save the training plan to keep the change.",
+              );
+              finishEditing(editing);
+            }}
+            onClose={() => finishEditing(editing)}
+          />
+        )}
       </Card>
-      {editing && (
-        <MissionEditor
-          key={editing}
-          mission={activeMission}
-          date={editing}
-          minimum={draft.starts_on}
-          maximum={draft.ends_on}
-          base={base}
-          resources={resources}
-          templates={templates}
-          moveError={moveError}
-          selectedDay={editing}
-          onApply={(mission) => {
-            setDraft(replaceMission(draft, editing, mission));
-            setWeek(monday(mission.day));
-            setEditing(undefined);
-          }}
-          onRemove={() => {
-            setDraft(replaceMission(draft, editing));
-            setEditing(undefined);
-          }}
-          onClose={() => setEditing(undefined)}
-        />
-      )}
     </div>
   );
 }

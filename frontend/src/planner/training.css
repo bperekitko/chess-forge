@@ -1,0 +1,548 @@
+.workspace[data-page="training"]:has(> .training-stack) {
+  width: 100%;
+  padding: var(--space-5);
+}
+
+.workspace[data-page="training"]:has(> .training-stack) > .page-header {
+  padding: 0;
+  margin-bottom: var(--space-3);
+  border: 0;
+}
+
+.workspace[data-page="training"]:has(> .training-stack) > .page-header p {
+  font-size: var(--text-small);
+}
+
+.training-stack,
+.training-card {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+
+.training-card {
+  padding: var(--space-5);
+  font-size: var(--text-small);
+}
+
+.training-card :is(fieldset, label, input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.training-card :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+}
+
+.training-card :is(.planner-fields, .training-upload) > label,
+.training-mission label:has(> input[type="number"]) {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  font-size: var(--text-secondary-size);
+  color: var(--text-secondary);
+}
+
+.training-card .planner-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.training-card textarea {
+  resize: vertical;
+}
+
+.training-card .planner-check {
+  gap: var(--space-2);
+  width: fit-content;
+  min-height: 24px;
+  color: var(--text-secondary);
+  font-size: var(--text-secondary-size);
+}
+
+.training-card .planner-check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+}
+
+.training-tabs,
+.training-toolbar,
+.training-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.training-tabs {
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.training-tabs [aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-surface);
+}
+
+.training-toolbar {
+  justify-content: space-between;
+}
+
+.training-toolbar > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.training-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--accent);
+  font-size: 1.125rem;
+  font-weight: var(--weight-semibold);
+}
+
+.training-heading .ui-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.training-subtle.button {
+  background: transparent;
+}
+
+.training-subtle.button:hover {
+  background: var(--surface-hover);
+}
+
+.training-program {
+  display: grid;
+  gap: var(--space-3);
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--background) 32%, transparent);
+}
+
+.training-program[data-status="active"] {
+  border-color: color-mix(in srgb, var(--accent) 47%, var(--border));
+  background:
+    linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--accent) 5%, transparent),
+      transparent 70%
+    ),
+    color-mix(in srgb, var(--background) 32%, transparent);
+}
+
+.training-program-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: var(--text-section);
+  font-weight: var(--weight-semibold);
+}
+
+.training-status {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: var(--space-1) 10px;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-transform: capitalize;
+}
+
+.training-status[data-status="active"] {
+  color: var(--success);
+  background: color-mix(in srgb, var(--state-completed) 13%, transparent);
+  border-color: color-mix(in srgb, var(--state-completed) 38%, transparent);
+}
+
+.training-meta {
+  gap: var(--space-2) var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--text-secondary-size);
+}
+
+.training-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.training-meta .ui-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--accent);
+}
+
+.training-plan-name,
+.training-preview-title {
+  font-size: var(--text-section);
+  font-weight: var(--weight-semibold);
+}
+
+.training-card details {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.training-card summary {
+  min-height: 24px;
+  cursor: pointer;
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+.training-card details[open] > summary {
+  margin-bottom: var(--space-2);
+}
+
+.training-week-budget,
+.training-week {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.training-budget,
+.training-day {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--background) 50%, transparent);
+}
+
+.training-budget dt,
+.training-day-status,
+.training-day-date span {
+  font-size: var(--text-secondary-size);
+  color: var(--text-secondary);
+}
+
+.training-budget dd {
+  font-size: 1.5rem;
+  font-weight: var(--weight-semibold);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.training-budget-usage {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 0.75rem;
+  border: 0;
+  border-radius: 5px;
+  background: var(--background);
+  color: var(--accent);
+  overflow: hidden;
+}
+
+.training-budget-usage::-webkit-progress-bar {
+  background: var(--background);
+}
+
+.training-budget-usage::-webkit-progress-value {
+  background: var(--accent);
+}
+
+.training-budget-usage::-moz-progress-bar {
+  background: var(--accent);
+}
+
+.training-week {
+  gap: var(--space-2);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.training-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 172px;
+  padding: 10px;
+}
+
+.training-day[data-rest="true"] {
+  background: color-mix(in srgb, var(--background) 25%, transparent);
+}
+
+.training-day[data-selected="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+}
+
+.training-day-date {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-secondary-size);
+}
+
+.training-day-status[data-planned="true"] {
+  color: color-mix(in srgb, var(--state-planned) 62%, var(--text));
+}
+
+.training-day-objective {
+  font-size: var(--text-secondary-size);
+}
+
+.training-day-actions {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: auto;
+  font-size: var(--text-secondary-size);
+}
+
+.training-day .button {
+  padding-inline: var(--space-1);
+  white-space: normal;
+  font-size: 0.75rem;
+}
+
+.training-mission {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-4);
+}
+
+.training-mission h3,
+.training-preview-title {
+  font-weight: var(--weight-semibold);
+}
+
+.training-mission h3,
+.training-card h4:not(.training-exercise-head h4) {
+  font-size: 1.125rem;
+  font-weight: var(--weight-semibold);
+}
+
+.training-exercise-head {
+  font-weight: var(--weight-semibold);
+}
+
+.training-mission-budget,
+.training-exercise-head > span {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.training-exercise {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--background) 32%, transparent);
+}
+
+.training-mission-actions {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: var(--space-2);
+  z-index: 1;
+  padding-block: var(--space-3);
+  background: var(--surface);
+  box-shadow: 0 -1px var(--border);
+}
+
+.training-mission :focus {
+  scroll-margin-bottom: 10rem;
+}
+
+.training-notice {
+  padding: var(--space-3);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
+}
+
+.training-notice[data-tone="success"] {
+  border-color: color-mix(in srgb, var(--state-completed) 52%, var(--border));
+  background: color-mix(in srgb, var(--state-completed) 7%, transparent);
+  color: var(--success);
+}
+
+.training-notice[data-tone="error"] {
+  border-color: color-mix(in srgb, var(--state-missed) 75%, var(--border));
+  background: color-mix(in srgb, var(--state-missed) 7%, transparent);
+  color: var(--error);
+}
+
+.training-notice h3 {
+  font-weight: var(--weight-semibold);
+}
+
+.training-error-list,
+.training-numbered-list {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-5);
+  list-style: disc outside;
+}
+
+.training-numbered-list {
+  list-style: decimal outside;
+}
+
+.training-error-list {
+  margin-top: var(--space-2);
+}
+
+.training-error-list code {
+  display: block;
+  color: var(--text-secondary);
+}
+
+.training-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.training-validate.button {
+  transition-property: border-color;
+}
+
+.training-upload > label {
+  flex: 1 1 12rem;
+}
+
+.training-import-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.training-import-approval {
+  position: sticky;
+  top: var(--space-4);
+  max-height: calc(100dvh - 2 * var(--space-4));
+  overflow: auto;
+}
+
+.training-import-approval legend {
+  margin-bottom: var(--space-2);
+  font-weight: var(--weight-semibold);
+}
+
+.training-preview-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.training-preview-list .training-budget-usage {
+  margin-top: var(--space-2);
+}
+
+.training-preview-list .training-budget strong {
+  color: var(--accent);
+}
+
+.training-preview-mission summary > span {
+  display: block;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+@media (max-width: 75rem) {
+  .training-week {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 56.25rem) {
+  .training-week {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .training-import-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .training-import-approval {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 37.5rem) {
+  .workspace[data-page="training"]:has(> .training-stack),
+  .training-card {
+    padding: var(--space-4);
+  }
+
+  .training-program {
+    padding: var(--space-3);
+  }
+
+  .training-program-title {
+    font-size: 1.125rem;
+  }
+
+  .training-card .planner-fields,
+  .training-week-budget,
+  .training-week {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .training-tabs .button,
+  .training-program .button {
+    flex: 1 1 auto;
+  }
+
+  .training-toolbar {
+    align-items: flex-start;
+  }
+
+  .training-week-budget .training-budget {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .training-budget dd {
+    font-size: 1.25rem;
+  }
+
+  .training-day {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: 0;
+  }
+
+  .training-day-date {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .training-day-actions {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+  }
+
+  .training-upload {
+    display: grid;
+  }
+
+  .training-upload .button {
+    justify-self: start;
+  }
+}

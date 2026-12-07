@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Resource } from "../library/resources";
-import { Button, Card } from "../ui/components";
+import { Button } from "../ui/components";
 import { blocked, ExerciseFields } from "./ExerciseFields";
 import {
-  dateLabel,
   duration,
   emptyExercise,
   exerciseDefinition,
@@ -51,10 +50,14 @@ export function MissionEditor({
   const [error, setError] = useState("");
   const [adjusting, setAdjusting] = useState(draft.adjusted_minutes !== null);
   const dateInput = useRef<HTMLInputElement>(null);
+  const errorMessage = useRef<HTMLParagraphElement>(null);
   const budget = draft.adjusted_minutes ?? base(draft.day);
   const total = duration(draft);
 
   useEffect(() => dateInput.current?.focus(), []);
+  useEffect(() => {
+    if (error) errorMessage.current?.focus();
+  }, [error]);
 
   function addExercise(template?: Template) {
     const exercise: ScheduledExercise = {
@@ -123,15 +126,31 @@ export function MissionEditor({
   }
 
   return (
-    <Card>
-      <h3 className="configuration-heading">
-        {mission ? "Edit daily mission" : "Add daily mission"}
-      </h3>
+    <section
+      className="training-mission training-stack"
+      aria-labelledby="mission-editor-title"
+    >
+      <div className="training-toolbar">
+        <h3 id="mission-editor-title">
+          {mission ? "Edit daily mission" : "Add daily mission"}
+        </h3>
+        <p className="training-mission-budget" aria-live="polite">
+          {total} / {budget} min{" "}
+          <span className="sr-only">planned / available</span>
+        </p>
+      </div>
       <form
-        className="planner-stack"
+        className="training-stack"
         onSubmit={(event) => {
           event.preventDefault();
           apply();
+        }}
+        onChange={() => {
+          if (error) setError("");
+        }}
+        onInvalidCapture={(event) => {
+          const disclosure = (event.target as HTMLElement).closest("details");
+          if (disclosure) disclosure.open = true;
         }}
       >
         <div className="planner-fields">
@@ -185,10 +204,6 @@ export function MissionEditor({
             />
           </label>
         </div>
-        <p>
-          <strong>{total} min planned</strong> · {budget} min available on{" "}
-          {draft.day ? dateLabel(draft.day) : "the selected date"}
-        </p>
         <label className="planner-check">
           <input
             type="checkbox"
@@ -218,18 +233,28 @@ export function MissionEditor({
             />
           </label>
         )}
-        <ol className="planner-stack">
+        <ol className="training-stack" role="list">
           {draft.exercises.map((exercise, index) => {
             const resource = resources.find(
               ({ id }) => id === exercise.resource_id,
             );
             return (
-              <li key={exercise.id ?? index} className="planner-exercise">
-                <fieldset className="planner-stack">
-                  <legend>
+              <li key={exercise.id ?? index} className="training-exercise">
+                <fieldset className="training-stack">
+                  <legend className="sr-only">
                     Exercise {index + 1}
                     {exercise.name.trim() ? `: ${exercise.name}` : ""}
                   </legend>
+                  <div
+                    className="training-toolbar training-exercise-head"
+                    aria-hidden="true"
+                  >
+                    <h4>
+                      Exercise {index + 1}
+                      {exercise.name.trim() ? `: ${exercise.name}` : ""}
+                    </h4>
+                    <span>{exercise.minutes} min</span>
+                  </div>
                   <ExerciseFields
                     value={exercise}
                     onChange={(value) =>
@@ -245,6 +270,7 @@ export function MissionEditor({
                       })
                     }
                     resources={resources}
+                    missionLayout
                   />
                   {resource?.availability === "unknown" &&
                     !blocked(resource) && (
@@ -296,7 +322,7 @@ export function MissionEditor({
             );
           })}
         </ol>
-        <div className="planner-actions">
+        <div className="training-upload">
           <label>
             Exercise template
             <select
@@ -332,18 +358,34 @@ export function MissionEditor({
           <Button onClick={() => addExercise()}>Add custom exercise</Button>
         </div>
         {error && (
-          <p className="field-error" role="alert">
+          <p
+            className="training-notice"
+            data-tone="error"
+            role="alert"
+            ref={errorMessage}
+            tabIndex={-1}
+          >
             {error}
           </p>
         )}
-        <div className="planner-actions">
-          <Button type="submit" variant="primary">
-            Apply mission
-          </Button>
-          {mission && <Button onClick={onRemove}>Remove mission</Button>}
-          <Button onClick={onClose}>Cancel mission edit</Button>
+        <div className="training-mission-actions">
+          <div className="planner-actions">
+            <Button type="submit" variant="primary">
+              Apply mission
+            </Button>
+            {mission && (
+              <Button variant="destructive" onClick={onRemove}>
+                Remove mission
+              </Button>
+            )}
+            <Button onClick={onClose}>Cancel mission edit</Button>
+          </div>
+          <p className="field-note">
+            Apply changes to the draft, then save the training plan to keep
+            them.
+          </p>
         </div>
       </form>
-    </Card>
+    </section>
   );
 }

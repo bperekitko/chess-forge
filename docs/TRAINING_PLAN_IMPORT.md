@@ -11,7 +11,7 @@ Stage 08.4.3 implements offline file interchange for the Approved MVP workflow. 
 
 1. In Training, choose **Export Training Context**. ChessForge downloads `chessforge-training-context-YYYY-MM-DD.json` using the UTC export date.
 2. Review the exported file before sharing it. Supply the context, the plan schema and, if useful, the demonstration plan to ChatGPT manually. Save the returned JSON as a local UTF-8 `.json` file.
-3. Choose **Import Training Plan**, select the file and choose **Validate and preview**. Review the phases, weeks, missions, ordered exercises, resource usage and budgets. Resolve any errors, then confirm access for each listed exercise assignment.
+3. Choose **Import Training Plan**, select the file and choose **Validate and preview**. Review weekly budgets and expand phases, weeks and missions to inspect ordered exercises and resources. Validation lists describe each issue and show its JSON path when available. Choose **Go to approval** and confirm access for each listed exercise assignment.
 4. Choose **Approve and save inactive plan**. The planner opens the new program. Edit or activate it using the existing planner controls. Cancel closes the preview without writing a program.
 
 ### Prompt for ChatGPT
