@@ -2,9 +2,9 @@
 
 ## Status and Scope — Approved
 
-Stage **05 — Game Analyzer Design** is completed. This document records approved functional and analytical concepts. Stage **06 — Skill Tree Design** is completed; see [Skill Tree Design](SKILL_TREE.md). See the [roadmap](ROADMAP.md) for implementation status and [MVP 0.1](MVP.md) for release scope.
+Stage **05 — Game Analyzer Design** is completed. This document records approved functional and analytical concepts. Stage **06 — Skill Tree Design** is completed. See [Skill Tree Design](SKILL_TREE.md). For release boundaries and implementation stages, see [Game Intelligence](GAME_INTELLIGENCE.md) and the [roadmap](ROADMAP.md).
 
-The Quick/Standard/Deep profile depths and 0–100 priority scale are **Proposed**. Exact metrics, thresholds, formulas, installation mechanisms, and export schemas remain **TBD**. Stage 07 approves the stack and MVP 0.1, which explicitly excludes game synchronization, Stockfish installation/analysis, automated diagnostics, report generation, and Puzzle Bank. Later detailed delivery assignments remain Proposed/TBD; this design does not authorize implementation. Do not install Stockfish during this documentation stage.
+The Quick/Standard/Deep profile depths and 0–100 priority scale are **Proposed**. Exact metrics, thresholds, formulas, installation mechanisms, and export schemas remain **TBD**. Stage 07 approves the stack and [MVP 0.1](MVP.md), which excludes game synchronization, Stockfish installation/analysis, automated diagnostics, report generation, and Puzzle Bank. Stage 09.0 records the approved v0.2.0 boundaries and authorizes documentation only.
 
 ## Functional Architecture — Approved
 
@@ -180,6 +180,8 @@ A **0–100 priority scale is Proposed**. Priority formulas and confidence thres
 
 ## Training Extractor — Approved
 
+The workflow below describes the full design. v0.2.0 covers identifying, classifying and verifying positions and exposing their evidence for inspection and diagnostic export. Personal Puzzle Bank, interactive position training, spaced repetition and automatic assignment are deferred to v0.3.0. See the [09.7 delivery boundary](GAME_INTELLIGENCE.md#097--training-position-extraction).
+
 Supported exercise categories:
 
 - Tactical Recovery.
@@ -270,7 +272,7 @@ Exact export schemas remain **TBD**. Stage 07 separately approves versioned JSON
 - **TBD:** priority/confidence formulas and exact competency-specific verification thresholds/evidence rules.
 - **TBD:** exact engine installation/update mechanisms, technical integration, duplicate matching, queue persistence, and analytical-setting equivalence rules.
 - **TBD:** analytical export schemas, exact spaced repetition/interval/forgetting-risk algorithms, and competency-specific passing/mastery/downgrade criteria.
-- **Approved:** stack and MVP 0.1 exclusions in ARCHITECTURE.md and MVP.md; this module is later-release work. Exact versions/compatibility and later detailed release assignments remain TBD or Proposed.
+- **Approved** — Stack and MVP 0.1 exclusions in ARCHITECTURE.md and MVP.md, plus the v0.2.0 boundaries and v0.3.0 deferrals in [Game Intelligence](GAME_INTELLIGENCE.md). Exact dependency versions and compatibility remain **TBD**.
 
 ## Standalone Diagnostic CLI
 

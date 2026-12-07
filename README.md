@@ -24,6 +24,7 @@ Access is single-user and localhost-only, without registration or authentication
 | [Training Library](docs/TRAINING_LIBRARY.md) | Local catalogue, resource management, verified sources, and API |
 | [Gamification Design](docs/GAMIFICATION.md) | Approved streak/XP rules, consistency metrics, levels, achievements, challenges, and exclusions; Proposed examples and TBD formulas |
 | [Game Analyzer Design](docs/GAME_ANALYZER.md) | Approved import, local Stockfish/UCI analysis, diagnostics, exercise extraction, and reports; Proposed depths/priority scale and TBD metrics |
+| [Game Intelligence v0.2.0](docs/GAME_INTELLIGENCE.md) | Approved release boundaries and stages, proposed acceptance criteria, and decisions awaiting approval |
 | [Skill Tree Design](docs/SKILL_TREE.md) | Approved competency levels, evidence-based assessment, reviews, integration, and Skills views; Proposed defaults/examples and TBD algorithms |
 | [Requirements](docs/REQUIREMENTS.md) | Approved constraints, proposed modules, and unresolved requirements |
 | [Architecture](docs/ARCHITECTURE.md) | Approved stack, modular monolith, integrations, offline boundary, lifecycle, backups, and remaining details |

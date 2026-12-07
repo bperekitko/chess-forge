@@ -194,7 +194,7 @@ Adopt the full scope/exclusions/acceptance criteria in [MVP](MVP.md). Include on
 
 Exclude Stockfish/analysis, live game synchronization, automated diagnostics/reports, XP/levels/achievements/challenges, Puzzle Bank, automated reviews, Skill Tree/testing, advanced adaptation, full graphical installers, and full automatic updater. Hide unavailable functionality/metrics. Basic library and file-based plan import do not depend on later diagnostic reports or direct AI APIs.
 
-Future 0.2–1.0 names/focus follow ROADMAP.md; detailed boundaries/acceptance remain Proposed/TBD. D-042 defines the session completion percentage for 08.5. Daily aggregation and rescheduling edge cases remain TBD. Documentation approval is not delivery acceptance or authorization to begin stage 08.
+D-047 records the subsequent approval of the release order and v0.2.0 boundaries. D-042 defines the session completion percentage for 08.5. D-044 records the use of effective calendar history for streak metrics. Specification approval and application acceptance are separate decisions.
 
 Source: the user's supplied 07.md specification.
 
@@ -282,11 +282,23 @@ Represent bonus training as an explicit kind of training session. Bonus sessions
 
 Use verified versioned ZIP archives for restoration and a separate JSON data export. Keep the backup domain local with an atomic device preference journal. Restore through an exclusive API gate after validating an isolated migrated staging database and writing a Pre-Restore backup. SQLite's Backup API provides the transactional destination write. See [Backup & Recovery Operations](BACKUP_RECOVERY.md).
 
+## D-047 — Game Intelligence Release Boundaries and Sequence
+
+**Status: Approved**
+
+Deliver releases in this order: v0.1.0 Training Foundation (released), v0.2.0 Game Intelligence, v0.3.0 Personal Practice, v0.4.0 Gamification, v0.5.0 Skill Mastery, and v1.0.0 Adaptive Training.
+
+v0.2.0 includes game import, synchronization and local storage, Stockfish integration, game analysis and exploration, performance and time analytics, weakness detection, verified training position extraction, and diagnostic reports. Defer the Personal Puzzle Bank, interactive position training, spaced repetition, and automatic position assignment to v0.3.0. Preserve the Training Foundation and all five product principles. The separation lets the user inspect and verify evidence before positions become part of a practice workflow.
+
+The [09.0–09.9 sequence](ROADMAP.md#stage-09-implementation-breakdown--approved-sequence) is Approved. The user authorized documentation for 09.0 only. [Game Intelligence](GAME_INTELLIGENCE.md) records Proposed stage acceptance criteria and TBD decisions on product behavior, analytical rules, implementation, persistence and UI/UX. D-025 and D-026 remain the approved functional design. D-047 supersedes the earlier open release assignments for the explicitly scoped capabilities.
+
+Source: the user's Stage 09.0 brief and approved Game Intelligence roadmap and release boundaries.
+
 ## Pending Decisions
 
 | ID | Topic | Status | Current position |
 | --- | --- | --- | --- |
-| D-004 | Later delivery boundaries | TBD | MVP 0.1 scope/exclusions/acceptance are Approved in D-034. Later 0.2–1.0 direction is retained; detailed boundaries/acceptance require approval. |
+| D-004 | Remaining delivery boundaries | TBD | D-034 approves MVP 0.1. D-047 approves the release order, v0.2.0 boundaries and explicit v0.3.0 deferrals. v0.2.0 acceptance criteria are Proposed. The remaining later release boundaries and acceptance criteria are TBD. |
 | D-005 | Dependency versions and compatibility | TBD | The complete stack is Approved in D-031. Verify exact versions/compatibility before implementation; pin reproducible installations and review licensing before distribution. |
 | D-006 | Detailed training algorithms and schemas | TBD | D-020 approves initial import/manual execution, mission constraints, per-exercise timing excluding pauses, overtime, confirmation/criteria-based completion, recovery, skips, and plan preservation. Detailed selection/review algorithms, exercise-specific criteria/metrics, schemas and transitions beyond D-042 remain open. |
 | D-007 | Remaining calendar and gamification details | TBD | D-024 approves streak event effects, consistency metric names and monthly measure, XP values, lifetime progression concepts, challenge reward values, and exclusions. D-044 resolves streak aggregation and rescheduling. Exact progression/rank names, final catalogue/thresholds/rewards, challenge definitions/overlap, and correction/deduplication details remain open. |
@@ -297,7 +309,7 @@ Use verified versioned ZIP archives for restoration and a separate JSON data exp
 | D-012 | Remaining analytical definitions and mechanisms | TBD | Import, local engine integration concept, analysis workflow, diagnostics, extraction, reports, and integrity are Approved in D-025/D-026. Exact metrics, thresholds, formulas, installation/update mechanisms, queue persistence, duplicate matching, technical integration, and schemas remain open. Apply D-028's Approved review/assessment model; exact algorithms and competency-specific criteria remain TBD. |
 | D-013 | Packaging, security, and lifecycle mechanisms | TBD | OS targets, lifecycle/security/update direction and conceptual data model are Approved in D-031–D-033. Exact launch/packaging, cross-site protections, instance control, startup sequencing, update/rollback and platform validation remain open. |
 | D-015 | Detailed setup validation and personalization | TBD | D-018 approves onboarding; D-020 approves personalization inputs and the initial import/manual approach. D-038 records the implemented profile validation. Planning-specific validation, missing-input handling, and personalization algorithms remain open; diagnostics stay outside onboarding. |
-| D-017 | MVP and later release boundaries | Approved | The user accepted MVP stages 08.1–08.8.2 and closed D5 by manual acceptance, waiving the additional comprehensive automated audit. Stage 08.9 delivers v0.1.0 as a source release under the existing repository terms. Later release scopes remain Proposed and require separate authorization. See the [roadmap](ROADMAP.md#stage-08-implementation-breakdown) and [D5 closeout](UI_UX_AUDIT.md#d5--final-uiux-acceptance--approved). |
+| D-017 | MVP delivery and acceptance | Approved | The user accepted MVP stages 08.1–08.8.2 and closed D5 by manual acceptance, waiving the additional comprehensive automated audit. Stage 08.9 delivered v0.1.0 as a source release under the existing repository terms. D-047 records subsequent scope approval for v0.2.0 and requires separate implementation authorization. See the [roadmap](ROADMAP.md#stage-08-implementation-breakdown) and [D5 closeout](UI_UX_AUDIT.md#d5--final-uiux-acceptance--approved). |
 | D-022 | Planning modes and advanced adaptation | Proposed | Manual, Guided, and Adaptive modes are a proposed planning model; the initial structured import/manual approach is Approved. Detailed personalization, priority weights, review algorithms, adaptation rules, and release assignments remain TBD. |
 | D-023 | Resource catalogue and progress mechanisms | TBD | Resource types/properties, built-in/user-defined resources, free baseline resources, book/course progress tracking, and excluding unavailable resources are Approved. The basic catalogue is implemented in D-039. Future catalogue expansion and tracking mechanisms remain open. |
 | D-027 | Engine depth profiles and priority scale | Proposed | Quick 14, Standard 18, Deep 24 depths await performance/reliability testing. A 0–100 training-priority scale is Proposed; formulas and confidence thresholds remain TBD. |

@@ -1,11 +1,12 @@
 # Requirements
 
-Status definitions are maintained in the [README](../README.md#status-conventions). This document separates approved direction from the proposed target feature set. Stage 07 approves the stack and MVP 0.1 in [Architecture](ARCHITECTURE.md) and [MVP](MVP.md). The functional concepts below remain subject to those release boundaries; future detailed delivery scopes remain Proposed/TBD.
+Status definitions are maintained in the [README](../README.md#status-conventions). Stage 07 approves the stack and MVP 0.1 in [Architecture](ARCHITECTURE.md) and [MVP](MVP.md). [Game Intelligence](GAME_INTELLIGENCE.md) records the approved v0.2.0 boundaries, proposed acceptance criteria and explicit v0.3.0 deferrals.
 
 ## Current Work Scope — Approved
 
 - The user accepted the delivered MVP, including the Application Shell, Backup & Recovery, and design stages D1–D4.4. The [roadmap](ROADMAP.md#stage-08-implementation-breakdown) records the approvals by stage.
 - The user closed D5 by manual acceptance and waived the additional comprehensive automated audit. Stage 08.9 covers only the v0.1.0 source release. Later implementation requires separate authorization.
+- The user authorized Stage 09.0 documentation for v0.2.0. The approved stage sequence and boundaries are recorded in [Game Intelligence](GAME_INTELLIGENCE.md).
 
 The [manual planner](TRAINING_PLANNER.md#stage-0842-manual-planner--implemented) implements program scheduling, reusable exercise snapshots, Library access checks, recurring and date-specific budgets, and Overview's read-only current mission. Acceptance for future import and execution remains with their respective stages.
 
@@ -29,7 +30,7 @@ The [manual planner](TRAINING_PLANNER.md#stage-0842-manual-planner--implemented)
 | R-14 | Run the Training Engine locally without mandatory AI APIs. |
 | R-15 | Respect user-defined training availability, priorities, and goals. Do not automatically increase the training budget or accumulate missed sessions; preserve history when plans change. |
 
-These constraints describe the intended product. MVP 0.1 delivery is Approved in MVP.md; later detailed boundaries remain Proposed/TBD.
+These constraints apply within the approved release boundaries in [MVP](MVP.md) and [Game Intelligence](GAME_INTELLIGENCE.md).
 
 ## UX/UI Requirements — Approved
 
@@ -76,7 +77,7 @@ Stage **04 — Gamification Design** is completed. [Gamification Design](GAMIFIC
 
 ## Game Analyzer Requirements — Approved
 
-Stage **05 — Game Analyzer Design** is completed. [Game Analyzer Design](GAME_ANALYZER.md) is the detailed specification. Functional approval does not approve delivery versions or MVP scope. Depth profiles and a 0–100 priority scale are **Proposed**; exact metrics, thresholds, schemas, and installation mechanisms remain **TBD**.
+Stage **05 — Game Analyzer Design** is completed. [Game Analyzer Design](GAME_ANALYZER.md) defines the functional design. [Game Intelligence](GAME_INTELLIGENCE.md) defines its approved v0.2.0 boundaries, including the split of GA-08 between verified extraction in v0.2.0 and personal practice in v0.3.0. Depth profiles and a 0–100 priority scale are **Proposed**. Exact metrics, thresholds, schemas and installation mechanisms remain **TBD**.
 
 | ID | Area | Approved requirement |
 | --- | --- | --- |
@@ -124,7 +125,7 @@ Stage **07 — Technical Architecture** is completed. Architecture, Data Model, 
 
 ## Module Catalogue — Release Scope
 
-The table retains the target module catalogue. Training Planner and Training Library concepts are Approved in TP-01–TP-07; UX behavior in UX-01–UX-07; gamification in GM-01–GM-08; Game Analyzer concepts in GA-01–GA-11; Skill Tree/review concepts in SK-01–SK-08. Approved 0.1 delivery is defined exclusively in MVP.md; later detailed boundaries remain Proposed/TBD.
+The table retains the target module catalogue. Training Planner and Training Library concepts are Approved in TP-01–TP-07, UX behavior in UX-01–UX-07, gamification in GM-01–GM-08, Game Analyzer concepts in GA-01–GA-11, and Skill Tree/review concepts in SK-01–SK-08. See [MVP](MVP.md) and [Game Intelligence](GAME_INTELLIGENCE.md) for approved release boundaries.
 
 | Module | Intended responsibility |
 | --- | --- |
@@ -140,18 +141,18 @@ The table retains the target module catalogue. Training Planner and Training Lib
 | Progress Tracker | Rating, training, and analytical statistics |
 | Campaigns | Long-term goals, tournament preparation, and periodic reviews |
 
-The [Roadmap](ROADMAP.md#release-plan--approved-direction) proposes release assignments for selected capabilities and prioritizes analysis before expanded gamification. MVP 0.1 inclusion/exclusions and acceptance criteria are Approved in MVP.md. Exact later delivery boundaries remain **TBD** pending approval; the long-term module list does not expand 0.1.
+The [roadmap](ROADMAP.md#release-plan--approved-direction) records the approved release order. Beyond the explicit v0.3.0 deferrals, later detailed scopes remain **TBD**.
 
 ## Additional Roadmap Capabilities — Proposed
 
-An adaptive training program and the three planning modes (Manual, Guided, Adaptive) remain **Proposed**; the initial import/manual approach is **Approved**. Initial Audit, analysis diagnostics, reports, and exercise extraction are now Approved functional concepts in GA-01–GA-11. Quick/Standard/Deep depths of 14/18/24 and a 0–100 priority scale are **Proposed**. Detailed algorithms, analytical thresholds, acceptance criteria, and final delivery scope remain **TBD**. Session controls and time accounting are Approved in TP-06 and included in 0.1 as specified in MVP.md. Basic library and JSON import are also included; extended library and automated diagnostics are later work.
+An adaptive training program and the three planning modes (Manual, Guided, Adaptive) remain **Proposed**. The initial import/manual approach is **Approved**. The v0.2.0 delivery of diagnostics, reports and verified position extraction follows [Game Intelligence](GAME_INTELLIGENCE.md). Quick/Standard/Deep depths of 14/18/24, a 0–100 priority scale and the release acceptance criteria are **Proposed**. Detailed algorithms and analytical thresholds remain **TBD**. Training session controls, time accounting, the basic library and JSON plan import are part of the released MVP. The extended library's release assignment remains **TBD**.
 
 ## Product Integrity — Approved
 
 Apply the five overarching principles in [Vision](VISION.md#overarching-product-principles--approved).
 
 - Prefer regular, sustainable training according to the user's availability over occasional intense sessions.
-- Base training priorities on objective game analysis, identified weaknesses, and periodic progress verification. Apply Approved analytical integrity and initially user-verified recommendations in GAME_ANALYZER.md; detailed formulas and delivery stages remain TBD or Proposed.
+- Base training priorities on objective game analysis, identified weaknesses and periodic progress verification. Apply the approved analytical integrity rules and initially user-verified recommendations in GAME_ANALYZER.md. Detailed formulas are **TBD**.
 - Reward training value; keep mastery, diagnostic priority, rating, and XP independent. Weakness detection may suggest assessment but must not automatically reduce mastery.
 - Preserve assessment/review evidence and distinguish insufficient evidence from low proficiency. Keep reviews within available time without mandatory accumulated review debt.
 - Do not infer skill mastery from training time alone.

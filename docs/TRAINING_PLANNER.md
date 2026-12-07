@@ -176,7 +176,7 @@ The [approved gamification rules](GAMIFICATION.md) now define streak effects: co
 - **Approved:** no mandatory cloud services, paid APIs, or runtime AI APIs.
 - **Approved:** preserve training history, original plans, and actual execution when configuration or sessions change.
 - **Proposed:** the three planning modes, advanced selection/adaptation approaches, and release assignments in the [Roadmap](ROADMAP.md#release-plan--approved-direction).
-- **Approved:** evidence-backed extraction into the personal Puzzle Bank and subsequent assignment through the Training Engine, as specified in GAME_ANALYZER.md; extraction categories complement existing exercise types.
+- **Approved** — Evidence-backed extraction categories complement existing exercise types. v0.2.0 provides verified positions for inspection and diagnostic export. The Personal Puzzle Bank, interactive position training, spaced repetition and automatic assignment through the Training Engine are deferred to v0.3.0. See [Game Intelligence](GAME_INTELLIGENCE.md#release-objectives--approved).
 - **Approved:** competency structure, mastery-level meanings, assessment methods, review constraints/adaptation directions, and integration factors in SKILL_TREE.md.
 - **Proposed:** initial review schedule and review-budget allocation; advanced automated planning and release assignments.
 - **TBD:** exact personalization/factor weights, review/forgetting-risk/interval algorithms, assessment thresholds/evidence weighting, and downgrade criteria.

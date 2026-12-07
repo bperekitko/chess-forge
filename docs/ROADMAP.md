@@ -6,7 +6,9 @@ Design stages **02–07** are completed and Approved. Stage **07 — Technical A
 
 The user accepted the MVP application for daily training, including the Application Shell and all D1–D4.4 UI/UX work. D5 closed by explicit manual acceptance. Prior code reviews and successful CI support that decision. The user waived the additional comprehensive D5 automated audit. Stage **08.9 — Final Acceptance & MVP Release** delivers the Ubuntu-validated **v0.1.0** tagged source release. The user approved release under the repository's existing licensing terms.
 
-See the [acceptance and verification record](UI_UX_AUDIT.md#d5--final-uiux-acceptance--approved), [release changes](../CHANGELOG.md), and [installation and update instructions](../README.md#install-and-launch-on-ubuntu). Further development requires separate authorization.
+See the [acceptance and verification record](UI_UX_AUDIT.md#d5--final-uiux-acceptance--approved), [release changes](../CHANGELOG.md), and [installation and update instructions](../README.md#install-and-launch-on-ubuntu).
+
+The user authorized **09.0 — Scope & Specification** for **v0.2.0 — Game Intelligence**. The release order, stage sequence and v0.2.0 boundaries below are **Approved**. The [release specification](GAME_INTELLIGENCE.md) records **Proposed** acceptance criteria and **TBD** decisions. Stage 09.1 and later implementation require separate authorization.
 
 Approved decisions are recorded in [Architecture](ARCHITECTURE.md), [Data Model](DATA_MODEL.md), [MVP](MVP.md), [Testing](TESTING.md), and [Decisions](DECISIONS.md). Earlier user-specific examples remain excluded; users supply their own profiles, schedules, and optional campaign goals.
 
@@ -23,7 +25,7 @@ Approved decisions are recorded in [Architecture](ARCHITECTURE.md), [Data Model]
 | 06 | Skill Tree Design | Branches, mastery, assessment/reviews, integration, Skills UI, and catalogue/model. | Approved; completed in SKILL_TREE.md. |
 | 07 | Technical Architecture | Stack, platforms, modular monolith/REST, conceptual data, integrations, offline operation, lifecycle, backups, testing, and MVP scope. | Approved; completed. MVP dependencies are pinned. Later implementation details remain TBD. |
 | 08 | MVP Implementation | Deliver the Approved 0.1 requirements in separately authorized stages. | Complete for v0.1.0. See the acceptance breakdown below. |
-| 09 | Further development | Incremental later releases, module integration, validation, and justified optimization. | Proposed; detailed boundaries and acceptance criteria require approval. |
+| 09 | Game Intelligence | Specify and deliver v0.2.0 in the approved sequence. | 09.0 authorized for documentation. Implementation awaits authorization. |
 
 ## Stage 08 Implementation Breakdown
 
@@ -45,18 +47,33 @@ Approved decisions are recorded in [Architecture](ARCHITECTURE.md), [Data Model]
 
 ## Release Plan — Approved Direction
 
-Version **0.1** scope, exclusions, and acceptance criteria are **Approved** in [MVP](MVP.md). The names and focus below preserve the supplied future direction; versions **0.2–1.0** have **Proposed detailed delivery scopes**, with acceptance criteria and exact boundaries **TBD**. Do not treat future summaries as finalized implementation specifications.
+The release order and names are **Approved**. [MVP](MVP.md) defines v0.1.0, and [Game Intelligence](GAME_INTELLIGENCE.md) defines the approved boundaries and proposed acceptance criteria for v0.2.0. Beyond the explicit v0.3.0 deferrals, detailed scopes and acceptance criteria for subsequent releases are **TBD**.
 
 | Version | Name | Focus | Delivery status |
 | --- | --- | --- | --- |
-| 0.1 | Training Foundation | Daily training/planning, onboarding/settings, JSON plan import, timers/recovery, basic library, calendar/history/corrections, streaks, offline local persistence, scripts, and basic data protection. | Delivered as v0.1.0. See MVP.md for the Approved scope and acceptance criteria. |
-| 0.2 | Game Intelligence | Game import, Stockfish, diagnostics, and reports. | Direction retained; detailed scope Proposed and acceptance criteria TBD. |
-| 0.3 | Gamification | XP, levels, achievements, challenges, and extended library. | Direction retained; detailed scope Proposed and acceptance criteria TBD. |
-| 0.4 | Personal Practice | Personal Puzzle Bank and Spaced Repetition. | Direction retained; detailed scope Proposed and acceptance criteria TBD. |
-| 0.5 | Skill Mastery | Skill Tree, competency tests, and mastery verification. | Direction retained; detailed scope Proposed and acceptance criteria TBD. |
-| 1.0 | Adaptive Training | Automated personalization and full module integration. | Direction retained; detailed scope Proposed and acceptance criteria TBD. |
+| v0.1.0 | Training Foundation | Daily training/planning, onboarding/settings, JSON plan import, timers/recovery, basic library, calendar/history/corrections, streaks, offline local persistence, scripts, and basic data protection. | Released. Scope and acceptance criteria recorded in MVP.md. |
+| v0.2.0 | Game Intelligence | Game import, synchronization and local storage, Stockfish, game analysis and exploration, performance and time analytics, weakness detection, verified position extraction, and diagnostic reports. | Scope **Approved**. Acceptance criteria **Proposed**. |
+| v0.3.0 | Personal Practice | Personal Puzzle Bank, interactive position training, spaced repetition, and automatic training position assignment deferred from v0.2.0. | Deferrals **Approved**. Detailed scope and acceptance criteria **TBD**. |
+| v0.4.0 | Gamification | XP, levels, achievements, and challenges. | Release order **Approved**. Detailed scope and acceptance criteria **TBD**. |
+| v0.5.0 | Skill Mastery | Skill Tree, competency tests, and mastery verification. | Release order **Approved**. Detailed scope and acceptance criteria **TBD**. |
+| v1.0.0 | Adaptive Training | Automated personalization and module integration. | Release order **Approved**. Detailed scope and acceptance criteria **TBD**. |
 
-The basic library belongs to 0.1; the extended library belongs to future direction. Streaks belong to 0.1 while XP/levels/achievements/challenges are excluded. Structured plan import belongs to 0.1, while automated diagnostics/reports and Stockfish are excluded. Design order does not determine implementation order; analysis precedes expanded gamification in the release direction.
+The basic library, streaks, and structured plan import are part of the released Training Foundation. The extended library remains future work with delivery **TBD**.
+
+## Stage 09 Implementation Breakdown — Approved Sequence
+
+| Stage | Focus | Status |
+| --- | --- | --- |
+| 09.0 | Scope & Specification | Documentation authorized. Proposed criteria and open decisions are recorded in [Game Intelligence](GAME_INTELLIGENCE.md#090--scope--specification). |
+| 09.1 | Game Database & Import | Awaiting implementation authorization. |
+| 09.2 | Engine Foundation | Awaiting implementation authorization. |
+| 09.3 | Analysis Pipeline | Awaiting implementation authorization. |
+| 09.4 | Game Explorer | Awaiting implementation authorization. |
+| 09.5 | Performance & Time Analytics | Awaiting implementation authorization. |
+| 09.6 | Weakness Detection | Awaiting implementation authorization. |
+| 09.7 | Training Position Extraction | Awaiting implementation authorization. |
+| 09.8 | Diagnostic Reports | Awaiting implementation authorization. |
+| 09.9 | Stabilization & Release | Awaiting implementation authorization. |
 
 ## Remaining Proposed and TBD Decisions
 
