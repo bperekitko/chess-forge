@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { dayLabel, days, type Draft, type Errors } from "./configuration";
+import "./schedule-fields.css";
 
 type Props = {
   draft: Draft;
@@ -16,6 +17,7 @@ function Field({
   optional = false,
   numeric = false,
   hint,
+  placeholder,
 }: {
   label: string;
   error?: string;
@@ -25,6 +27,7 @@ function Field({
   numeric?: boolean;
   optional?: boolean;
   hint?: string;
+  placeholder?: string;
 }) {
   const id = useId();
   return (
@@ -37,6 +40,7 @@ function Field({
         id={id}
         type={type}
         inputMode={numeric ? "numeric" : undefined}
+        placeholder={placeholder}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         required={!optional}
@@ -52,17 +56,24 @@ function Field({
   );
 }
 
-export function ProfileFields({ draft, edit, errors }: Props) {
+export function ProfileFields({
+  draft,
+  edit,
+  errors,
+  showPlaceholders = false,
+}: Props & { showPlaceholders?: boolean }) {
   return (
     <div className="configuration-fields">
       <Field
         label="Display name"
+        placeholder={showPlaceholders ? "Your display name" : undefined}
         value={draft.name}
         onChange={(name) => edit({ name })}
         error={errors.name}
       />
       <Field
         label="Chess.com username"
+        placeholder={showPlaceholders ? "Username" : undefined}
         optional
         value={draft.username}
         onChange={(username) => edit({ username })}
@@ -70,6 +81,7 @@ export function ProfileFields({ draft, edit, errors }: Props) {
       />
       <Field
         label="Current rating"
+        placeholder={showPlaceholders ? "e.g. 2000" : undefined}
         optional
         numeric
         value={draft.rating}
@@ -80,44 +92,32 @@ export function ProfileFields({ draft, edit, errors }: Props) {
   );
 }
 
-export function ScheduleFields({
-  draft,
-  edit,
-  errors,
-  settingsTiles = false,
-}: Props & { settingsTiles?: boolean }) {
+export function ScheduleFields({ draft, edit, errors }: Props) {
   const errorId = useId();
   const validDuration =
     /^\d+$/.test(draft.minutes) &&
     Number(draft.minutes) >= 1 &&
     Number(draft.minutes) <= 1440;
-  const duration = (
-    <Field
-      label="Session duration (minutes)"
-      numeric
-      value={draft.minutes}
-      onChange={(minutes) => edit({ minutes })}
-      error={errors.minutes}
-    />
-  );
   const count = draft.days.length;
   const weeklyBudget =
     validDuration && count ? count * Number(draft.minutes) : null;
 
   return (
-    <div className="configuration-fields">
-      <fieldset aria-describedby={errors.days ? errorId : undefined}>
-        <legend className={settingsTiles ? "field-note" : undefined}>
-          {settingsTiles
-            ? "Choose your regular training days."
-            : "Training days"}
+    <div className="configuration-fields schedule-fields">
+      <fieldset
+        aria-describedby={errors.days ? errorId : undefined}
+        aria-invalid={Boolean(errors.days) || undefined}
+        tabIndex={errors.days ? -1 : undefined}
+      >
+        <legend className="field-note">
+          Choose your regular training days.
         </legend>
         <div className="weekday-options">
           {days.map((day) => (
             <label key={day} className="day-option">
               <input
                 type="checkbox"
-                aria-label={settingsTiles ? dayLabel(day) : undefined}
+                aria-label={dayLabel(day)}
                 checked={draft.days.includes(day)}
                 onChange={(event) =>
                   edit({
@@ -127,46 +127,34 @@ export function ScheduleFields({
                   })
                 }
               />
-              <span>
-                {settingsTiles ? dayLabel(day).slice(0, 3) : dayLabel(day)}
-              </span>
+              <span>{dayLabel(day).slice(0, 3)}</span>
             </label>
           ))}
         </div>
         {errors.days && (
-          <p id={errorId} className="field-error" tabIndex={-1}>
+          <p id={errorId} className="field-error">
             {errors.days}
           </p>
         )}
       </fieldset>
-      {settingsTiles ? (
-        <div className="settings-budget-panel">
-          {duration}
-          <div className="settings-budget-value">
-            <span className="field-note">Weekly budget</span>
-            <strong>
-              {weeklyBudget === null ? "—" : `${weeklyBudget} min`}
-            </strong>
-            <span className="field-note">
-              {weeklyBudget === null
-                ? "Select days and enter a duration"
-                : `${count} training ${count === 1 ? "day" : "days"} per week`}
-            </span>
-          </div>
+      <div className="schedule-budget-panel">
+        <Field
+          label="Session duration (minutes)"
+          numeric
+          value={draft.minutes}
+          onChange={(minutes) => edit({ minutes })}
+          error={errors.minutes}
+        />
+        <div className="schedule-budget-value">
+          <span className="field-note">Weekly budget</span>
+          <strong>{weeklyBudget === null ? "—" : `${weeklyBudget} min`}</strong>
+          <span className="field-note">
+            {weeklyBudget === null
+              ? "Select days and enter a duration"
+              : `${count} training ${count === 1 ? "day" : "days"} per week`}
+          </span>
         </div>
-      ) : (
-        <>
-          {duration}
-          <p className="weekly-budget">
-            Weekly budget:{" "}
-            <strong>
-              {weeklyBudget === null
-                ? "Select days and enter a duration"
-                : `${weeklyBudget} minutes`}
-            </strong>
-          </p>
-        </>
-      )}
+      </div>
     </div>
   );
 }

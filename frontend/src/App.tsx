@@ -57,7 +57,7 @@ export function App() {
     ) {
       heading.current?.focus();
     }
-    previousSetup.current = saved === null;
+    if (saved !== undefined) previousSetup.current = saved === null;
     previousPath.current = pathname;
   }, [configured, pathname, saved, title]);
 

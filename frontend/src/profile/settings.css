@@ -123,8 +123,7 @@
 }
 
 .settings-profile .configuration-fields,
-.settings-campaign .configuration-fields,
-.settings-budget-panel {
+.settings-campaign .configuration-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
@@ -159,58 +158,6 @@
   font-size: var(--text-secondary-size);
 }
 
-.settings-schedule .weekday-options {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-2);
-  margin: var(--space-4) 0 0;
-}
-
-.settings-schedule .day-option {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 72px;
-  padding: var(--space-2) var(--space-1);
-  background: color-mix(in srgb, var(--background) 50%, transparent);
-  font-size: var(--text-secondary-size);
-}
-
-.settings-schedule .day-option:has(input:checked) {
-  border-color: var(--accent-border);
-  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
-  color: var(--accent);
-}
-
-.settings-schedule .day-option:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
-.settings-schedule .day-option input:focus-visible {
-  outline: none;
-}
-
-.settings-budget-panel {
-  align-items: end;
-}
-
-.settings-budget-value {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--background) 50%, transparent);
-}
-
-.settings-budget-value strong {
-  color: var(--accent);
-  font-size: 1.625rem;
-  font-weight: var(--weight-semibold);
-}
-
 @media (max-width: 37.5rem) {
   .workspace[data-page="settings"]:has(> .settings-workspace),
   .settings-workspace .settings-card {
@@ -222,12 +169,7 @@
   }
 
   .settings-profile .configuration-fields,
-  .settings-campaign .configuration-fields,
-  .settings-budget-panel {
+  .settings-campaign .configuration-fields {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .settings-schedule .weekday-options {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

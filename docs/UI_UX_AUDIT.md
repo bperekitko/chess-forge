@@ -222,7 +222,9 @@ The Playwright evidence in `../chess-forge-audit/D4.2/` pairs 11 prototype and a
 - [ ] Add and edit a resource, including optional details. Try a missing name, an invalid URL and an invalid competency label. Confirm that the editor retains the draft, identifies the invalid field and restores focus on save and cancel.
 - [ ] Repeat essential flows offline and with keyboard navigation. Check visible focus, contrast and touch reflow on a narrow device.
 
-## D4.3 Settings & Backup — Open for user acceptance
+## D4.3 Settings & Backup — Approved
+
+The user visually accepted D4.3 after code review and CI Quality #30.
 
 The user approved `../chess-forge-mockups/SettingsBackupPrototype.html` as the D4.3 visual reference. The Overview, Calendar, Training, and Templates and Library prototypes provide consistency references. The approved [local configuration specification](CONFIGURATION.md) and [backup operations specification](BACKUP_RECOVERY.md) govern behavior.
 
@@ -243,3 +245,24 @@ The Playwright evidence in `../chess-forge-audit/D4.3/` pairs 13 prototype and a
 - [ ] Check the empty archive state, create a backup, and compare the latest date and type, storage usage and available archive sizes. Enable and disable automatic frequencies, confirm each retention count, and verify that required and manual backups display their retention rules.
 - [ ] On disposable data, preview a listed ZIP and an external ZIP. Inspect metadata, focus and cancellation. Try an invalid ZIP, then confirm a verified restore. Check the Pre-Restore archive, restored data and unfinished-session protection. Export JSON separately and verify that the application rejects it as a restore archive.
 - [ ] Repeat essential flows offline. Review touch reflow and the live status and validation announcements with assistive technology.
+
+
+## D4.4 Onboarding — Open for user acceptance
+
+The user approved `../chess-forge-mockups/OnboardingPrototype-visual.html` as the primary visual reference, with `OnboardingPrototype-v3.html` for sequential interactions and `SettingsBackupPrototype.html` for consistency. The [local configuration specification](CONFIGURATION.md) governs validation and persistence.
+
+| Finding | Implementation |
+| --- | --- |
+| ON-01 | A centered card presents one step at a time. The four-segment progress row uses an accessible current-step indicator and checkmarks with text equivalents for completed steps. The schedule reuses the Settings weekday tiles and budget panel. The grouped summary keeps Back and Confirm and save visible on narrow screens while the user reviews the values. |
+| ON-02 | The campaign fields appear only after opt-in. The direct Skip campaign action remains available. Back retains input, each step transition focuses its heading, and each unsuccessful Continue focuses the first invalid field or the training-day group. |
+
+The primary static mockup shows all steps together for inspection. The interactive mockup and the application use a sequential flow. The application preserves the delivered shell, local Inter, blank initial values, real validation and save feedback, and navigation to Overview. The evidence in `../chess-forge-audit/D4.4/` compares the four step cards and interactive flows at 1440 × 900, 1280 × 720, 390 × 844 and 320 × 800. All 62 application states fit their viewport widths and had zero confirmed axe-core WCAG A/AA violations. The production Summary kept its actions visible on entry on both narrow viewports. Rerendered D4.3 states matched the accepted Settings and Backup geometry.
+
+### D4.4 manual acceptance checklist
+
+- [ ] At 1440 × 900, 1280 × 720, 390 × 844 and 320 × 800, verify that the brand and connection status are visible before setup, the main navigation appears after setup, and the active step and completed steps are identifiable without relying on color.
+- [ ] Using only the keyboard, complete the four steps with Continue and Back. Verify that focus reaches the new heading and that all entered values persist when returning to an earlier step.
+- [ ] Start with empty fields and no training days selected. Try an empty name, an invalid rating, no selected days and an invalid duration. Verify error messages, focus and the calculated weekly budget after correcting them.
+- [ ] Enable the campaign and validate the goal, date and time control. Turn it off and on to check that the draft survives. Use Skip campaign and verify the resulting summary.
+- [ ] Review the grouped summary and explicit confirmation. With disposable data, delay the save, attempt a duplicate, and test a save failure and retry. Open saved setup after a conflict and verify that the saved profile opens on Overview.
+- [ ] Repeat essential flows offline. Review touch reflow and progress, validation and saving announcements with assistive technology. Check the under-two-minute target during manual acceptance.

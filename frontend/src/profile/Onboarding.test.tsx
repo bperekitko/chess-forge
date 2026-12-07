@@ -15,7 +15,11 @@ test("validates the campaign step and keeps its draft while going back", () => {
   fireEvent.click(screen.getByRole("checkbox", { name: "Sunday" }));
   fill("Session duration (minutes)", "17");
   next();
-  fireEvent.click(screen.getByRole("checkbox", { name: "Include a campaign" }));
+  expect(screen.queryByLabelText("Campaign goal")).toBeNull();
+  const includeCampaign = screen.getByRole("checkbox", {
+    name: "Include a campaign",
+  });
+  fireEvent.click(includeCampaign);
   fill("Campaign goal", "Practice defense");
   next();
   expect(screen.getByText("Enter a valid target date.")).toBeTruthy();
@@ -23,6 +27,17 @@ test("validates the campaign step and keeps its draft while going back", () => {
   expect(
     screen.queryByRole("heading", { name: "Configuration Summary" }),
   ).toBeNull();
+  fill("Target date", "2028-07-14");
+  next();
+  expect(screen.getByLabelText("Preferred time control")).toBe(
+    document.activeElement,
+  );
+  fireEvent.click(includeCampaign);
+  expect(screen.queryByLabelText("Target date")).toBeNull();
+  fireEvent.click(includeCampaign);
+  expect(screen.getByLabelText<HTMLInputElement>("Target date").value).toBe(
+    "2028-07-14",
+  );
 
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
   next();

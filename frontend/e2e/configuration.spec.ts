@@ -4,10 +4,11 @@ import { expect, test } from "@playwright/test";
 
 test("completes setup and edits configuration offline with the real local API", async ({
   page,
+  context,
   baseURL,
 }) => {
   const externalRequests: string[] = [];
-  await page.route("**/*", (route) => {
+  await context.route("**/*", (route) => {
     const url = route.request().url();
     if (new URL(url).origin === baseURL) return route.fallback();
     externalRequests.push(url);
@@ -18,17 +19,37 @@ test("completes setup and edits configuration offline with the real local API", 
     page.getByRole("heading", { name: "Set up ChessForge" }),
   ).toBeVisible();
   await expect(page.getByRole("navigation")).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Player Profile" }),
+  ).toBeFocused();
+  await expect(page.getByLabel("Display name")).toHaveValue("");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(
     page.getByText("Enter a display name of 1–80 characters."),
   ).toBeVisible();
   await expect(page.getByLabel("Display name")).toBeFocused();
   await page.getByLabel("Display name").fill("Offline Player");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Display name").press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Training Schedule" }),
+  ).toBeFocused();
+  const progress = page.getByRole("list", { name: "Setup progress" });
+  await expect(progress.locator('[aria-current="step"]')).toContainText(
+    "Schedule",
+  );
+  await expect(progress.locator('[data-complete="true"]')).toHaveCount(1);
+  await expect(page.getByLabel("Session duration (minutes)")).toHaveValue("");
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Continue" }).press("Enter");
+  await expect(
+    page.getByRole("group", { name: "Choose your regular training days." }),
+  ).toBeFocused();
   await page.getByRole("checkbox", { name: "Wednesday" }).check();
+  await page.getByRole("button", { name: "Continue" }).press("Enter");
+  await expect(page.getByLabel("Session duration (minutes)")).toBeFocused();
   await page.getByRole("checkbox", { name: "Saturday" }).check();
   await page.getByLabel("Session duration (minutes)").fill("37");
-  await expect(page.getByText("Weekly budget: 74 minutes")).toBeVisible();
+  await expect(page.getByText("74 min", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Back" }).click();
   await expect(page.getByLabel("Display name")).toHaveValue("Offline Player");
   await expect(page.getByLabel("Chess.com username")).toHaveValue("");
@@ -36,10 +57,14 @@ test("completes setup and edits configuration offline with the real local API", 
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByLabel("Session duration (minutes)")).toHaveValue("37");
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Skip campaign" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Optional Campaign" }),
+  ).toBeFocused();
+  await expect(page.getByLabel("Campaign goal")).toHaveCount(0);
+  await page.getByRole("button", { name: "Skip campaign" }).press("Enter");
   await expect(
     page.getByRole("heading", { name: "Configuration Summary" }),
-  ).toBeVisible();
+  ).toBeFocused();
   await expect(page.getByText("None", { exact: true })).toBeVisible();
 
   let releasePost!: () => void;
@@ -58,6 +83,9 @@ test("completes setup and edits configuration offline with the real local API", 
   await page.getByRole("button", { name: "Confirm and save" }).click();
   const saving = page.getByRole("button", { name: "Saving…" });
   await expect(saving).toBeDisabled();
+  await expect(
+    page.getByRole("status", { name: "Setup save status" }),
+  ).toHaveText("Saving configuration…");
   await page
     .locator("form")
     .evaluate((form: HTMLFormElement) => form.requestSubmit());
@@ -65,6 +93,7 @@ test("completes setup and edits configuration offline with the real local API", 
   await expect(page.getByRole("alert")).toContainText(
     "Your entries are still here",
   );
+  await expect(page.getByRole("alert")).toBeFocused();
   await expect(page.getByText("Offline Player", { exact: true })).toBeVisible();
   expect(postCount).toBe(1);
 
@@ -73,7 +102,7 @@ test("completes setup and edits configuration offline with the real local API", 
   await expect(page).toHaveURL("/");
   await expect(
     page.getByRole("heading", { name: "Overview", level: 1 }),
-  ).toBeVisible();
+  ).toBeFocused();
   await expect(page.getByText("Offline Player", { exact: true })).toBeVisible();
   await page.goto("/settings");
 
@@ -259,5 +288,41 @@ test("completes setup and edits configuration offline with the real local API", 
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export All Data" }).click();
   expect((await download).suggestedFilename()).toBe("chessforge-data-v1.json");
+
+  const staleSetup = await context.newPage();
+  await staleSetup.route(
+    "**/api/configuration",
+    (route) => route.fulfill({ json: { configuration: null } }),
+    { times: 1 },
+  );
+  await staleSetup.goto("/");
+  await staleSetup.getByLabel("Display name").fill("Another setup draft");
+  await staleSetup.getByRole("button", { name: "Continue" }).press("Enter");
+  await staleSetup.getByRole("checkbox", { name: "Monday" }).check();
+  await staleSetup.getByLabel("Session duration (minutes)").fill("25");
+  await staleSetup.getByRole("button", { name: "Continue" }).press("Enter");
+  await staleSetup
+    .getByRole("button", { name: "Skip campaign" })
+    .press("Enter");
+  const conflictResponse = staleSetup.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/configuration") &&
+      response.request().method() === "POST",
+  );
+  await staleSetup
+    .getByRole("button", { name: "Confirm and save" })
+    .press("Enter");
+  expect((await conflictResponse).status()).toBe(409);
+  await expect(staleSetup.getByRole("alert")).toBeFocused();
+  await staleSetup
+    .getByRole("button", { name: "Open saved setup" })
+    .press("Enter");
+  await expect(
+    staleSetup.getByRole("heading", { name: "Overview", level: 1 }),
+  ).toBeFocused();
+  await expect(
+    staleSetup.getByText("Saved after retry", { exact: true }),
+  ).toBeVisible();
+  await staleSetup.close();
   expect(externalRequests).toEqual([]);
 });

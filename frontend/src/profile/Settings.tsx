@@ -136,12 +136,7 @@ export function Settings({
           <Icon name="calendar" />
           Training Schedule
         </h2>
-        <ScheduleFields
-          draft={draft}
-          edit={edit}
-          errors={errors[1]}
-          settingsTiles
-        />
+        <ScheduleFields draft={draft} edit={edit} errors={errors[1]} />
       </Card>
       <Card className="settings-card settings-campaign">
         <h2 className="settings-heading">
