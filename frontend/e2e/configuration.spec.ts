@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
 test("completes setup and edits configuration offline with the real local API", async ({
@@ -83,11 +85,13 @@ test("completes setup and edits configuration offline with the real local API", 
   const putRequests: { revision: number; profile: { display_name: string } }[] =
     [];
   let refuseWrite = false;
+  let conflict = false;
   await page.route("**/api/configuration", async (route) => {
     if (route.request().method() !== "PUT") return route.fallback();
     putRequests.push(route.request().postDataJSON());
     if (putRequests.length === 1) await pendingWrite;
     if (refuseWrite) return route.fulfill({ status: 503 });
+    if (conflict) return route.fulfill({ status: 409 });
     return route.fallback();
   });
   const name = page.getByLabel("Display name");
@@ -128,6 +132,27 @@ test("completes setup and edits configuration offline with the real local API", 
     "Practice calculation",
   );
   await expect(page.getByLabel("Preferred time control")).toHaveValue("15+10");
+  await page.setViewportSize({ width: 320, height: 800 });
+  const duration = page.getByLabel("Session duration (minutes)");
+  await duration.fill("0");
+  await expect(duration).toHaveAttribute("aria-invalid", "true");
+  await expect(saveStatus).toContainText("Fix validation errors");
+  await page.getByLabel("Preferred time control").scrollIntoViewIfNeeded();
+  await expect(saveStatus).toBeInViewport();
+  await duration.fill("40");
+  await expect(saveStatus).toHaveText("Saved");
+
+  conflict = true;
+  await name.fill("Conflicting local edit");
+  await expect(saveStatus).toContainText("Settings changed in another window");
+  await expect(name).toHaveValue("Conflicting local edit");
+  conflict = false;
+  await page
+    .getByRole("button", { name: "Discard edits and load saved settings" })
+    .click();
+  await expect(saveStatus).toHaveText("Saved");
+  await expect(name).toHaveValue("Saved after retry");
+  await page.setViewportSize({ width: 1280, height: 720 });
   await expect(
     page.getByRole("heading", { name: "Set up ChessForge" }),
   ).toHaveCount(0);
@@ -137,12 +162,79 @@ test("completes setup and edits configuration offline with the real local API", 
   await expect(
     settingsTabs.getByRole("tab", { name: "Backup & Recovery" }),
   ).toHaveAttribute("aria-selected", "true");
+  const changeLocation = page.getByRole("button", {
+    name: "Change Backup Location",
+  });
+  await changeLocation.press("Enter");
+  const folder = page.getByLabel("Backup folder");
+  await expect(folder).toBeFocused();
+  const originalFolder = await folder.inputValue();
+  const retention = page.getByRole("spinbutton", { name: "Daily retention" });
+  const initialRetention = await retention.inputValue();
+  await retention.fill("8");
+  await folder.fill("relative-folder");
+  await page.getByRole("button", { name: "Save Backup Location" }).click();
+  await expect(page.getByRole("alert")).toContainText("absolute");
+  await expect(folder).toBeFocused();
+  await expect(folder).toHaveAttribute("aria-invalid", "true");
+
+  await folder.fill(originalFolder);
+  await page.getByRole("button", { name: "Save Backup Location" }).click();
+  await expect(page.getByText("Backup location saved.")).toBeVisible();
+  await expect(changeLocation).toBeFocused();
+  await expect(retention).toHaveValue("8");
+  const storedBackups = async () =>
+    (await page.request.get("/api/backups")).json();
+  expect((await storedBackups()).policy.daily_keep).toBe(
+    Number(initialRetention),
+  );
+
+  await changeLocation.click();
+  await folder.fill("unsaved-relative-folder");
+  await page.getByRole("button", { name: "Save Backup Policy" }).click();
+  await expect(page.getByText("Backup policy saved.")).toBeVisible();
+  expect((await storedBackups()).location).toBe(originalFolder);
+  expect((await storedBackups()).policy.daily_keep).toBe(8);
+  await expect(folder).toHaveValue("unsaved-relative-folder");
+  await changeLocation.click();
   await page.getByRole("button", { name: "Create Backup" }).click();
   await expect(page.getByText("Backup created and verified.")).toBeVisible();
   const manualBackup = page.getByRole("button", {
     name: /Restore Manual backup from/,
   });
   await expect(manualBackup).toBeVisible();
+  const externalFile = page.getByLabel("External backup ZIP");
+  await externalFile.setInputFiles({
+    name: "invalid.zip",
+    mimeType: "application/zip",
+    buffer: Buffer.from("invalid"),
+  });
+  await expect(page.getByRole("alert")).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Confirm Restore" }),
+  ).toHaveCount(0);
+  const archive = (await storedBackups()).backups.find(
+    ({ manifest }: { manifest: { type: string } }) =>
+      manifest.type === "manual",
+  );
+  const bytes = await readFile(
+    join(
+      originalFolder,
+      `chessforge-manual-${archive.manifest.id.replaceAll("-", "")}.zip`,
+    ),
+  );
+  await externalFile.setInputFiles({
+    name: "verified.zip",
+    mimeType: "application/zip",
+    buffer: bytes,
+  });
+  await expect(
+    page.getByRole("heading", { name: "Confirm restore" }),
+  ).toBeFocused();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Restore Backup", exact: true }),
+  ).toBeFocused();
 
   await settingsTabs.getByRole("tab", { name: "Configuration" }).click();
   await name.fill("Changed after backup");
@@ -155,6 +247,9 @@ test("completes setup and edits configuration offline with the real local API", 
   await expect(
     page.getByText(/Restoring replaces the current profile/),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(manualBackup).toBeFocused();
+  await manualBackup.click();
   await page.getByRole("button", { name: "Confirm Restore" }).click();
   await expect(name).toHaveValue("Saved after retry");
   await settingsTabs.getByRole("tab", { name: "Backup & Recovery" }).click();

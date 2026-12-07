@@ -1,5 +1,4 @@
 import { useId } from "react";
-import { Icon } from "../ui/Icon";
 import { dayLabel, days, type Draft, type Errors } from "./configuration";
 
 type Props = {
@@ -85,22 +84,40 @@ export function ScheduleFields({
   draft,
   edit,
   errors,
-  showBudgetIcon,
-}: Props & { showBudgetIcon?: boolean }) {
+  settingsTiles = false,
+}: Props & { settingsTiles?: boolean }) {
   const errorId = useId();
   const validDuration =
     /^\d+$/.test(draft.minutes) &&
     Number(draft.minutes) >= 1 &&
     Number(draft.minutes) <= 1440;
+  const duration = (
+    <Field
+      label="Session duration (minutes)"
+      numeric
+      value={draft.minutes}
+      onChange={(minutes) => edit({ minutes })}
+      error={errors.minutes}
+    />
+  );
+  const count = draft.days.length;
+  const weeklyBudget =
+    validDuration && count ? count * Number(draft.minutes) : null;
+
   return (
     <div className="configuration-fields">
       <fieldset aria-describedby={errors.days ? errorId : undefined}>
-        <legend>Training days</legend>
+        <legend className={settingsTiles ? "field-note" : undefined}>
+          {settingsTiles
+            ? "Choose your regular training days."
+            : "Training days"}
+        </legend>
         <div className="weekday-options">
           {days.map((day) => (
             <label key={day} className="day-option">
               <input
                 type="checkbox"
+                aria-label={settingsTiles ? dayLabel(day) : undefined}
                 checked={draft.days.includes(day)}
                 onChange={(event) =>
                   edit({
@@ -110,7 +127,9 @@ export function ScheduleFields({
                   })
                 }
               />
-              <span>{dayLabel(day)}</span>
+              <span>
+                {settingsTiles ? dayLabel(day).slice(0, 3) : dayLabel(day)}
+              </span>
             </label>
           ))}
         </div>
@@ -120,22 +139,34 @@ export function ScheduleFields({
           </p>
         )}
       </fieldset>
-      <Field
-        label="Session duration (minutes)"
-        numeric
-        value={draft.minutes}
-        onChange={(minutes) => edit({ minutes })}
-        error={errors.minutes}
-      />
-      <p className="weekly-budget">
-        {showBudgetIcon && <Icon name="clock" />}
-        Weekly budget:{" "}
-        <strong>
-          {validDuration && draft.days.length
-            ? `${draft.days.length * Number(draft.minutes)} minutes`
-            : "Select days and enter a duration"}
-        </strong>
-      </p>
+      {settingsTiles ? (
+        <div className="settings-budget-panel">
+          {duration}
+          <div className="settings-budget-value">
+            <span className="field-note">Weekly budget</span>
+            <strong>
+              {weeklyBudget === null ? "—" : `${weeklyBudget} min`}
+            </strong>
+            <span className="field-note">
+              {weeklyBudget === null
+                ? "Select days and enter a duration"
+                : `${count} training ${count === 1 ? "day" : "days"} per week`}
+            </span>
+          </div>
+        </div>
+      ) : (
+        <>
+          {duration}
+          <p className="weekly-budget">
+            Weekly budget:{" "}
+            <strong>
+              {weeklyBudget === null
+                ? "Select days and enter a duration"
+                : `${weeklyBudget} minutes`}
+            </strong>
+          </p>
+        </>
+      )}
     </div>
   );
 }

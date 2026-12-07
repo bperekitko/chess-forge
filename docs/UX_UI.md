@@ -40,7 +40,7 @@ Navigation uses native links and browser history. The skip link, visible keyboar
 
 ## Settings — Implemented
 
-Settings follows the approved Settings mockup with warm charcoal surfaces, gold section icons, horizontal profile and campaign fields on desktop, and selectable day chips. The workspace shows the shared autosave status near the page title. Narrow layouts stack labels and controls; validation and retry feedback remain in the document flow.
+Settings follows the approved D4.3 prototype with Dark Forge cards, gold section icons and weekday tiles. Profile and campaign fields use two columns on wide screens and stack on narrow screens. The weekly budget updates as the schedule changes. The sticky autosave strip announces status, validation, failure and revision conflicts beside the editing context, with retry and reload actions when needed.
 
 ## Dashboard — Approved
 
@@ -183,4 +183,4 @@ Overview shows **Start Training** for a scheduled mission with exercises. During
 
 ## Stage 08.8 Backup & Recovery — Implemented
 
-Settings has keyboard-operable Configuration and Backup & Recovery tabs within the existing shell. Backup management uses the shared dark cards, controls and status treatment. The restore preview identifies the selected archive, places focus on the confirmation heading, explains the replacement, and requires a separate Confirm Restore action. Settings displays storage and creation results reported by the backend.
+Settings has keyboard-operable Configuration and Backup & Recovery tabs within the existing shell. Backup status leads with the latest successful backup, followed by separate location and storage fields. The policy and archive cards use columns when space permits. The archive card contains the external ZIP selection. The verified restore panel shows archive metadata, explains the replacement and Pre-Restore backup, and requires a separate Confirm Restore action. Cancel returns focus to the initiating archive action. See the [D4.3 manual acceptance checklist](UI_UX_AUDIT.md#d43-manual-acceptance-checklist).

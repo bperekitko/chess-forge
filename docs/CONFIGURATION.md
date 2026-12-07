@@ -2,7 +2,7 @@
 
 Stage 08.3 implements the approved four-step flow and editable settings. On a new installation, any workspace route shows onboarding after the API confirms that no completed configuration exists. A failed read offers a retry. The wizard keeps its draft while navigating between steps and after a save error. A successful save opens Overview.
 
-Settings edits are debounced by 350 ms and sent one at a time. Any edits made during a request remain in the draft and are sent against the newly saved revision. A stale revision reports a conflict and leaves the draft visible. The user can discard that draft and load the saved settings. After other failures the user can retry. Drafts are held in memory until saved. On Overview, the app displays the saved profile, schedule budget and active campaign when present.
+Settings edits are debounced by 350 ms and sent one at a time. Any edits made during a request remain in the draft and are sent against the newly saved revision. A stale revision reports a conflict and leaves the draft visible. The user can discard that draft and load the saved settings. After other failures the user can retry. Drafts are held in memory until saved. In D4.3, the save strip remains visible when editing lower sections. Invalid fields identify their errors, and the strip announces validation, failed saves and conflicts. On Overview, the app displays the saved profile, schedule budget and active campaign when present.
 
 ## Validation
 

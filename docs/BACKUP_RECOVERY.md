@@ -27,6 +27,10 @@ Daily checks use the machine's local date. Weekly periods start Monday and end S
 
 Settings lets users enable or disable periodic types and adjust retention counts. Pre-Update and Pre-Restore are mandatory when applicable. The installer uses a Pre-Update backup before updating an existing environment with the default data directory. To install against another location, pass `bash scripts/install.sh --data-dir /absolute/path`. The same hook is available without installing via `bash scripts/launch.sh --data-dir /absolute/path --backup-before-update`. A detected application version change or pending migration also triggers backup at startup before application data is altered. Start with the existing backup drive available if that directory is configured. Older raw pre-migration snapshots remain untouched and are outside the versioned ZIP restore workflow.
 
+## Settings workspace
+
+D4.3 leads with the latest successful backup and displays location and capacity separately. The location and policy forms save independently. The policy lists Daily, Weekly and Monthly toggles with their retention counts and labels Pre-Update and Pre-Restore as mandatory when applicable. Available backups shows each verified archive's date, type and size, and contains the external ZIP action. The verified restore preview shows archive metadata and returns focus to the initiating action on cancel. See the [D4.3 manual acceptance checklist](UI_UX_AUDIT.md#d43-manual-acceptance-checklist).
+
 ## Restore
 
 1. Finish any unfinished training session. In Settings, choose Restore on an existing archive or use Restore Backup to select an external ZIP.

@@ -78,62 +78,61 @@ export function Settings({
     }
   }
 
-  const status =
-    state === "saving"
-      ? "Saving…"
-      : state === "conflict"
-        ? "Unable to save. Settings changed in another window."
-        : !valid
-          ? "Fix validation errors to save your changes."
-          : state === "error"
-            ? "Unable to save. Your edits are still here."
-            : dirty
-              ? "Saving…"
-              : "Saved";
+  const displayState =
+    state === "saving" || state === "conflict"
+      ? state
+      : !valid
+        ? "invalid"
+        : state === "error"
+          ? state
+          : dirty
+            ? "saving"
+            : "saved";
+  const status = {
+    saved: "Saved",
+    saving: "Saving…",
+    invalid: "Fix validation errors to save your changes.",
+    error: "Unable to save. Your edits are still here.",
+    conflict: "Unable to save. Settings changed in another window.",
+  }[displayState];
 
   return (
-    <div hidden={!visible} className="settings-sections">
-      <div
-        className="settings-status"
-        data-status={
-          status === "Saved"
-            ? "saved"
-            : status === "Saving…"
-              ? "saving"
-              : "attention"
-        }
-      >
-        <div role="status" aria-label="Settings save status">
-          <StatusIndicator
-            tone={
-              state === "error" || state === "conflict" || !valid
-                ? "error"
-                : dirty || state === "saving"
-                  ? "warning"
-                  : "success"
-            }
-          >
-            {status}
-          </StatusIndicator>
+    <div hidden={!visible} className="settings-stack settings-configuration">
+      <div className="settings-save-strip" data-state={displayState}>
+        <p className="field-note">Changes are saved automatically.</p>
+        <div className="settings-save-feedback">
+          <div role="status" aria-label="Settings save status">
+            <StatusIndicator
+              tone={
+                displayState === "saved"
+                  ? "success"
+                  : displayState === "saving"
+                    ? "warning"
+                    : "error"
+              }
+            >
+              {status}
+            </StatusIndicator>
+          </div>
+          {displayState === "error" && (
+            <Button onClick={() => setState("idle")}>Retry save</Button>
+          )}
+          {displayState === "conflict" && (
+            <Button onClick={() => void reload()}>
+              Discard edits and load saved settings
+            </Button>
+          )}
         </div>
-        {state === "error" && valid && (
-          <Button onClick={() => setState("idle")}>Retry save</Button>
-        )}
-        {state === "conflict" && (
-          <Button onClick={() => void reload()}>
-            Discard edits and load saved settings
-          </Button>
-        )}
       </div>
-      <Card>
-        <h2 className="configuration-heading">
-          <Icon name="profile" />
+      <Card className="settings-card settings-profile">
+        <h2 className="settings-heading">
+          <Icon name="target" />
           Player Profile
         </h2>
         <ProfileFields draft={draft} edit={edit} errors={errors[0]} />
       </Card>
-      <Card className="settings-schedule">
-        <h2 className="configuration-heading">
+      <Card className="settings-card settings-schedule">
+        <h2 className="settings-heading">
           <Icon name="calendar" />
           Training Schedule
         </h2>
@@ -141,11 +140,11 @@ export function Settings({
           draft={draft}
           edit={edit}
           errors={errors[1]}
-          showBudgetIcon
+          settingsTiles
         />
       </Card>
-      <Card>
-        <h2 className="configuration-heading">
+      <Card className="settings-card settings-campaign">
+        <h2 className="settings-heading">
           <Icon name="flag" />
           Optional Campaign
         </h2>

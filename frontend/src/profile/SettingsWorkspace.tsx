@@ -3,6 +3,7 @@ import { BackupRecovery } from "../backup/BackupRecovery";
 import { Button } from "../ui/components";
 import type { SavedConfiguration } from "./configuration";
 import { Settings } from "./Settings";
+import "./settings.css";
 
 const tabs = ["Configuration", "Backup & Recovery"];
 

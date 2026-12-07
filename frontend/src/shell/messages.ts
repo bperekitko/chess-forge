@@ -29,7 +29,7 @@ export const messages = {
     settings: {
       title: "Settings",
       description:
-        "Manage your player profile, training schedule and campaign.",
+        "Manage your player profile, training schedule and local data.",
     },
   },
 } as const;

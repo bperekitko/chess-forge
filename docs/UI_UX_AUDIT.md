@@ -200,7 +200,9 @@ Playwright captured the prototype and production build in seven states at 1440 �
 - [ ] Import invalid JSON and check message order and focus. Validate a correct plan, expand phases, weeks and missions, then jump to approval. Confirm the button requires each listed resource confirmation. Approve once and verify that the imported plan is inactive and the previous active program remains active.
 - [ ] Verify keyboard focus and visible indicators across editor, cancel and approval transitions. Check touch and reflow at 320 px and repeat the workflow with external requests blocked.
 
-## D4.2 Exercise Templates & Library — Open for user acceptance
+## D4.2 Exercise Templates & Library — Approved
+
+The user visually accepted D4.2 after code review and CI Quality #29.
 
 The user approved `../chess-forge-mockups/TemplatesLibraryPrototype.html` as the D4.2 visual reference, with the Overview, Calendar and Training prototypes as consistency references. The approved [Training Planner](TRAINING_PLANNER.md#stage-0842-manual-planner--implemented) and [Training Library](TRAINING_LIBRARY.md) specifications govern behavior.
 
@@ -220,6 +222,24 @@ The Playwright evidence in `../chess-forge-audit/D4.2/` pairs 11 prototype and a
 - [ ] Add and edit a resource, including optional details. Try a missing name, an invalid URL and an invalid competency label. Confirm that the editor retains the draft, identifies the invalid field and restores focus on save and cancel.
 - [ ] Repeat essential flows offline and with keyboard navigation. Check visible focus, contrast and touch reflow on a narrow device.
 
-### D4 follow-up
+## D4.3 Settings & Backup — Open for user acceptance
 
-The user reported visual inconsistency in Settings after accepting D1. Compare Settings against the approved design system and the applicable reference during D4. Specific visual changes are **TBD**.
+The user approved `../chess-forge-mockups/SettingsBackupPrototype.html` as the D4.3 visual reference. The Overview, Calendar, Training, and Templates and Library prototypes provide consistency references. The approved [local configuration specification](CONFIGURATION.md) and [backup operations specification](BACKUP_RECOVERY.md) govern behavior.
+
+| Finding | Implementation |
+| --- | --- |
+| ST-01 | Configuration uses Dark Forge surfaces, gold section headings, Calendar-style weekday tiles, and a weekly budget panel. The autosave strip remains in view while scrolling and announces saving, saved, invalid, failed, and conflict states near the form. Retry and reload controls remain in the strip. |
+| BK-01 | A validated restore opens a separate destructive panel with date, type, application version and schema revision beside the replacement warning and Pre-Restore explanation. Focus enters the heading after validation and returns to the initiating archive action on cancel. Archive validation errors appear in the archive section. |
+| BK-02 | The latest successful backup leads the status panel. Location and space have separate fields, and verified archives use compact timestamp, type and size rows. Create Backup leads the routine actions. External ZIP selection sits with Available backups. Location and retention settings have independent save actions. |
+
+The Playwright evidence in `../chess-forge-audit/D4.3/` pairs 13 prototype and application states at 1440 × 900, 1280 × 720, 390 × 844 and 320 × 800. All 72 sampled application states, including supplemental failures and long paths, fit their viewport widths and had zero confirmed axe-core A/AA violations. Keyboard checks covered tab navigation, weekday selection, sticky save feedback, path validation and focus on entry and cancel for both restore sources. The application uses the shared shell, local Inter, actual archive metadata and validation responses. The prototype uses example records, a reference banner and simulated persistence.
+
+### D4.3 manual acceptance checklist
+
+- [ ] Compare Configuration and Backup & Recovery at 1440 × 900, 1280 × 720, 390 × 844 and 320 × 800. Use Arrow keys, Home and End on the Settings tabs and check visible focus.
+- [ ] Edit the profile, toggle weekdays and change duration. Verify the weekly budget and inspect both campaign states. Use a narrow viewport to check that auto-save feedback stays visible from the campaign fields.
+- [ ] Verify saving and saved announcements. Try an invalid rating or duration, then check field associations and retained edits. Trigger a save failure and a revision conflict and verify retry and reload behavior.
+- [ ] Open the backup location editor. Try a relative path, then explicitly save a valid absolute folder on disposable data. Verify that prior archives remain in their original location. Exercise long paths and confirm that saving location and policy persists only the submitted settings.
+- [ ] Check the empty archive state, create a backup, and compare the latest date and type, storage usage and available archive sizes. Enable and disable automatic frequencies, confirm each retention count, and verify that required and manual backups display their retention rules.
+- [ ] On disposable data, preview a listed ZIP and an external ZIP. Inspect metadata, focus and cancellation. Try an invalid ZIP, then confirm a verified restore. Check the Pre-Restore archive, restored data and unfinished-session protection. Export JSON separately and verify that the application rejects it as a restore archive.
+- [ ] Repeat essential flows offline. Review touch reflow and the live status and validation announcements with assistive technology.
