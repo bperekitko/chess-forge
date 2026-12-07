@@ -2,7 +2,7 @@
 
 ## Status and Scope — Approved
 
-Stage **07 — Technical Architecture** is completed. The user accepted stage 08.1 Project Foundation. Stage 08.2 passed code review and awaits visual acceptance. Stage 08.3 was accepted by the user. Stage 08.4.1 Training Library was accepted by the user after code review and nine manual checks. Stage 08.4.2 Training Planner passed all 11 manual acceptance tests and was accepted by the user. Stage 08.4.3 Training Plan Import is implemented and awaiting code review and user acceptance. See the [roadmap](ROADMAP.md) for subsequent stages.
+Stage **07 — Technical Architecture** is completed. The Approved architecture is implemented within the accepted v0.1.0 MVP scope. The [roadmap](ROADMAP.md#stage-08-implementation-breakdown) records delivery and user acceptance. The [release verification](PRE_RELEASE_STABILIZATION.md#v010-release-verification--stage-089) covers the Ubuntu source installation and lifecycle.
 
 The stack, modular-monolith architecture, platform direction, integration constraints, offline boundary, lifecycle direction, backup strategy, and [MVP 0.1](MVP.md) scope are Approved. Exact dependency versions/compatibility, detailed schemas, packaging/update mechanisms, and remaining domain algorithms are TBD. Earlier Proposed analytical depths, priority scale, and review defaults remain Proposed.
 

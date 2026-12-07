@@ -130,7 +130,12 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
             engine.dispose()
 
     app = FastAPI(
-        title="ChessForge", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
+        title="ChessForge",
+        version=APP_VERSION,
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
     )
     app.add_middleware(RestoreMiddleware, gate=gate)
     app.middleware("http")(local_requests_only(port))

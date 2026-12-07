@@ -1,12 +1,8 @@
 # ChessForge
 
-ChessForge is a personal, local chess training system intended to combine training planning, gamification, game analysis, and skill development tracking.
+ChessForge is a local chess training application for planning practice, running timed exercises and tracking progress. **v0.1.0 Training Foundation** is the first source release, validated on Ubuntu 24.04.
 
-**Stage 08.8 — Backup & Recovery is accepted. Pre-release technical stabilization is in progress; MVP 0.1 and stage 08.9 remain open.** Stage 08.7 Dashboard & Streak, including Bonus Mission, passed code review, CI and all 12 manual checks and was accepted. Stage 08.6 Calendar & History passed code review, CI and all nine manual checks and was accepted. Stage 08.5 passed code review, CI and all 10 manual checks and was accepted. Stage 08.4.3 Training Plan Import passed code review and was accepted after the first individualized program was imported. The user accepted 08.4.2 after 11 manual tests. The user accepted 08.4.1 Training Library following code review and nine manual checks. Stage 08.2 passed code review and still awaits visual acceptance. See the [roadmap](docs/ROADMAP.md) for subsequent stages.
-
-The product should remove the daily burden of deciding what and how to train, support consistency, and provide objective progress tracking. It should support actual chess training while keeping application management to a minimum.
-
-The five approved principles are **Zero Decision Fatigue**, **Consistency Over Intensity**, **Evidence-Based Training**, **Mastery Over XP**, and **Own Your Data**; see [Vision](docs/VISION.md#overarching-product-principles--approved). The [Roadmap](docs/ROADMAP.md) records completed design stages, Approved MVP 0.1, and future release direction whose detailed boundaries remain Proposed/TBD. Approval of documentation does not authorize implementation.
+Start with [installation](#install-and-launch-on-ubuntu) or [update an existing installation](#update-an-existing-installation). The [changelog](CHANGELOG.md), [roadmap](docs/ROADMAP.md) and [UI/UX acceptance record](docs/UI_UX_AUDIT.md#d5--final-uiux-acceptance--approved) cover the delivered MVP.
 
 ## Personal Setup — Approved
 
@@ -35,7 +31,9 @@ Access is single-user and localhost-only, without registration or authentication
 | [Data Model](docs/DATA_MODEL.md) | Approved conceptual entities and integrity rules; detailed schemas remain incremental |
 | [MVP 0.1](docs/MVP.md) | Approved Training Foundation scope, exclusions, and acceptance criteria |
 | [Testing](docs/TESTING.md) | Approved test strategy, quality gates, and Definition of Done |
-| [Pre-release technical stabilization](docs/PRE_RELEASE_STABILIZATION.md) | Ubuntu audit findings, fixes, validation scope and remaining readiness risks |
+| [Release verification](docs/PRE_RELEASE_STABILIZATION.md#v010-release-verification--stage-089) | Ubuntu installation, update, recovery, version and quality checks |
+| [Backup & Recovery](docs/BACKUP_RECOVERY.md) | Verified ZIP archives, scheduled retention, restoration and JSON export |
+| [Changelog](CHANGELOG.md) | Released features, validation and known limitations |
 | [Roadmap](docs/ROADMAP.md) | Completed design stages, next implementation stage, and release direction |
 | [Decisions](docs/DECISIONS.md) | Approved direction and pending product and architecture decisions |
 
@@ -55,21 +53,50 @@ MVP 0.1 covers daily training, editable/imported JSON plans, timers and interrup
 
 ## Install and Launch on Ubuntu
 
-Use Python 3.12 with `venv` support, Node.js 24 and npm 11. The foundation was verified on Ubuntu 24.04 with Python 3.12.3, Node.js 24.20.0 and npm 11.19.0. On Ubuntu, install the `python3-venv` system package if Python cannot create a virtual environment.
-
-From the repository root, run:
+Install Git, Python 3.12 with `venv` support, Node.js 24 and npm 11. The source release was validated on Ubuntu 24.04 with Python 3.12.3, Node.js 24.20.0 and npm 11.19.0. Install Ubuntu's `python3-venv` package if Python cannot create a virtual environment. Installation needs access to the Python and npm package registries.
 
 ```bash
+git clone --branch v0.1.0 https://github.com/bperekitko/chess-forge.git
+cd chess-forge
 bash scripts/install.sh
 bash scripts/launch.sh
 ```
 
-Open [ChessForge](http://127.0.0.1:8765) or [ChessForge on localhost](http://localhost:8765) in a browser. Use **Ctrl+C** in the launch terminal to stop the server. Installation needs access to the package registries. Once installed, the launch script starts the built app offline. On first launch, complete setup. On later launches, use Settings to edit saved values. Changes save automatically when valid. Open **Library** to find free chess resources, add or edit your own, set access and availability, or archive an entry. Library management works offline. In **Training**, create a program, add missions from the weekly view, apply each mission, then save the program. Activate it from the program list to show the scheduled mission in **Overview**. **Export Training Context** downloads saved context, and **Import Training Plan** validates and previews a JSON program before saving it as inactive. Opening a provider website requires an internet connection. If you already installed ChessForge 0.1, rebuild after pulling with `npm --prefix frontend run build` and restart the launcher. Startup applies the new SQLite migration with a pre-migration snapshot.
+Open [ChessForge](http://127.0.0.1:8765) or [ChessForge on localhost](http://localhost:8765). Complete the four-step setup on first launch. Use **Ctrl+C** in the launch terminal to stop the server. Core workflows work offline after installation.
 
-The database and logs default to `${XDG_DATA_HOME:-$HOME/.local/share}/ChessForge` on Ubuntu. To use a separate data directory or an alternate loopback port, run:
+The database and logs default to `${XDG_DATA_HOME:-$HOME/.local/share}/ChessForge` on Ubuntu. The data directory stays outside the checkout. To launch with a custom absolute data directory and port, run:
 
 ```bash
 bash scripts/launch.sh --data-dir /absolute/path/outside/the/checkout --port 8766
 ```
 
-Open the matching port at `127.0.0.1`. Each data directory allows one running instance. See [Testing](docs/TESTING.md#foundation-checks) for the local quality commands.
+Open `http://127.0.0.1:8766` for that instance. Each data directory allows one running process. Use the same data directory when you update and restart.
+
+## Update an Existing Installation
+
+Stop ChessForge with **Ctrl+C** and keep the configured backup folder accessible. Use a clean checkout for the release or preserve your local edits before changing versions. From the existing checkout:
+
+```bash
+git fetch --tags origin
+git switch --detach v0.1.0
+bash scripts/install.sh
+bash scripts/launch.sh
+```
+
+For a custom data directory, pass `--data-dir /absolute/path/outside/the/checkout` to **both** scripts. The installer creates a verified Pre-Update ZIP when the selected directory contains an existing database, including when `.venv` must be recreated. Startup applies any pending migration using the existing backup safeguards. Keep the existing data directory in place and verify your profile and history after launch.
+
+## Protect and Recover Your Data
+
+Open **Settings → Backup & Recovery** to create and verify a local ZIP, select the backup folder, and configure automatic backups and retention. To restore, finish any unfinished training session and preview an existing ZIP or select an external one. Confirmation replaces the current data after ChessForge creates and verifies a Pre-Restore ZIP. **Export All Data** produces a separate JSON interchange file. Use a verified ZIP for recovery. See [Backup & Recovery](docs/BACKUP_RECOVERY.md).
+
+## Known Limitations
+
+- Source installation and lifecycle validation cover Ubuntu 24.04. Windows and macOS are unverified. The release uses shell scripts for installation and updates.
+- Core use is offline after dependencies have been installed. External training links require connectivity. The app binds to loopback for one local user.
+- Automatic backups run while ChessForge is open. Forced shutdown can lose elapsed session time since the latest checkpoint. See the [verification record](docs/PRE_RELEASE_STABILIZATION.md#v010-release-verification--stage-089).
+- The additional comprehensive automated D5 audit was waived after manual acceptance. Stage-specific findings and the remaining accessibility verification limits are in the [UI/UX audit](docs/UI_UX_AUDIT.md#d5--final-uiux-acceptance--approved).
+- The [MVP specification](docs/MVP.md#explicit-exclusions) records excluded functionality, including engine analysis, game synchronization and expanded gamification.
+
+## Licensing and Distribution
+
+The v0.1.0 release publishes a tagged source snapshot under the repository's existing terms. The repository has no project-wide license file. Dependencies are obtained separately from the package registries. The source and local Vite build carry the upstream [Inter notice](frontend/public/assets/licenses/inter.txt) and [Lucide notice](frontend/public/assets/licenses/lucide.txt). Stockfish and python-chess are outside this release.

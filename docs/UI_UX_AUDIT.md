@@ -1,6 +1,6 @@
 # ChessForge 08.8.2 — UI & UX Audit
 
-The [Dark Forge design system](DESIGN_SYSTEM.md) is **Approved**. The audit and revised implementation order are **Approved**. Detailed acceptance criteria for subsequent stages are **Proposed**.
+The [Dark Forge design system](DESIGN_SYSTEM.md) is **Approved**. The audit, implementation order and final MVP acceptance are **Approved**. This report preserves the historical measurements, stage evidence and final acceptance decision.
 
 The highest priorities are making the active exercise easy to use on a phone, carrying keyboard focus through session transitions, and making Calendar's year view operable. No Critical finding was observed in the sampled flows.
 
@@ -101,11 +101,13 @@ Settings carries over the reference's warm surfaces, section icons, desktop fiel
 
 ## Implementation order — Approved
 
+The manual checklists below are retained as repeatable scenarios. Acceptance is recorded at the stage level. An individual checkbox does not establish whether the user ran that particular scenario.
+
 1. **D1 — Design System Foundation.** Implement shared styling and address SH-01 and SH-02. Verify four viewport sizes, computed styles, offline assets, keyboard navigation, contrast and motion.
 2. **D2 — Overview and Training Session.** Address OV-01–03 and SE-01–03. Verify one-action daily start, visible exercise controls, session focus transitions, accurate regular and bonus outcomes, and existing timer and persistence behavior.
 3. **D3 — Calendar and History.** Address CA-01–03. Verify interactive target size, keyboard date navigation, state and selection cues, and access to original and corrected records.
 4. **D4 — Remaining application views.** Address PR-01, PL-01, IM-01–02, ET-01, LI-01, ST-01, BK-01–02 and ON-01–02. Verify keyboard and touch flows, explicit activation after import, backup and restore, and the onboarding time target.
-5. **D5 — Final UI/UX verification.** Repeat desktop, laptop and mobile checks, including keyboard, focus, contrast, screen-reader use, reduced motion and responsive reflow. Run the existing quality gates from [Testing](TESTING.md).
+5. **D5 — Final UI/UX verification.** The user closed D5 by explicit manual acceptance and waived the additional comprehensive automated audit. The standard [quality gates](TESTING.md) remained part of release preparation.
 
 ## D1 implementation and verification — Accepted
 
@@ -113,7 +115,7 @@ D1 passed code review, CI Quality #23 and user acceptance. D1 uses a persistent 
 
 Playwright captured the same 42 states before and after at 1440 × 900, 1280 × 720, 390 × 844 and 320 × 800. Each phase has 168 PNGs and a measurement report in `../chess-forge-audit/D1/`. The after run found no whole-page horizontal overflow in those states. At 320 px a keyboard probe verified all five labeled links, visible focus, the current-page indicator, heading focus after navigation, the skip link and connection status. It also checked the bundled font, 40 px input and primary-button height, 8 px control radius, hover and active color, and reduced motion. Shared color pairs passed the measured contrast thresholds. The lowest measured text ratio was 6.18:1 and the field boundary measured 4.05:1.
 
-The remaining axe failures were the previously identified annual date targets and import validation list semantics. Contrast over artwork and gradients still has incomplete automated results. Full screen-reader, cross-browser and physical touch verification remain **TBD** for D5.
+The D1 baseline still showed the annual date target and import list findings. D3 and D4.1 addressed them. Contrast over artwork and gradients had incomplete automated results. The [D5 closeout](#d5--final-uiux-acceptance--approved) describes the verification limits.
 
 
 ## D2 implementation and verification — Approved
@@ -126,7 +128,7 @@ The remaining axe failures were the previously identified annual date targets an
 
 The three mockups guide composition. The session keeps actions close to the timer for consistent keyboard order and mobile visibility. Progress uses recorded exercise counts. Summary uses recorded per-exercise results, difficulty and notes. Mockup-only actions, shortcuts, board interactions and aggregate metrics are outside the approved scope.
 
-Playwright evidence is in `../chess-forge-audit/D2/`. The before and after runs each cover 15 states at 1440 × 900, 1280 × 720, 390 × 844 and 320 × 800. The after run found no whole-page overflow or confirmed axe A/AA violations in the sampled Overview and session states. Playwright measured weekly symbol contrast at 4.74:1 or higher and confirmed stable column positions and widths across mission states. See `verification.json` alongside the screenshots. The annual heatmap can scroll inside its own labeled region. Axe contrast checks over artwork remain incomplete. Assistive-technology and real-device coverage remain **TBD** for final verification. The Calendar year-target issue remains D3, and import error-list semantics remain D4.
+Playwright evidence is in `../chess-forge-audit/D2/`. The before and after runs each cover 15 states at 1440 × 900, 1280 × 720, 390 × 844 and 320 × 800. The after run found no whole-page overflow or confirmed axe A/AA violations in the sampled Overview and session states. Playwright measured weekly symbol contrast at 4.74:1 or higher and confirmed stable column positions and widths across mission states. See `verification.json` alongside the screenshots. The annual heatmap can scroll inside its own labeled region. Axe contrast checks over artwork remain incomplete. At this stage, Calendar targets and import list semantics remained in D3 and D4.1 respectively. See the [D5 closeout](#d5--final-uiux-acceptance--approved) for final verification limits.
 
 ### D2 layout stability refinement
 
@@ -247,7 +249,9 @@ The Playwright evidence in `../chess-forge-audit/D4.3/` pairs 13 prototype and a
 - [ ] Repeat essential flows offline. Review touch reflow and the live status and validation announcements with assistive technology.
 
 
-## D4.4 Onboarding — Open for user acceptance
+## D4.4 Onboarding — Approved
+
+The user visually accepted D4.4 after code review and CI Quality #31.
 
 The user approved `../chess-forge-mockups/OnboardingPrototype-visual.html` as the primary visual reference, with `OnboardingPrototype-v3.html` for sequential interactions and `SettingsBackupPrototype.html` for consistency. The [local configuration specification](CONFIGURATION.md) governs validation and persistence.
 
@@ -266,3 +270,10 @@ The primary static mockup shows all steps together for inspection. The interacti
 - [ ] Enable the campaign and validate the goal, date and time control. Turn it off and on to check that the draft survives. Use Skip campaign and verify the resulting summary.
 - [ ] Review the grouped summary and explicit confirmation. With disposable data, delay the save, attempt a duplicate, and test a save failure and retry. Open saved setup after a conflict and verify that the saved profile opens on Overview.
 - [ ] Repeat essential flows offline. Review touch reflow and progress, validation and saving announcements with assistive technology. Check the under-two-minute target during manual acceptance.
+
+
+## D5 — Final UI/UX acceptance — Approved
+
+The user explicitly accepted the current application, including the Application Shell and D1–D4.4, and closed D5 for the v0.1.0 release. Previous code reviews, successful CI runs and the stage evidence above support the decision. The user intentionally waived the additional comprehensive automated D5 audit. The stage-specific Playwright, axe-core, keyboard and visual evidence remains scoped to the sampled states and viewports. Comprehensive screen-reader, cross-browser, real-device and artwork-contrast results were not recorded. The under-two-minute onboarding target has no recorded human timing result.
+
+Stage 08.9 ran the standard [quality gates](TESTING.md) and isolated Ubuntu installation, update, startup and recovery checks. These checks are recorded in [Pre-Release Technical Stabilization](PRE_RELEASE_STABILIZATION.md#v010-release-verification--stage-089). They are separate from D5 manual acceptance.

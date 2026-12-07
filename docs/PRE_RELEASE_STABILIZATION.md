@@ -2,7 +2,7 @@
 
 ## Status
 
-Stage 08.8 Backup & Recovery passed code review, CI Quality #19 and manual acceptance and is accepted. This stabilization pass is preparing the approved MVP 0.1 scope for review. MVP 0.1 remains open, stage 08.9 has not started, and this work does not authorize or create a release.
+Stage 08.8 Backup & Recovery was accepted after code review, CI Quality #19 and manual acceptance. The sections below preserve the original stabilization evidence. The [stage 08.9 verification record](#v010-release-verification--stage-089) updates release readiness for v0.1.0.
 
 ## Functional Audit
 
@@ -19,7 +19,7 @@ The audit reviewed the implemented 0.1 path against [MVP](MVP.md), [Architecture
 | Backup, restore and export | ZIP and SQLite integrity checks, checksum/unsafe-entry rejection, migration compatibility, retention, rollback, restore gate, consistent export snapshot and automatic backup status tests. |
 | Offline behavior | Playwright workflow blocks outbound browser requests; local API, planner, training and settings flows use the local app. |
 
-No additional confirmed functional defects were found in the audited MVP paths. This conclusion is bounded by the automated and isolated manual scenarios listed here; it does not replace the remaining MVP product acceptance.
+No additional confirmed functional defects were found in the audited MVP paths. This conclusion is bounded by the listed automated and isolated manual scenarios. Final product acceptance is recorded separately in the [UI/UX closeout](UI_UX_AUDIT.md#d5--final-uiux-acceptance--approved).
 
 ## Defects Fixed
 
@@ -47,7 +47,7 @@ These are local Ubuntu validations, not a signed package, installer release, Win
 
 Python dependencies are pinned in `requirements.lock` with hashes and platform markers. Frontend dependencies are exact versions in `frontend/package.json` with integrity-locked resolutions in `frontend/package-lock.json`. The clean install used the repository lockfiles successfully. `pip check`, frontend build and the complete quality workflow are part of the validation below.
 
-The installed Python package metadata reports MIT, BSD, Apache-2.0, MPL-2.0, Mozilla Public License 2.0, PSF-2.0 and combined Apache/BSD licenses. The frontend lockfile includes MIT, Apache-2.0, BSD, ISC, BlueOak-1.0.0, MPL-2.0, 0BSD and CC-BY-4.0 metadata (the latter is used for browser compatibility data). `python-chess` and Stockfish are not installed; both remain outside MVP 0.1. This was a metadata inventory, not legal advice or a complete notice audit. The repository has no project-level `LICENSE` or consolidated third-party notices, so distribution licensing and attribution remain open before public release.
+The installed Python package metadata reports MIT, BSD, Apache-2.0, MPL-2.0, Mozilla Public License 2.0, PSF-2.0 and combined Apache/BSD licenses. The frontend lockfile includes MIT, Apache-2.0, BSD, ISC, BlueOak-1.0.0, MPL-2.0, 0BSD and CC-BY-4.0 metadata (the latter is used for browser compatibility data). `python-chess` and Stockfish are not installed; both remain outside MVP 0.1. This was a metadata inventory for the original stabilization work. The user later approved the tagged source distribution under the existing repository terms. The v0.1.0 release keeps the Inter and Lucide notices and obtains pinned dependencies separately through the installer.
 
 ## Performance and Resource Observations
 
@@ -59,14 +59,13 @@ The installed Python package metadata reports MIT, BSD, Apache-2.0, MPL-2.0, Moz
 ## Remaining Technical Risks and Readiness
 
 - Ubuntu is the only validated operating system. `FileLock`, loopback binding, SQLite/WAL, installer behavior and path handling still need Windows and macOS validation before claiming support there.
-- There is no project-level license or consolidated third-party notice file. Resolve licensing and attribution before distribution.
+- A project-wide license and licensing review for any future bundled distribution are outside the approved v0.1.0 source delivery.
 - The installer requires registry access. Core application use is offline after dependencies and assets have been installed.
 - Session time is checkpointed during normal operation. A hard process kill can lose up to the latest checkpoint interval; unexpected downtime is not credited.
 - Settings archive listing performs full verification when an archive is first encountered or its file fingerprint changes. Large archives can make that first listing take time; the result is cached for unchanged files. Restore always verifies again.
-- This pass does not produce a signed installer, automatic updater, release tag or GitHub Release. Full update/rollback packaging remains outside MVP scope.
-- Stage 08.2 still awaits visual acceptance. MVP 0.1 and stage 08.9 remain open.
+- Signed installers, automatic updates and packaged rollback remain outside the approved MVP scope.
 
-**Technical readiness verdict:** the implemented MVP 0.1 foundation is technically stable for continued Ubuntu-based acceptance and release preparation. It is not a cross-platform or public-release sign-off. Resolve the project licensing/notice decision and complete remaining product acceptance before release.
+The original stabilization pass established technical readiness for Ubuntu-based acceptance. The updated verification below covers the tagged v0.1.0 source delivery.
 
 ## Quality Gates
 
@@ -86,3 +85,21 @@ Executed on Ubuntu 24.04.4 LTS:
 | Existing data with absent `.venv` | Passed; verified Pre-Update ZIP contained the existing profile and session. |
 
 No Windows or macOS checks were run. Ubuntu-only validation and the remaining limitations above apply.
+
+
+## v0.1.0 Release Verification — Stage 08.9
+
+The user accepted the MVP application and closed D5 by explicit manual acceptance. The additional comprehensive automated D5 audit was waived. The checks below cover release operations and standard regression testing. See the [UI/UX closeout](UI_UX_AUDIT.md#d5--final-uiux-acceptance--approved) for the separate acceptance record.
+
+| Check | Result |
+| --- | --- |
+| Clean source installation | Passed on Ubuntu 24.04.4 LTS with Python 3.12.3, Node.js 24.20.0 and npm 11.19.0. The installer used hash-checked Python dependencies, the npm lockfile and the production Vite build. |
+| Startup and local request boundary | The built app and health endpoint started on loopback. Both supported Host forms were accepted, foreign Host and Origin were rejected, the data-directory lock refused a second instance, and SIGINT shut down cleanly. |
+| Abrupt process interruption | After SIGKILL, startup recovered the training session paused. The session resumed and its completed record remained in the isolated database. |
+| Update and reinstall | The existing-environment path and a reinstall with the existing database and missing `.venv` both produced verified Pre-Update ZIPs. Profile, plan, completed session and exercise notes survived. |
+| Backup and recovery | The manual, Pre-Update and Pre-Restore archives passed manifest, SHA-256, SQLite integrity and foreign-key checks. A disposable restore recovered the profile and completed history. JSON export retained the existing data and version. |
+| Version and migrations | Frontend package and lockfile, FastAPI metadata, backup manifests and JSON export report 0.1.0. Installer and launcher use the same backend. The Alembic head remains `0009_bonus_sessions` and the archive format remains version 1. Standard regression tests cover migrations from earlier schemas. |
+| Offline and quality | Playwright blocked outbound requests in the offline workflows. Ruff, mypy, dependency consistency, ESLint, Prettier, TypeScript, the production build, 95 pytest tests, 24 Vitest tests and 9 Playwright tests passed. |
+| Source distribution | The release contains tracked source and documentation. Both upstream asset notices were verified in the Vite build. Dependencies are fetched separately from their registries. |
+
+All installation, update and destructive restore checks used a temporary checkout and temporary data directories. Windows and macOS remain unverified. The [release page](https://github.com/bperekitko/chess-forge/releases/tag/v0.1.0) records the release commit and its CI result.
