@@ -19,12 +19,12 @@ from backend.modules.games.chess_com.models import (
     Filters,
     IndexState,
     Progress,
+    RestoreOutcome,
     Review,
     ReviewDecision,
     State,
     Status,
     Suppression,
-    SyncOutcome,
 )
 from backend.modules.games.chess_com.reconcile import (
     apply_batch,
@@ -39,6 +39,7 @@ from backend.modules.games.chess_com.repository import Archive, Conflict, Interr
 logger = logging.getLogger(__name__)
 BATCH_SIZE = 25
 MAX_MONTHS_PER_JOB = 36
+RECONFIRM_ACCOUNT = "The Chess.com account identity changed. Confirm the account again."
 
 
 def _month(value: date) -> str:
@@ -145,6 +146,8 @@ class ChessCom:
             raise Conflict("Confirm a Chess.com account first.")
         if self._active():
             raise Conflict("Chess.com synchronization is already running.")
+        if account.state.status == "reconfirmation_required":
+            raise Conflict(RECONFIRM_ACCOUNT)
         if account.state.retry_at is not None and account.state.retry_at > int(time()):
             raise Conflict("Chess.com synchronization is waiting for its retry time.")
         self.task = asyncio.create_task(self._run(account, epoch))
@@ -160,6 +163,7 @@ class ChessCom:
                         if (
                             account is not None
                             and not self._active()
+                            and account.state.status != "reconfirmation_required"
                             and (
                                 (
                                     startup
@@ -203,6 +207,22 @@ class ChessCom:
 
         return await self.db(write, write=True, epoch=epoch)
 
+    async def _verify_account(self, account: Account, epoch: int) -> Account:
+        player = await self.client.player(account.username)
+        if player.id == account.player_id:
+            return await self.db(
+                lambda connection: self.repo.current(connection, account.generation), epoch=epoch
+            )
+
+        def require_confirmation(state: State) -> None:
+            state.status = "reconfirmation_required"
+            state.error = RECONFIRM_ACCOUNT
+            state.finished_at = int(time())
+            state.current_month = None
+            state.retry_at = None
+
+        return await self._change(account.generation, epoch, require_confirmation)
+
     async def _run(self, account: Account, epoch: int) -> None:
         generation = account.generation
 
@@ -218,7 +238,9 @@ class ChessCom:
 
         try:
             account = await self._change(generation, epoch, begin)
-            await self._sync(account, epoch)
+            account = await self._verify_account(account, epoch)
+            if account.state.status != "reconfirmation_required":
+                await self._sync(account, epoch)
         except asyncio.CancelledError:
 
             def interrupted(state: State) -> None:
@@ -405,7 +427,7 @@ class ChessCom:
 
         return await self.db(read)
 
-    async def restore_game(self, identity: str) -> SyncOutcome:
+    async def restore_game(self, identity: str) -> RestoreOutcome:
         epoch = self.epoch
         suppressed = await self.db(
             lambda connection: self.repo.suppressed(connection, identity), epoch=epoch
@@ -413,6 +435,13 @@ class ChessCom:
         if suppressed is None or suppressed.username is None or suppressed.month is None:
             raise Conflict("This game has no recoverable Chess.com archive reference.")
         profile = await self.db(self.repo.profile_id, epoch=epoch)
+        account = await self.db(self.repo.account, epoch=epoch)
+        if account is not None and account.username == suppressed.username:
+            if account.state.status == "reconfirmation_required":
+                raise Conflict(RECONFIRM_ACCOUNT)
+            account = await self._verify_account(account, epoch)
+            if account.state.status == "reconfirmation_required":
+                raise Conflict(RECONFIRM_ACCOUNT)
         records, _ = await self.client.archive(suppressed.username, suppressed.month, Cache())
         assert records is not None
         # The old source account can differ from the currently confirmed username.
@@ -433,11 +462,13 @@ class ChessCom:
                 "Chess.com no longer provides one valid observation of the deleted game."
             )
 
-        def restore(connection: sa.Connection) -> SyncOutcome:
+        def restore(connection: sa.Connection) -> RestoreOutcome:
+            if account is not None and account.username == suppressed.username:
+                self.repo.current(connection, account.generation)
             if self.repo.suppressed(connection, identity) != suppressed:
                 raise Conflict("The deletion record changed. Try again.")
             outcome = ingest(self.repo, connection, profile, observations[0], restore=True)
-            if outcome is None:
+            if outcome != "imported" and outcome != "linked" and outcome != "review":
                 raise Conflict("The game cannot be restored.")
             connection.execute(
                 self.repo.suppression.delete().where(

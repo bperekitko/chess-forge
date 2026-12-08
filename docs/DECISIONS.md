@@ -324,6 +324,8 @@ The user approved `chess==2.0.0` for private, personal use and authorized pushin
 
 The user approved offline-safe background synchronization using the public Chess.com API, after explicit confirmation of the provider account. Use a recoverable initial selection and incremental monthly reconciliation. Provider URL identity, compatible content and an independent exact URL in existing source evidence are required for an automatic cross-source link. A 60-second tolerance is rejected. Ambiguity and contradictions enter persistent review. Explicit, compatible links retain canonical data. Intentional deletion suppresses that provider identity until an explicit restore from the recorded archive.
 
+Revalidate the confirmed stable player ID before every sync. A mismatched ID requires explicit reconfirmation and preserves imported records. Explicit restoration can reopen an identical resolved review. Clear suppression only in the same transaction that restores or links the game or puts its evidence into an actionable pending review.
+
 The implementation and local contracts for 09.1.3 are recorded in [Game Intelligence](GAME_INTELLIGENCE.md#0913--chesscom-integration).
 
 ## Pending Decisions

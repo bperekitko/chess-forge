@@ -12,11 +12,11 @@ from backend.modules.games.chess_com.models import (
     Account,
     Confirmation,
     Filters,
+    RestoreOutcome,
     Review,
     ReviewDecision,
     Status,
     Suppression,
-    SyncOutcome,
 )
 from backend.modules.games.chess_com.repository import Conflict, Interrupted
 from backend.modules.games.chess_com.service import ChessCom
@@ -95,7 +95,7 @@ def chess_com_router() -> APIRouter:
         return await source.suppressions(offset, limit)
 
     @router.post("/suppressed/{external_id}/restore")
-    async def reimport(external_id: GameID, source: Source) -> dict[str, SyncOutcome]:
+    async def reimport(external_id: GameID, source: Source) -> dict[str, RestoreOutcome]:
         return {"outcome": await source.restore_game(external_id)}
 
     return router

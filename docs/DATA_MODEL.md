@@ -173,9 +173,11 @@ Revision `0011_chess_com` is additive. It preserves profiles, sessions, imported
 
 | Table | Contents |
 | --- | --- |
-| `chess_com_account` | One confirmed public identity per local profile, confirmation timestamp, configuration generation, filters, durable selection cursor and runtime state. |
+| `chess_com_account` | One confirmed public identity per local profile, confirmation timestamp, configuration generation, filters, durable selection cursor and runtime state, including `reconfirmation_required` after a stable-ID mismatch. |
 | `chess_com_archive` | Per-account/month checkpoints, freshness and conditional validators. Provider HTTP response bodies are transient. |
 | `chess_com_review` | Provider ID and observation fingerprint, reason, normalized game and original evidence or malformed conflicting observation, and resolution. A skip persists for that observation. |
 | `chess_com_suppression` | Provider ID, historical source account, archive month and deletion time. Holds no PGN. |
 
 The synchronization service rechecks configuration, provider uniqueness, review status and suppression in each small write transaction. The database trigger precedes a game's cascading deletion. It records suppression for its Chess.com source IDs and removes review copies of that evidence. Existing ZIP backups and exports keep their historical contents. Committed configuration, cursors, reviews and suppressions participate in SQLite backup, restore and JSON export. Before each restore, the API gate drains admitted database work. The restore epoch invalidates a provider reply fetched against the previous database. See [Game Intelligence](GAME_INTELLIGENCE.md#0913--chesscom-integration).
+
+Explicit game restoration can reopen the existing review row for the same provider ID and observation fingerprint. Inserting a game, appending its source, or making a review pending again commits together with suppression removal. A failed operation rolls back both changes. These review fixes use the existing schema revision and backup format.

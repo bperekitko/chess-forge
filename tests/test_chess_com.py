@@ -12,6 +12,7 @@ import pytest
 from backup_helpers import pre_update_snapshot
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from test_configuration import HEADERS, ORIGIN, payload
 from test_pgn_import import build, confirm_game, upload
 
@@ -21,7 +22,12 @@ from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database
 from backend.modules.backup.service import BackupService
 from backend.modules.games.chess_com.client import BASE, Cache, ChessComClient, ProviderError
-from backend.modules.games.chess_com.models import Confirmation, Filters, ReviewDecision
+from backend.modules.games.chess_com.models import (
+    Confirmation,
+    Filters,
+    ReviewAction,
+    ReviewDecision,
+)
 from backend.modules.games.chess_com.repository import Conflict, Repository
 from backend.modules.games.chess_com.service import ChessCom
 from backend.modules.games.pgn_import import PGNImport
@@ -201,6 +207,74 @@ async def test_account_confirmation_validation_and_switch_preserve_games(
     game = service.repo.games.get(game_id)
     assert game is not None and game.user_color == "black" and game.black_name == "bob"
     assert total(service) == 2
+
+
+@pytest.mark.anyio
+async def test_username_reassignment_blocks_sync_until_explicit_reconfirmation(
+    setup: tuple[ChessCom, PubAPI, Path],
+) -> None:
+    service, api, _ = setup
+    initial = await save_account(service)
+    original = record(1, "2025-03-02")
+    api.months["alice"] = {"2025/03": [original]}
+    await run(service)
+    existing = service.repo.games.find_by_source("chess_com", "live:1")
+    assert existing is not None
+    saved = service.repo.games.get(existing)
+
+    api.players["alice"]["player_id"] = 99
+    api.months["alice"]["2025/03"] = [record(2, "2025-03-03")]
+    api.requests.clear()
+    state = await run(service)
+    assert api.paths() == ["alice"]
+    assert state.status == "reconfirmation_required" and state.retry_at is None
+    assert state.initial_complete and total(service) == 1
+    account = (await service.status()).account
+    assert account is not None
+    assert account.generation == initial.generation and account.player_id == 41
+
+    account = await service.filters(Filters(count=50))
+    assert account.state.status == "reconfirmation_required"
+    api.players["alice"]["player_id"] = 41
+    with pytest.raises(Conflict, match="Confirm the account again"):
+        await service.start()
+    assert api.paths() == ["alice"]
+
+    api.players["alice"]["player_id"] = 99
+    confirmed = await save_account(service, count=50)
+    assert confirmed.player_id == 99 and confirmed.generation != account.generation
+    assert (await run(service)).progress.imported == 1
+    assert service.repo.games.get(existing) == saved and total(service) == 2
+
+
+@pytest.mark.anyio
+async def test_interrupted_player_validation_rechecks_identity_on_resume(
+    setup: tuple[ChessCom, PubAPI, Path],
+) -> None:
+    service, api, _ = setup
+    initial = await save_account(service)
+    api.months["alice"] = {"2025/03": [record(1, "2025-03-02")]}
+    api.requests.clear()
+    api.wait_path = "alice"
+    await service.start()
+    await asyncio.wait_for(api.entered.wait(), 2)
+    assert service.task is not None
+    service.task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await service.task
+    account = (await service.status()).account
+    assert account is not None and account.state.status == "interrupted"
+    assert api.paths() == ["alice"] and total(service) == 0
+
+    api.wait_path = None
+    api.players["alice"]["player_id"] = 99
+    assert (await run(service)).status == "reconfirmation_required"
+    assert api.paths() == ["alice", "alice"] and total(service) == 0
+    # An explicit confirmation of the original account also clears the block.
+    api.players["alice"]["player_id"] = 41
+    confirmed = await save_account(service)
+    assert confirmed.generation != initial.generation and confirmed.state.status == "idle"
+    assert (await run(service)).progress.imported == 1
 
 
 @pytest.mark.anyio
@@ -574,10 +648,110 @@ async def test_deletion_suppression_normal_sync_and_explicit_restore_after_accou
     (suppressed,) = await service.suppressions(0, 10)
     assert suppressed.external_id == "live:1" and suppressed.month == "2025/03"
     assert (await run(service)).progress.suppressed == 1 and total(service) == 0
+    api.players["alice"]["player_id"] = 99
+    with pytest.raises(Conflict, match="Confirm the account again"):
+        await service.restore_game("live:1")
+    assert api.paths()[-1] == "alice"
+    assert await service.suppressions(0, 10) == [suppressed]
     await save_account(service, "bob")
+    api.players["alice"]["player_id"] = 41
     api.months["alice"]["2025/03"] *= 2
     assert await service.restore_game("live:1") == "imported"
     assert total(service) == 1 and not await service.suppressions(0, 10)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("decision", ["skip", "keep_separate", "link"])
+async def test_explicit_restore_reopens_identical_review_after_account_change(
+    setup: tuple[ChessCom, PubAPI, Path], decision: ReviewAction
+) -> None:
+    service, api, _ = setup
+    await save_account(service)
+    original = record(1, "2025-03-08")
+    candidate = local_game(service, original["pgn"].replace(f'[Link "{original["url"]}"]\n', ""))
+    api.months["alice"] = {"2025/03": [original]}
+    await run(service)
+    (review,) = await service.reviews(0, 10)
+    target = candidate if decision == "link" else None
+    saved = await service.decide(review.id, ReviewDecision(action=decision, target_game_id=target))
+    reviews = service.repo.reviews
+    with service.repo.engine.connect() as connection:
+        prior = dict(connection.execute(select(reviews)).mappings().one())
+    if saved is not None:
+        await service.delete_game(saved)
+        if decision == "link":
+            # Re-create the local candidate whose logical game was intentionally deleted.
+            candidate = local_game(
+                service, original["pgn"].replace(f'[Link "{original["url"]}"]\n', "")
+            )
+        with service.repo.engine.begin() as connection:
+            connection.execute(reviews.insert(), prior)
+    else:
+        with service.repo.engine.begin() as connection:
+            connection.execute(
+                service.repo.suppression.insert().values(
+                    external_id="live:1", username="alice", month="2025/03", deleted_at=1
+                )
+            )
+    assert not await service.reviews(0, 10)
+    (suppression,) = await service.suppressions(0, 10)
+    await save_account(service, "bob")
+
+    archive_path = "alice/games/2025/03"
+    api.override[archive_path] = httpx.ReadTimeout("interrupted restore")
+    with pytest.raises(ProviderError, match="timed out"):
+        await service.restore_game("live:1")
+    assert await service.suppressions(0, 10) == [suppression]
+    assert not await service.reviews(0, 10)
+
+    del api.override[archive_path]
+    if decision == "skip":
+        with service.repo.engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TRIGGER fail_suppression_removal BEFORE DELETE ON chess_com_suppression "
+                "BEGIN SELECT RAISE(ABORT, 'simulated write failure'); END"
+            )
+        with pytest.raises(IntegrityError, match="simulated write failure"):
+            await service.restore_game("live:1")
+        assert await service.suppressions(0, 10) == [suppression]
+        assert not await service.reviews(0, 10)
+        with service.repo.engine.begin() as connection:
+            connection.exec_driver_sql("DROP TRIGGER fail_suppression_removal")
+
+    assert await service.restore_game("live:1") == "review"
+    (reopened,) = await service.reviews(0, 10)
+    assert reopened.id == review.id and reopened.candidates[0].game_id == candidate
+    assert not await service.suppressions(0, 10)
+    assert service.repo.games.find_by_source("chess_com", "live:1") is None
+    assert (
+        await service.decide(reopened.id, ReviewDecision(action="link", target_game_id=candidate))
+        == candidate
+    )
+    assert service.repo.games.find_by_source("chess_com", "live:1") == candidate
+
+
+@pytest.mark.anyio
+async def test_restore_keeps_suppression_if_provider_id_is_already_in_use(
+    setup: tuple[ChessCom, PubAPI, Path],
+) -> None:
+    service, api, _ = setup
+    await save_account(service)
+    api.months["alice"] = {"2025/03": [record(1, "2025-03-08")]}
+    await run(service)
+    saved = service.repo.games.find_by_source("chess_com", "live:1")
+    assert saved is not None
+    with service.repo.engine.begin() as connection:
+        connection.execute(
+            service.repo.suppression.insert().values(
+                external_id="live:1", username="alice", month="2025/03", deleted_at=1
+            )
+        )
+    api.months["alice"]["2025/03"] = [record(1, "2025-03-08", moves=("d4", "d5"))]
+    with pytest.raises(Conflict, match="identifier already belongs"):
+        await service.restore_game("live:1")
+    assert len(await service.suppressions(0, 10)) == 1
+    assert not await service.reviews(0, 10)
+    assert service.repo.games.find_by_source("chess_com", "live:1") == saved
 
 
 @pytest.mark.anyio

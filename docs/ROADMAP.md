@@ -81,7 +81,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | --- | --- | --- |
 | 09.1.1 | Data Foundation | Accepted by the user after code review, manual regression testing and CI Quality #36. |
 | 09.1.2 | PGN Import | Accepted by the user after code review and CI Quality #38. |
-| 09.1.3 | Chess.com Integration | Implemented, awaiting code review and user acceptance. |
+| 09.1.3 | Chess.com Integration | Implemented with account revalidation and suppression-restoration review fixes. Awaiting code review and user acceptance. |
 | 09.1.4 | Lichess Integration | Awaiting implementation authorization. |
 | 09.1.5 | Import UI/UX | Awaiting implementation authorization. |
 | 09.1.6 | Acceptance & Integration | Awaiting implementation authorization. |

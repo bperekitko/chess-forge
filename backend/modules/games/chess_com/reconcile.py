@@ -141,6 +141,8 @@ def ingest(
 
     exact = repo.exact(connection, item.identity)
     if exact is not None:
+        if restore:
+            raise Conflict("This Chess.com identifier already belongs to a game.")
         _, metadata = exact
         if metadata is not None and metadata.get("fingerprint") == item.digest:
             return "duplicate"
@@ -189,6 +191,7 @@ def ingest(
             item.digest,
             reason,
             game=game,
+            reopen=restore,
         )
         else "duplicate"
     )

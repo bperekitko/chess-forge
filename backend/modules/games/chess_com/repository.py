@@ -92,7 +92,11 @@ class Repository:
 
     def current(self, connection: Connection, generation: UUID) -> Account:
         account = self.account(connection)
-        if account is None or account.generation != generation:
+        if (
+            account is None
+            or account.generation != generation
+            or account.state.status == "reconfirmation_required"
+        ):
             raise Interrupted
         return account
 
@@ -105,7 +109,20 @@ class Repository:
             and current.player_id == player.id
             and current.username == player.username
         ):
-            return self.change_filters(connection, current, filters)
+            changed = self.change_filters(connection, current, filters)
+            if changed.state.status == "reconfirmation_required":
+                previous_generation = changed.generation
+                changed.generation = uuid4()
+                changed.state.status = "completed" if changed.state.initial_complete else "idle"
+                changed.state.error = None
+                changed.state.failure_count = 0
+                changed.confirmed_at = int(time())
+                connection.execute(
+                    self.accounts.update()
+                    .where(self.accounts.c.generation == previous_generation)
+                    .values(**self._values(changed))
+                )
+            return changed
         account = Account(
             profile_id=identity,
             generation=uuid4(),
@@ -135,10 +152,15 @@ class Repository:
                 .values(filters=filters.model_dump(mode="json"))
             )
         else:
+            state = State()
+            if account.state.status == "reconfirmation_required":
+                state.status = account.state.status
+                state.error = account.state.error
+                state.finished_at = account.state.finished_at
             changed = account.model_copy(
                 update={
                     "filters": filters,
-                    "state": State(),
+                    "state": state,
                     "generation": uuid4(),
                 }
             )
@@ -374,6 +396,7 @@ class Repository:
         game: Game | None = None,
         observation: dict[str, JsonValue] | None = None,
         note: str | None = None,
+        reopen: bool = False,
     ) -> bool:
         values = {
             "reason": reason,
@@ -391,5 +414,9 @@ class Repository:
             **values,
         )
         key = ["profile_id", "external_id", "fingerprint"]
-        result = connection.execute(claim.on_conflict_do_nothing(index_elements=key))
+        if reopen:
+            claim = claim.on_conflict_do_update(index_elements=key, set_=values)
+        else:
+            claim = claim.on_conflict_do_nothing(index_elements=key)
+        result = connection.execute(claim)
         return result.rowcount == 1

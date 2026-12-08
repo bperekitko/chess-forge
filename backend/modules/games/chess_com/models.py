@@ -9,7 +9,8 @@ TIME_CLASSES = {"bullet", "blitz", "rapid", "daily"}
 RatingFilter = Literal["rated", "unrated", "any"]
 ReviewReason = Literal["ambiguous", "metadata_conflict", "identity_conflict", "provider_conflict"]
 ReviewAction = Literal["link", "keep_separate", "skip"]
-SyncOutcome = Literal["imported", "linked", "duplicate", "review", "suppressed"]
+RestoreOutcome = Literal["imported", "linked", "review"]
+SyncOutcome = Literal[RestoreOutcome, "duplicate", "suppressed"]
 SOURCE_ID = r"^(?:live|daily):[1-9][0-9]{0,19}$"
 
 
@@ -67,7 +68,9 @@ class Progress(Model):
 
 
 class State(Model):
-    status: Literal["idle", "running", "completed", "retry", "failed", "interrupted"] = "idle"
+    status: Literal[
+        "idle", "running", "completed", "retry", "failed", "interrupted", "reconfirmation_required"
+    ] = "idle"
     started_at: int | None = None
     finished_at: int | None = None
     succeeded_at: int | None = None
