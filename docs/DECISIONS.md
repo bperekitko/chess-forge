@@ -316,6 +316,8 @@ The user authorized Stage 09.1.2 after accepting the data foundation. Use an off
 
 Reuse SQLite persistence and commit selected writes in one transaction after detecting stale previews. The byte digest and game ordinal identify an exact file occurrence. Other content matches can be retained as separate games or explicitly linked when compatible. The 60-second threshold is still Proposed for online matching and is unused by the PGN importer.
 
+The 09.1.2 review confirms two import rules. Match reported results to terminal main-line outcomes while preserving reported results for non-terminal boards. Allow explicit links despite non-identity metadata differences, with the canonical record preserved and the original PGN recorded as additional evidence. Keep content, known player names, dates, start times and results as identity checks. An exact-source contradiction or incompatible playing color blocks linking.
+
 The user approved `chess==2.0.0` for private, personal use and authorized pushing the development source to the existing repository. The GPL-3.0-or-later dependency is pinned by wheel hash. A public release or distribution of the new version requires a separate licensing review and authorization. See the [API and licensing record](GAME_INTELLIGENCE.md#0912--pgn-import).
 
 ## Pending Decisions

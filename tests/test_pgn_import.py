@@ -212,6 +212,63 @@ def test_malformed_and_nonstandard_records_are_skipped(
     assert importer.confirm(preview.token, Confirmation(decisions={})).counts["error"] == 1
 
 
+@pytest.mark.parametrize(
+    ("moves", "fen", "declared", "expected", "reason"),
+    [
+        ("1. f3 e5 2. g4 Qh4#", None, "1-0", "0-1", "checkmate"),
+        ("1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#", None, "*", "1-0", "checkmate"),
+        ("1. Qg6", "7k/5K2/8/6Q1/8/8/8/8 w - - 0 1", "0-1", "1/2-1/2", "stalemate"),
+        ("76. Ra2", "7k/8/8/8/8/8/8/R3K3 w - - 149 76", "1-0", "1/2-1/2", "seventyfive moves"),
+        ("1. Kxd2", "7k/8/8/8/8/8/3r4/4K3 w - - 0 1", "1-0", "1/2-1/2", "insufficient material"),
+        (
+            "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 "
+            "5. Nf3 Nf6 6. Ng1 Ng8 7. Nf3 Nf6 8. Ng1 Ng8",
+            None,
+            "0-1",
+            "1/2-1/2",
+            "fivefold repetition",
+        ),
+    ],
+)
+def test_terminal_board_requires_the_matching_result(
+    importer: PGNImport, moves: str, fen: str | None, declared: str, expected: str, reason: str
+) -> None:
+    headers = f'[SetUp "1"]\n[FEN "{fen}"]\n' if fen is not None else ""
+    bad = pgn(f"{moves} {declared}", headers=headers, result=declared)
+    good = pgn(f"{moves} {expected}", headers=headers, result=expected)
+    preview = build(importer, upload(bad + "\n" + good))
+    invalid, valid = preview.files[0].games
+    assert invalid.status == "error" and reason in invalid.errors[0]
+    assert valid.status == "new" and valid.result == expected
+    receipt = importer.confirm(preview.token, confirm_game(valid))
+    assert receipt.counts["error"] == receipt.counts["created"] == 1
+    saved = importer.store.get(valid.entry_id)
+    assert saved is not None and saved.result == expected
+
+
+@pytest.mark.parametrize(
+    ("moves", "fen", "result", "termination"),
+    [
+        ("1. f3 e5 2. g4 Nc6 (2... Qh4#)", None, "0-1", "resignation"),
+        ("1. e4 e5", None, "1-0", "time forfeit"),
+        ("1. e4 e5", None, "1/2-1/2", "draw agreed"),
+        ("51. Ra2", "7k/8/8/8/8/8/8/R3K3 w - - 99 51", "1-0", "resignation"),
+    ],
+)
+def test_non_terminal_game_keeps_its_reported_result(
+    importer: PGNImport, moves: str, fen: str | None, result: str, termination: str
+) -> None:
+    headers = f'[Termination "{termination}"]\n'
+    if fen is not None:
+        headers += f'[SetUp "1"]\n[FEN "{fen}"]\n'
+    preview = build(importer, upload(pgn(f"{moves} {result}", result=result, headers=headers)))
+    (entry,) = preview.files[0].games
+    assert entry.status == "new" and entry.result == result
+    importer.confirm(preview.token, confirm_game(entry))
+    saved = importer.store.get(entry.entry_id)
+    assert saved is not None and saved.result == result and saved.termination == termination
+
+
 def test_partial_multifile_import_and_player_confirmation(importer: PGNImport) -> None:
     good = pgn(black="PLAYER_42", white="Opponent")
     bad = pgn("1. e8 1-0", day="2026.11.21")
@@ -322,7 +379,7 @@ def test_repeated_source_with_conflicting_decoding_preserves_evidence(importer: 
     assert importer.store.get(first.entry_id) == original
 
 
-def test_distinct_historical_games_ambiguity_and_conflicts(importer: PGNImport) -> None:
+def test_distinct_historical_games_and_confirmed_metadata_conflicts(importer: PGNImport) -> None:
     original = build(importer, upload(pgn(headers='[WhiteElo "1500"]\n')))
     first = original.files[0].games[0]
     importer.confirm(original.token, confirm_game(first))
@@ -352,21 +409,75 @@ def test_distinct_historical_games_ambiguity_and_conflicts(importer: PGNImport) 
     assert saved is not None and saved.notes == "User note" and not saved.included_in_diagnostics
     assert saved.additional_sources[0].original_pgn == variant
 
-    conflict = build(importer, upload(pgn(headers='[WhiteElo "1600"]\n')))
+    conflicting_pgn = pgn(headers='[WhiteElo "1600"]\n')
+    conflict = build(importer, upload(conflicting_pgn))
     (changed,) = conflict.files[0].games
-    assert changed.status == "conflict" and changed.candidates[0].conflicts == ("white_rating",)
-    with pytest.raises(InputError, match="compatible merge target"):
+    (candidate,) = changed.candidates
+    assert changed.status == "conflict" and candidate.conflicts == ("white_rating",)
+    assert not candidate.identity_conflicts
+    with pytest.raises(InputError, match="same playing color"):
         importer.confirm(
             conflict.token,
             Confirmation(
                 decisions={
-                    changed.entry_id: Choice(action="merge", color="white", target_game_id=target)
+                    changed.entry_id: Choice(action="merge", color="black", target_game_id=target)
                 }
             ),
         )
     assert importer.store.get(target) == saved
-    assert importer.confirm(conflict.token, confirm_game(changed)).counts["created"] == 1
-    assert importer.store.get(target) == saved
+    confirmed = importer.confirm(
+        conflict.token,
+        Confirmation(
+            decisions={
+                changed.entry_id: Choice(action="merge", color="white", target_game_id=target)
+            }
+        ),
+    )
+    assert confirmed.counts["merged"] == 1
+    merged = importer.store.get(target)
+    assert merged is not None
+    assert merged.model_dump(exclude={"additional_sources"}) == saved.model_dump(
+        exclude={"additional_sources"}
+    )
+    evidence = next(
+        source for source in merged.additional_sources if source.original_pgn == conflicting_pgn
+    )
+    assert merged.white_rating == 1500
+    assert evidence.source_metadata is not None
+    assert isinstance(tags := evidence.source_metadata["tags"], dict)
+    assert tags["WhiteElo"] == "1600"
+    repeat = build(importer, upload(conflicting_pgn, "renamed.pgn"))
+    assert repeat.counts["duplicate"] == 1 and repeat.files[0].games[0].game_id == target
+
+
+@pytest.mark.parametrize(
+    ("game", "blocking_fields"),
+    [
+        (pgn(white="Someone else"), None),
+        (pgn(day="2026.11.21"), None),
+        (pgn("1. d4 d5 1-0"), None),
+        (pgn("1. e4 e5 2. Nf3 0-1", result="0-1"), ("result",)),
+        (pgn(headers='[UTCDate "2026.11.20"]\n[UTCTime "08:00:01"]\n'), ("started_at_ms",)),
+    ],
+)
+def test_merge_keeps_hard_identity_conflicts_protected(
+    importer: PGNImport, game: str, blocking_fields: tuple[str, ...] | None
+) -> None:
+    initial = build(importer, upload(pgn(headers='[UTCDate "2026.11.20"]\n[UTCTime "08:00:00"]\n')))
+    (first,) = initial.files[0].games
+    importer.confirm(initial.token, confirm_game(first))
+    saved = importer.store.get(first.entry_id)
+    preview = build(importer, upload(game))
+    (entry,) = preview.files[0].games
+    if blocking_fields is None:
+        assert entry.status == "new" and not entry.candidates
+    else:
+        (candidate,) = entry.candidates
+        assert entry.status == "conflict" and candidate.identity_conflicts == blocking_fields
+    merge = Choice(action="merge", color="white", target_game_id=first.entry_id)
+    with pytest.raises(InputError, match="compatible merge target"):
+        importer.confirm(preview.token, Confirmation(decisions={entry.entry_id: merge}))
+    assert importer.store.get(first.entry_id) == saved
 
 
 def test_same_batch_candidate_can_be_merged_only_into_a_confirmed_game(importer: PGNImport) -> None:

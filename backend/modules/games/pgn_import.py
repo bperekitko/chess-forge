@@ -35,6 +35,18 @@ MAX_ENCODED_FILE = ((MAX_FILE_BYTES + 2) // 3) * 4
 MAX_PREVIEWS = 4
 PREVIEW_SECONDS = 900
 MAX_CANDIDATES = 25
+IDENTITY_FIELDS = ("white_name", "black_name", "played_on", "started_at_ms", "result")
+METADATA_FIELDS = (
+    "white_rating",
+    "black_rating",
+    "rated",
+    "time_control",
+    "initial_clock_ms",
+    "increment_ms",
+    "termination",
+    "opening",
+    "eco",
+)
 Status = Literal[
     "new", "duplicate", "ambiguous", "conflict", "error", "created", "merged", "skipped"
 ]
@@ -91,6 +103,7 @@ class Candidate(ImportModel):
     started_at_ms: int | None
     result: str | None
     conflicts: tuple[str, ...]
+    identity_conflicts: tuple[str, ...]
 
 
 class GameResult(ImportModel):
@@ -164,23 +177,7 @@ def _filename(value: str) -> str:
     return name
 
 
-def _conflicts(game: GameMatch, match: GameMatch) -> tuple[str, ...]:
-    fields = (
-        "white_name",
-        "black_name",
-        "played_on",
-        "started_at_ms",
-        "result",
-        "white_rating",
-        "black_rating",
-        "rated",
-        "time_control",
-        "initial_clock_ms",
-        "increment_ms",
-        "termination",
-        "opening",
-        "eco",
-    )
+def _conflicts(game: GameMatch, match: GameMatch, fields: tuple[str, ...]) -> tuple[str, ...]:
     conflicts = []
     for key in fields:
         left, right = getattr(game, key), getattr(match, key)
@@ -203,6 +200,22 @@ def _distinct(game: GameMatch, match: GameMatch) -> bool:
         game.played_on is not None
         and match.played_on is not None
         and game.played_on != match.played_on
+    )
+
+
+def _candidate(game: GameMatch, match: GameMatch) -> Candidate:
+    identity_conflicts = _conflicts(game, match, IDENTITY_FIELDS)
+    return Candidate(
+        game_id=match.id,
+        pending=match.pending,
+        user_color=match.user_color,
+        white=match.white_name,
+        black=match.black_name,
+        played_on=match.played_on,
+        started_at_ms=match.started_at_ms,
+        result=match.result,
+        conflicts=identity_conflicts + _conflicts(game, match, METADATA_FIELDS),
+        identity_conflicts=identity_conflicts,
     )
 
 
@@ -306,7 +319,8 @@ def _classify(
     black = _name(game.black_name) in names
     suggested = None if white == black else ("white" if white else "black")
     if exact is not None:
-        conflicts = _conflicts(game, exact)
+        # A linked source can legitimately disagree with the canonical non-identity fields.
+        conflicts = _conflicts(game, exact, IDENTITY_FIELDS)
         if game.content_key != exact.content_key:
             conflicts += ("moves",)
         if game.source_pgn != exact.source_pgn:
@@ -329,19 +343,7 @@ def _classify(
     # The repository supplies one extra row to establish that the database list was limited.
     limited = len(matches) > MAX_CANDIDATES
     candidates = tuple(
-        Candidate(
-            game_id=match.id,
-            pending=match.pending,
-            user_color=match.user_color,
-            white=match.white_name,
-            black=match.black_name,
-            played_on=match.played_on,
-            started_at_ms=match.started_at_ms,
-            result=match.result,
-            conflicts=_conflicts(game, match),
-        )
-        for match in matches[:MAX_CANDIDATES]
-        if not _distinct(game, match)
+        _candidate(game, match) for match in matches[:MAX_CANDIDATES] if not _distinct(game, match)
     )
     status: Status = "new"
     if candidates or limited:
@@ -528,7 +530,7 @@ class PGNImport:
                         ),
                         None,
                     )
-                    if target is None or target.conflicts:
+                    if target is None or target.identity_conflicts:
                         raise InputError("The chosen game is not a compatible merge target.")
                     target_color = (
                         created.get(target.game_id) if target.pending else target.user_color

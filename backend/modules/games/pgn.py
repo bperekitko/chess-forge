@@ -343,6 +343,12 @@ def parse_game(
         raise PGNError("Game is missing a valid termination marker.")
     if tags.get("Result", result) != result:
         raise PGNError("Result tag disagrees with the game termination marker.")
+    outcome = board.outcome(claim_draw=False)
+    if outcome is not None and result != outcome.result():
+        reason = outcome.termination.name.lower().replace("_", " ")
+        raise PGNError(
+            f"Result {result} disagrees with {reason} on the board ({outcome.result()})."
+        )
     if not main and result == "*":
         raise PGNError("Game has no moves and no known result.")
     count = tags.get("PlyCount")
