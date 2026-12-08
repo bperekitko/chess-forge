@@ -7,7 +7,6 @@ from pathlib import Path
 import uvicorn
 from filelock import FileLock, Timeout
 
-from backend.app import create_app
 from backend.core.config import DEFAULT_PORT, LOOPBACK, PROJECT_ROOT, resolve_data_directory
 from backend.modules.backup.service import BackupService
 
@@ -41,6 +40,8 @@ def main() -> int:
 
 
 def serve(directory: Path, frontend: Path, port: int) -> int:
+    from backend.app import create_app
+
     log = RotatingFileHandler(
         directory / "chessforge.log", maxBytes=1_000_000, backupCount=2, encoding="utf-8"
     )

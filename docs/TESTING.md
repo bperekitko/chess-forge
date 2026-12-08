@@ -168,3 +168,9 @@ Reset regressions cover completed and partial sessions, confirmation and cancell
 Backend integration tests cover the released v0.1.0 schema with representative profile, plan, session and history data, pre-migration ZIP, and older ZIP restore. Use prepared standard-chess records to verify full move and source round trips, null metadata, uniqueness during concurrent writes, atomic rollback, SQL constraints, deletion and diagnostic exclusion. Exercise the Backup & Recovery service to verify inclusion of the new tables in ZIP backup/restore and JSON export. Source contract verification is documented separately from these offline tests. See [Game Intelligence](GAME_INTELLIGENCE.md#source-contracts-and-proposed-import-policies).
 
 The read consistency regression commits a cascading deletion on a separate connection after the game row is read and before the move and source queries. The in-flight read returns the complete original game. A fresh read observes the deletion.
+
+## Stage 09.1.2 PGN Import
+
+Offline fixtures cover multi-file and multi-game imports, UTF-8 and BOM, Windows-1252 and ISO-8859-1, standard/custom positions and both colors, castling, en passant, promotion and nested variations. Verify exact source PGN, nullable time/rating data, reported clock annotations, invalid token and variant reporting, user confirmation, and file and batch limits.
+
+Test exact repeats and renamed files, matching moves from separate dates, ambiguous links, conflict preservation, repeated confirmation, expiration, cancellation, concurrent writes, rollback and explicit re-import after deletion. Exercise loopback API validation and restore invalidation with ASGI fixtures. Compare the training data before and after import, then verify archive and export behavior. See the [PGN API contract](GAME_INTELLIGENCE.md#0912--pgn-import).

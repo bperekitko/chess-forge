@@ -15,6 +15,7 @@ from backend.api.backup import backup_router
 from backend.api.calendar import calendar_router
 from backend.api.health import health_router
 from backend.api.library import library_router
+from backend.api.pgn_import import pgn_import_router
 from backend.api.plan_transfer import plan_transfer_router
 from backend.api.planner import planner_router
 from backend.api.profile import configuration_router
@@ -26,6 +27,8 @@ from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database
 from backend.modules.backup.archive import APP_VERSION
 from backend.modules.backup.service import ERRORS, BackupService
+from backend.modules.games.pgn_import import PGNImport
+from backend.modules.games.store import GameStore
 from backend.modules.library.store import ResourceStore
 from backend.modules.planner.service import TrainingPlanner
 from backend.modules.planner.transfer import PlanTransfer
@@ -113,6 +116,7 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
             app.state.resource_store = resources
             app.state.training_planner = planner
             app.state.plan_transfer = PlanTransfer(planner)
+            app.state.pgn_import = PGNImport(GameStore(engine), profiles)
             app.state.training_sessions = sessions
             backups.installed()
             stop = asyncio.Event()
@@ -140,13 +144,14 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
     app.add_middleware(RestoreMiddleware, gate=gate)
     app.middleware("http")(local_requests_only(port))
     app.include_router(health_router(engine))
-    app.include_router(backup_router(engine, initialize))
+    app.include_router(backup_router(engine, initialize, lambda: app.state.pgn_import.clear()))
     app.include_router(configuration_router())
     app.include_router(library_router())
     app.include_router(planner_router())
     app.include_router(session_router())
     app.include_router(calendar_router())
     app.include_router(plan_transfer_router())
+    app.include_router(pgn_import_router())
     if frontend is not None:
 
         async def app_shell() -> FileResponse:

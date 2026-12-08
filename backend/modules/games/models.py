@@ -66,11 +66,7 @@ class GameSource(GameRecord):
         return self
 
 
-class Game(GameRecord):
-    id: UUID = Field(default_factory=uuid4)
-    profile_id: UUID
-    variant: Literal["standard"] = "standard"
-    user_color: Color
+class GameMetadata(GameRecord):
     white_name: str | None = None
     black_name: str | None = None
     white_rating: NonNegativeInt | None = None
@@ -88,14 +84,9 @@ class Game(GameRecord):
     opening: str | None = None
     eco: Annotated[str, Field(pattern=r"^[A-E][0-9]{2}$")] | None = None
     initial_fen: str | None = None
-    notes: str | None = None
-    included_in_diagnostics: bool = True
-    primary_source: GameSource
-    additional_sources: tuple[GameSource, ...] = ()
-    moves: tuple[Move, ...] = ()
 
     @model_validator(mode="after")
-    def check_game(self) -> Self:
+    def check_metadata(self) -> Self:
         if self.initial_fen is not None and not self.initial_fen.strip():
             raise ValueError("Any supplied initial FEN must be nonempty.")
         if (
@@ -104,6 +95,22 @@ class Game(GameRecord):
             and self.started_at_ms > self.ended_at_ms
         ):
             raise ValueError("A game cannot end before it starts.")
+        return self
+
+
+class Game(GameMetadata):
+    id: UUID = Field(default_factory=uuid4)
+    profile_id: UUID
+    variant: Literal["standard"] = "standard"
+    user_color: Color
+    notes: str | None = None
+    included_in_diagnostics: bool = True
+    primary_source: GameSource
+    additional_sources: tuple[GameSource, ...] = ()
+    moves: tuple[Move, ...] = ()
+
+    @model_validator(mode="after")
+    def check_moves(self) -> Self:
         if any(move.ply != ply for ply, move in enumerate(self.moves, 1)):
             raise ValueError("Moves must form a continuous main line starting at ply 1.")
         return self

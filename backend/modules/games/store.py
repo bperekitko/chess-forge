@@ -1,16 +1,41 @@
 import hashlib
 import json
 from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date
 from uuid import UUID
 
-from sqlalchemy import JSON, Column, Engine, MetaData, Table, Uuid, select
+from sqlalchemy import JSON, Column, Connection, Engine, MetaData, Table, Uuid, false, func, select
 
-from backend.modules.games.models import Game, GameSource, Move, Provider
+from backend.modules.games.models import Color, Game, GameSource, Move, Provider
 
 
-def _content_key(initial_fen: str, moves: Sequence[Move]) -> str:
+def content_key(initial_fen: str, moves: Sequence[Move]) -> str:
     content = json.dumps([initial_fen, [move.uci for move in moves]], separators=(",", ":"))
     return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True)
+class GameMatch:
+    id: UUID
+    content_key: str | None
+    user_color: Color | None
+    white_name: str | None
+    black_name: str | None
+    played_on: date | None
+    started_at_ms: int | None
+    result: str | None
+    white_rating: int | None
+    black_rating: int | None
+    rated: bool | None
+    time_control: str | None
+    initial_clock_ms: int | None
+    increment_ms: int | None
+    termination: str | None
+    opening: str | None
+    eco: str | None
+    pending: bool = False
+    source_pgn: str | None = None
 
 
 class GameStore:
@@ -47,29 +72,36 @@ class GameStore:
 
     def create(self, game: Game) -> None:
         with self.engine.begin() as connection:
-            connection.execute(
-                self.games.insert().values(
-                    **game.model_dump(exclude={"primary_source", "additional_sources", "moves"}),
-                    primary_source_id=game.primary_source.id,
-                    content_key=(
-                        _content_key(game.initial_fen, game.moves)
-                        if game.initial_fen is not None
-                        else None
-                    ),
-                )
+            self.insert_game(connection, game)
+
+    def lock_for_import(self, connection: Connection) -> None:
+        # Acquire SQLite's write reservation before rechecking the preview.
+        connection.execute(self.games.update().where(false()).values(id=self.games.c.id))
+
+    def insert_game(self, connection: Connection, game: Game) -> None:
+        connection.execute(
+            self.games.insert().values(
+                **game.model_dump(exclude={"primary_source", "additional_sources", "moves"}),
+                primary_source_id=game.primary_source.id,
+                content_key=(
+                    content_key(game.initial_fen, game.moves)
+                    if game.initial_fen is not None
+                    else None
+                ),
             )
+        )
+        connection.execute(
+            self.sources.insert(),
+            [
+                {"game_id": game.id, **source.model_dump()}
+                for source in (game.primary_source, *game.additional_sources)
+            ],
+        )
+        if game.moves:
             connection.execute(
-                self.sources.insert(),
-                [
-                    {"game_id": game.id, **source.model_dump()}
-                    for source in (game.primary_source, *game.additional_sources)
-                ],
+                self.moves.insert(),
+                [{"game_id": game.id, **move.model_dump()} for move in game.moves],
             )
-            if game.moves:
-                connection.execute(
-                    self.moves.insert(),
-                    [{"game_id": game.id, **move.model_dump()} for move in game.moves],
-                )
 
     def get(self, game_id: UUID) -> Game | None:
         # The SQLite engine disables DBAPI autocommit. The first SELECT pins the WAL snapshot.
@@ -111,7 +143,71 @@ class GameStore:
 
     def add_source(self, game_id: UUID, source: GameSource) -> None:
         with self.engine.begin() as connection:
-            connection.execute(self.sources.insert().values(game_id=game_id, **source.model_dump()))
+            self.insert_source(connection, game_id, source)
+
+    def insert_source(self, connection: Connection, game_id: UUID, source: GameSource) -> None:
+        connection.execute(self.sources.insert().values(game_id=game_id, **source.model_dump()))
+
+    def import_matches(
+        self,
+        connection: Connection,
+        profile_id: UUID,
+        game_keys: set[str],
+        source_ids: set[str],
+        *,
+        limit: int,
+    ) -> tuple[dict[str, list[GameMatch]], dict[str, GameMatch]]:
+        # The importer bounds the batch below SQLite's parameter limit.
+        game = self.games.c
+        columns = (
+            game.id,
+            game.content_key,
+            game.user_color,
+            game.white_name,
+            game.black_name,
+            game.played_on,
+            game.started_at_ms,
+            game.result,
+            game.white_rating,
+            game.black_rating,
+            game.rated,
+            game.time_control,
+            game.initial_clock_ms,
+            game.increment_ms,
+            game.termination,
+            game.opening,
+            game.eco,
+        )
+        matches: dict[str, list[GameMatch]] = {}
+        ranked = (
+            select(
+                *columns,
+                func.row_number()
+                .over(partition_by=game.content_key, order_by=game.id)
+                .label("position"),
+            )
+            .where(game.profile_id == profile_id, game.content_key.in_(game_keys))
+            .subquery()
+        )
+        for row in connection.execute(
+            select(*(ranked.c[column.name] for column in columns))
+            .where(ranked.c.position <= limit)
+            .order_by(ranked.c.content_key, ranked.c.position)
+        ).mappings():
+            matches.setdefault(row["content_key"], []).append(GameMatch(**row))
+
+        source = self.sources.c
+        known = {
+            row["external_id"]: GameMatch(
+                **{key: value for key, value in row.items() if key != "external_id"}
+            )
+            for row in connection.execute(
+                select(source.external_id, source.original_pgn.label("source_pgn"), *columns)
+                .select_from(self.sources.join(self.games, source.game_id == game.id))
+                .where(source.provider == "pgn", source.external_id.in_(source_ids))
+            ).mappings()
+        }
+        return matches, known
 
     def find_by_source(self, provider: Provider, external_id: str) -> UUID | None:
         with self.engine.connect() as connection:
@@ -131,7 +227,7 @@ class GameStore:
                     select(self.games.c.id)
                     .where(
                         self.games.c.profile_id == profile_id,
-                        self.games.c.content_key == _content_key(initial_fen, moves),
+                        self.games.c.content_key == content_key(initial_fen, moves),
                     )
                     .order_by(self.games.c.id)
                 )

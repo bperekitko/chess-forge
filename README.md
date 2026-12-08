@@ -101,3 +101,5 @@ Open **Settings → Backup & Recovery** to create and verify a local ZIP, select
 ## Licensing and Distribution
 
 The v0.1.0 release publishes a tagged source snapshot under the repository's existing terms. The repository has no project-wide license file. Dependencies are obtained separately from the package registries. The source and local Vite build carry the upstream [Inter notice](frontend/public/assets/licenses/inter.txt) and [Lucide notice](frontend/public/assets/licenses/lucide.txt). Stockfish and python-chess are outside this release.
+
+The v0.2.0 PGN development source uses `chess==2.0.0` for approved private, personal use. It is GPL-3.0-or-later. The development source push is separate from release authorization. Public distribution of the new version requires a licensing review and separate authorization. [Dependency and distribution record](docs/GAME_INTELLIGENCE.md#dependency-and-distribution)

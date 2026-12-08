@@ -42,7 +42,9 @@ def backups(request: Request, response: Response) -> Iterator[BackupService]:
 Backups = Annotated[BackupService, Depends(backups)]
 
 
-def backup_router(engine: sa.Engine, initialize: Callable[[sa.Engine], object]) -> APIRouter:
+def backup_router(
+    engine: sa.Engine, initialize: Callable[[sa.Engine], object], after_restore: Callable[[], None]
+) -> APIRouter:
     router = APIRouter()
 
     @router.get("/api/backups")
@@ -80,6 +82,7 @@ def backup_router(engine: sa.Engine, initialize: Callable[[sa.Engine], object]) 
     @router.post(RESTORE_PATH, status_code=204)
     def restore(data: RestoreConfirmation, service: Backups) -> None:
         service.restore(data.token, engine)
+        after_restore()
 
     @router.get("/api/backups/export")
     def export(service: Backups) -> JSONResponse:

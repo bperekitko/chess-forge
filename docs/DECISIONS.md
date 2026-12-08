@@ -300,13 +300,23 @@ The user accepted Stage 09.0 and approved Chess.com, Lichess and local multi-gam
 
 Use source identifiers and game content for duplicate detection. Store original PGN, structured game records and source references in SQLite. Preserve missing data, support intentional deletion and diagnostic exclusion, and cover game data in backup, restore and full export. Keep imports independent of engine analysis.
 
-The user approved the [09.1 breakdown](ROADMAP.md#stage-091-breakdown--approved) and authorized 09.1.1 only. See [Game Intelligence](GAME_INTELLIGENCE.md#091--game-database--import).
+The user approved the [09.1 breakdown](ROADMAP.md#stage-091-breakdown--approved) and initially authorized 09.1.1. D-050 records the subsequent authorization. See [Game Intelligence](GAME_INTELLIGENCE.md#091--game-database--import).
 
-## D-049 — Game Persistence and Provenance — Implemented, Awaiting Acceptance
+## D-049 — Game Persistence and Provenance — Approved
+
+The user accepted Stage 09.1.1 after code review, manual regression testing and CI Quality #36.
 
 Use a local logical game UUID and a separate one-to-many set of source references. Require an owning profile, a confirmed playing color and a primary source that belongs to the same logical game. Preserve the decoded original PGN and available source metadata per reference. Store a contiguous main line in SAN and UCI with optional positions and reported clock data. Keep notes and diagnostic inclusion independent of source records. A provider identifier is unique within its source namespace. Content comparison produces candidates and does not imply a unique historical occurrence.
 
 Use an additive Alembic revision. Whole-database ZIP backups and the existing all-table JSON export cover game records without a new archive or export version. Legal-move verification belongs to the import boundary. The data foundation requires no python-chess dependency. See the [physical schema](DATA_MODEL.md#stage-0911-game-data-foundation--implemented) and [proposed importer policies](GAME_INTELLIGENCE.md#source-contracts-and-proposed-import-policies).
+
+## D-050 — Offline PGN Import and Private Use — Approved
+
+The user authorized Stage 09.1.2 after accepting the data foundation. Use an offline preview for multiple PGN files and require explicit playing color for every saved game or linked source. Limit the import to legal standard chess, including custom starting positions. Keep the source PGN, preserve unavailable metadata, allow partial success across malformed records, keep conflicting stored evidence unchanged and allow explicit re-import after deletion.
+
+Reuse SQLite persistence and commit selected writes in one transaction after detecting stale previews. The byte digest and game ordinal identify an exact file occurrence. Other content matches can be retained as separate games or explicitly linked when compatible. The 60-second threshold is still Proposed for online matching and is unused by the PGN importer.
+
+The user approved `chess==2.0.0` for private, personal use and authorized pushing the development source to the existing repository. The GPL-3.0-or-later dependency is pinned by wheel hash. A public release or distribution of the new version requires a separate licensing review and authorization. See the [API and licensing record](GAME_INTELLIGENCE.md#0912--pgn-import).
 
 ## Pending Decisions
 
@@ -320,7 +330,7 @@ Use an additive Alembic revision. Whole-database ZIP backups and the existing al
 | D-009 | Detailed campaign planning | TBD | Optional editable setup with goal, target date, and preferred time control is Approved. Milestone behavior, training plans, and success criteria remain open; specific goals and dates are user-provided. |
 | D-010 | Offline validation details | TBD | The offline/online boundary is Approved in ARCHITECTURE.md, applied by release. Exact failure/retry mechanisms and validation cases remain open. |
 | D-011 | Interchange schemas and restore procedures | TBD | Game sources/analytical export formats, versioned JSON plan interchange/validation-preview-approval, and SQLite Backup API/ZIP strategy are Approved. The v1 training interchange is implemented in D-041. Future versions, remaining exports, restore/archive compatibility procedures and automation boundaries remain open. |
-| D-012 | Remaining analytical definitions and mechanisms | TBD | Import, local engine integration concept, analysis workflow, diagnostics, extraction, reports, and integrity are Approved in D-025/D-026. Exact metrics, thresholds, formulas, installation/update mechanisms, queue persistence, duplicate matching, technical integration, and schemas remain open. Apply D-028's Approved review/assessment model; exact algorithms and competency-specific criteria remain TBD. |
+| D-012 | Remaining analytical definitions and mechanisms | TBD | Import, local engine integration concept, analysis workflow, diagnostics, extraction, reports, and integrity are Approved in D-025/D-026. Exact metrics, thresholds, formulas, installation/update mechanisms, queue persistence, online duplicate matching, technical integration, and remaining schemas remain open. Apply D-028's Approved review/assessment model; exact algorithms and competency-specific criteria remain TBD. |
 | D-013 | Packaging, security, and lifecycle mechanisms | TBD | OS targets, lifecycle/security/update direction and conceptual data model are Approved in D-031–D-033. Exact launch/packaging, cross-site protections, instance control, startup sequencing, update/rollback and platform validation remain open. |
 | D-015 | Detailed setup validation and personalization | TBD | D-018 approves onboarding; D-020 approves personalization inputs and the initial import/manual approach. D-038 records the implemented profile validation. Planning-specific validation, missing-input handling, and personalization algorithms remain open; diagnostics stay outside onboarding. |
 | D-017 | MVP delivery and acceptance | Approved | The user accepted MVP stages 08.1–08.8.2 and closed D5 by manual acceptance, waiving the additional comprehensive automated audit. Stage 08.9 delivered v0.1.0 as a source release under the existing repository terms. D-047 records subsequent scope approval for v0.2.0 and requires separate implementation authorization. See the [roadmap](ROADMAP.md#stage-08-implementation-breakdown) and [D5 closeout](UI_UX_AUDIT.md#d5--final-uiux-acceptance--approved). |
