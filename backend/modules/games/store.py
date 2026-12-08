@@ -72,7 +72,8 @@ class GameStore:
                 )
 
     def get(self, game_id: UUID) -> Game | None:
-        with self.engine.connect() as connection:
+        # The SQLite engine disables DBAPI autocommit. The first SELECT pins the WAL snapshot.
+        with self.engine.begin() as connection:
             row = (
                 connection.execute(select(self.games).where(self.games.c.id == game_id))
                 .mappings()

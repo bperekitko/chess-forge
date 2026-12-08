@@ -166,3 +166,5 @@ Reset regressions cover completed and partial sessions, confirmation and cancell
 ## Stage 09.1.1 Game Data Foundation
 
 Backend integration tests cover the released v0.1.0 schema with representative profile, plan, session and history data, pre-migration ZIP, and older ZIP restore. Use prepared standard-chess records to verify full move and source round trips, null metadata, uniqueness during concurrent writes, atomic rollback, SQL constraints, deletion and diagnostic exclusion. Exercise the Backup & Recovery service to verify inclusion of the new tables in ZIP backup/restore and JSON export. Source contract verification is documented separately from these offline tests. See [Game Intelligence](GAME_INTELLIGENCE.md#source-contracts-and-proposed-import-policies).
+
+The read consistency regression commits a cascading deletion on a separate connection after the game row is read and before the move and source queries. The in-flight read returns the complete original game. A fresh read observes the deletion.

@@ -10,7 +10,7 @@ import pytest
 from alembic import command
 from backup_helpers import pre_update_snapshot
 from pydantic import ValidationError
-from sqlalchemy import Engine, text
+from sqlalchemy import Connection, Engine, event, text
 from sqlalchemy.exc import IntegrityError
 from test_planner import DAY, SETUP, mission, plan
 
@@ -134,6 +134,35 @@ def test_game_round_trip_multiple_sources_and_candidate_lookup(engine: Engine) -
             assert not connection.execute(
                 table.select().where(table.c.game_id == original.id)
             ).all()
+
+
+def test_game_read_keeps_one_snapshot_during_concurrent_delete(engine: Engine) -> None:
+    store = GameStore(engine)
+    original = sample_game(profile_id(engine)).model_copy(
+        update={"additional_sources": (local_source(),)}
+    )
+    store.create(original)
+    deleted = False
+
+    def delete_before_moves(
+        connection: Connection, _cursor: object, statement: str, *_: object
+    ) -> None:
+        nonlocal deleted
+        if "FROM game_move " in statement:
+            reader = connection.connection.driver_connection
+            assert isinstance(reader, sqlite3.Connection) and reader.in_transaction
+            # The parent SELECT already ran. Commit the cascading delete on another connection.
+            deleted = store.delete(original.id)
+
+    event.listen(engine, "before_cursor_execute", delete_before_moves)
+    try:
+        read = store.get(original.id)
+    finally:
+        event.remove(engine, "before_cursor_execute", delete_before_moves)
+
+    assert deleted
+    assert read == original
+    assert store.get(original.id) is None
 
 
 def test_duplicate_source_claim_rolls_back_under_concurrent_writes(engine: Engine) -> None:
