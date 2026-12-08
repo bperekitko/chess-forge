@@ -312,13 +312,19 @@ Use an additive Alembic revision. Whole-database ZIP backups and the existing al
 
 ## D-050 — Offline PGN Import and Private Use — Approved
 
-The user authorized Stage 09.1.2 after accepting the data foundation. Use an offline preview for multiple PGN files and require explicit playing color for every saved game or linked source. Limit the import to legal standard chess, including custom starting positions. Keep the source PGN, preserve unavailable metadata, allow partial success across malformed records, keep conflicting stored evidence unchanged and allow explicit re-import after deletion.
+The user authorized Stage 09.1.2 after accepting the data foundation and accepted PGN import after code review and CI Quality #38. Use an offline preview for multiple PGN files and require explicit playing color for every saved game or linked source. Limit the import to legal standard chess, including custom starting positions. Keep the source PGN, preserve unavailable metadata, allow partial success across malformed records, keep conflicting stored evidence unchanged and allow explicit re-import after deletion.
 
-Reuse SQLite persistence and commit selected writes in one transaction after detecting stale previews. The byte digest and game ordinal identify an exact file occurrence. Other content matches can be retained as separate games or explicitly linked when compatible. The 60-second threshold is still Proposed for online matching and is unused by the PGN importer.
+Reuse SQLite persistence and commit selected writes in one transaction after detecting stale previews. The byte digest and game ordinal identify an exact file occurrence. Other content matches can be retained as separate games or explicitly linked when compatible. The PGN importer applies no elapsed-time tolerance. The user subsequently rejected the proposed 60-second allowance for automatic online matching.
 
 The 09.1.2 review confirms two import rules. Match reported results to terminal main-line outcomes while preserving reported results for non-terminal boards. Allow explicit links despite non-identity metadata differences, with the canonical record preserved and the original PGN recorded as additional evidence. Keep content, known player names, dates, start times and results as identity checks. An exact-source contradiction or incompatible playing color blocks linking.
 
 The user approved `chess==2.0.0` for private, personal use and authorized pushing the development source to the existing repository. The GPL-3.0-or-later dependency is pinned by wheel hash. A public release or distribution of the new version requires a separate licensing review and authorization. See the [API and licensing record](GAME_INTELLIGENCE.md#0912--pgn-import).
+
+## D-051 — Chess.com Account, Reconciliation and Review — Approved
+
+The user approved offline-safe background synchronization using the public Chess.com API, after explicit confirmation of the provider account. Use a recoverable initial selection and incremental monthly reconciliation. Provider URL identity, compatible content and an independent exact URL in existing source evidence are required for an automatic cross-source link. A 60-second tolerance is rejected. Ambiguity and contradictions enter persistent review. Explicit, compatible links retain canonical data. Intentional deletion suppresses that provider identity until an explicit restore from the recorded archive.
+
+The implementation and local contracts for 09.1.3 are recorded in [Game Intelligence](GAME_INTELLIGENCE.md#0913--chesscom-integration).
 
 ## Pending Decisions
 

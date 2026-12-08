@@ -165,3 +165,17 @@ The existing SQLite ZIP backup and JSON full-data export include all three table
 PGN imports use schema revision `0010_game_foundation`. Each source uses the exact input file SHA-256 and one-based game ordinal for its provider identifier. UTF-8 BOM, encoding and line endings can affect the file hash. The source retains the decoded PGN slice and original tags. Validated moves carry canonical SAN, UCI, FEN and available reported clocks. The import validates the declared result against any terminal outcome on the main line. The app records the confirmed color and leaves unavailable metadata as SQL `NULL`.
 
 Preview data and retry results live in the application process. A confirmation rechecks profile identity and candidate classification inside a SQLite write transaction before creating games or linking sources. An explicitly confirmed link with differing non-identity fields appends a source row with its original PGN and tags. Canonical fields still come from the primary source. Backup and export contain committed games, moves and provenance via the existing three tables. Restoring a ZIP drops in-memory previews and receipts. See the [PGN import contract](GAME_INTELLIGENCE.md#0912--pgn-import).
+
+
+## Stage 09.1.3 Chess.com Synchronization — Implemented
+
+Revision `0011_chess_com` is additive. It preserves profiles, sessions, imported PGNs and their move records. It adds four tables, an intentional-deletion trigger, and indexed virtual projections of existing PGN `Link` and `Site` tags for source evidence lookup.
+
+| Table | Contents |
+| --- | --- |
+| `chess_com_account` | One confirmed public identity per local profile, confirmation timestamp, configuration generation, filters, durable selection cursor and runtime state. |
+| `chess_com_archive` | Per-account/month checkpoints, freshness and conditional validators. Provider HTTP response bodies are transient. |
+| `chess_com_review` | Provider ID and observation fingerprint, reason, normalized game and original evidence or malformed conflicting observation, and resolution. A skip persists for that observation. |
+| `chess_com_suppression` | Provider ID, historical source account, archive month and deletion time. Holds no PGN. |
+
+The synchronization service rechecks configuration, provider uniqueness, review status and suppression in each small write transaction. The database trigger precedes a game's cascading deletion. It records suppression for its Chess.com source IDs and removes review copies of that evidence. Existing ZIP backups and exports keep their historical contents. Committed configuration, cursors, reviews and suppressions participate in SQLite backup, restore and JSON export. Before each restore, the API gate drains admitted database work. The restore epoch invalidates a provider reply fetched against the previous database. See [Game Intelligence](GAME_INTELLIGENCE.md#0913--chesscom-integration).

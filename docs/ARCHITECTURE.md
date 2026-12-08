@@ -139,6 +139,8 @@ Architecture rules:
 - Incremental synchronization.
 - Account for caching, rate limits and connection failures.
 
+Stage 09.1.3 uses the existing pinned HTTPX client and an asynchronous loopback backend worker. Network fetches and PGN processing run outside request handling for training. A bounded database operation enters the same restore gate used by local routes. The persisted configuration generation rejects writes after an account or selection change. The in-memory restore epoch rejects a reply obtained against the previous database. Monthly checkpoints and retries are stored with the local profile's confirmed account. Provider requests are serial, use fixed HTTPS endpoints without environment proxies or redirects, and enforce deadlines and response limits. See the [integration contracts](GAME_INTELLIGENCE.md#0913--chesscom-integration).
+
 ### Lichess
 
 - Public API for publicly available games.

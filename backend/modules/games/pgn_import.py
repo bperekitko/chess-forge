@@ -13,7 +13,7 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import Connection, select
 
-from backend.modules.games.models import Color, Game
+from backend.modules.games.models import Color, Game, GameSource
 from backend.modules.games.pgn import (
     MAX_BATCH_BYTES,
     MAX_BATCH_PLIES,
@@ -275,7 +275,18 @@ def _prepare(uploads: list[Upload]) -> tuple[list[FileResult], dict[UUID, Prepar
             if total_tokens > MAX_BATCH_TOKENS:
                 raise InputError(f"Batch exceeds {MAX_BATCH_TOKENS} game tokens.")
             try:
-                parsed = parse_game(*section, filename=name, digest=digest, ordinal=ordinal)
+                original, tokens, oversized = section
+                parsed = parse_game(
+                    tokens,
+                    oversized,
+                    source=GameSource(
+                        provider="pgn",
+                        external_id=f"sha256:{digest}:{ordinal}",
+                        pgn_filename=name,
+                        pgn_game_number=ordinal,
+                        original_pgn=original,
+                    ),
+                )
             except PGNError as error:
                 file.games.append(
                     GameResult(

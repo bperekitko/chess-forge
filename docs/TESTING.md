@@ -176,3 +176,8 @@ Offline fixtures cover multi-file and multi-game imports, UTF-8 and BOM, Windows
 Test exact repeats and renamed files, matching moves from separate dates, ambiguous links, conflict preservation, repeated confirmation, expiration, cancellation, concurrent writes, rollback and explicit re-import after deletion. Exercise loopback API validation and restore invalidation with ASGI fixtures. Compare the training data before and after import, then verify archive and export behavior. See the [PGN API contract](GAME_INTELLIGENCE.md#0912--pgn-import).
 
 Review regressions verify correct and contradictory results for checkmate, stalemate and automatic draws, plus preservation of off-board results and a non-terminal main line with a mating variation. Verify confirmed links across rating differences, exact re-import after linking and continued rejection of hard identity and playing-color conflicts.
+
+
+## Stage 09.1.3 Chess.com Integration
+
+Automated coverage uses deterministic HTTPX transports. Verify account confirmation and changes, initial filters and UTC end-time selection, month boundaries, late records, incremental results, conditional requests, timeouts, offline startup, retry, interrupted jobs and concurrent start rejection. Cover both player colors, unsupported variants, illegal or missing PGN, final FEN checks, optional metadata, duplicates, review decisions, suppression and explicit restore across account changes. Test migration from the PGN schema, pre-update ZIP contents, full export and restoration of confirmed account, archive and review records. Validate the public contract independently with bounded requests to representative real archives. See [Game Intelligence](GAME_INTELLIGENCE.md#0913--chesscom-integration).

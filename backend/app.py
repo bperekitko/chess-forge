@@ -13,6 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from backend.api.backup import backup_router
 from backend.api.calendar import calendar_router
+from backend.api.chess_com import chess_com_router
 from backend.api.health import health_router
 from backend.api.library import library_router
 from backend.api.pgn_import import pgn_import_router
@@ -27,6 +28,9 @@ from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database
 from backend.modules.backup.archive import APP_VERSION
 from backend.modules.backup.service import ERRORS, BackupService
+from backend.modules.games.chess_com.client import ChessComClient
+from backend.modules.games.chess_com.repository import Repository as ChessComRepository
+from backend.modules.games.chess_com.service import ChessCom
 from backend.modules.games.pgn_import import PGNImport
 from backend.modules.games.store import GameStore
 from backend.modules.library.store import ResourceStore
@@ -116,18 +120,23 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
             app.state.resource_store = resources
             app.state.training_planner = planner
             app.state.plan_transfer = PlanTransfer(planner)
-            app.state.pgn_import = PGNImport(GameStore(engine), profiles)
+            games = GameStore(engine)
+            app.state.pgn_import = PGNImport(games, profiles)
+            chess_com = ChessCom(ChessComRepository(games, profiles), ChessComClient(), gate)
+            app.state.chess_com = chess_com
             app.state.training_sessions = sessions
             backups.installed()
             stop = asyncio.Event()
             periodic = asyncio.create_task(maintenance(stop, gate, sessions, backups))
             startup = asyncio.create_task(run_backup_check(gate, backups))
+            game_sync = asyncio.create_task(chess_com.serve(stop))
             try:
                 yield
             finally:
                 stop.set()
                 await periodic
                 await startup
+                await game_sync
                 sessions.checkpoint(pause=True)
         finally:
             backups.close()
@@ -144,7 +153,13 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
     app.add_middleware(RestoreMiddleware, gate=gate)
     app.middleware("http")(local_requests_only(port))
     app.include_router(health_router(engine))
-    app.include_router(backup_router(engine, initialize, lambda: app.state.pgn_import.clear()))
+
+    def after_restore() -> None:
+        app.state.pgn_import.clear()
+        app.state.chess_com.invalidate()
+
+    app.include_router(backup_router(engine, initialize, after_restore))
+    app.include_router(chess_com_router())
     app.include_router(configuration_router())
     app.include_router(library_router())
     app.include_router(planner_router())

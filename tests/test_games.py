@@ -24,7 +24,7 @@ from backend.modules.planner.models import TrainingPlan
 from backend.modules.profile.schema import Configuration
 from backend.modules.session.models import ExerciseCommand, ExerciseRecord, StartSession
 
-HEAD_REVISION = "0010_game_foundation"
+HEAD_REVISION = "0011_chess_com"
 PREVIOUS_REVISION = "0009_bonus_sessions"
 INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 PGN = '[White "Test Player"]\r\n[Black "?"]\r\n\r\n1. e4 {[%clk 0:15:00]} e5 *\r\n'
@@ -223,7 +223,7 @@ def test_sqlite_rejects_broken_game_relationships_and_values(engine: Engine) -> 
 
 def test_downgrade_protects_saved_games(engine: Engine) -> None:
     store = GameStore(engine)
-    original = sample_game(profile_id(engine))
+    original = sample_game(profile_id(engine)).model_copy(update={"primary_source": local_source()})
     store.create(original)
     config = migration_config()
     with pytest.raises(RuntimeError, match="saved games"), engine.begin() as connection:
@@ -319,6 +319,10 @@ async def test_v010_training_data_survives_upgrade_and_older_backup_restore(tmp_
             assert current["tables"] == before_tables | {
                 "game": [],
                 "game_source": [],
+                "chess_com_account": [],
+                "chess_com_archive": [],
+                "chess_com_review": [],
+                "chess_com_suppression": [],
                 "game_move": [],
             }
             pre_update = pre_update_snapshot(tmp_path)

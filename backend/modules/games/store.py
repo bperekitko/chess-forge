@@ -106,40 +106,45 @@ class GameStore:
     def get(self, game_id: UUID) -> Game | None:
         # The SQLite engine disables DBAPI autocommit. The first SELECT pins the WAL snapshot.
         with self.engine.begin() as connection:
-            row = (
-                connection.execute(select(self.games).where(self.games.c.id == game_id))
-                .mappings()
-                .one_or_none()
-            )
-            if row is None:
-                return None
+            return self.read_game(connection, game_id)
 
-            move_columns = [
-                column for column in self.moves.c if column.name not in {"game_id", "previous_ply"}
-            ]
-            moves = connection.execute(
-                select(*move_columns)
-                .where(self.moves.c.game_id == game_id)
-                .order_by(self.moves.c.ply)
-            ).mappings()
-            source_columns = [column for column in self.sources.c if column.name != "game_id"]
-            sources = connection.execute(
-                select(*source_columns)
-                .where(self.sources.c.game_id == game_id)
-                .order_by(self.sources.c.recorded_at_ms, self.sources.c.id)
-            ).mappings()
-            values = dict(row)
-            values.pop("content_key")
-            primary_id = values.pop("primary_source_id")
-            sources_by_id = {
-                source["id"]: GameSource.model_validate(dict(source)) for source in sources
-            }
-            return Game(
-                **values,
-                primary_source=sources_by_id.pop(primary_id),
-                additional_sources=tuple(sources_by_id.values()),
-                moves=tuple(Move.model_validate(dict(move)) for move in moves),
-            )
+    def read_game(self, connection: Connection, game_id: UUID) -> Game | None:
+        row = (
+            connection.execute(select(self.games).where(self.games.c.id == game_id))
+            .mappings()
+            .one_or_none()
+        )
+        if row is None:
+            return None
+
+        move_columns = [
+            column for column in self.moves.c if column.name not in {"game_id", "previous_ply"}
+        ]
+        moves = connection.execute(
+            select(*move_columns).where(self.moves.c.game_id == game_id).order_by(self.moves.c.ply)
+        ).mappings()
+        source_columns = [
+            column
+            for column in self.sources.c
+            if column.name != "game_id" and column.computed is None
+        ]
+        sources = connection.execute(
+            select(*source_columns)
+            .where(self.sources.c.game_id == game_id)
+            .order_by(self.sources.c.recorded_at_ms, self.sources.c.id)
+        ).mappings()
+        values = dict(row)
+        values.pop("content_key")
+        primary_id = values.pop("primary_source_id")
+        sources_by_id = {
+            source["id"]: GameSource.model_validate(dict(source)) for source in sources
+        }
+        return Game(
+            **values,
+            primary_source=sources_by_id.pop(primary_id),
+            additional_sources=tuple(sources_by_id.values()),
+            moves=tuple(Move.model_validate(dict(move)) for move in moves),
+        )
 
     def add_source(self, game_id: UUID, source: GameSource) -> None:
         with self.engine.begin() as connection:
@@ -251,5 +256,8 @@ class GameStore:
 
     def delete(self, game_id: UUID) -> bool:
         with self.engine.begin() as connection:
-            result = connection.execute(self.games.delete().where(self.games.c.id == game_id))
-            return result.rowcount == 1
+            return self.remove_game(connection, game_id)
+
+    def remove_game(self, connection: Connection, game_id: UUID) -> bool:
+        result = connection.execute(self.games.delete().where(self.games.c.id == game_id))
+        return result.rowcount == 1

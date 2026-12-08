@@ -265,15 +265,7 @@ def _metadata(tags: dict[str, str], fen: str, result: str, warnings: list[str]) 
     )
 
 
-def parse_game(
-    original: str,
-    tokens: list[re.Match[str]],
-    oversized: bool,
-    *,
-    filename: str,
-    digest: str,
-    ordinal: int,
-) -> ParsedGame:
+def parse_game(tokens: list[re.Match[str]], oversized: bool, *, source: GameSource) -> ParsedGame:
     if oversized:
         raise PGNError(f"Game exceeds the {MAX_GAME_TOKENS} token limit.")
     tags: dict[str, str] = {}
@@ -373,13 +365,10 @@ def parse_game(
     return ParsedGame(
         uuid4(),
         metadata,
-        GameSource(
-            provider="pgn",
-            external_id=f"sha256:{digest}:{ordinal}",
-            pgn_filename=filename,
-            pgn_game_number=ordinal,
-            original_pgn=original,
-            source_metadata={"tags": dict(tags.items())},
+        source.model_copy(
+            update={
+                "source_metadata": {**(source.source_metadata or {}), "tags": dict(tags.items())}
+            }
         ),
         moves,
         tuple(warnings),
