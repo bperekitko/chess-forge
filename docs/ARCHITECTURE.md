@@ -148,6 +148,8 @@ Every job fetches the public player profile before archive access. A changed sta
 - Public API for publicly available games.
 - No authentication required for the approved public-game import scope.
 
+Stage 09.1.4 uses the existing HTTPX and PGN parser. Lichess streams public NDJSON with provider-supplied PGN and uses its own account verification, timestamp checkpoints and rate-limit policy. Both online connectors share reconciliation, review operations, job supervision, retry calculations and bounded database transactions. A single restore gate coordinates SQLite writes. Restoring a backup clears PGN previews and invalidates both connector epochs before either worker can commit a stale reply. Providers can run their network requests concurrently with each other and with training. The [Lichess contracts](GAME_INTELLIGENCE.md#0914--lichess-integration) define its local routes and source semantics.
+
 ### Stockfish
 
 - Local UCI process.

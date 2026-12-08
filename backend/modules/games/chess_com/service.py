@@ -26,15 +26,10 @@ from backend.modules.games.chess_com.models import (
     Status,
     Suppression,
 )
-from backend.modules.games.chess_com.reconcile import (
-    apply_batch,
-    ingest,
-    pending_count,
-    prepare,
-    resolve,
-    review_rows,
-)
+from backend.modules.games.chess_com.reconcile import apply_batch, prepare
 from backend.modules.games.chess_com.repository import Archive, Conflict, Interrupted, Repository
+from backend.modules.games.online_reconcile import ingest, pending_count, resolve, review_rows
+from backend.modules.games.online_runtime import SyncRuntime
 
 logger = logging.getLogger(__name__)
 BATCH_SIZE = 25
@@ -72,35 +67,10 @@ def _archive_window(
     return selected
 
 
-class ChessCom:
+class ChessCom(SyncRuntime[Repository]):
     def __init__(self, repository: Repository, client: ChessComClient, gate: RestoreGate) -> None:
-        self.repo = repository
+        super().__init__(repository, gate)
         self.client = client
-        self.gate = gate
-        self.epoch = 0
-        self.task: asyncio.Task[None] | None = None
-
-    def invalidate(self) -> None:
-        # Called while the restore gate is exclusive. A response in flight becomes unusable.
-        self.epoch += 1
-
-    def _transaction[T](self, operation: Callable[[sa.Connection], T], write: bool) -> T:
-        with self.repo.engine.begin() as connection:
-            if write:
-                self.repo.games.lock_for_import(connection)
-            return operation(connection)
-
-    async def db[T](
-        self,
-        operation: Callable[[sa.Connection], T],
-        *,
-        write: bool = False,
-        epoch: int | None = None,
-    ) -> T:
-        async with self.gate.enter() as granted:
-            if not granted or (epoch is not None and epoch != self.epoch):
-                raise Interrupted
-            return await to_thread.run_sync(self._transaction, operation, write)
 
     async def status(self) -> Status:
         def read(connection: sa.Connection) -> Status:
@@ -136,9 +106,6 @@ class ChessCom:
 
         return await self.db(write, write=True)
 
-    def _active(self) -> bool:
-        return self.task is not None and not self.task.done()
-
     async def start(self) -> None:
         epoch = self.epoch
         account = await self.db(self.repo.account, epoch=epoch)
@@ -153,45 +120,19 @@ class ChessCom:
         self.task = asyncio.create_task(self._run(account, epoch))
 
     async def serve(self, stop: asyncio.Event) -> None:
-        startup = True
-        try:
-            while not stop.is_set():
-                try:
-                    if not self._active():
-                        epoch = self.epoch
-                        account = await self.db(self.repo.account, epoch=epoch)
-                        if (
-                            account is not None
-                            and not self._active()
-                            and account.state.status != "reconfirmation_required"
-                            and (
-                                (
-                                    startup
-                                    and account.filters.startup
-                                    and account.state.retry_at is None
-                                )
-                                or account.state.status in {"running", "interrupted"}
-                                or (
-                                    account.state.retry_at is not None
-                                    and account.state.retry_at <= int(time())
-                                )
-                            )
-                        ):
-                            self.task = asyncio.create_task(self._run(account, epoch))
-                    startup = False
-                except Interrupted:
-                    pass
-                except (SQLAlchemyError, ValueError):
-                    logger.exception("Could not check the Chess.com synchronization state.")
-                try:
-                    await asyncio.wait_for(stop.wait(), timeout=10)
-                except TimeoutError:
-                    pass
-        finally:
-            if self.task is not None:
-                self.task.cancel()
-                await asyncio.gather(self.task, return_exceptions=True)
-            await self.client.close()
+        async def schedule(startup: bool) -> None:
+            epoch = self.epoch
+            account = await self.db(self.repo.account, epoch=epoch)
+            if (
+                account is not None
+                and not self._active()
+                and account.state.should_resume(
+                    startup=startup and account.filters.startup, now=int(time())
+                )
+            ):
+                self.task = asyncio.create_task(self._run(account, epoch))
+
+        await self._supervise(stop, schedule, self.client.close)
 
     async def _change(
         self,
@@ -269,16 +210,8 @@ class ChessCom:
 
     async def _failure(self, generation: UUID, epoch: int, error: ProviderError) -> None:
         def fail(state: State) -> None:
-            now = int(time())
-            state.status = "failed"
-            state.finished_at = now
-            state.error = str(error)
+            state.fail(error, int(time()))
             state.current_month = None
-            state.failure_count += 1
-            if error.kind in {"network", "rate_limit"}:
-                state.status = "retry"
-                backoff = min(900, 30 * 2 ** min(state.failure_count - 1, 5))
-                state.retry_at = max(now + backoff, error.retry_after or now)
 
         try:
             await self._change(generation, epoch, fail)

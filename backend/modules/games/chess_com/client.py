@@ -10,6 +10,8 @@ from urllib.parse import urlsplit
 import httpx
 from pydantic import JsonValue, TypeAdapter
 
+from backend.modules.games.online_runtime import ProviderError as ProviderError
+
 BASE = "https://api.chess.com/pub/player/"
 USERNAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 MONTH = re.compile(r"(?:19|20)[0-9]{2}/(?:0[1-9]|1[0-2])")
@@ -21,15 +23,6 @@ JSON_OBJECT = TypeAdapter(dict[str, JsonValue])
 
 def _nonfinite(value: str) -> None:
     raise ValueError(f"Nonfinite JSON value: {value}.")
-
-
-class ProviderError(ValueError):
-    def __init__(
-        self, message: str, *, kind: str = "response", retry_after: int | None = None
-    ) -> None:
-        super().__init__(message)
-        self.kind = kind
-        self.retry_after = retry_after
 
 
 def username(value: str) -> str:

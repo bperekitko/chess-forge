@@ -181,3 +181,16 @@ Revision `0011_chess_com` is additive. It preserves profiles, sessions, imported
 The synchronization service rechecks configuration, provider uniqueness, review status and suppression in each small write transaction. The database trigger precedes a game's cascading deletion. It records suppression for its Chess.com source IDs and removes review copies of that evidence. Existing ZIP backups and exports keep their historical contents. Committed configuration, cursors, reviews and suppressions participate in SQLite backup, restore and JSON export. Before each restore, the API gate drains admitted database work. The restore epoch invalidates a provider reply fetched against the previous database. See [Game Intelligence](GAME_INTELLIGENCE.md#0913--chesscom-integration).
 
 Explicit game restoration can reopen the existing review row for the same provider ID and observation fingerprint. Inserting a game, appending its source, or making a review pending again commits together with suppression removal. A failed operation rolls back both changes. These review fixes use the existing schema revision and backup format.
+
+
+## Stage 09.1.4 Lichess Synchronization — Implemented
+
+Revision `0012_lichess` follows `0011_chess_com` and adds three tables and a deletion trigger. No existing game or training tables are rewritten. The application takes a Pre-Update ZIP before upgrading an existing database.
+
+| Table | Contents |
+| --- | --- |
+| `lichess_account` | Independent profile configuration with public account ID, registration time, generation, filters, resumable stream bounds, checkpoint and job state. |
+| `lichess_review` | Case-sensitive game ID, unique observation fingerprint per profile, reason, normalized game or raw evidence, and resolution. |
+| `lichess_suppression` | Case-sensitive game ID, historical public account identity and deletion time. Holds no PGN. |
+
+A batch commits its observations and resume cursor together. A completed scan moves the high watermark. Existing `game`, `game_move` and `game_source` rows hold per-ply millisecond clocks, original PGN and raw Lichess JSON provenance. Lichess creation and last-move timestamps remain distinct. The trigger records Lichess suppression before cascading game deletion in the same transaction as the existing Chess.com trigger. Full export and SQLite backup include the new tables, and restore validates and migrates older compatible snapshots before replacing live data. The [connector contracts](GAME_INTELLIGENCE.md#0914--lichess-integration) describe account and re-import behavior.

@@ -326,7 +326,7 @@ The user approved offline-safe background synchronization using the public Chess
 
 Revalidate the confirmed stable player ID before every sync. A mismatched ID requires explicit reconfirmation and preserves imported records. Explicit restoration can reopen an identical resolved review. Clear suppression only in the same transaction that restores or links the game or puts its evidence into an actionable pending review.
 
-The implementation and local contracts for 09.1.3 are recorded in [Game Intelligence](GAME_INTELLIGENCE.md#0913--chesscom-integration).
+The user accepted Stage 09.1.3 after code review and CI Quality #40. The implementation and local contracts are recorded in [Game Intelligence](GAME_INTELLIGENCE.md#0913--chesscom-integration).
 
 ## Pending Decisions
 
@@ -355,3 +355,9 @@ The source for D-017 is the user's supplied CHESSFORGE_ROADMAP.md. Its user-spec
 ## Recording Future Decisions
 
 When a significant architecture decision is approved, record its status, the agreed choice, rationale, and relevant consequences here. Consult the user before making significant product decisions and update the affected documents to remain consistent.
+
+## D-052 — Lichess Synchronization Identity and Recovery — Approved
+
+The user authorized anonymous Lichess synchronization after accepting Stage 09.1.3. Confirm the public account explicitly, verify its ID and registration timestamp before synchronization, and use the case-sensitive eight-character game ID for source identity. Keep provider state independent and store games in the shared database. Apply conservative cross-source matching and persistent review and suppression rules. Suppress every linked online identity on deletion.
+
+Selection uses UTC creation time and a seven-day incremental overlap. The connector keeps last-move time as source evidence and converts verified centisecond clocks to per-ply milliseconds. Support custom standard starting positions. See the [Lichess integration contracts](GAME_INTELLIGENCE.md#0914--lichess-integration) for implemented scope, limitations and the local API.

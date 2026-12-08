@@ -16,6 +16,7 @@ from backend.api.calendar import calendar_router
 from backend.api.chess_com import chess_com_router
 from backend.api.health import health_router
 from backend.api.library import library_router
+from backend.api.lichess import lichess_router
 from backend.api.pgn_import import pgn_import_router
 from backend.api.plan_transfer import plan_transfer_router
 from backend.api.planner import planner_router
@@ -31,6 +32,9 @@ from backend.modules.backup.service import ERRORS, BackupService
 from backend.modules.games.chess_com.client import ChessComClient
 from backend.modules.games.chess_com.repository import Repository as ChessComRepository
 from backend.modules.games.chess_com.service import ChessCom
+from backend.modules.games.lichess.client import LichessClient
+from backend.modules.games.lichess.repository import Repository as LichessRepository
+from backend.modules.games.lichess.service import Lichess
 from backend.modules.games.pgn_import import PGNImport
 from backend.modules.games.store import GameStore
 from backend.modules.library.store import ResourceStore
@@ -124,12 +128,14 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
             app.state.pgn_import = PGNImport(games, profiles)
             chess_com = ChessCom(ChessComRepository(games, profiles), ChessComClient(), gate)
             app.state.chess_com = chess_com
+            lichess = Lichess(LichessRepository(games, profiles), LichessClient(), gate)
+            app.state.lichess = lichess
             app.state.training_sessions = sessions
             backups.installed()
             stop = asyncio.Event()
             periodic = asyncio.create_task(maintenance(stop, gate, sessions, backups))
             startup = asyncio.create_task(run_backup_check(gate, backups))
-            game_sync = asyncio.create_task(chess_com.serve(stop))
+            game_sync = asyncio.gather(chess_com.serve(stop), lichess.serve(stop))
             try:
                 yield
             finally:
@@ -157,9 +163,11 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
     def after_restore() -> None:
         app.state.pgn_import.clear()
         app.state.chess_com.invalidate()
+        app.state.lichess.invalidate()
 
     app.include_router(backup_router(engine, initialize, after_restore))
     app.include_router(chess_com_router())
+    app.include_router(lichess_router())
     app.include_router(configuration_router())
     app.include_router(library_router())
     app.include_router(planner_router())

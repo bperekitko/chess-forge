@@ -2,20 +2,22 @@ from datetime import date
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
+from pydantic import Field, model_validator
+
+from backend.modules.games.online_models import Candidate as Candidate
+from backend.modules.games.online_models import Model as Model
+from backend.modules.games.online_models import RestoreOutcome as RestoreOutcome
+from backend.modules.games.online_models import Review as Review
+from backend.modules.games.online_models import ReviewAction as ReviewAction
+from backend.modules.games.online_models import ReviewDecision as ReviewDecision
+from backend.modules.games.online_models import ReviewReason as ReviewReason
+from backend.modules.games.online_models import SyncOutcome as SyncOutcome
+from backend.modules.games.online_runtime import JobState
 
 TimeClass = Literal["bullet", "blitz", "rapid", "daily"]
 TIME_CLASSES = {"bullet", "blitz", "rapid", "daily"}
 RatingFilter = Literal["rated", "unrated", "any"]
-ReviewReason = Literal["ambiguous", "metadata_conflict", "identity_conflict", "provider_conflict"]
-ReviewAction = Literal["link", "keep_separate", "skip"]
-RestoreOutcome = Literal["imported", "linked", "review"]
-SyncOutcome = Literal[RestoreOutcome, "duplicate", "suppressed"]
 SOURCE_ID = r"^(?:live|daily):[1-9][0-9]{0,19}$"
-
-
-class Model(BaseModel):
-    model_config = ConfigDict(extra="forbid")
 
 
 class Filters(Model):
@@ -67,16 +69,7 @@ class Progress(Model):
     record_warnings: list[RecordError] = Field(default_factory=list)
 
 
-class State(Model):
-    status: Literal[
-        "idle", "running", "completed", "retry", "failed", "interrupted", "reconfirmation_required"
-    ] = "idle"
-    started_at: int | None = None
-    finished_at: int | None = None
-    succeeded_at: int | None = None
-    retry_at: int | None = None
-    failure_count: int = 0
-    error: str | None = None
+class State(JobState):
     current_month: str | None = None
     initial_complete: bool = False
     initial_selected: int = 0
@@ -101,39 +94,6 @@ class Status(Model):
     account: Account | None
     pending_reviews: int
     suppressed_games: int
-
-
-class ReviewDecision(Model):
-    action: ReviewAction
-    target_game_id: UUID | None = None
-
-    @model_validator(mode="after")
-    def check_target(self) -> Self:
-        if (self.action == "link") != (self.target_game_id is not None):
-            raise ValueError("Link requires a target game ID.")
-        return self
-
-
-class Candidate(Model):
-    game_id: UUID
-    verified_url: bool
-    blockers: list[str]
-    metadata_conflicts: list[str]
-
-
-class Review(Model):
-    id: UUID
-    external_id: str
-    reason: ReviewReason
-    created_at: int
-    white: str | None = None
-    black: str | None = None
-    played_on: date | None = None
-    result: str | None = None
-    candidates: list[Candidate] = Field(default_factory=list)
-    note: str | None = None
-    original_pgn: str | None = None
-    provider_metadata: dict[str, JsonValue] | None = None
 
 
 class Suppression(Model):

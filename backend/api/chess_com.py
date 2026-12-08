@@ -1,12 +1,10 @@
-import logging
 from collections.abc import AsyncIterator
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
-from sqlalchemy.exc import SQLAlchemyError
 
-from backend.modules.games.chess_com.client import ProviderError
+from backend.api.online_source import source_errors
 from backend.modules.games.chess_com.models import (
     SOURCE_ID,
     Account,
@@ -18,27 +16,12 @@ from backend.modules.games.chess_com.models import (
     Status,
     Suppression,
 )
-from backend.modules.games.chess_com.repository import Conflict, Interrupted
 from backend.modules.games.chess_com.service import ChessCom
-
-logger = logging.getLogger(__name__)
 
 
 async def local_source(request: Request, response: Response) -> AsyncIterator[ChessCom]:
-    response.headers["Cache-Control"] = "no-store"
-    try:
+    async with source_errors(response, "Chess.com"):
         yield request.app.state.chess_com
-    except Conflict as error:
-        raise HTTPException(409, str(error)) from None
-    except ProviderError as error:
-        status = {"rate_limit": 429, "unavailable": 404, "network": 503}.get(error.kind, 502)
-        detail = {"message": str(error), "retry_at": error.retry_after}
-        raise HTTPException(status, detail) from None
-    except Interrupted:
-        raise HTTPException(503, "The database changed. Retry the request.") from None
-    except SQLAlchemyError:
-        logger.exception("Chess.com database operation failed.")
-        raise HTTPException(503, "Unable to access the local game source.") from None
 
 
 Source = Annotated[ChessCom, Depends(local_source)]

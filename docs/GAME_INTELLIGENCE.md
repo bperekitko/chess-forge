@@ -2,7 +2,7 @@
 
 ## Status and Scope
 
-**Approved** records explicit user direction or existing approved requirements. **Proposed** marks candidate deliverables or acceptance criteria that require approval. **TBD** marks an unresolved decision. The user accepted Stages 09.0, 09.1.1 and 09.1.2 and authorized implementation of Stage 09.1.3. The approved stage sequence requires separate authorization for subsequent implementation stages. See [D-047](DECISIONS.md#d-047--game-intelligence-release-boundaries-and-sequence) and the [roadmap](ROADMAP.md#stage-09-implementation-breakdown--approved-sequence).
+**Approved** records explicit user direction or existing approved requirements. **Proposed** marks candidate deliverables or acceptance criteria that require approval. **TBD** marks an unresolved decision. The user accepted Stages 09.0, 09.1.1, 09.1.2 and 09.1.3 and authorized implementation of Stage 09.1.4. The approved stage sequence requires separate authorization for subsequent implementation stages. See [D-047](DECISIONS.md#d-047--game-intelligence-release-boundaries-and-sequence) and the [roadmap](ROADMAP.md#stage-09-implementation-breakdown--approved-sequence).
 
 ### Release objectives — Approved
 
@@ -70,8 +70,8 @@ The [approved breakdown](ROADMAP.md#stage-091-breakdown--approved) is 09.1.1 Dat
 
 - **Chess.com contract.** The player archive lists monthly URLs. The monthly JSON supplies the game URL, final PGN and final FEN, rule identifier, end time in Unix seconds and per-color player records. Start time is documented as Daily-only in the monthly archive. Chess.com documents player UUIDs in the live archive and does not guarantee a top-level game UUID in the monthly contract. The monthly contract describes ratings after the game, so the import adapter must verify the meaning of rating fields before comparing sources or labeling them as pre-game ratings. [Chess.com PubAPI](https://www.chess.com/news/view/published-data-api#pubapi-endpoint-games-archive)
 - **Lichess contract.** The user-games endpoint streams PGN or NDJSON. NDJSON supplies case-sensitive game `id`, variant, speed, creation and last-move timestamps, player data and status. `pgnInJson=true` requests the original PGN alongside structured data. Initial FEN, opening, winner and clock fields can be absent. Keep `lastMoveAt` distinct from a confirmed game end time and verify clock units and per-ply alignment before mapping observations to milliseconds. [User export endpoint](https://raw.githubusercontent.com/lichess-org/api/master/doc/specs/tags/games/api-games-user-username.yaml), [game response schema](https://raw.githubusercontent.com/lichess-org/api/master/doc/specs/schemas/GameJson.yaml)
-- **Online identity and conflicts.** Stage 09.1.3 defines Chess.com matching and review. For Lichess the exact NDJSON `id` remains the proposed source identity. Automatic matching requires independent occurrence evidence. The user rejected the proposed 60-second allowance. Policies for future source revisions and per-field provenance remain TBD.
-- **Deletion.** Explicit PGN re-import is implemented in 09.1.2. Chess.com suppression and explicit restoration are implemented in 09.1.3. Handling derived analysis after intentional deletion remains TBD. Diagnostic exclusion is a reversible setting that retains the game and evidence.
+- **Online identity and conflicts.** Stage 09.1.3 defines Chess.com matching and review. Stage 09.1.4 uses the exact case-sensitive Lichess NDJSON `id` as source identity. Automatic matching requires independent occurrence evidence. The user rejected the proposed 60-second allowance. Policies for future source revisions and per-field provenance remain TBD.
+- **Deletion.** Explicit PGN re-import is implemented in 09.1.2. Chess.com suppression and explicit restoration are implemented in 09.1.3, and Lichess suppression and explicit restoration in 09.1.4. Handling derived analysis after intentional deletion remains TBD. Diagnostic exclusion is a reversible setting that retains the game and evidence.
 
 #### 09.1.2 — PGN Import
 
@@ -111,7 +111,7 @@ GPLv3 section 2 permits running the program and private use without conveyance c
 
 **Approved** — Synchronize completed standard games through the public Published Data API. Confirm the local user's provider account before syncing. Initially select the latest 100 rated Rapid games, subject to configurable count, rating, class and date filters. Run startup and manual synchronization in the background. Preserve canonical records, automatically link only with independent confirmed identity evidence, and persist conflicts and ambiguous records for review. Respect intentional deletion in online synchronization and support explicit re-import. The graphical interface belongs to 09.1.5.
 
-**Status** — Implemented, including account identity and suppression-restoration review fixes. Awaiting code review and user acceptance.
+**Status** — Accepted by the user after code review and CI Quality #40.
 
 ##### Public API contract
 
@@ -145,6 +145,44 @@ Base path `/api/game-sources/chess-com`. Existing loopback and origin checks gov
 | `POST /suppressed/{external_id}/restore` | Fetch the recorded archive once and explicitly re-import that ID. Return `imported`, `linked` or `review`. An occupied provider ID returns `409` and retains suppression. |
 
 Concurrent work, a stale review, an active retry delay or missing confirmation returns `409`. Invalid input returns `422`. Upstream unavailability, rate limits, protocol errors and offline failures are surfaced separately. A job addresses at most 36 monthly archives before checkpointing a continuation. Sync records are described in [Data Model](DATA_MODEL.md#stage-0913-chesscom-synchronization--implemented).
+
+#### 09.1.4 — Lichess Integration
+
+**Approved** — Synchronize completed standard chess games using the public Lichess API and explicit account confirmation. The initial selection defaults to 100 rated Rapid games. Keep configuration, retry state and checkpoints independent of Chess.com. The graphical interface belongs to 09.1.5.
+
+**Status** — Implemented, awaiting code review and user acceptance.
+
+##### Public API and normalization
+
+- Fetch `GET https://lichess.org/api/user/{username}` anonymously. Store the normalized username, provider ID and account `createdAt`. Lichess can return a lowercase ID derived from the username, so registration time also distinguishes an account replacement. Before each job, verify both stored values. A mismatch persists `reconfirmation_required` and stops synchronization until explicit confirmation. Closed, unavailable or malformed profiles cannot start an export. [Public account schema](https://raw.githubusercontent.com/lichess-org/api/master/doc/specs/schemas/User.yaml)
+- Stream `GET /api/games/user/{username}` with `Accept: application/x-ndjson`, `pgnInJson=true`, `moves=true`, `tags=true`, `clocks=true`, `opening=true`, `lastFen=true`, `finished=true`, `ongoing=false` and `evals=false`. Explicit restoration uses JSON from `GET /game/export/{id}` for the exact ID. Requests use the official HTTPS host, a ChessForge user agent, no authorization, and one active request at a time for Lichess. Do not follow redirects or use environment proxies. Wait at least 60 seconds after HTTP 429 and honor a later Retry-After. The client bounds profile responses to 128 KiB, NDJSON records to 2 MiB and streams to 128 MiB and ten minutes, with a five-second connect and 20-second read timeout. [User game export](https://lichess.org/api#tag/Games/operation/apiGamesUser), [Lichess API tips](https://lichess.org/page/api-tips)
+- Keep the original API-supplied PGN and structured fields from the response. Normalize legal standard chess and standard custom starts (`fromPosition`). Reject unsupported rules, unfinished or abandoned games, contradictory results and incompatible initial or final positions. Reconstruct SAN, UCI and complete FENs by legal PGN replay. Compare supplied `moves`, `lastMove` and the final board, side to move, castling rights and en passant in `lastFen`. Lichess exports a position with counters that need not match game history, so use the replayed counters. Associate the user with exactly one color through the confirmed player ID. PGN tags and structured ratings, time control, result and opening cannot contradict one another. Keep the provider's game status, opening details and rating changes in the source evidence. Creation time is the canonical start and uses UTC milliseconds. Retain `lastMoveAt` as provider evidence and leave canonical end time unavailable. [Lichess game schema](https://raw.githubusercontent.com/lichess-org/api/master/doc/specs/schemas/GameJson.yaml), [Lichess exporter](https://github.com/lichess-org/lila/blob/master/modules/api/src/main/GameApiV2.scala)
+- `clock.initial` and `clock.increment` are seconds. `clocks` contains centiseconds interleaved from the actual first mover. Convert each aligned per-ply observation to milliseconds. Ignore a trailing clock observation with no move. Lichess-generated PGN rounds clocks to seconds and can place the clock tag one move later on a Black-start game. Compare against the aligned or shifted tags as supported by the evidence. When the array cannot be reconciled, use valid White-start PGN clock tags or retain unverified Black-start tags as raw evidence. Missing observations stay unavailable and elapsed time is never inferred from remaining time. [Clock history](https://github.com/lichess-org/lila/blob/master/modules/core/src/main/game/data.scala#L55-L62), [PGN clock rendering](https://github.com/lichess-org/lila/blob/master/modules/game/src/main/PgnDump.scala#L167-L177)
+
+##### Selection, recovery and identity
+
+- Select the latest eligible games in descending creation order. Keep the provider's order among ties for the initial quota and count each valid ID once, including games already saved, linked or sent to review. Stop the initial stream as soon as the quota is committed. By default the rating filter is sent to Lichess and also checked locally. Speed is filtered locally so standard custom-position games can be included even when their provider performance category differs from their speed. Date filters use inclusive UTC creation dates.
+- Incremental requests run in ascending creation order up to a fixed horizon for that scan. Revisit seven days before the last completed horizon, within the date filters and the initial floor if an import limit was reached. Commit batches of up to 20 with their checkpoint. Reopen an interrupted scan at the last committed timestamp inclusively, using provider IDs to ignore repeats and process other records at the same timestamp. Advance the watermark only after the scan reaches a complete response or the initial quota commits. Report malformed complete records individually. A transport interruption or unterminated NDJSON line leaves the partial scan resumable; compatible committed observations survive. The fixed overlap can miss games created before the window and finished later, especially correspondence. A changed historical selection starts a new initial scan.
+- Exact Lichess IDs are case-sensitive. An unchanged observation for the confirmed account is a duplicate. A contradictory observation or the same ID observed from a different account context enters persistent review. An exact official Lichess game URL independently saved as a source URL or original PGN Site/Link can justify automatic linking to a single compatible candidate. With that URL, an exact whole-second PGN UTC tag can be compared at its native precision to the Lichess milliseconds. Other comparisons have no timestamp tolerance. Matches based only on content or common metadata enter review. An explicit link may accept non-identity metadata differences, preserving the existing canonical game, notes, diagnostic inclusion and all source observations. Hard identity or color conflicts block links. An occupied exact provider ID allows acknowledgement by skipping.
+- Deletion of a logical game records suppressions for both online providers in the same SQLite transaction. Routine sync respects suppression. Explicit Lichess re-import verifies the historical account and exact ID and can reopen an identical resolved or skipped review. Removal of suppression commits with an import, link or actionable pending review. Failure preserves suppression.
+
+##### Local backend contract
+
+Base path `/api/game-sources/lichess`. The app uses the same loopback and request-origin rules as Chess.com. Job timestamps and retry deadlines use Unix seconds. Checkpoints and game timestamps use UTC milliseconds.
+
+| Method and path | Behavior |
+| --- | --- |
+| `GET /` | Read the confirmed account, filters, state, pending reviews and suppression count. |
+| `PUT /account` | Validate `{"username":"…","confirmed":true,"filters":{…}}`. Filters may be omitted. |
+| `PUT /filters` | Replace `count` (1–5,000), nullable `time_class` (ultraBullet, bullet, blitz, rapid, classical, correspondence), `rating` (rated/unrated/any), nullable ISO dates `since` and `until`, and `startup`. |
+| `POST /sync` | Queue one background job and return `202`. Read state for checkpoint, record counts, errors, warnings and retry deadline. |
+| `GET /reviews`, `GET /reviews/{id}` | Page through pending observations or inspect source PGN, metadata and candidates. |
+| `POST /reviews/{id}` | Apply `link` with `target_game_id`, `keep_separate`, or `skip`. |
+| `DELETE /games/{id}` | Delete a logical game with a Lichess source, suppress its online identities, and return `204`. |
+| `GET /suppressed` | Page through suppressed identities. |
+| `POST /suppressed/{external_id}/restore` | Explicitly restore a suppressed ID. Return `imported`, `linked` or `review`. |
+
+Conflicting local operations return `409`. Invalid input returns `422`. Upstream rate limits, unavailable resources, response errors and network failures are surfaced separately. See the [schema and recovery details](DATA_MODEL.md#stage-0914-lichess-synchronization--implemented).
 
 ### 09.2 — Engine Foundation
 

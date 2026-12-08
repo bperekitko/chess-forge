@@ -793,7 +793,7 @@ async def test_backup_restore_export_include_account_reviews_and_suppression(
     backups = BackupService(database)
     engine = service.repo.engine
     exported = backups.export(engine)
-    assert exported["schema_revision"] == "0011_chess_com"
+    assert exported["schema_revision"] == "0012_lichess"
     tables = exported["tables"]
     assert isinstance(tables, dict)
     for table in (
