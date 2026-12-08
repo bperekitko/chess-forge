@@ -17,7 +17,7 @@ Conceptual entities:
 | Training Planner | TrainingPlan, DailyMission, TrainingSession |
 | Exercise System | ExerciseTemplate, ExerciseExecution |
 | Gamification | XPEvent, Achievement, Challenge |
-| Game Analyzer | Game, Move, GameAnalysis, PositionAnalysis, DiagnosticReport, Weakness |
+| Game Analyzer | Game, Move, GameSource, GameAnalysis, PositionAnalysis, DiagnosticReport, Weakness |
 | Skill Tree | CompetencyBranch, CompetencyCategory, Competency, UserCompetency, Assessment |
 | Puzzle Bank | Position, Puzzle, PuzzleAttempt |
 | Spaced Repetition | ReviewSchedule, ReviewAttempt |
@@ -141,3 +141,21 @@ Migration 0009 adds a checked session kind and allows a null plan-version refere
 ## Stage 08.8 Backup and Recovery — Implemented
 
 No application schema migration is required. Backup location, policy, last successful creation and period markers are stored in an atomically replaced `backup-settings.json` beside the live database. These are per-installation choices. ZIP snapshots include the complete user database and a manifest that records the format, type, schema revision and checksum. The JSON export serializes the application tables as data. See [Backup & Recovery Operations](BACKUP_RECOVERY.md).
+
+## Stage 09.1.1 Game Data Foundation — Implemented
+
+Revision `0010_game_foundation` follows the v0.1.0 head `0009_bonus_sessions`. It creates three tables and their indexes in one migration transaction. Startup takes the existing verified Pre-Update ZIP before upgrading an existing database. Existing tables require no rewrite or backfill. Verified with Python 3.12.3, SQLite 3.45.1, SQLAlchemy 2.1.9 and Alembic 1.20.1. Downgrade is available only when the game corpus is empty.
+
+| Table | Identity and relationships | Data |
+| --- | --- | --- |
+| `game` | UUID, required local profile FK and required primary source. A deferred composite FK binds the primary source to this same game. | Standard variant, explicitly selected user color, player names and ratings by color, date and known start/end instants, rated state, time class/control, base clock and increment, result, termination, opening/ECO, starting FEN, derived content key, user notes and diagnostic inclusion. |
+| `game_move` | Primary key `(game_id, ply)`. Ply counts from 1 even when a supplied starting position has Black to move. A generated predecessor and deferred self-FK enforce uninterrupted numbering. | Canonical SAN and UCI for every recorded main-line half-move, optional FEN after the move, the mover's remaining clock after that move and explicitly supplied elapsed time. |
+| `game_source` | UUID and owning game FK. Unique `(provider, external_id)` when the external ID is available. The composite owner key lets a game reference its own primary source only. | Provider, opaque identifier, optional public URL/account or local filename/game number, original PGN text, optional source metadata object and recording timestamp. |
+
+The primary source establishes the provenance of the structured game and moves. Additional sources preserve their own evidence. The repository exposes no overwrite of source evidence or main-line history. It stores each original single-game PGN as supplied decoded text, including line endings, comments and variations. The structured rows cover the main line. Source-specific metadata such as rating timing, additional clock observations and unrecognized tags can remain in the original PGN or source JSON. This stage does not infer unavailable fields. A zero clock is distinct from SQL `NULL`, and an unknown result is `NULL`. Game timestamps are UTC Unix milliseconds. `played_on` is a calendar date with day precision and carries no assumed time zone. Clock quantities are integer milliseconds. A missing initial FEN leaves the content key unavailable.
+
+The caller supplies the complete legal standard-chess main line and any canonical positions. The storage boundary enforces supported variant, identifiers, contiguous ply order, UCI shape, field ranges, valid calendar dates, boolean values and referential integrity. The future parser must verify chess legality, SAN/FEN agreement and completeness against the source. Normalized notation and optional replayed FENs are derivations of source moves. The content key is SHA-256 of compact JSON containing the supplied canonical starting FEN and ordered UCI list. A profile/content index supports non-unique match candidates. The profile/date index supports dated lookups. Source uniqueness, source ownership, move primary key and predecessor all have indexes.
+
+`GameStore` writes the game, sources and moves atomically. It reads a game with its evidence in one SQLite snapshot, supports provider identity lookup, content candidate lookup and explicit attachment of additional evidence. It changes notes and diagnostic inclusion independently. Explicit internal deletion cascades to that game's moves and source references. Diagnostic exclusion leaves those records intact. Import matching, metadata conflict resolution and re-import after deletion await product approval. See [Stage 09.1.1 policies](GAME_INTELLIGENCE.md#source-contracts-and-proposed-import-policies).
+
+The existing SQLite ZIP backup and JSON full-data export include all three tables. Restoring a v0.1.0 ZIP upgrades its staged copy and initializes an empty corpus before replacing live data. See [Backup & Recovery](BACKUP_RECOVERY.md#game-data-compatibility).

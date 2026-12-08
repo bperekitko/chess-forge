@@ -162,3 +162,7 @@ Reset regressions cover completed and partial sessions, confirmation and cancell
 5. Repeat with an older compatible ZIP chosen from disk. Verify a modified ZIP is rejected and an unfinished timer prevents confirmation. Finish the timer and verify restoration succeeds.
 6. Set low automatic retention values and verify daily, weekly and monthly archives occur once per local period as applicable. Verify only the intended types are pruned and manual archives remain.
 7. Download Export All Data while offline. Inspect configuration, identifiers, session and correction records in the JSON. Verify ZIP restoration rejects the JSON file.
+
+## Stage 09.1.1 Game Data Foundation
+
+Backend integration tests cover the released v0.1.0 schema with representative profile, plan, session and history data, pre-migration ZIP, and older ZIP restore. Use prepared standard-chess records to verify full move and source round trips, null metadata, uniqueness during concurrent writes, atomic rollback, SQL constraints, deletion and diagnostic exclusion. Exercise the Backup & Recovery service to verify inclusion of the new tables in ZIP backup/restore and JSON export. Source contract verification is documented separately from these offline tests. See [Game Intelligence](GAME_INTELLIGENCE.md#source-contracts-and-proposed-import-policies).

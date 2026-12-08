@@ -8,7 +8,7 @@ The user accepted the MVP application for daily training, including the Applicat
 
 See the [acceptance and verification record](UI_UX_AUDIT.md#d5--final-uiux-acceptance--approved), [release changes](../CHANGELOG.md), and [installation and update instructions](../README.md#install-and-launch-on-ubuntu).
 
-The user authorized **09.0 — Scope & Specification** for **v0.2.0 — Game Intelligence**. The release order, stage sequence and v0.2.0 boundaries below are **Approved**. The [release specification](GAME_INTELLIGENCE.md) records **Proposed** acceptance criteria and **TBD** decisions. Stage 09.1 and later implementation require separate authorization.
+The user accepted **09.0 — Scope & Specification**, approved the Game Database & Import requirements and stage breakdown for **v0.2.0 — Game Intelligence**, and authorized **09.1.1 — Data Foundation**. Subsequent implementation stages require separate authorization. See the [release specification](GAME_INTELLIGENCE.md).
 
 Approved decisions are recorded in [Architecture](ARCHITECTURE.md), [Data Model](DATA_MODEL.md), [MVP](MVP.md), [Testing](TESTING.md), and [Decisions](DECISIONS.md). Earlier user-specific examples remain excluded; users supply their own profiles, schedules, and optional campaign goals.
 
@@ -25,7 +25,7 @@ Approved decisions are recorded in [Architecture](ARCHITECTURE.md), [Data Model]
 | 06 | Skill Tree Design | Branches, mastery, assessment/reviews, integration, Skills UI, and catalogue/model. | Approved; completed in SKILL_TREE.md. |
 | 07 | Technical Architecture | Stack, platforms, modular monolith/REST, conceptual data, integrations, offline operation, lifecycle, backups, testing, and MVP scope. | Approved; completed. MVP dependencies are pinned. Later implementation details remain TBD. |
 | 08 | MVP Implementation | Deliver the Approved 0.1 requirements in separately authorized stages. | Complete for v0.1.0. See the acceptance breakdown below. |
-| 09 | Game Intelligence | Specify and deliver v0.2.0 in the approved sequence. | 09.0 authorized for documentation. Implementation awaits authorization. |
+| 09 | Game Intelligence | Specify and deliver v0.2.0 in the approved sequence. | 09.0 accepted. 09.1.1 authorized. |
 
 ## Stage 08 Implementation Breakdown
 
@@ -64,8 +64,8 @@ The basic library, streaks, and structured plan import are part of the released 
 
 | Stage | Focus | Status |
 | --- | --- | --- |
-| 09.0 | Scope & Specification | Documentation authorized. Proposed criteria and open decisions are recorded in [Game Intelligence](GAME_INTELLIGENCE.md#090--scope--specification). |
-| 09.1 | Game Database & Import | Awaiting implementation authorization. |
+| 09.0 | Scope & Specification | Accepted by the user. See [Game Intelligence](GAME_INTELLIGENCE.md#090--scope--specification). |
+| 09.1 | Game Database & Import | Requirements and breakdown Approved. |
 | 09.2 | Engine Foundation | Awaiting implementation authorization. |
 | 09.3 | Analysis Pipeline | Awaiting implementation authorization. |
 | 09.4 | Game Explorer | Awaiting implementation authorization. |
@@ -74,6 +74,17 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.7 | Training Position Extraction | Awaiting implementation authorization. |
 | 09.8 | Diagnostic Reports | Awaiting implementation authorization. |
 | 09.9 | Stabilization & Release | Awaiting implementation authorization. |
+
+### Stage 09.1 Breakdown — Approved
+
+| Stage | Focus | Status |
+| --- | --- | --- |
+| 09.1.1 | Data Foundation | Implemented, awaiting code review and user acceptance. |
+| 09.1.2 | PGN Import | Awaiting implementation authorization. |
+| 09.1.3 | Chess.com Integration | Awaiting implementation authorization. |
+| 09.1.4 | Lichess Integration | Awaiting implementation authorization. |
+| 09.1.5 | Import UI/UX | Awaiting implementation authorization. |
+| 09.1.6 | Acceptance & Integration | Awaiting implementation authorization. |
 
 ## Remaining Proposed and TBD Decisions
 

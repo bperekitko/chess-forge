@@ -290,9 +290,23 @@ Deliver releases in this order: v0.1.0 Training Foundation (released), v0.2.0 Ga
 
 v0.2.0 includes game import, synchronization and local storage, Stockfish integration, game analysis and exploration, performance and time analytics, weakness detection, verified training position extraction, and diagnostic reports. Defer the Personal Puzzle Bank, interactive position training, spaced repetition, and automatic position assignment to v0.3.0. Preserve the Training Foundation and all five product principles. The separation lets the user inspect and verify evidence before positions become part of a practice workflow.
 
-The [09.0–09.9 sequence](ROADMAP.md#stage-09-implementation-breakdown--approved-sequence) is Approved. The user authorized documentation for 09.0 only. [Game Intelligence](GAME_INTELLIGENCE.md) records Proposed stage acceptance criteria and TBD decisions on product behavior, analytical rules, implementation, persistence and UI/UX. D-025 and D-026 remain the approved functional design. D-047 supersedes the earlier open release assignments for the explicitly scoped capabilities.
+The [09.0–09.9 sequence](ROADMAP.md#stage-09-implementation-breakdown--approved-sequence) is Approved. The initial authorization covered 09.0 specification. D-048 records its acceptance and the subsequent implementation authorization. [Game Intelligence](GAME_INTELLIGENCE.md) records Proposed stage acceptance criteria and TBD decisions on product behavior, analytical rules, implementation, persistence and UI/UX. D-025 and D-026 remain the approved functional design. D-047 supersedes the earlier open release assignments for the explicitly scoped capabilities.
 
 Source: the user's Stage 09.0 brief and approved Game Intelligence roadmap and release boundaries.
+
+## D-048 — Game Database & Import Requirements and Stage Breakdown — Approved
+
+The user accepted Stage 09.0 and approved Chess.com, Lichess and local multi-game PGN sources for standard chess. Configure sources under **Settings → Game Sources**. Reuse the optional Chess.com profile username after user confirmation and identify the user explicitly in each PGN import. Default the initial online import to the latest 100 rated Rapid games and allow the game count, time control and date range to be configured. Synchronize at startup and on manual request.
+
+Use source identifiers and game content for duplicate detection. Store original PGN, structured game records and source references in SQLite. Preserve missing data, support intentional deletion and diagnostic exclusion, and cover game data in backup, restore and full export. Keep imports independent of engine analysis.
+
+The user approved the [09.1 breakdown](ROADMAP.md#stage-091-breakdown--approved) and authorized 09.1.1 only. See [Game Intelligence](GAME_INTELLIGENCE.md#091--game-database--import).
+
+## D-049 — Game Persistence and Provenance — Implemented, Awaiting Acceptance
+
+Use a local logical game UUID and a separate one-to-many set of source references. Require an owning profile, a confirmed playing color and a primary source that belongs to the same logical game. Preserve the decoded original PGN and available source metadata per reference. Store a contiguous main line in SAN and UCI with optional positions and reported clock data. Keep notes and diagnostic inclusion independent of source records. A provider identifier is unique within its source namespace. Content comparison produces candidates and does not imply a unique historical occurrence.
+
+Use an additive Alembic revision. Whole-database ZIP backups and the existing all-table JSON export cover game records without a new archive or export version. Legal-move verification belongs to the import boundary. The data foundation requires no python-chess dependency. See the [physical schema](DATA_MODEL.md#stage-0911-game-data-foundation--implemented) and [proposed importer policies](GAME_INTELLIGENCE.md#source-contracts-and-proposed-import-policies).
 
 ## Pending Decisions
 

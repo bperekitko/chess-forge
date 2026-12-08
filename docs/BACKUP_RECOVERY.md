@@ -44,3 +44,7 @@ The archive must be from the same or an older supported application version and 
 ## Open-format export
 
 Export All Data downloads `chessforge-data-v1.json`. It reads all tables and schema metadata within one explicit SQLite read transaction, so the file represents one consistent database snapshot. It includes the source schema revision, application version, export timestamp and a map of application database tables to records, retaining identifiers, original plan versions, exercise data, history changes and cross-table relationships. It is an interchange export. Use a ZIP backup for restoration.
+
+## Game data compatibility
+
+Stage 09.1.1 stores game metadata and user notes, moves, diagnostic flags, all source references and original PGNs in the same SQLite database. ZIP v1 captures them in its existing snapshot. JSON data export v1 includes `game`, `game_move` and `game_source`, retaining source relationships, exact stored PGN text and null values. The Alembic revision in the manifest or export identifies the schema. Restore of a v0.1.0 archive migrates the staging database before replacing live data. The released v0.1.0 application cannot restore archives with the newer revision. Backup retention and the existing archive size limit still apply to game data.

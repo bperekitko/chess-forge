@@ -4,7 +4,7 @@
 
 Stage **05 — Game Analyzer Design** is completed. This document records approved functional and analytical concepts. Stage **06 — Skill Tree Design** is completed. See [Skill Tree Design](SKILL_TREE.md). For release boundaries and implementation stages, see [Game Intelligence](GAME_INTELLIGENCE.md) and the [roadmap](ROADMAP.md).
 
-The Quick/Standard/Deep profile depths and 0–100 priority scale are **Proposed**. Exact metrics, thresholds, formulas, installation mechanisms, and export schemas remain **TBD**. Stage 07 approves the stack and [MVP 0.1](MVP.md), which excludes game synchronization, Stockfish installation/analysis, automated diagnostics, report generation, and Puzzle Bank. Stage 09.0 records the approved v0.2.0 boundaries and authorizes documentation only.
+The Quick/Standard/Deep profile depths and 0–100 priority scale are **Proposed**. Exact metrics, thresholds, formulas, installation mechanisms, and export schemas remain **TBD**. Stage 07 approves the stack and [MVP 0.1](MVP.md), which excludes game synchronization, Stockfish installation/analysis, automated diagnostics, report generation, and Puzzle Bank. The user accepted Stage 09.0 and authorized the Stage 09.1.1 data foundation. See the [approved import requirements](GAME_INTELLIGENCE.md#091--game-database--import).
 
 ## Functional Architecture — Approved
 

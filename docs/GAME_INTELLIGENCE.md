@@ -2,7 +2,7 @@
 
 ## Status and Scope
 
-**Approved** records explicit user direction or existing approved requirements. **Proposed** marks candidate deliverables or acceptance criteria that require approval. **TBD** marks an unresolved decision. Stage 09.0 authorizes specification work. The approved stage sequence does not authorize implementation of 09.1–09.9 or constitute acceptance of the release. See [D-047](DECISIONS.md#d-047--game-intelligence-release-boundaries-and-sequence) and the [roadmap](ROADMAP.md#stage-09-implementation-breakdown--approved-sequence).
+**Approved** records explicit user direction or existing approved requirements. **Proposed** marks candidate deliverables or acceptance criteria that require approval. **TBD** marks an unresolved decision. The user accepted Stage 09.0 and authorized implementation of Stage 09.1.1. The approved stage sequence requires separate authorization for subsequent implementation stages. See [D-047](DECISIONS.md#d-047--game-intelligence-release-boundaries-and-sequence) and the [roadmap](ROADMAP.md#stage-09-implementation-breakdown--approved-sequence).
 
 ### Release objectives — Approved
 
@@ -34,9 +34,11 @@ Use the Analysis navigation entry and its Overview, Games, Performance, Weakness
 
 ## Implementation stages
 
-The order and stage names are **Approved**. Dependencies below identify prerequisite outputs and applicable designs within that sequence. Deliverables describe the proposed stage allocation for the approved release capabilities. Acceptance criteria are **Proposed** and should be confirmed before implementing the affected behavior. No product defaults, analytical thresholds, formats beyond the approved format list, or physical schemas are selected here.
+The order and stage names are **Approved**. Dependencies below identify prerequisite outputs and applicable designs within that sequence. Deliverables describe the proposed stage allocation for the approved release capabilities. Acceptance criteria are **Proposed** and should be confirmed before implementing the affected behavior. Stage 09.1 records the subsequently approved import requirements. Analytical thresholds and the other stage-specific proposals remain open.
 
 ### 09.0 — Scope & Specification
+
+**Accepted** by the user.
 
 - **Objective** — Translate the approved release boundaries and stage order into a release-specific specification.
 - **Dependencies** — Released v0.1.0, the user's Stage 09.0 brief and the approved product, Game Analyzer, UX, architecture and test designs.
@@ -46,11 +48,34 @@ The order and stage names are **Approved**. Dependencies below identify prerequi
 
 ### 09.1 — Game Database & Import
 
-- **Objective** — Establish an offline-readable local corpus with reliable source identity and repeatable imports.
-- **Dependencies** — 09.0 and approved import identity, synchronization and migration behavior. Verify current public integration contracts before implementation.
-- **Proposed deliverables** — PGN import including over-the-board games, public Chess.com and Lichess adapters, incremental startup/manual synchronization, configurable initial sample with the approved default of the latest 100 rated Rapid games, duplicate handling, and diagnostics inclusion state. Preserve original PGN, complete moves, available clocks, ratings, time control/increment, result/termination, date, opening/ECO, source identity and user notes. Provide the data and filters needed by Game Explorer.
-- **Exclusions** — Engine analysis during import, private-source authentication, and inferred ratings, clocks or game classifications when inputs are missing.
-- **Proposed acceptance** — Import representative public-source and offline PGN fixtures. Repeating an import or synchronization preserves a single logical game under the approved identity rules. Network errors, rate limits, malformed files and interrupted retries preserve committed games. An upgrade from representative v0.1.0 data preserves existing records.
+**Approved requirements**
+
+- Import standard chess games from Chess.com, Lichess and local multi-game PGN files. Identify the user explicitly during PGN import.
+- Configure sources under **Settings → Game Sources**. Offer to reuse the existing Chess.com profile username after confirmation.
+- Default the initial online import to the latest 100 rated Rapid games. Allow changes to game count, time control and date range. Synchronize at startup and on manual request.
+- Compare source identifiers and game content for deduplication. Support intentional deletion and diagnostic exclusion.
+- Store original PGN and structured game records locally in SQLite. Preserve unavailable metadata and include the new data in backup, recovery and full-data export. Keep import independent of engine analysis.
+
+The [approved breakdown](ROADMAP.md#stage-091-breakdown--approved) is 09.1.1 Data Foundation, 09.1.2 PGN Import, 09.1.3 Chess.com Integration, 09.1.4 Lichess Integration, 09.1.5 Import UI/UX and 09.1.6 Acceptance & Integration.
+
+#### 09.1.1 — Data Foundation
+
+**Approved acceptance** covers preservation of v0.1.0 data during migration, structured games and moves, multiple source references per logical game, explicit missing metadata, invalid records rejected, diagnostic exclusion with source data retained, round-trip backups and complete exports, and regression checks for the existing MVP.
+
+**Proposed 09.1 integration acceptance** covers representative public-source and offline PGN fixtures. Repeating an import or synchronization preserves a single logical game under the agreed identity rules. Network errors, rate limits, malformed files and interrupted retries preserve committed games.
+
+**Status** — Implemented, awaiting code review and user acceptance. See the [schema and migration](DATA_MODEL.md#stage-0911-game-data-foundation--implemented).
+
+##### Source contracts and proposed import policies
+
+- **Chess.com contract.** The player archive lists monthly URLs. The monthly JSON supplies the game URL, final PGN and final FEN, rule identifier, end time in Unix seconds and per-color player records. Start time is documented as Daily-only in the monthly archive. Chess.com documents player UUIDs in the live archive and does not guarantee a top-level game UUID in the monthly contract. The monthly contract describes ratings after the game, so the import adapter must verify the meaning of rating fields before comparing sources or labeling them as pre-game ratings. [Chess.com PubAPI](https://www.chess.com/news/view/published-data-api#pubapi-endpoint-games-archive)
+- **Lichess contract.** The user-games endpoint streams PGN or NDJSON. NDJSON supplies case-sensitive game `id`, variant, speed, creation and last-move timestamps, player data and status. `pgnInJson=true` requests the original PGN alongside structured data. Initial FEN, opening, winner and clock fields can be absent. Keep `lastMoveAt` distinct from a confirmed game end time and verify clock units and per-ply alignment before mapping observations to milliseconds. [User export endpoint](https://raw.githubusercontent.com/lichess-org/api/master/doc/specs/tags/games/api-games-user-username.yaml), [game response schema](https://raw.githubusercontent.com/lichess-org/api/master/doc/specs/schemas/GameJson.yaml)
+- **Identity — Proposed.** Use the exact Lichess NDJSON `id`. For Chess.com accept a recognized public game URL and use `live:<id>` or `daily:<id>` from its path, with the original URL retained. Validate path aliases against provider fixtures before shipping. Unrecognized or missing online identifiers go to an import error for review. For a local file use `sha256:<exact-file-bytes digest>:<one-based game ordinal>` as an occurrence key and record the basename and ordinal. File renames preserve that key. Edits and repeated identical games at different ordinals yield distinct occurrence keys.
+- **Deduplication — Proposed.** An existing provider identifier is checked first. If its ordered moves and initial position agree, treat an unchanged observation as a repeat. Send discrepancies to conflict handling. Cross-source matching requires equality of canonical initial FEN and the complete ordered UCI main line, both player names compared by color after Unicode NFC normalization, trim and case-folding, and positive independent evidence of the same occurrence. Propose matching a verified game URL or matching a fully specified game date, both known start times within 60 seconds and the same known result. Opposite selected user colors, contradictory known results, missing evidence or more than one candidate require explicit confirmation before linking. Retain independent games even when they have identical moves. The 60-second allowance and identity rules require approval.
+- **Metadata conflicts — Proposed.** Preserve existing primary structured data, notes and exclusion state by default. Keep each distinct source's PGN and metadata. Surface conflicting known values with their sources and leave unknown fields unavailable until a source is explicitly adopted for them. If a repeat of the same provider identifier contains different source data, keep the committed snapshot and surface the discrepancy before any replacement. Source revisions and per-field provenance would require a separately agreed migration if the importer needs to retain revised snapshots for the same provider key.
+- **Deletion — Proposed.** Require deliberate confirmation before deleting a logical game locally. Delete its moves, all source references and notes together. Keep existing user-owned backups and previous exports under their current retention rules. Propose allowing explicit PGN re-import but skipping deleted games during automatic online synchronization. The design for suppression, the behavior of manual sync after deletion, and handling existing derived results require approval. The repository currently implements the atomic deletion primitive. Diagnostic exclusion is a separate reversible setting and retains the game and evidence.
+
+`chess==2.0.0` (python-chess) is a candidate for the PGN stage. Its published Python requirement is 3.11+ and it declares Python 3.12 support, with SAN, UCI, FEN, PGN parsing and move legality APIs. An isolated smoke test using the published wheel passed PGN reading, position and move legality checks, SAN and UCI on Python 3.12.3. The package is GPL-3.0-or-later. The v0.1.0 repository was distributed without a project-wide license file. A dependency pin needs the PGN-stage fixture tests and a decision on licensing and distribution. The data foundation uses the existing stack. [Package metadata and license](https://pypi.org/project/chess/2.0.0/), [v0.1.0 distribution terms](../README.md#licensing-and-distribution)
 
 ### 09.2 — Engine Foundation
 
@@ -120,9 +145,9 @@ The order and stage names are **Approved**. Dependencies below identify prerequi
 
 | Area and stage | Status | Decision |
 | --- | --- | --- |
-| Source and account setup (09.1) | **TBD** | How to select, confirm and change source identities, including use of the optional existing Chess.com username and how to identify the player in PGN. Decide user-visible import summaries, configuration and how much history to retrieve beyond the approved configurable initial default. Startup and manual sync remain approved. |
-| Synchronization and game identity (09.1) | **TBD** | Verify API contracts, pagination, cache and rate limits. Decide cursors, retries, overlap, partial failures, provider updates, cross-source/PGN deduplication and conflicting metadata. Define the handling of unsupported variants, malformed inputs and incomplete metadata. |
-| Game storage and data ownership (09.1–09.9) | **TBD** | Tables and cardinalities, source and move IDs, canonical identity/constraints, provenance and nullability, retention and intentional deletion, and effects of corrections/exclusions on derived results. Decide managed files versus database storage, full-data export coverage, migration, backward restore compatibility and archive size limits within the approved backup strategy. |
+| Source and account setup (09.1) | **TBD** | Design the account confirmation and PGN player-selection interactions, import summaries and retrieval beyond the approved configurable initial default. |
+| Synchronization and game identity (09.1) | **TBD** | Decide pagination, caching, rate limits, cursors, retries, handling of incomplete or malformed records, and how the importers apply the proposed identity and conflict policies. |
+| Game storage and data ownership (09.1–09.9) | **TBD** | Decide retention and re-import behavior after intentional deletion, effects of corrections and exclusions on derived results, and any future changes to the archive size limit. |
 | Engine integration and distribution (09.2, 09.9) | **TBD** | Exact pinned dependencies and compatible Stockfish versions/builds, discovery and acquisition/update verification, trust and licensing requirements, supported platforms, installation method, and resource defaults/limits. |
 | Engine profile depths (09.3) | **Proposed** | Quick 14, Standard 18 and Deep 24 are candidates from the approved design document's proposal. Benchmark reliability and resource use before selecting defaults. The separate diagnostic CLI's settings and thresholds do not establish production defaults. |
 | Analysis and job semantics (09.3) | **TBD** | Critical positions, move classifications, WDL/centipawn handling at decision boundaries, mate transitions, comparable and equivalent analysis settings, engine fingerprints, queue and result versioning, cancellation, resumable checkpoints and retry/reanalysis policies. |
