@@ -4,6 +4,7 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime
 from functools import partial
 from time import time, time_ns
+from typing import Literal
 from uuid import UUID
 
 from anyio import to_thread
@@ -40,7 +41,9 @@ logger = logging.getLogger(__name__)
 BATCH_SIZE = 20
 DAY_MS = 86_400_000
 OVERLAP_MS = 7 * DAY_MS
+HISTORY_WINDOW_MS = 30 * DAY_MS
 RECONFIRM = "The Lichess account identity changed. Confirm the account again."
+ScanMode = Literal["initial", "recent", "historical"]
 
 
 def _day_ms(day: date) -> int:
@@ -198,22 +201,26 @@ class Lichess(SyncRuntime[Repository]):
 
     async def _synchronize(self, account: Account, player: Player, epoch: int) -> None:
         state, filters = account.state, account.filters
-        initial = state.watermark_ms is None
         upper = state.scan_until_ms
         assert upper is not None
         requested_lower = _day_ms(filters.since) if filters.since else 0
+        history_before = None
         if state.watermark_ms is not None:
-            lower = max(
+            recent_lower = max(
                 requested_lower, state.watermark_ms - OVERLAP_MS, state.initial_floor_ms or 0
             )
-            if state.cursor_ms is not None:
-                lower = max(lower, state.cursor_ms)
+            lower = max(recent_lower, state.cursor_ms or 0)
+            if lower <= upper:
+                await self._scan(account, player, epoch, lower, upper, mode="recent")
+            history_floor = max(requested_lower, account.created_at_ms, state.initial_floor_ms or 0)
+            history_before = await self._scan_history(
+                account, player, epoch, floor=history_floor, recent_lower=recent_lower
+            )
         else:
-            lower = requested_lower
             if state.cursor_ms is not None:
                 upper = min(upper, state.cursor_ms)
-        if lower <= upper:
-            await self._scan(account, player, epoch, lower, upper, initial=initial)
+            if requested_lower <= upper:
+                await self._scan(account, player, epoch, requested_lower, upper, mode="initial")
 
         def finish(value: State) -> None:
             value.status = "completed"
@@ -223,12 +230,46 @@ class Lichess(SyncRuntime[Repository]):
             value.cursor_ms = None
             value.scan_until_ms = None
             value.selected_ids = []
+            value.history_before_ms = history_before
+            value.history_cursor_ms = None
 
         await self._change(account.generation, epoch, finish)
 
+    async def _scan_history(
+        self, account: Account, player: Player, epoch: int, *, floor: int, recent_lower: int
+    ) -> int | None:
+        state = account.state
+        before = state.history_before_ms if state.history_before_ms is not None else recent_lower
+        if before <= floor:
+            return None
+        lower = max(floor, before - HISTORY_WINDOW_MS)
+        if state.history_before_ms is None:
+            # Pin the window before reading it so a retry uses the same exclusive boundary.
+            await self._change(
+                account.generation, epoch, lambda value: setattr(value, "history_before_ms", before)
+            )
+        await self._scan(
+            account,
+            player,
+            epoch,
+            max(lower, state.history_cursor_ms or 0),
+            before - 1,
+            mode="historical",
+        )
+        return lower if lower > floor else None
+
     async def _scan(
-        self, account: Account, player: Player, epoch: int, lower: int, upper: int, *, initial: bool
+        self,
+        account: Account,
+        player: Player,
+        epoch: int,
+        lower: int,
+        upper: int,
+        *,
+        mode: ScanMode,
     ) -> None:
+        initial = mode == "initial"
+        cursor = "history_cursor_ms" if mode == "historical" else "cursor_ms"
         previous: int | None = None
         lines: list[Line] = []
 
@@ -239,7 +280,7 @@ class Lichess(SyncRuntime[Repository]):
                 ]
             )
             return await self.db(
-                partial(self._apply, account.generation, observations, initial=initial),
+                partial(self._apply, account.generation, observations, mode=mode),
                 write=True,
                 epoch=epoch,
             )
@@ -261,7 +302,7 @@ class Lichess(SyncRuntime[Repository]):
                         await self._change(
                             account.generation,
                             epoch,
-                            lambda value: setattr(value, "cursor_ms", None),
+                            lambda value: setattr(value, cursor, None),
                         )
                         raise ProviderError(
                             "Lichess stream violated the requested timestamp order."
@@ -281,10 +322,11 @@ class Lichess(SyncRuntime[Repository]):
         observations: list[Observation],
         connection: Connection,
         *,
-        initial: bool,
+        mode: ScanMode,
     ) -> bool:
         account = self.repo.current(connection, generation)
         state, progress = account.state, account.state.progress
+        initial = mode == "initial"
         selected = set(state.selected_ids)
         for item in observations:
             progress.scanned += 1
@@ -317,7 +359,10 @@ class Lichess(SyncRuntime[Repository]):
                                     )
                                 )
             if item.end is not None:
-                state.cursor_ms = item.end
+                if mode == "historical":
+                    state.history_cursor_ms = item.end
+                else:
+                    state.cursor_ms = item.end
             if (
                 initial
                 and item.game is not None

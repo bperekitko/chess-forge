@@ -108,53 +108,56 @@ def _with_clocks(
     if not moves:
         return moves
     pgn_clocks = [move.clock_remaining_ms for move in moves]
+    precise: list[int | None] = [None] * len(moves)
+    if value is not None:
+        if isinstance(value, list) and len(value) <= len(moves) + 1:
+            for index, raw in enumerate(value[: len(moves)]):
+                clock = _integer(raw, 2**31 - 1)
+                if clock is not None:
+                    precise[index] = clock * 10
+                elif raw is not None:
+                    warnings.append(f"Invalid NDJSON clock observation at ply {index + 1}.")
+        else:
+            warnings.append("Lichess clock array could not be aligned.")
 
-    def without_array() -> tuple[Move, ...]:
-        if not black_start or all(clock is None for clock in pgn_clocks):
-            return moves
-        # The provider's PGN exporter can shift clock tags on Black-start games.
-        warnings.append("Black-start PGN clocks lacked a verified NDJSON alignment.")
-        return tuple(move.model_copy(update={"clock_remaining_ms": None}) for move in moves)
+    def agrees(ndjson: int, pgn: int) -> bool:
+        return pgn in {ndjson, (ndjson + 500) // 1000 * 1000}
 
-    if value is None or value == []:
-        return without_array()
-    if not isinstance(value, list) or len(value) > len(moves) + 1:
-        warnings.append("Lichess clock array could not be aligned.")
-        return without_array()
-    clocks: list[int | None] = []
-    for clock in value:
-        measured = _integer(clock, 2**31 - 1)
-        if measured is None and clock is not None:
-            warnings.append("Invalid Lichess clock array entry.")
-            return without_array()
-        clocks.append(measured)
-
-    def agreement(observations: list[int | None]) -> tuple[int, int]:
-        pairs = [
-            (clock, pgn)
-            for clock, pgn in zip(clocks, observations, strict=False)
-            if clock is not None and pgn is not None
+    layouts = [pgn_clocks]
+    if black_start and pgn_clocks[0] is None:
+        # Lichess PGN can render Black-start clock tags one ply later. Matching
+        # observations can identify the layout even if other readings conflict.
+        layouts.append([*pgn_clocks[1:], None])
+        supported = [
+            layout
+            for layout in layouts
+            if any(
+                ndjson is not None and pgn is not None and agrees(ndjson, pgn)
+                for ndjson, pgn in zip(precise, layout, strict=True)
+            )
         ]
-        mismatches = sum(
-            pgn not in {clock * 10, (clock + 50) // 100 * 1000} for clock, pgn in pairs
-        )
-        return mismatches, len(pairs)
-
-    aligned = pgn_clocks
-    if black_start:
-        # ClockHistory starts with the first mover. PgnDump can annotate it one ply later.
-        shifted = [*pgn_clocks[1:], None]
-        if pgn_clocks[0] is None and agreement(shifted)[0] == 0:
-            aligned = shifted if agreement(shifted)[1] else [None] * len(moves)
-    if agreement(aligned)[0]:
-        warnings.append("Lichess clock array disagrees with PGN clock annotations.")
-        return without_array()
+        if len(supported) == 1:
+            layouts = supported
 
     result = []
-    for index, move in enumerate(moves):
-        precise = clocks[index] if index < len(clocks) else None
-        value_ms = precise * 10 if precise is not None else aligned[index]
-        result.append(move.model_copy(update={"clock_remaining_ms": value_ms}))
+    for index, (move, ndjson) in enumerate(zip(moves, precise, strict=True)):
+        pgn_values = {layout[index] for layout in layouts}
+        if ndjson is not None:
+            conflicts = [pgn for pgn in pgn_values if pgn is not None and not agrees(ndjson, pgn)]
+            clock = None if conflicts else ndjson
+            if conflicts:
+                reason = (
+                    "disagree"
+                    if len(pgn_values) == 1
+                    else "could disagree under uncertain alignment"
+                )
+                warnings.append(f"Lichess NDJSON and PGN clocks {reason} at ply {move.ply}.")
+        elif len(pgn_values) == 1:
+            clock = layouts[0][index]
+        else:
+            clock = None
+            warnings.append(f"Black-start PGN clock alignment is uncertain at ply {move.ply}.")
+        result.append(move.model_copy(update={"clock_remaining_ms": clock}))
     return tuple(result)
 
 

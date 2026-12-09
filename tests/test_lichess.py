@@ -30,7 +30,7 @@ from backend.modules.games.lichess.client import NDJSON, LichessClient, Line, Pl
 from backend.modules.games.lichess.game import observe
 from backend.modules.games.lichess.models import Account, Confirmation, Filters, State
 from backend.modules.games.lichess.repository import Repository
-from backend.modules.games.lichess.service import DAY_MS, OVERLAP_MS, Lichess
+from backend.modules.games.lichess.service import DAY_MS, HISTORY_WINDOW_MS, OVERLAP_MS, Lichess
 from backend.modules.games.models import Color, Game
 from backend.modules.games.online_models import ReviewDecision
 from backend.modules.games.online_repository import Conflict
@@ -312,6 +312,83 @@ async def test_filters_and_incremental_overlap_boundaries(
 
 
 @pytest.mark.anyio
+async def test_history_rotates_and_picks_up_late_correspondence_within_initial_floor(
+    setup: tuple[Lichess, APIStub, Path],
+) -> None:
+    service, api, _ = setup
+    await confirm(service, count=2, time_class="correspondence", since=date(2025, 1, 1))
+    first = NOW - 65 * DAY_MS
+    api.records["alice"] = [
+        game(1, BASE, speed="correspondence"),
+        game(2, first, speed="correspondence"),
+    ]
+    assert (await run(service)).initial_floor_ms == first
+    # The newer historical window is visited before either late game becomes public.
+    initial_requests = len(api.streams())
+    state = await run(service)
+    frontier = NOW - OVERLAP_MS - HISTORY_WINDOW_MS
+    assert state.history_before_ms == frontier
+    assert len(api.streams()) == initial_requests + 2
+    assert int(api.streams()[-1].url.params["since"]) == frontier - 1
+    assert int(api.streams()[-1].url.params["until"]) == NOW - OVERLAP_MS
+
+    late_older = game(3, NOW - 50 * DAY_MS, speed="correspondence")
+    late_newer = game(4, NOW - 14 * DAY_MS, speed="correspondence")
+    for record in (late_older, late_newer):
+        record["lastMoveAt"] = NOW - 10
+    api.records["alice"].extend(
+        [
+            late_older,
+            late_newer,
+            game(5, first - 1, speed="correspondence"),
+            game(6, NOW - 48 * DAY_MS, speed="blitz"),
+            game(7, NOW - 48 * DAY_MS, speed="correspondence", rated=False),
+        ]
+    )
+    state = await run(service)
+    assert state.history_before_ms is None and state.progress.imported == 1
+    assert int(api.streams()[-1].url.params["since"]) == first - 1
+    assert int(api.streams()[-1].url.params["until"]) == frontier
+    assert saved(service, gid(3)) is not None and saved(service, gid(4)) is None
+    assert all(saved(service, gid(i)) is None for i in (5, 6, 7))
+
+    assert (await run(service)).progress.imported == 1
+    assert saved(service, gid(4)) is not None
+    assert (await run(service)).progress.imported == 0
+
+
+@pytest.mark.anyio
+async def test_interrupted_historical_window_resumes_at_inclusive_tie(
+    setup: tuple[Lichess, APIStub, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    service, api, _ = setup
+    wall = NOW // 1000
+    monkeypatch.setattr("backend.modules.games.lichess.service.BATCH_SIZE", 1)
+    monkeypatch.setattr("backend.modules.games.lichess.service.time", lambda: wall)
+    await confirm(service, time_class="correspondence")
+    await run(service)
+    stamp = NOW - 15 * DAY_MS
+    api.records["alice"] = [game(i, stamp, speed="correspondence") for i in (1, 2)]
+    api.interrupt_at = 2
+    state = await run(service)
+    assert state.status == "retry"
+    assert state.watermark_ms == NOW and state.cursor_ms is None
+    assert state.history_before_ms == NOW - OVERLAP_MS and state.history_cursor_ms == stamp
+    assert saved(service, gid(1)) is not None and saved(service, gid(2)) is None
+    assert state.retry_at is not None
+    wall = state.retry_at
+    api.interrupt_at = None
+    api.records["alice"].reverse()
+
+    state = await run(service)
+    assert state.status == "completed" and state.progress.imported == 2
+    assert state.history_cursor_ms is None and saved(service, gid(2)) is not None
+    assert int(api.streams()[-1].url.params["until"]) == NOW - OVERLAP_MS
+    assert int(api.streams()[-1].url.params["since"]) == stamp - 1
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("partial", [False, True])
 async def test_interrupted_stream_resumes_inclusively_at_committed_ties(
     setup: tuple[Lichess, APIStub, Path], monkeypatch: pytest.MonkeyPatch, partial: bool
@@ -336,7 +413,7 @@ async def test_interrupted_stream_resumes_inclusively_at_committed_ties(
     wall = state.retry_at
     state = await run(service)
     assert state.status == "completed" and state.progress.imported == 3
-    assert int(api.streams()[-1].url.params["since"]) == BASE - 1
+    assert int(api.streams()[-2].url.params["since"]) == BASE - 1
     assert all(saved(service, gid(i)) is not None for i in range(1, 4))
 
 
@@ -460,6 +537,47 @@ def test_clock_alignment_and_missing_observations() -> None:
     fallback = observe(Line(1, standard), profile, player, filters).game
     assert fallback is not None
     assert [move.clock_remaining_ms for move in fallback.moves] == [599000, None]
+
+
+@pytest.mark.anyio
+async def test_clock_conflict_keeps_both_sources_and_only_clears_affected_ply(
+    setup: tuple[Lichess, APIStub, Path],
+) -> None:
+    service, api, _ = setup
+    await confirm(service)
+    conflict, missing = game(1), game(2)
+    conflict["clocks"] = [58225, 57831]
+    missing["clocks"] = [None, 57831]
+    api.records["alice"] = [conflict, missing]
+    status = await run(service)
+    contested, partial = saved(service, gid(1)), saved(service, gid(2))
+    assert contested is not None and partial is not None
+    assert [move.clock_remaining_ms for move in contested.moves] == [None, 578310]
+    assert [move.clock_remaining_ms for move in partial.moves] == [599000, 578310]
+    assert contested.primary_source.original_pgn == conflict["pgn"]
+    metadata = contested.primary_source.source_metadata
+    assert metadata is not None
+    original = metadata["provider"]
+    assert isinstance(original, dict) and original["clocks"] == conflict["clocks"]
+    (warning,) = status.progress.record_warnings
+    assert warning.external_id == gid(1) and "disagree at ply 1" in warning.reason
+
+
+def test_black_start_uses_agreeing_anchor_despite_later_clock_conflict() -> None:
+    custom = game(1, custom=True, color="black")
+    custom["clocks"] = [59925, 58463, 58000]
+    custom["pgn"] = custom["pgn"].replace("} 1-0", "} 2... Nf6 {[%clk 0:09:10]} 1-0")
+    custom["moves"] += " Nf6"
+    board = chess.Board(custom["lastFen"])
+    custom["lastMove"] = board.push_san("Nf6").uci()
+    custom["lastFen"] = board.fen()
+    item = observe(Line(1, custom), uuid4(), Player("alice", "alice", CREATED), Filters())
+    assert item.error is None and item.game is not None
+    assert [move.clock_remaining_ms for move in item.game.moves] == [599250, None, 580000]
+    metadata = item.game.primary_source.source_metadata
+    assert metadata is not None and metadata["warnings"] == [
+        "Lichess NDJSON and PGN clocks disagree at ply 2."
+    ]
 
 
 @pytest.mark.anyio

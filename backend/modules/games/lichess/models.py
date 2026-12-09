@@ -67,6 +67,8 @@ class State(JobState):
     watermark_ms: int | None = None
     scan_until_ms: int | None = None
     cursor_ms: int | None = None
+    history_before_ms: int | None = None
+    history_cursor_ms: int | None = None
     progress: Progress = Field(default_factory=Progress)
 
 
