@@ -165,6 +165,10 @@ Stage 09.1.6 queues import confirmations, online persistence and training-sessio
 
 Stockfish integration belongs to a later release, not MVP 0.1.
 
+Stage 09.2.1 uses the existing HTTPX and python-chess dependencies on Ubuntu Linux x86-64. The installer uses bounded HTTPS requests to the official GitHub repository and follows asset redirects only to approved GitHub release storage. It stages versioned files under the application data directory, extracts the expected binary and notices without following archive paths or links, validates UCI identity and readiness with a process-group deadline, then publishes the directory and commits the selection. Existing working versions remain available for explicit rollback. Discovery never launches a file. UCI validation runs a trusted existing executable only after explicit authorization and does not provide a sandbox.
+
+The restore gate admits the final filesystem publication and metadata commit. A restore invalidates pending activation, preserves the file system, and marks restored references for revalidation. Missing files and offline release lookups are independent of startup and training. See the [local API contracts](GAME_INTELLIGENCE.md#0921--engine-discovery--installation).
+
 ### ChatGPT
 
 Use file-based integration rather than direct OpenAI API integration.

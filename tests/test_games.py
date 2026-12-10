@@ -24,7 +24,7 @@ from backend.modules.planner.models import TrainingPlan
 from backend.modules.profile.schema import Configuration
 from backend.modules.session.models import ExerciseCommand, ExerciseRecord, StartSession
 
-HEAD_REVISION = "0012_lichess"
+HEAD_REVISION = "0013_local_engines"
 PREVIOUS_REVISION = "0009_bonus_sessions"
 INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 PGN = '[White "Test Player"]\r\n[Black "?"]\r\n\r\n1. e4 {[%clk 0:15:00]} e5 *\r\n'
@@ -317,6 +317,8 @@ async def test_v010_training_data_survives_upgrade_and_older_backup_restore(tmp_
             before_tables = before["tables"]
             assert isinstance(before_tables, dict)
             assert current["tables"] == before_tables | {
+                "engine_installation": [],
+                "engine_selection": [],
                 "game": [],
                 "game_source": [],
                 "chess_com_account": [],

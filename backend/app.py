@@ -15,6 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from backend.api.backup import backup_router
 from backend.api.calendar import calendar_router
 from backend.api.chess_com import chess_com_router
+from backend.api.engines import engine_router
 from backend.api.game_sources import game_sources_router
 from backend.api.health import health_router
 from backend.api.library import library_router
@@ -31,6 +32,9 @@ from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database
 from backend.modules.backup.archive import APP_VERSION
 from backend.modules.backup.service import ERRORS, BackupService
+from backend.modules.engines.releases import Releases
+from backend.modules.engines.service import Engines
+from backend.modules.engines.store import EngineStore
 from backend.modules.games.chess_com.client import ChessComClient
 from backend.modules.games.chess_com.repository import Repository as ChessComRepository
 from backend.modules.games.chess_com.service import ChessCom
@@ -129,6 +133,8 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
             games = GameStore(engine)
             app.state.game_sources_revision = uuid4()
             app.state.pgn_import = PGNImport(games, profiles)
+            engines = Engines(EngineStore(engine), database.parent, gate, Releases())
+            app.state.engines = engines
             chess_com = ChessCom(ChessComRepository(games, profiles), ChessComClient(), gate)
             app.state.chess_com = chess_com
             lichess = Lichess(LichessRepository(games, profiles), LichessClient(), gate)
@@ -143,6 +149,7 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
                 yield
             finally:
                 stop.set()
+                await engines.close()
                 await periodic
                 await startup
                 await game_sync
@@ -168,6 +175,7 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
         app.state.pgn_import.clear()
         app.state.chess_com.invalidate()
         app.state.lichess.invalidate()
+        app.state.engines.invalidate()
 
     app.include_router(backup_router(engine, initialize, after_restore))
     app.include_router(chess_com_router())
@@ -180,6 +188,7 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
     app.include_router(plan_transfer_router())
     app.include_router(pgn_import_router())
     app.include_router(game_sources_router())
+    app.include_router(engine_router())
     if frontend is not None:
 
         async def app_shell() -> FileResponse:

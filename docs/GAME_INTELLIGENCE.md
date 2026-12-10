@@ -200,7 +200,7 @@ The approved Game Sources prototype guides Settings → Game Sources. The worksp
 
 #### 09.1.6 — Acceptance & Integration
 
-**Status** — Implemented. Awaiting code review and user acceptance.
+**Status** — Accepted by the user after [Quality #46](https://github.com/bperekitko/chess-forge/actions/runs/48541036778). Stage 09.1 is complete.
 
 The [integration audit](TESTING.md#stage-0916-acceptance-and-integration) verifies Chess.com, Lichess and offline PGN import together with the released Training Foundation. The corpus stores replayable standard-chess moves and original evidence for later analysis. Diagnostic consumers must preserve unavailable values, distinguish normalized fields from provider evidence, and respect diagnostic exclusion. The stage adds write coordination for concurrent import and session mutations. The existing source contracts, selection rules and schema revision remain in effect. Engine integration requires separate authorization.
 
@@ -211,6 +211,33 @@ The [integration audit](TESTING.md#stage-0916-acceptance-and-integration) verifi
 - **Proposed deliverables** — Existing-engine detection, official-source acquisition when absent, update controls in Settings, CPU and memory configuration, and engine identification and diagnostics for use by 09.3.
 - **Exclusions** — Remote analysis services, game-analysis queue, scoring thresholds, and any unapproved engine version, packaging mechanism or platform support claim.
 - **Proposed acceptance** — Exercise detection, configuration and UCI communication with controlled fixtures and a supported real Stockfish build. Check offline analysis of a known position, unavailable and incompatible engine states, failed acquisition/update and resource limits. Confirm basic training remains usable without an engine.
+
+The [approved sequence](ROADMAP.md#stage-092-breakdown--approved) is 09.2.1 Engine Discovery & Installation, 09.2.2 UCI Engine Service, 09.2.3 Resource Configuration, 09.2.4 Engine UI/UX, and 09.2.5 Acceptance & Integration.
+
+#### 09.2.1 — Engine Discovery & Installation
+
+**Status** — Implemented. Awaiting code review and user acceptance.
+
+Ubuntu Linux x86-64 is the validated platform. Discovery presents the saved selection first, then managed installations, absolute PATH entries named `stockfish`, and conventional Ubuntu locations. Discovery reads paths and fingerprints without launching executables. Select an existing trusted native Linux x86-64 Stockfish executable explicitly. A missing, changed, invalid, incompatible, unavailable or unvalidated selection stays selected and carries its status. The API does not fall back to another executable automatically.
+
+Read only the official Stockfish GitHub Releases repository for stable release metadata. Prefer the Linux x86-64 Universal asset, which dispatches internally and contains a baseline x86-64 build. For the verified legacy Ubuntu naming scheme, match AVX2, BMI2, SSE4.1/POPCNT or baseline to flags common to the visible CPUs. Prefer the portable AVX2 variant when both AVX2 and BMI2 archives are offered. The stage does not infer a CPU's performance from its model name. [Stockfish 19 assets](https://github.com/official-stockfish/Stockfish/releases/expanded_assets/sf_19), [Stockfish 19 build targets](https://github.com/official-stockfish/Stockfish/blob/sf_19/src/Makefile), [Stockfish 18 assets](https://github.com/official-stockfish/Stockfish/releases/expanded_assets/sf_18)
+
+| Method and path | Contract |
+| --- | --- |
+| `GET /api/engines` | Host platform and CPU flags, selected installation and its availability, and latest in-process operation. |
+| `GET /api/engines/discovery` | Ordered candidates with path, origin, status, explanation when available, and stored identity when registered. |
+| `GET /api/engines/releases/latest` | Latest stable tag and version, official URLs, and the compatible asset name, size, variant and optional archive SHA-256. A null asset means that the release has no supported binary for the host. |
+| `GET /api/engines/updates` | Latest release plus the selected managed release and a nullable update comparison. External selections with unknown release provenance have no automatic comparison. |
+| `POST /api/engines/selection` | Require an absolute `path` and `confirmed: true`. Validate and select a trusted external executable. |
+| `POST /api/engines/installations` | Require an official stable `tag` and `confirmed: true`. Install or update to that exact tag and activate on success. |
+| `POST /api/engines/rollback` | Require a managed `installation_id` and `confirmed: true`. Revalidate that existing fingerprint and select it. This route also revalidates a restored managed selection. |
+| `GET /api/engines/operations/{id}` | Return the latest operation's phase, status, timestamps, actual download bytes and known total, result installation ID, or failure code and message. |
+
+Mutations return `202` with an operation ID. A concurrent mutation returns `409`, invalid inputs return `422`, and unavailable release metadata can return `503`. A missing or expired in-process operation ID returns `404`. Status reads and training work offline. Acquisition and validation run in the background. The process retains the latest operation until the next mutation or restart. Settings UI, analytical UCI calls and resource controls are assigned to later stages.
+
+Install under the application data directory without privilege elevation. Download with a 120-second deadline and a 128 MiB compressed limit. Check an available GitHub SHA-256 digest and retain it separately from the executable fingerprint. A missing publisher digest yields a local fingerprint only. ZIP/database backups and full-data exports carry installation references, selections and digests. After restore, a matching file needs a fresh explicit UCI validation before the API reports it available. Use external selection again for an external path or the stored installation ID for a managed path.
+
+Stockfish source headers specify GPL-3.0-or-later. ChessForge acquires a copy for the user's local use from the official release on request. Managed installs retain the license, available author and readme notices, and the matching upstream source URL. The repository and backups carry no engine binaries or archives. Any future distribution that conveys binaries requires separate authorization and GPL compliance review, including applicable notices and Corresponding Source obligations. Existing project terms and the pinned python-chess dependency remain in force. [Stockfish license and sources](https://github.com/official-stockfish/Stockfish/tree/sf_19), [GPL-3.0-or-later](https://spdx.org/licenses/GPL-3.0-or-later.html)
 
 ### 09.3 — Analysis Pipeline
 

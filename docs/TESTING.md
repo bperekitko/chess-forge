@@ -207,7 +207,7 @@ Review regressions simulate a background review count change while an older prov
 
 ## Stage 09.1.6 Acceptance and Integration
 
-**Status** — Implemented. Awaiting code review and user acceptance. Stage 09.1.5 was accepted after manual verification and [Quality #45](https://github.com/bperekitko/chess-forge/actions/runs/48538751873) completed successfully for `80bfe794`.
+**Status** — Accepted by the user after Quality #46. Stage 09.1.5 was accepted after manual verification and [Quality #45](https://github.com/bperekitko/chess-forge/actions/runs/48538751873) completed successfully for `80bfe794`.
 
 ### Coverage and findings
 
@@ -257,3 +257,15 @@ Settings timing includes the summary and both provider status requests. Training
 - Existing limits remain relevant. Online history is bounded by the initial selection and provider reconciliation windows. Ambiguous source identity still needs review. Some incomplete or contradictory upstream records stay unavailable. PGN previews and receipts expire and are cleared on restart or restore. Large corpus measurements use multiple supported PGN batches.
 - On the target desktop, verify startup and manual sync against a confirmed account for each provider, then run one training exercise with synchronization active. Import an annotated multi-game PGN twice and verify duplicate counts. On a disposable database, resolve one review, explicitly restore one intentionally deleted game, and inspect a ZIP restore and JSON export.
 - Provider/schema revisions, derived analysis after deletion, and diagnostic scoring remain separate decisions. The development push is separate from public release authorization and licensing review.
+
+## Stage 09.2.1 Stockfish Discovery and Installation
+
+Acceptance tests use controlled GitHub HTTPX streams, temporary SQLite, fixture tarballs and a disposable UCI peer. Verify discovery order, explicit confirmation, platform and CPU features, stable release metadata, timeouts, interrupted streams, GitHub redirect restrictions, digest checks and rejected archive entries. Verify UCI identity, readiness, shutdown, timeout and process cleanup. Exercise activation rollback on failure, replacement only after validation, version rollback, fingerprint changes, concurrent mutation rejection, restoration during installation, and training while Stockfish is absent or unavailable offline.
+
+The bounded live check on Ubuntu 24.04.4 LTS x86-64 installed **Stockfish 19** (`sf_19`) through the backend API from `stockfish-linux-x86-64-universal.tar.gz`. GitHub advertised 81,388,977 bytes and archive SHA-256 `9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f`. The installation matched the archive digest, reported `Stockfish 19` over UCI, responded to readiness, and terminated cleanly. The installed ELF fingerprint was `0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19`. The API confirmed the active selection and the training dashboard responded. [Stockfish 19](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19)
+
+A second disposable installation masked optional CPU flags and selected the **Stockfish 18** baseline `stockfish-ubuntu-x86-64.tar`. It downloaded 114,391,040 bytes, matched GitHub's archive digest, reported `Stockfish 18` over UCI and recorded executable fingerprint `7a44d64fd877ee888a5160349827563444e1935ca6c1095d0f8e0859d57101c7`. Discrete AVX2, BMI2 and SSE4.1/POPCNT selection uses deterministic CPU fixtures and was checked against official asset names and build rules. [Stockfish 18](https://github.com/official-stockfish/Stockfish/releases/tag/sf_18)
+
+The final local run passed 222 pytest tests, 28 Vitest tests, 11 Chromium tests, dependency checks, lint, formatting, type checks and the frontend production build. The UCI probe uses the existing `chess==2.0.0` pin.
+
+For manual acceptance on Ubuntu, inspect discovery and confirm a trusted executable or the available stable release. Verify the selected identity and digest, verify that an offline update check leaves selection available, and restore an engine metadata backup in a disposable directory. Confirm a missing executable or a reference awaiting revalidation leaves training accessible.
