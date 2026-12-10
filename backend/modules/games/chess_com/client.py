@@ -16,6 +16,9 @@ BASE = "https://api.chess.com/pub/player/"
 USERNAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 MONTH = re.compile(r"(?:19|20)[0-9]{2}/(?:0[1-9]|1[0-2])")
 GAME_PATH = re.compile(r"/game/(live|daily)/([1-9][0-9]{0,19})")
+GAME_UUID_PATH = re.compile(
+    r"/game/(live|daily)/([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})",
+)
 MAX_ARCHIVE_BYTES = 16 * 1024**2
 MAX_SMALL_BYTES = 256 * 1024
 JSON_OBJECT = TypeAdapter(dict[str, JsonValue])
@@ -31,22 +34,40 @@ def username(value: str) -> str:
     return value.lower()
 
 
-def game_identifier(value: str) -> str:
+def _official_game_path(value: str) -> str:
     try:
         url = urlsplit(value)
     except ValueError:
         raise ValueError("Invalid Chess.com game URL.") from None
-    match = GAME_PATH.fullmatch(url.path)
     if (
         url.scheme != "https"
         or url.netloc not in {"www.chess.com", "chess.com"}
         or url.query
         or url.fragment
-        or not match
         or value != f"https://{url.netloc}{url.path}"
     ):
         raise ValueError("Invalid Chess.com game URL.")
+    return url.path
+
+
+def game_identifier(value: str) -> str:
+    match = GAME_PATH.fullmatch(_official_game_path(value))
+    if not match:
+        raise ValueError("Invalid Chess.com game URL.")
     return f"{match[1]}:{match[2]}"
+
+
+def pgn_link_matches(link: str, identity: str, game_uuid: JsonValue) -> bool:
+    path = _official_game_path(link)
+    if numeric := GAME_PATH.fullmatch(path):
+        return f"{numeric[1]}:{numeric[2]}" == identity
+    alternate = GAME_UUID_PATH.fullmatch(path)
+    return (
+        alternate is not None
+        and alternate[1] == identity.partition(":")[0]
+        and isinstance(game_uuid, str)
+        and alternate[2].lower() == game_uuid.lower()
+    )
 
 
 def game_urls(external_id: str) -> tuple[str, str]:

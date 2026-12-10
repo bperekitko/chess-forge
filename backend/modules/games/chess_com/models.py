@@ -18,6 +18,7 @@ TimeClass = Literal["bullet", "blitz", "rapid", "daily"]
 TIME_CLASSES = {"bullet", "blitz", "rapid", "daily"}
 RatingFilter = Literal["rated", "unrated", "any"]
 SOURCE_ID = r"^(?:live|daily):[1-9][0-9]{0,19}$"
+ARCHIVE_PARSER_REVISION = 2
 
 
 class Filters(Model):
@@ -70,6 +71,7 @@ class Progress(Model):
 
 
 class State(JobState):
+    archive_parser_revision: int = 1
     current_month: str | None = None
     initial_complete: bool = False
     initial_selected: int = 0

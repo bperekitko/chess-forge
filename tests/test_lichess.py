@@ -62,7 +62,9 @@ def game(
     speed: str = "rapid",
     rated: bool = True,
     custom: bool = False,
+    clock: tuple[int, int] = (600, 5),
 ) -> dict[str, Any]:
+    base, increment = clock
     identity = gid(number)
     url = f"https://lichess.org/game/{identity}"
     dt = datetime.fromtimestamp(stamp // 1000, UTC)
@@ -83,7 +85,7 @@ def game(
         f'[White "{white}"]\n[Black "{black}"]\n[Result "1-0"]\n'
         f'[Site "{url}"]\n[GameId "{identity}"]\n'
         f'[UTCDate "{dt:%Y.%m.%d}"]\n[UTCTime "{dt:%H:%M:%S}"]\n'
-        '[WhiteElo "1500"]\n[BlackElo "1600"]\n[TimeControl "600+5"]\n'
+        f'[WhiteElo "1500"]\n[BlackElo "1600"]\n[TimeControl "{base}+{increment}"]\n'
         '[Opening "King\'s Pawn Game"]\n[ECO "C20"]\n'
         f"{extra}\n{played} 1-0\n"
     )
@@ -103,7 +105,7 @@ def game(
         "moves": " ".join(notation),
         "lastFen": board.fen(),
         "lastMove": last_move.uci(),
-        "clock": {"initial": 600, "increment": 5, "totalTime": 800},
+        "clock": {"initial": base, "increment": increment, "totalTime": base + 40 * increment},
         "opening": {"eco": "C20", "name": "King's Pawn Game", "ply": 2},
         "pgn": text,
     }
@@ -274,6 +276,33 @@ async def test_default_latest_100_and_case_sensitive_ids(
     assert saved(service, gid(106)) is not None and saved(service, gid(106).lower()) is not None
     assert saved(service, gid(103)) is None and saved(service, gid(104)) is None
     assert api.streams()[0].url.params["sort"] == "dateDesc"
+
+
+@pytest.mark.anyio
+async def test_rapid_sync_imports_increment_and_no_increment_games(
+    setup: tuple[Lichess, APIStub, Path],
+) -> None:
+    service, api, _ = setup
+    await confirm(service)
+    clocks = [(600, 0), (600, 5), (900, 5), (900, 10)]
+    api.records["alice"] = [
+        *(game(index, BASE + index, clock=clock) for index, clock in enumerate(clocks, 1)),
+        game(5, BASE + 5, speed="classical", clock=(1800, 0)),
+    ]
+
+    state = await run(service)
+
+    assert state.progress.imported == len(clocks)
+    assert state.progress.malformed == 0
+    for index, (base, increment) in enumerate(clocks, 1):
+        stored = saved(service, gid(index))
+        assert stored is not None
+        assert (stored.time_class, stored.initial_clock_ms, stored.increment_ms) == (
+            "rapid",
+            base * 1000,
+            increment * 1000,
+        )
+    assert saved(service, gid(5)) is None
 
 
 @pytest.mark.anyio

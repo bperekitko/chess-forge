@@ -185,7 +185,12 @@ Automated coverage uses deterministic HTTPX transports. Verify account confirmat
 Review regressions simulate username reassignment, cancellation during player validation, reconfirmation of the original or replacement account, and continued suppression during an account identity mismatch. Restoration tests reopen previously skipped, linked and kept reviews after an account switch and verify that an archive timeout, a write rollback or an occupied provider identifier leaves suppression in place.
 
 
+The Chess.com PGN Link regression covers matching UUIDs, mismatched UUIDs, absent UUIDs, wrong game types and foreign hosts. A legacy checkpoint test verifies that synchronization fetches historical archive bodies again and retains stored notes. A bounded public API check on 2026-12-10 normalized all 219 games in the Hikaru December archive and the 23 November games in the Erik archive, including Daily and rated Rapid. The adapter excluded one cross-month mirror from the second response.
+
+
 ## Stage 09.1.4 Lichess Integration
+
+Both online providers have regression fixtures for Rapid at 10+0, 10+5, 15+5 and 15+10. The Chess.com test also includes 2+12, which qualifies through increment. The Lichess test verifies that 30+0 classified as Classical stays outside its Rapid selection.
 
 Use deterministic HTTPX streams for anonymous account confirmation, reassignment, latest-eligible selection, inclusive UTC dates, incremental overlap and ties. Interrupt streams mid-record and after a committed record to verify cursor replay. Include malformed NDJSON and PGNs, unsupported variants, rate limits, timeouts, missing clocks and Black-start alignment. Check verified links, exact-ID conflicts, ambiguous decisions, canonical preferences, explicit restoration and linked-provider deletion. Run providers simultaneously and restore a database during both background requests. Confirm the application starts offline, training stays available and migration, ZIP recovery and full export retain committed records. Run the existing Chess.com and PGN suites.
 

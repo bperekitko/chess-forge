@@ -6,7 +6,13 @@ from sqlalchemy import Column, Connection, MetaData, Table, Uuid, select
 from sqlalchemy.dialects.sqlite import insert
 
 from backend.modules.games.chess_com.client import Cache, Player, game_urls
-from backend.modules.games.chess_com.models import Account, Filters, State, Suppression
+from backend.modules.games.chess_com.models import (
+    ARCHIVE_PARSER_REVISION,
+    Account,
+    Filters,
+    State,
+    Suppression,
+)
 from backend.modules.games.online_repository import Conflict as Conflict
 from backend.modules.games.online_repository import Interrupted as Interrupted
 from backend.modules.games.online_repository import OnlineRepository
@@ -84,7 +90,7 @@ class Repository(OnlineRepository):
             username=player.username,
             confirmed_at=int(time()),
             filters=filters,
-            state=State(),
+            state=State(archive_parser_revision=ARCHIVE_PARSER_REVISION),
         )
         if current is None:
             connection.execute(self.accounts.insert(), self._values(account))
@@ -106,7 +112,7 @@ class Repository(OnlineRepository):
                 .values(filters=filters.model_dump(mode="json"))
             )
         else:
-            state = State()
+            state = State(archive_parser_revision=ARCHIVE_PARSER_REVISION)
             if account.state.status == "reconfirmation_required":
                 state.status = account.state.status
                 state.error = account.state.error
@@ -138,6 +144,19 @@ class Repository(OnlineRepository):
             .where(self.accounts.c.profile_id == account.profile_id)
             .values(**self._values(account))
         )
+
+    def refresh_archive_parser(self, connection: Connection, generation: UUID) -> Account:
+        account = self.current(connection, generation)
+        if account.state.archive_parser_revision < ARCHIVE_PARSER_REVISION:
+            # Old checkpoints may describe archives parsed by the previous policy.
+            account.state = State(
+                archive_parser_revision=ARCHIVE_PARSER_REVISION,
+                status="running",
+                started_at=account.state.started_at,
+                succeeded_at=account.state.succeeded_at,
+            )
+            self._replace(connection, account)
+        return account
 
     def save_state(self, connection: Connection, generation: UUID, state: State) -> None:
         rows = connection.execute(

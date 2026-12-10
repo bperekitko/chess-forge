@@ -6,7 +6,7 @@ from uuid import UUID
 import chess
 from pydantic import JsonValue
 
-from backend.modules.games.chess_com.client import game_identifier, username
+from backend.modules.games.chess_com.client import game_identifier, pgn_link_matches, username
 from backend.modules.games.chess_com.models import TIME_CLASSES, Filters
 from backend.modules.games.models import Color, Game, GameSource
 from backend.modules.games.pgn import MAX_FILE_BYTES, game_sections, parse_game
@@ -201,7 +201,7 @@ def normalize(
     tags = source_data.get("tags")
     if isinstance(tags, dict) and isinstance(link := tags.get("Link"), str):
         try:
-            if game_identifier(link) != identity:
+            if not pgn_link_matches(link, identity, record.get("uuid")):
                 raise InvalidGame("Chess.com URL disagrees with the PGN Link tag.")
         except ValueError:
             raise InvalidGame("Invalid or contradictory Chess.com PGN Link tag.") from None

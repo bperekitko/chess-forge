@@ -181,6 +181,11 @@ class ChessCom(SyncRuntime[Repository]):
             account = await self._change(generation, epoch, begin)
             account = await self._verify_account(account, epoch)
             if account.state.status != "reconfirmation_required":
+                account = await self.db(
+                    lambda connection: self.repo.refresh_archive_parser(connection, generation),
+                    write=True,
+                    epoch=epoch,
+                )
                 await self._sync(account, epoch)
         except asyncio.CancelledError:
 

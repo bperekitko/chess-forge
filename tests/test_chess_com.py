@@ -305,6 +305,32 @@ async def test_initial_latest_100_are_selected_by_end_time_and_filter(
 
 
 @pytest.mark.anyio
+async def test_rapid_sync_imports_increment_and_no_increment_games(
+    setup: tuple[ChessCom, PubAPI, Path],
+) -> None:
+    service, api, _ = setup
+    await save_account(service)
+    clocks = ["600", "600+5", "900+5", "900+10", "120+12"]
+    api.months["alice"] = {
+        "2025/03": [
+            record(index, "2025-03-08", minute=index, clock=clock)
+            for index, clock in enumerate(clocks, 1)
+        ]
+    }
+
+    state = await run(service)
+
+    assert state.progress.imported == len(clocks)
+    assert state.progress.malformed == 0
+    for index, clock in enumerate(clocks, 1):
+        game_id = service.repo.games.find_by_source("chess_com", f"live:{index}")
+        assert game_id is not None
+        stored = service.repo.games.get(game_id)
+        assert stored is not None
+        assert (stored.time_class, stored.time_control) == ("rapid", clock)
+
+
+@pytest.mark.anyio
 async def test_repeated_sync_keeps_selection_boundary_for_games_tied_on_end_time(
     setup: tuple[ChessCom, PubAPI, Path],
 ) -> None:
@@ -518,6 +544,95 @@ def local_game(service: ChessCom, text: str, *, color: Any = "white") -> Any:
     selected = preview.files[0].games[0]
     importer.confirm(preview.token, confirm_game(selected, color))
     return selected.entry_id
+
+
+def with_uuid_link(game: dict[str, Any]) -> dict[str, Any]:
+    identity = "43735ca7-eda4-11f1-85e4-2495a101000f"
+    link = game["url"].rsplit("/", 1)[0] + "/" + identity
+    return {
+        **game,
+        "uuid": identity,
+        "pgn": game["pgn"].replace(f'[Link "{game["url"]}"]', f'[Link "{link}"]'),
+    }
+
+
+@pytest.mark.anyio
+async def test_uuid_pgn_links_preserve_numeric_identity_and_reject_contradictions(
+    setup: tuple[ChessCom, PubAPI, Path],
+) -> None:
+    service, api, _ = setup
+    await save_account(service, time_class=None)
+    valid = with_uuid_link(record(1, "2025-03-08"))
+    daily = with_uuid_link(
+        record(2, "2025-03-08", kind="daily", time_class="daily", clock="1/86400")
+    )
+    absent = with_uuid_link(record(3, "2025-03-08"))
+    del absent["uuid"]
+    different_uuid = with_uuid_link(record(4, "2025-03-08"))
+    different_uuid["uuid"] = "cdc1bed1-eda1-11f1-aeab-4da91a01000f"
+    wrong_kind = with_uuid_link(record(5, "2025-03-08"))
+    wrong_kind["pgn"] = wrong_kind["pgn"].replace("/game/live/", "/game/daily/")
+    foreign = with_uuid_link(record(6, "2025-03-08"))
+    foreign["pgn"] = foreign["pgn"].replace("www.chess.com/game/", "example.com/game/")
+    wrong_number = record(7, "2025-03-08")
+    wrong_number["pgn"] = wrong_number["pgn"].replace("/game/live/7", "/game/live/99")
+    api.months["alice"] = {
+        "2025/03": [valid, daily, absent, different_uuid, wrong_kind, foreign, wrong_number]
+    }
+
+    state = await run(service)
+    assert state.progress.imported == 2 and state.progress.malformed == 5
+    for provider_id, observed in (("live:1", valid), ("daily:2", daily)):
+        identity = service.repo.games.find_by_source("chess_com", provider_id)
+        assert identity is not None
+        saved = service.repo.games.get(identity)
+        assert saved is not None
+        assert saved.primary_source.original_pgn == observed["pgn"]
+        assert saved.primary_source.source_url == observed["url"]
+    for number in range(3, 8):
+        assert service.repo.games.find_by_source("chess_com", f"live:{number}") is None
+
+
+@pytest.mark.anyio
+async def test_legacy_archive_checkpoint_is_rebuilt_once_after_uuid_link_fix(
+    setup: tuple[ChessCom, PubAPI, Path],
+) -> None:
+    service, api, _ = setup
+    await save_account(service, count=3)
+    latest = "alice/games/2025/03"
+    older = "alice/games/2025/01"
+    api.cache[latest] = api.cache[older] = {
+        "Cache-Control": "public, max-age=3600",
+        "ETag": '"unchanged"',
+    }
+    api.months["alice"] = {"2025/01": [], "2025/03": [record(1, "2025-03-08")]}
+    previous = await run(service)
+    assert previous.initial_complete and previous.initial_selected == 1
+    original = service.repo.games.find_by_source("chess_com", "live:1")
+    assert original is not None
+    assert service.repo.games.set_notes(original, "Keep these notes")
+    with service.repo.engine.begin() as connection:
+        connection.execute(
+            service.repo.accounts.update().values(
+                state=previous.model_dump(mode="json", exclude={"archive_parser_revision"})
+            )
+        )
+    api.months["alice"]["2025/01"] = [with_uuid_link(record(2, "2025-01-08"))]
+    api.requests.clear()
+
+    recovered = await run(service)
+    assert recovered.progress.imported == 1 and recovered.progress.duplicate == 1
+    assert recovered.initial_complete and recovered.initial_selected == 2
+    assert latest in api.paths() and older in api.paths()
+    assert all("if-none-match" not in request.headers for request in api.requests)
+    assert service.repo.games.find_by_source("chess_com", "live:2") is not None
+    preserved = service.repo.games.get(original)
+    assert preserved is not None and preserved.notes == "Keep these notes"
+
+    api.requests.clear()
+    await run(service)
+    assert latest not in api.paths() and older not in api.paths()
+    assert total(service) == 2
 
 
 @pytest.mark.anyio
