@@ -366,3 +366,9 @@ Selection uses UTC creation time, a seven-day recent overlap and one rotating hi
 ## D-053 — Game Sources Interface — Approved
 
 The user approved the Game Sources visual and functional design and authorized Stage 09.1.5. Use the approved interactive Game Sources prototype and the existing Dark Forge Settings workspace. Present unique game totals, independent provider accounts and synchronization, local PGN previews and confirmations, provider review queues and explicit restoration. Display backend-reported states and limits. See [Stage 09.1.5](GAME_INTELLIGENCE.md#0915--import-uiux) for the implementation and contract.
+
+The user accepted Stage 09.1.5 after code review and successful manual verification. The final corrective commit `80bfe794` passed [Quality #45](https://github.com/bperekitko/chess-forge/actions/runs/48538751873), including backend, frontend and browser checks.
+
+## D-054 — Game Database & Import Stabilization — Approved
+
+The user authorized Stage 09.1.6 to verify the three import paths together, audit stored evidence and recovery, measure representative local workloads, and fix acceptance-blocking defects. The 5,000-game test exposed SQLite writer contention. Import confirmations, provider batches and training-session mutations use a shared write transaction reservation on the application engine. Readers keep their WAL snapshots. Existing database constraints, restore coordination and identity rules remain in force. See the [integration audit](TESTING.md#stage-0916-acceptance-and-integration). Stage 09.1.6 awaits code review and user acceptance.

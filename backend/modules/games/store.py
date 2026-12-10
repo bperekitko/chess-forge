@@ -1,12 +1,14 @@
 import hashlib
 import json
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
 
 from sqlalchemy import JSON, Column, Connection, Engine, MetaData, Table, Uuid, false, func, select
 
+from backend.database.connection import write_transaction
 from backend.modules.games.models import Color, Game, GameSource, Move, Provider
 
 
@@ -74,9 +76,12 @@ class GameStore:
         with self.engine.begin() as connection:
             self.insert_game(connection, game)
 
-    def lock_for_import(self, connection: Connection) -> None:
-        # Acquire SQLite's write reservation before rechecking the preview.
-        connection.execute(self.games.update().where(false()).values(id=self.games.c.id))
+    @contextmanager
+    def import_transaction(self) -> Iterator[Connection]:
+        with write_transaction(self.engine) as connection:
+            # Reserve the SQLite write lock before reading identity candidates or checkpoints.
+            connection.execute(self.games.update().where(false()).values(id=self.games.c.id))
+            yield connection
 
     def insert_game(self, connection: Connection, game: Game) -> None:
         connection.execute(

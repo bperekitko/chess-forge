@@ -1,5 +1,6 @@
 import asyncio
 import json
+import sqlite3
 from collections.abc import AsyncIterator
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -12,7 +13,7 @@ import httpx
 import pytest
 from backup_helpers import pre_update_snapshot
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import Connection
+from sqlalchemy import Connection, event, text
 from test_chess_com import PubAPI
 from test_chess_com import record as chess_com_record
 from test_chess_com import save_account as save_chess_com
@@ -709,8 +710,17 @@ async def test_simultaneous_provider_writes_and_atomic_multi_source_suppression(
     online = chess_com_record(1, "2025-03-17", owner="alice", opponent="Other-1", clock="600+5")
     # Independent URLs from both providers already exist in the original local PGN.
     chess_url = online["url"]
-    local_pgn = original["pgn"].replace("[GameId", f'[Link "{chess_url}"]\n[GameId')
+    local_pgn = (
+        original["pgn"]
+        .replace("[GameId", f'[Link "{chess_url}"]\n[GameId')
+        .replace("[%clk 0:09:59]", "[%clk 0:09:59] [%emt 0:00:02.500]")
+    )
     identity = local_game(service, local_pgn)
+    store = service.repo.games
+    assert store.set_notes(identity, "Retain the annotated source.")
+    assert store.set_diagnostic_inclusion(identity, included=False)
+    canonical = store.get(identity)
+    assert canonical is not None
     api.records["alice"] = [original]
     pubapi.months["alice"] = {"2025/03": [online]}
     try:
@@ -720,6 +730,27 @@ async def test_simultaneous_provider_writes_and_atomic_multi_source_suppression(
         result = saved(service, gid(1))
         assert result and result.id == identity
         assert service.repo.games.find_by_source("chess_com", "live:1") == identity
+        assert result.model_dump(exclude={"additional_sources"}) == canonical.model_dump(
+            exclude={"additional_sources"}
+        )
+        assert result.user_color == "white" and result.time_control == "600+5"
+        assert result.started_at_ms == BASE and result.ended_at_ms is None
+        assert (result.white_rating, result.black_rating) == (1500, 1600)
+        assert result.primary_source.original_pgn.strip() == local_pgn.strip()
+        evidence = {source.provider: source for source in result.additional_sources}
+        assert evidence["chess_com"].original_pgn == online["pgn"]
+        assert evidence["lichess"].original_pgn == original["pgn"]
+        assert all(source.source_metadata for source in evidence.values())
+        board = chess.Board(result.initial_fen)
+        for move in result.moves:
+            legal = board.parse_uci(move.uci)
+            assert board.san(legal) == move.san
+            board.push(legal)
+            assert board.fen(en_passant="fen") == move.fen_after
+        assert [(move.clock_remaining_ms, move.elapsed_ms) for move in result.moves] == [
+            (599_000, 2500),
+            (None, None),
+        ]
         await service.delete_game(identity)
         assert [x.external_id for x in await chess_com.suppressions(0, 10)] == ["live:1"]
         assert [x.external_id for x in await service.suppressions(0, 10)] == [gid(1)]
@@ -728,6 +759,9 @@ async def test_simultaneous_provider_writes_and_atomic_multi_source_suppression(
         assert await service.restore_game(gid(1)) == "imported"
         assert not await service.suppressions(0, 10)
         assert [x.external_id for x in await chess_com.suppressions(0, 10)] == ["live:1"]
+        with store.engine.connect() as connection:
+            assert connection.execute(text("PRAGMA integrity_check")).scalar_one() == "ok"
+            assert connection.execute(text("PRAGMA foreign_key_check")).first() is None
     finally:
         await chess_com.client.close()
 
@@ -853,6 +887,12 @@ async def test_restore_invalidates_both_provider_streams_and_offline_training(
         assert (await client.post("/api/game-sources/chess-com/sync")).status_code == 202
         await asyncio.wait_for(asyncio.gather(api.entered.wait(), pubapi.entered.wait()), 5)
         assert (await client.get("/api/planner/calendar/dashboard")).is_success
+        local_id = local_game(app.state.lichess, game(9)["pgn"])
+        concurrent_backup = (await client.post("/api/backups", json={})).raise_for_status().json()
+        committed = (await client.get("/api/backups/export")).raise_for_status().json()["tables"]
+        assert [row["id"] for row in committed["game"]] == [local_id.hex]
+        assert committed["chess_com_account"][0]["state"]["status"] == "running"
+        assert committed["lichess_account"][0]["state"]["status"] == "running"
         restored = await client.post("/api/backups/restore", json={"token": token.json()["token"]})
         assert restored.is_success
         api.release.set()
@@ -860,6 +900,17 @@ async def test_restore_invalidates_both_provider_streams_and_offline_training(
         await asyncio.gather(app.state.lichess.task, app.state.chess_com.task)
         assert saved(app.state.lichess, gid(1)) is None
         assert app.state.chess_com.repo.games.find_by_source("chess_com", "live:1") is None
+        assert app.state.lichess.repo.games.get(local_id) is None
+        concurrent_preview = (
+            (await client.post(f"/api/backups/{concurrent_backup['id']}/preview"))
+            .raise_for_status()
+            .json()
+        )
+        (
+            await client.post("/api/backups/restore", json={"token": concurrent_preview["token"]})
+        ).raise_for_status()
+        snapshot = (await client.get("/api/backups/export")).raise_for_status().json()["tables"]
+        assert snapshot == committed
 
 
 @pytest.mark.anyio
@@ -978,6 +1029,65 @@ async def test_date_range_includes_both_utc_day_endpoints(
     assert saved(service, gid(2)) and saved(service, gid(3))
     assert saved(service, gid(1)) is None and saved(service, gid(4)) is None
     assert api.streams()[-1].url.params["until"] == str(BASE + DAY_MS)
+
+
+@pytest.mark.anyio
+async def test_online_writer_waits_for_pgn_confirmation_without_exhausting_sqlite_timeout(
+    setup: tuple[Lichess, APIStub, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    service, api, _ = setup
+    await confirm(service)
+    store = service.repo.games
+    _, _, _, sessions = initialize(store.engine)
+    importer = PGNImport(store, service.repo.profiles)
+    preview = build(importer, upload(game(9)["pgn"]))
+    (entry,) = preview.files[0].games
+    api.records["alice"] = [game(1)]
+    loop = asyncio.get_running_loop()
+    pgn_writing, online_writing = asyncio.Event(), asyncio.Event()
+    release = Event()
+    apply = importer._apply
+    transaction = service._transaction
+
+    @event.listens_for(store.engine, "checkout")
+    def short_timeout(connection: sqlite3.Connection, *_args: Any) -> None:
+        connection.execute("PRAGMA busy_timeout = 10").close()
+
+    def hold_pgn(*args: Any, **kwargs: Any) -> Any:
+        loop.call_soon_threadsafe(pgn_writing.set)
+        assert release.wait(5)
+        return apply(*args, **kwargs)
+
+    def track_online(*args: Any, **kwargs: Any) -> Any:
+        if args[1]:
+            loop.call_soon_threadsafe(online_writing.set)
+        return transaction(*args, **kwargs)
+
+    monkeypatch.setattr(importer, "_apply", hold_pgn)
+    monkeypatch.setattr(service, "_transaction", track_online)
+    pgn_job = asyncio.create_task(
+        asyncio.to_thread(importer.confirm, preview.token, confirm_game(entry, "white"))
+    )
+    checkpoint = None
+    try:
+        await asyncio.wait_for(pgn_writing.wait(), 2)
+        await service.start()
+        await asyncio.wait_for(online_writing.wait(), 2)
+        assert service.task is not None
+        checkpoint = asyncio.create_task(asyncio.to_thread(sessions.checkpoint))
+        done, _ = await asyncio.wait({service.task, checkpoint}, timeout=0.1)
+        assert not done
+        assert (await service.status()).account is not None
+    finally:
+        release.set()
+        await asyncio.wait_for(pgn_job, 2)
+        if checkpoint is not None:
+            await asyncio.wait_for(checkpoint, 2)
+
+    await asyncio.wait_for(service.task, 2)
+    account = (await service.status()).account
+    assert account is not None and account.state.progress.imported == 1
+    assert store.get(entry.entry_id) is not None and saved(service, gid(1)) is not None
 
 
 @pytest.mark.anyio

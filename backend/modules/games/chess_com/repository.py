@@ -61,7 +61,6 @@ class Repository(OnlineRepository):
         return account
 
     def configure(self, connection: Connection, player: Player, filters: Filters) -> Account:
-        self.games.lock_for_import(connection)
         identity = self.profile_id(connection)
         current = self.account(connection)
         if (

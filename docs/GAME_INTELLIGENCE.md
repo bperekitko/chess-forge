@@ -62,7 +62,7 @@ The [approved breakdown](ROADMAP.md#stage-091-breakdown--approved) is 09.1.1 Dat
 
 **Approved acceptance** covers preservation of v0.1.0 data during migration, structured games and moves, multiple source references per logical game, explicit missing metadata, invalid records rejected, diagnostic exclusion with source data retained, round-trip backups and complete exports, and regression checks for the existing MVP.
 
-**Proposed 09.1 integration acceptance** covers representative public-source and offline PGN fixtures. Repeating an import or synchronization preserves a single logical game under the agreed identity rules. Network errors, rate limits, malformed files and interrupted retries preserve committed games.
+**Approved 09.1 integration acceptance** covers representative public-source and offline PGN fixtures. Repeating an import or synchronization preserves a single logical game under the agreed identity rules. Network errors, rate limits, malformed files and interrupted retries preserve committed games.
 
 **Status** — Accepted by the user after code review, manual regression testing and CI Quality #36. See the [schema and migration](DATA_MODEL.md#stage-0911-game-data-foundation--implemented).
 
@@ -189,7 +189,7 @@ Conflicting local operations return `409`. Invalid input returns `422`. Upstream
 
 #### 09.1.5 — Import UI/UX
 
-**Status** — Implemented. Awaiting code review and user visual and functional acceptance.
+**Status** — Accepted by the user after code review, successful manual verification and [CI Quality #45](https://github.com/bperekitko/chess-forge/actions/runs/48538751873) for commit `80bfe794`.
 
 The approved Game Sources prototype guides Settings → Game Sources. The workspace uses the shared application shell, independent provider dialogs and live synchronization status. It supports multi-file PGN previews, explicit playing-color and import decisions, provider-scoped review and suppression queues, and explicit restoration. See the [interface and acceptance checklist](UX_UI.md#stage-0915-game-sources--implemented).
 
@@ -197,6 +197,12 @@ The approved Game Sources prototype guides Settings → Game Sources. The worksp
 - Existing provider review responses expose candidate summaries, their primary source, playing color, start time, and `can_link`. Review detail includes `can_keep_separate`, which accounts for an occupied or suppressed provider ID. Decisions still revalidate against the database at submission.
 - An open review dialog reuses the provider counts from the existing synchronization status reads. A changed count refreshes that provider’s current page. Open evidence and candidate selections stay mounted for rows that remain on the page. A page that becomes empty steps back to the previous page.
 - Game Sources deadlines are 10 seconds for reads and local file loading, 30 seconds for ordinary submissions, and 60 seconds for suppressed-game restoration, which can wait for provider requests. The deadline covers the HTTP response body. An uncertain write releases the dialog and offers a way to check current state. For PGN confirmation, retry sends the same preview token and decisions so the backend can return an existing receipt. Selecting a fresh preview resets decisions.
+
+#### 09.1.6 — Acceptance & Integration
+
+**Status** — Implemented. Awaiting code review and user acceptance.
+
+The [integration audit](TESTING.md#stage-0916-acceptance-and-integration) verifies Chess.com, Lichess and offline PGN import together with the released Training Foundation. The corpus stores replayable standard-chess moves and original evidence for later analysis. Diagnostic consumers must preserve unavailable values, distinguish normalized fields from provider evidence, and respect diagnostic exclusion. The stage adds write coordination for concurrent import and session mutations. The existing source contracts, selection rules and schema revision remain in effect. Engine integration requires separate authorization.
 
 ### 09.2 — Engine Foundation
 

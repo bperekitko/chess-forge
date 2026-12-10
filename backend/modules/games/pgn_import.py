@@ -470,8 +470,7 @@ class PGNImport:
                 if choices == pending.confirmation:
                     return pending.result
                 raise ImportConflict("Preview was already confirmed.")
-            with self.store.engine.begin() as connection:
-                self.store.lock_for_import(connection)
+            with self.store.import_transaction() as connection:
                 identity = self._profile(connection)
                 refreshed = self._classify_batch(
                     connection, identity, pending.preview.files, pending.games

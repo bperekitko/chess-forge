@@ -150,6 +150,8 @@ Every job fetches the public player profile before archive access. A changed sta
 
 Stage 09.1.4 uses the existing HTTPX and PGN parser. Lichess streams public NDJSON with provider-supplied PGN and uses its own account verification, independent recent and rotating historical checkpoints, and rate-limit policy. Both online connectors share reconciliation, review operations, job supervision, retry calculations and bounded database transactions. A single restore gate coordinates SQLite writes. Restoring a backup clears PGN previews and invalidates both connector epochs before either worker can commit a stale reply. Providers can run their network requests concurrently with each other and with training. The [Lichess contracts](GAME_INTELLIGENCE.md#0914--lichess-integration) define its local routes and source semantics.
 
+Stage 09.1.6 queues import confirmations, online persistence and training-session mutations through one write reservation per application database engine. Workers take the reservation before opening a short SQLite write transaction and release it after commit or rollback. The restore gate still admits and drains each database operation. The reservation does not cover provider requests, PGN parsing or reads. SQLite retains responsibility for durable integrity and readers retain WAL snapshots. See the [integration audit](TESTING.md#stage-0916-acceptance-and-integration).
+
 ### Stockfish
 
 - Local UCI process.

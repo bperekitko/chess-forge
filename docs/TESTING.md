@@ -204,3 +204,56 @@ Chromium verifies keyboard Settings navigation, focus return, provider confirmat
 
 
 Review regressions simulate a background review count change while an older provider page and candidate are selected. Check that the other provider is unaffected and unchanged counts leave queue requests idle. Cover deadlines before response headers and during body reads, plus cleanup on navigation. Chromium holds a real PGN confirmation response after the database commits, advances the browser clock, and verifies that the retry uses the same decisions and adds each game once.
+
+## Stage 09.1.6 Acceptance and Integration
+
+**Status** — Implemented. Awaiting code review and user acceptance. Stage 09.1.5 was accepted after manual verification and [Quality #45](https://github.com/bperekitko/chess-forge/actions/runs/48538751873) completed successfully for `80bfe794`.
+
+### Coverage and findings
+
+| Requirement | Verification |
+| --- | --- |
+| Source setup and selection | Chess.com and Lichess integration tests cover explicit account confirmation, stable identity changes, the initial 100 rated Rapid default, custom filters, chronology, archive and timestamp boundaries, repeated sync, and late-arriving games. A shared SQLite test imports a local PGN and concurrently links both online observations using independent URLs. |
+| Local PGN and conflict resolution | PGN parser, confirmation and browser tests cover multi-file selection, encoding, explicit color, legal custom starts, malformed records, conflicting metadata, expired previews and replay of the same confirmation after an uncertain response. Online review tests cover explicit link, keep separate and skip, including stale, occupied or incompatible candidates. |
+| Canonical data and provenance | Check source uniqueness, both player colors, SAN/UCI/FEN replay, ratings and time controls, provider timestamps, nullable observations and per-ply clocks. The shared-game test verifies both online PGNs and the annotated local PGN, unchanged notes and diagnostic exclusion, plus atomic suppression of both online IDs and explicit restoration. Run SQLite integrity and foreign-key checks. |
+| Interruption and recovery | Controlled transports cover offline startup, timeouts, rate limits and retries, interrupted archives and NDJSON, restarting a worker at its saved checkpoint, and a database restore while both providers have pending replies. Create and export a backup while both jobs are active, then verify the restored tables and that stale observations cannot write into the restored database. |
+| Migration and Training Foundation | Generate the source database and ZIP with the tagged v0.1.0 code (`0009_bonus_sessions`), including a profile, custom resource, plan and session record. Upgrade and restore it into `0012_lichess`. All 19 original export tables match, every new game table starts empty, and SQLite checks pass. The full backend and Chromium suites exercise profile, plans, daily and bonus missions, session timers and restart, calendar/history, statistics, library, and backup/recovery. |
+
+The initial 5,000-game rehearsal reproduced `SQLITE_BUSY` when PGN and both providers raced for the database writer. The first import-only coordination pass also exposed an uncoordinated timer checkpoint. Provider writes, PGN confirmations, and regular and bonus session mutations now take the same per-engine write reservation before opening their SQLite transaction. Existing SQLite locking, checkpoints, restore gating and WAL readers retain their roles. A deterministic regression holds a PGN write beyond a deliberately short SQLite busy timeout and verifies that the waiting online write and training checkpoint complete while reads stay available.
+
+A separate bounded smoke test used the real public endpoints and an empty disposable database. Chess.com imported one rated Rapid game from Erik's November 2026 archive. Lichess imported two completed games from German11's public export. A local PGN added a fourth game. Both online jobs completed without record errors or warnings.
+
+The final local quality run passed 205 pytest tests, 28 Vitest tests and 11 Chromium tests. Dependency checks, Ruff lint and formatting, mypy, ESLint, Prettier, TypeScript checking and the production frontend build all passed. The run used an isolated copy of the delivery changes.
+
+### Performance
+
+Measured on Ubuntu 24.04.4 LTS x86-64, Intel Core i9-13900H (20 logical CPUs), 64 GB RAM, Python 3.12.3, SQLite 3.45.1 and Node 24.20.0. Use a fresh process and temporary WAL database for each corpus. Fixtures use 24 legal plies per game, split 40% Chess.com, 40% Lichess and 20% PGN. Initial provider sync and PGN preview/confirm run concurrently, with PGNs in batches of at most 100. A regular training session runs throughout initial import. The incremental run adds one recent game per provider. The benchmark excludes fixture-generation time from timed imports. It makes no public API calls.
+
+```bash
+for count in 100 1000 5000; do
+  PYTHONPATH=. .venv/bin/python tests/benchmark_game_import.py "$count"
+done
+```
+
+| Logical games | Initial wall time | PGN done from start | Incremental wall time | Chess.com archives checked | Lichess records scanned | SQLite | Peak process RSS |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 0.385 s | 0.121 s | 0.165 s | 1 | 41 | 1.09 MiB | 99.70 MiB |
+| 1,000 | 3.765 s | 0.494 s | 1.258 s | 3 | 297 | 7.91 MiB | 128.53 MiB |
+| 5,000 | 32.428 s | 3.395 s | 1.635 s | 3 | 297 | 38.07 MiB | 154.82 MiB |
+
+Each incremental run wrote exactly two new games. Lichess opened two windows per run. Chess.com fetched one archive for the smallest corpus and three per run for the larger corpora. The final database sizes include the two new games and reflect the file after the app closes. RSS includes the fixture process and HTTP stubs.
+
+| Logical games | Settings median / p95 | Training read median / p95 | Timer heartbeat median / max | Settings and training read samples each |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 6.91 / 8.00 ms | 8.83 / 44.37 ms | 56.38 / 56.38 ms | 4 |
+| 1,000 | 5.78 / 239.72 ms | 7.11 / 39.99 ms | 90.29 / 130.64 ms | 37 |
+| 5,000 | 6.49 / 13.86 ms | 5.17 / 9.84 ms | 250.84 / 474.69 ms | 346 |
+
+Settings timing includes the summary and both provider status requests. Training timing covers the calendar dashboard on the local backend. The timer column measures the same keep-alive write used by the browser presence stream. The session continued to run and accumulate time. At idle with an empty corpus, median Settings and training reads were roughly 3–5 ms and median heartbeat was under 2 ms. The measurements are local ASGI latency and do not include browser rendering or provider networks. The 100-game load is brief, with four read samples and one heartbeat. Chromium verifies the interactive workflows separately. These single-run fixtures are representative checks rather than latency guarantees.
+
+### Analysis readiness and manual acceptance
+
+- Imported standard-game histories are ready for a future analysis reader. Preserve the authoritative PGN and provider evidence. Read required fields from the same database snapshot, respect diagnostic exclusion, and carry unknown ratings, times and clocks as unavailable.
+- Existing limits remain relevant. Online history is bounded by the initial selection and provider reconciliation windows. Ambiguous source identity still needs review. Some incomplete or contradictory upstream records stay unavailable. PGN previews and receipts expire and are cleared on restart or restore. Large corpus measurements use multiple supported PGN batches.
+- On the target desktop, verify startup and manual sync against a confirmed account for each provider, then run one training exercise with synchronization active. Import an annotated multi-game PGN twice and verify duplicate counts. On a disposable database, resolve one review, explicitly restore one intentionally deleted game, and inspect a ZIP restore and JSON export.
+- Provider/schema revisions, derived analysis after deletion, and diagnostic scoring remain separate decisions. The development push is separate from public release authorization and licensing review.

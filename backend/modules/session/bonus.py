@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 import sqlalchemy as sa
 from pydantic import Field
 
+from backend.database.connection import write_transaction
 from backend.modules.calendar.service import TrainingCalendar
 from backend.modules.library.models import Resource
 from backend.modules.planner.models import (
@@ -157,7 +158,7 @@ class BonusMissions:
 
     def start(self, data: StartBonus) -> Session:
         table = self.sessions.sessions
-        with self.sessions.engine.begin() as connection:
+        with write_transaction(self.sessions.engine) as connection:
             connection.execute(table.update().where(sa.false()).values(revision=1))
             previous = (
                 connection.execute(

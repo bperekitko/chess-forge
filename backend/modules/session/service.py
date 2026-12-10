@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 import sqlalchemy as sa
 from sqlalchemy.engine import RowMapping
 
+from backend.database.connection import write_transaction
 from backend.modules.library.models import Resource
 from backend.modules.planner.models import DailyMission
 from backend.modules.planner.rules import InvalidPlan, PlannerConflict
@@ -141,7 +142,7 @@ class TrainingSessions:
 
     def start(self, data: StartSession) -> Session:
         table = self.sessions
-        with self.engine.begin() as connection:
+        with write_transaction(self.engine) as connection:
             # SQLite serializes the decision and the writes before we read the active plan.
             connection.execute(table.update().where(sa.false()).values(revision=1))
             previous = (
@@ -232,7 +233,7 @@ class TrainingSessions:
 
     def apply(self, session_id: UUID, command: Command) -> Session:
         table = self.sessions
-        with self.engine.begin() as connection:
+        with write_transaction(self.engine) as connection:
             row = (
                 connection.execute(
                     table.update()
@@ -320,7 +321,7 @@ class TrainingSessions:
     def reset(self, session_id: UUID) -> None:
         table = self.sessions
         finished = sa.and_(table.c.id == session_id, table.c.status.in_(("completed", "partial")))
-        with self.engine.begin() as connection:
+        with write_transaction(self.engine) as connection:
             changes = self.planner.calendar.changes
             connection.execute(
                 changes.delete().where(
@@ -339,7 +340,7 @@ class TrainingSessions:
 
     def save_record(self, session_id: UUID, exercise_id: UUID, record: ExerciseRecord) -> None:
         table = self.executions
-        with self.engine.begin() as connection:
+        with write_transaction(self.engine) as connection:
             result = connection.execute(
                 table.update()
                 .where(
@@ -358,7 +359,7 @@ class TrainingSessions:
 
     def recover(self) -> None:
         table = self.sessions
-        with self.engine.begin() as connection:
+        with write_transaction(self.engine) as connection:
             connection.execute(
                 table.update()
                 .where(table.c.anchor_ms.is_not(None))
@@ -367,7 +368,7 @@ class TrainingSessions:
 
     def keep_alive(self, session_id: UUID) -> None:
         table = self.sessions
-        with self.engine.begin() as connection:
+        with write_transaction(self.engine) as connection:
             # Acquire the write lock before reading the clock or extending the deadline.
             connection.execute(table.update().where(sa.false()).values(revision=1))
             now = self.clock()
@@ -383,7 +384,7 @@ class TrainingSessions:
 
     def checkpoint(self, *, pause: bool = False) -> None:
         table = self.sessions
-        with self.engine.begin() as connection:
+        with write_transaction(self.engine) as connection:
             row = (
                 connection.execute(
                     table.update()

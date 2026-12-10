@@ -66,9 +66,8 @@ class SyncRuntime[Repo: OnlineRepository]:
         self.epoch += 1
 
     def _transaction[T](self, operation: Callable[[Connection], T], write: bool) -> T:
-        with self.repo.engine.begin() as connection:
-            if write:
-                self.repo.games.lock_for_import(connection)
+        transaction = self.repo.games.import_transaction if write else self.repo.engine.begin
+        with transaction() as connection:
             return operation(connection)
 
     async def db[T](
