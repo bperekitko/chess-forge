@@ -121,6 +121,15 @@ def review_rows(
         candidates = repo.candidates(connection, game, row["external_id"]) if game else []
         if row["reason"] == "provider_conflict":
             candidates = []
+        can_keep = None
+        if review_id is not None:
+            external = row["external_id"]
+            can_keep = (
+                game is not None
+                and row["reason"] != "provider_conflict"
+                and repo.exact(connection, external) is None
+                and repo.suppression_row(connection, external) is None
+            )
         output.append(
             Review(
                 id=row["id"],
@@ -139,6 +148,7 @@ def review_rows(
                 provider_metadata=(game.primary_source.source_metadata if game else raw)
                 if review_id
                 else None,
+                can_keep_separate=can_keep,
             )
         )
     return output
@@ -196,14 +206,7 @@ def resolve(
                 ),
                 None,
             )
-            if (
-                match is None
-                or match.blockers
-                or any(
-                    candidate.verified_url and candidate.game_id != match.game_id
-                    for candidate in candidates
-                )
-            ):
+            if match is None or not match.can_link:
                 raise Conflict("The selected target no longer has compatible identity and color.")
             repo.games.insert_source(connection, match.game_id, game.primary_source)
             resolution, saved = "linked", match.game_id

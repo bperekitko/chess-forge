@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
+import { GameSources } from "../game-sources/GameSources";
 import { BackupRecovery } from "../backup/BackupRecovery";
 import { Button } from "../ui/components";
 import type { SavedConfiguration } from "./configuration";
 import { Settings } from "./Settings";
 import "./settings.css";
 
-const tabs = ["Configuration", "Backup & Recovery"];
+const tabs = ["Configuration", "Game Sources", "Backup & Recovery"];
 
 export function SettingsWorkspace({
   saved,
@@ -42,9 +43,12 @@ export function SettingsWorkspace({
                 event.key === "Home"
                   ? 0
                   : event.key === "End"
-                    ? 1
+                    ? tabs.length - 1
                     : ["ArrowLeft", "ArrowRight"].includes(event.key)
-                      ? 1 - index
+                      ? (index +
+                          (event.key === "ArrowRight" ? 1 : -1) +
+                          tabs.length) %
+                        tabs.length
                       : null;
               if (next === null) return;
               event.preventDefault();
@@ -74,7 +78,15 @@ export function SettingsWorkspace({
         id="settings-panel-1"
         hidden={selected !== 1}
       >
-        {visible && selected === 1 && <BackupRecovery />}
+        {visible && selected === 1 && <GameSources />}
+      </div>
+      <div
+        role="tabpanel"
+        aria-labelledby="settings-tab-2"
+        id="settings-panel-2"
+        hidden={selected !== 2}
+      >
+        {visible && selected === 2 && <BackupRecovery />}
       </div>
     </div>
   );

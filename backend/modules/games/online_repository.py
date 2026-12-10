@@ -194,6 +194,14 @@ class OnlineRepository:
                     verified_url=verified,
                     blockers=blockers,
                     metadata_conflicts=conflicts,
+                    can_link=not blockers and not (direct - {row["id"]}),
+                    white=row["white_name"],
+                    black=row["black_name"],
+                    played_on=row["played_on"],
+                    started_at_ms=row["started_at_ms"],
+                    result=row["result"],
+                    user_color=row["user_color"],
+                    primary_provider=row["primary_provider"],
                 )
             )
         return candidates

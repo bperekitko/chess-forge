@@ -184,3 +184,23 @@ Overview shows **Start Training** for a scheduled mission with exercises. During
 ## Stage 08.8 Backup & Recovery — Implemented
 
 Settings has keyboard-operable Configuration and Backup & Recovery tabs within the existing shell. Backup status leads with the latest successful backup, followed by separate location and storage fields. The policy and archive cards use columns when space permits. The archive card contains the external ZIP selection. The verified restore panel shows archive metadata, explains the replacement and Pre-Restore backup, and requires a separate Confirm Restore action. Cancel returns focus to the initiating archive action. See the [D4.3 manual acceptance checklist](UI_UX_AUDIT.md#d43-manual-acceptance-checklist).
+
+## Stage 09.1.5 Game Sources — Implemented
+
+The approved `../chess-forge-mockups/ChessForge_Game_Sources.html` guides the Game Sources tab between Configuration and Backup & Recovery. The application uses its existing Settings tabs, shell, Inter typography, Dark Forge tokens, shared cards and buttons, and Lucide icons. The desktop provider grid stacks on narrower screens. Native dialogs support keyboard focus, Escape when idle and returning focus to the initiating control.
+
+The database card counts logical games once and explains overlapping provider counts. Provider cards show their own confirmed account, filter settings, synchronization state, last success and expandable details. Synchronization runs in the backend while the user visits other workspaces. Running jobs use indeterminate progress. Account and selection changes retain imported games.
+
+PGN preparation asks for per-file encoding before the backend preview. The preview uses backend limits and presents actual games, errors and candidate evidence. Colors are suggestions until selected. A link needs an eligible candidate with matching color. Earlier candidates in the same file batch must be created with that color. Expired and stale previews require a fresh preview. An uncertain confirmation can be retried with the same decisions.
+
+Review and suppression dialogs group records by provider and page each group independently. The review dialog shows evidence before enabling link or keep-separate actions. Explicit restoration reports imported, linked or pending review as distinct results. Database recovery reloads Settings data and invalidates pre-recovery previews and dialogs.
+
+Prototype adjustments use production tabs and accessible controls, select encodings before parsing, allow multiple candidates, and show backend limits, errors, retries and indeterminate progress. Sample-import controls, simulated timers and demonstration data are omitted.
+
+### Manual acceptance checklist
+
+- Open Settings, navigate all three tabs with the keyboard, and check visible focus, dialog focus, Escape and focus return.
+- Compare the desktop and narrow layouts. Confirm the provider cards and action buttons remain readable and usable. Review [desktop](screenshots/game-sources-desktop.png) and [narrow](screenshots/game-sources-narrow.png) browser captures.
+- Confirm and edit each account and its filters. Start a synchronization, visit Training, then return to inspect progress and last success.
+- Preview more than one PGN file with mixed encodings and a malformed game. Select colors, compare candidates, commit, and check the reported totals.
+- Inspect review restrictions and confirm suppression restoration outcomes. Restore a backup with a Game Sources preview open in another tab and check that stale evidence disappears.

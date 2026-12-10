@@ -1,0 +1,386 @@
+.game-sources,
+.source-dialog {
+  --source-gap: var(--space-4);
+  color: var(--text);
+  font-size: var(--text-small);
+  min-width: 0;
+}
+
+.game-sources {
+  max-width: 74rem;
+  margin-inline: auto;
+}
+
+.game-sources h2,
+.source-dialog h2 {
+  font-size: 1.25rem;
+  font-weight: var(--weight-semibold);
+}
+
+.game-sources h3,
+.source-dialog h3 {
+  font-size: 1rem;
+  font-weight: var(--weight-semibold);
+}
+
+.game-sources .source-card {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+  padding: clamp(var(--space-4), 2vw, var(--space-5));
+}
+
+.source-card h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.source-card h3 svg,
+.source-drop > svg {
+  color: var(--accent);
+  flex: none;
+}
+
+.source-card h3 svg {
+  height: 1.125rem;
+  width: 1.125rem;
+}
+
+.source-provider-grid,
+.source-stack {
+  display: grid;
+  gap: var(--source-gap);
+  min-width: 0;
+}
+
+.source-provider-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.source-provider {
+  align-content: start;
+}
+
+.source-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  row-gap: var(--space-2);
+  min-width: 0;
+}
+
+.source-row > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.source-spread {
+  justify-content: space-between;
+}
+
+.source-grow {
+  flex: 1 1 15rem;
+}
+
+.source-muted,
+.game-sources small,
+.source-dialog small,
+.source-pairs dt,
+.source-stats dt {
+  color: var(--text-secondary);
+}
+
+.source-muted,
+.source-error {
+  margin-block: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.source-error,
+.source-status[data-state="failed"],
+.source-pill[data-result="error"] {
+  color: var(--error);
+}
+
+.source-status,
+.source-pill {
+  font-size: var(--text-secondary-size);
+  color: var(--text-secondary);
+}
+
+.source-status[data-state="completed"],
+.source-pill[data-result="created"],
+.source-pill[data-result="merged"] {
+  color: var(--success);
+}
+
+.source-status:is(
+  [data-state="retry"],
+  [data-state="reconfirmation_required"],
+  [data-state="interrupted"]
+),
+.source-pill:is([data-result="ambiguous"], [data-result="conflict"]) {
+  color: var(--accent);
+}
+
+.source-pill {
+  display: inline-block;
+  background: var(--surface-hover);
+  border-radius: var(--radius-control);
+  padding: var(--space-1) var(--space-2);
+  white-space: nowrap;
+}
+
+.game-sources .source-quiet,
+.source-dialog .source-quiet {
+  --button-background: transparent;
+  --button-border: transparent;
+  --button-text: var(--text-secondary);
+}
+
+.source-stats,
+.source-pairs,
+.source-form-grid {
+  margin: 0;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.source-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.source-pairs dd,
+.source-stats dd {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.source-stats dd {
+  font-weight: var(--weight-semibold);
+  font-size: 1.25rem;
+}
+
+.source-total {
+  font-size: 2rem;
+  font-weight: var(--weight-semibold);
+}
+
+.source-separated {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+
+.source-drop {
+  display: grid;
+  place-items: center;
+  gap: var(--space-2);
+  text-align: center;
+  border: 1px dashed var(--control-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-5) var(--space-3);
+}
+
+.source-drop[data-hover] {
+  border-color: var(--accent);
+  background: var(--accent-surface);
+}
+
+.source-details {
+  border-top: 1px solid var(--border);
+}
+
+.source-details ul,
+.source-dialog ol {
+  margin-block: var(--space-2);
+  padding-inline-start: var(--space-5);
+}
+
+.game-sources summary,
+.source-dialog summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+  padding-block: var(--space-2);
+  min-height: 28px;
+}
+
+.source-provider progress {
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+  accent-color: var(--accent);
+}
+
+.source-feedback {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.source-dialog {
+  box-sizing: border-box;
+  width: min(94vw, 55rem);
+  max-width: 100%;
+  max-height: 87dvh;
+  overflow: auto;
+  margin: auto;
+  padding: clamp(var(--space-4), 3vw, var(--space-5));
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.source-dialog[open] {
+  display: grid;
+  gap: var(--source-gap);
+}
+
+.source-dialog[data-compact] {
+  width: min(94vw, 35rem);
+}
+
+.source-dialog::backdrop {
+  background: rgb(0 0 0 / 72%);
+}
+
+.source-dialog fieldset {
+  min-inline-size: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.source-dialog [hidden] {
+  display: none !important;
+}
+
+.source-form fieldset,
+.source-form label,
+.source-dialog label:not(.source-check) {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.source-form fieldset {
+  gap: var(--source-gap);
+}
+
+.source-dialog :is(input:not([type="checkbox"], [type="radio"]), select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: var(--space-2);
+  background: var(--background);
+  color: inherit;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+}
+
+.source-dialog :is([type="checkbox"], [type="radio"]) {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent);
+  flex: none;
+}
+
+.source-dialog .source-check {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  gap: var(--space-2);
+}
+
+.source-date-hint {
+  align-self: end;
+}
+
+.source-actions,
+.source-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.source-actions {
+  justify-content: end;
+  margin-top: var(--space-4);
+}
+
+.source-counts {
+  list-style: none;
+  padding: 0;
+}
+
+.source-counts li,
+.source-candidate,
+.source-queue-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.source-counts li {
+  padding: var(--space-1) var(--space-2);
+}
+
+.source-file + .source-file,
+.source-dialog [hidden] + section {
+  margin-top: var(--space-4);
+}
+
+.source-dialog pre {
+  padding: var(--space-3);
+  background: var(--background);
+  border-radius: var(--radius-control);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 17rem;
+  overflow: auto;
+}
+
+.source-table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.source-table-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.source-table-scroll :is(td, th) {
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  text-align: start;
+  padding: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.source-table-scroll :is(td, th):not(:first-child) {
+  min-width: 6rem;
+}
+
+.source-table-scroll td:first-child {
+  min-width: 11rem;
+}
+
+@media (max-width: 62rem) {
+  .source-provider-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 30rem) {
+  .source-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .source-provider :is(.source-status, small) {
+    max-width: 100%;
+  }
+}

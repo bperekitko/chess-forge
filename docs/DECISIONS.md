@@ -358,6 +358,11 @@ When a significant architecture decision is approved, record its status, the agr
 
 ## D-052 — Lichess Synchronization Identity and Recovery — Approved
 
-The user authorized anonymous Lichess synchronization after accepting Stage 09.1.3. Confirm the public account explicitly, verify its ID and registration timestamp before synchronization, and use the case-sensitive eight-character game ID for source identity. Keep provider state independent and store games in the shared database. Apply conservative cross-source matching and persistent review and suppression rules. Suppress every linked online identity on deletion.
+The user authorized anonymous Lichess synchronization after accepting Stage 09.1.3. The user accepted Stage 09.1.4 after code review and CI Quality #42. Confirm the public account explicitly, verify its ID and registration timestamp before synchronization, and use the case-sensitive eight-character game ID for source identity. Keep provider state independent and store games in the shared database. Apply conservative cross-source matching and persistent review and suppression rules. Suppress every linked online identity on deletion.
 
 Selection uses UTC creation time, a seven-day recent overlap and one rotating historical window of up to 30 days per incremental job within the configured selection. The connector keeps last-move time as source evidence and converts verified centisecond clocks to per-ply milliseconds. Retain both source readings when aligned clocks conflict and leave the affected canonical field unavailable. Support custom standard starting positions. See the [Lichess integration contracts](GAME_INTELLIGENCE.md#0914--lichess-integration) for implemented scope, limitations and the local API.
+
+
+## D-053 — Game Sources Interface — Approved
+
+The user approved the Game Sources visual and functional design and authorized Stage 09.1.5. Use the approved interactive Game Sources prototype and the existing Dark Forge Settings workspace. Present unique game totals, independent provider accounts and synchronization, local PGN previews and confirmations, provider review queues and explicit restoration. Display backend-reported states and limits. See [Stage 09.1.5](GAME_INTELLIGENCE.md#0915--import-uiux) for the implementation and contract.

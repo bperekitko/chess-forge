@@ -3,6 +3,7 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from uuid import uuid4
 
 from anyio import to_thread
 from fastapi import FastAPI
@@ -14,6 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from backend.api.backup import backup_router
 from backend.api.calendar import calendar_router
 from backend.api.chess_com import chess_com_router
+from backend.api.game_sources import game_sources_router
 from backend.api.health import health_router
 from backend.api.library import library_router
 from backend.api.lichess import lichess_router
@@ -125,6 +127,7 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
             app.state.training_planner = planner
             app.state.plan_transfer = PlanTransfer(planner)
             games = GameStore(engine)
+            app.state.game_sources_revision = uuid4()
             app.state.pgn_import = PGNImport(games, profiles)
             chess_com = ChessCom(ChessComRepository(games, profiles), ChessComClient(), gate)
             app.state.chess_com = chess_com
@@ -161,6 +164,7 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
     app.include_router(health_router(engine))
 
     def after_restore() -> None:
+        app.state.game_sources_revision = uuid4()
         app.state.pgn_import.clear()
         app.state.chess_com.invalidate()
         app.state.lichess.invalidate()
@@ -175,6 +179,7 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
     app.include_router(calendar_router())
     app.include_router(plan_transfer_router())
     app.include_router(pgn_import_router())
+    app.include_router(game_sources_router())
     if frontend is not None:
 
         async def app_shell() -> FileResponse:

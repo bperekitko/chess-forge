@@ -2,7 +2,7 @@
 
 ## Status and Scope
 
-**Approved** records explicit user direction or existing approved requirements. **Proposed** marks candidate deliverables or acceptance criteria that require approval. **TBD** marks an unresolved decision. The user accepted Stages 09.0, 09.1.1, 09.1.2 and 09.1.3 and authorized implementation of Stage 09.1.4. The approved stage sequence requires separate authorization for subsequent implementation stages. See [D-047](DECISIONS.md#d-047--game-intelligence-release-boundaries-and-sequence) and the [roadmap](ROADMAP.md#stage-09-implementation-breakdown--approved-sequence).
+**Approved** records explicit user direction or existing approved requirements. **Proposed** marks candidate deliverables or acceptance criteria that require approval. **TBD** marks an unresolved decision. The user accepted Stages 09.0 through 09.1.4 and authorized implementation of Stage 09.1.5. The approved stage sequence requires separate authorization for subsequent implementation stages. See [D-047](DECISIONS.md#d-047--game-intelligence-release-boundaries-and-sequence) and the [roadmap](ROADMAP.md#stage-09-implementation-breakdown--approved-sequence).
 
 ### Release objectives — Approved
 
@@ -150,7 +150,7 @@ Concurrent work, a stale review, an active retry delay or missing confirmation r
 
 **Approved** — Synchronize completed standard chess games using the public Lichess API and explicit account confirmation. The initial selection defaults to 100 rated Rapid games. Keep configuration, retry state and checkpoints independent of Chess.com. The graphical interface belongs to 09.1.5.
 
-**Status** — Implemented, awaiting code review and user acceptance.
+**Status** — Accepted by the user after code review and CI Quality #42.
 
 ##### Public API and normalization
 
@@ -183,6 +183,16 @@ Base path `/api/game-sources/lichess`. The app uses the same loopback and reques
 | `POST /suppressed/{external_id}/restore` | Explicitly restore a suppressed ID. Return `imported`, `linked` or `review`. |
 
 Conflicting local operations return `409`. Invalid input returns `422`. Upstream rate limits, unavailable resources, response errors and network failures are surfaced separately. See the [schema and recovery details](DATA_MODEL.md#stage-0914-lichess-synchronization--implemented).
+
+#### 09.1.5 — Import UI/UX
+
+**Status** — Implemented. Awaiting code review and user visual and functional acceptance.
+
+The approved Game Sources prototype guides Settings → Game Sources. The workspace uses the shared application shell, independent provider dialogs and live synchronization status. It supports multi-file PGN previews, explicit playing-color and import decisions, provider-scoped review and suppression queues, and explicit restoration. See the [interface and acceptance checklist](UX_UI.md#stage-0915-game-sources--implemented).
+
+- `GET /api/games/summary` is read-only. It returns the number of logical games in `total`, distinct game counts per provider in `providers`, an opaque database `revision`, and the backend's `pgn_limits` for files, bytes, games and encodings. Provider counts may overlap. The revision changes after database recovery or server restart and invalidates mounted Game Sources dialogs and previews.
+- Existing provider review responses expose candidate summaries, their primary source, playing color, start time, and `can_link`. Review detail includes `can_keep_separate`, which accounts for an occupied or suppressed provider ID. Decisions still revalidate against the database at submission.
+- Existing PGN, synchronization, review and restore write contracts remain authoritative. The browser sends the original file bytes, confirms eligible choices explicitly and retries the same confirmation after an uncertain response. Selecting a fresh preview resets decisions. No schema migration is required.
 
 ### 09.2 — Engine Foundation
 
