@@ -147,7 +147,14 @@ function SourcesContent({
         {notice}
       </p>
       {dialog === "reviews" && (
-        <ReviewsDialog onClose={() => setDialog(undefined)} refresh={refresh} />
+        <ReviewsDialog
+          pendingCounts={{
+            "chess-com": snapshot.sources["chess-com"].data?.pending_reviews,
+            lichess: snapshot.sources.lichess.data?.pending_reviews,
+          }}
+          onClose={() => setDialog(undefined)}
+          refresh={refresh}
+        />
       )}
       {dialog === "suppressed" && (
         <DeletedDialog onClose={() => setDialog(undefined)} refresh={refresh} />

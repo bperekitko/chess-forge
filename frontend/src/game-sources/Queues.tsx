@@ -9,7 +9,9 @@ import {
   providerName,
   request,
   RequestError,
+  RESTORE_TIMEOUT_MS,
   sourcePath,
+  uncertainWrite,
 } from "./api";
 import {
   Actions,
@@ -34,11 +36,13 @@ function ProviderPage<T>({
   provider,
   kind,
   update,
+  pendingCount,
   render,
 }: {
   provider: Provider;
   kind: "reviews" | "suppressed";
   update: number;
+  pendingCount?: number;
   render: (row: T) => ReactNode;
 }) {
   const [offset, setOffset] = useState(0);
@@ -46,12 +50,13 @@ function ProviderPage<T>({
   const [page, setPage] = useState<{
     rows: T[];
     offset: number;
-    update: number;
   }>();
   const [failure, setFailure] = useState<{
     text: string;
     offset: number;
     update: number;
+    attempt: number;
+    pendingCount?: number;
   }>();
   useEffect(() => {
     const abort = new AbortController();
@@ -63,36 +68,47 @@ function ProviderPage<T>({
       (rows) => {
         if (abort.signal.aborted) return;
         if (!rows.length && offset) setOffset(Math.max(0, offset - PAGE_SIZE));
-        else setPage({ rows, offset, update });
+        else setPage({ rows, offset });
         setFailure(undefined);
       },
       (failure) => {
         if (!abort.signal.aborted)
-          setFailure({ text: message(failure), offset, update });
+          setFailure({
+            text: message(failure),
+            offset,
+            update,
+            attempt,
+            pendingCount,
+          });
       },
     );
     return () => abort.abort();
-  }, [provider, kind, offset, update, attempt]);
+  }, [provider, kind, offset, update, attempt, pendingCount]);
 
   const error =
-    failure?.offset === offset && failure.update === update
+    failure?.offset === offset &&
+    failure.update === update &&
+    failure.attempt === attempt &&
+    failure.pendingCount === pendingCount
       ? failure.text
       : undefined;
-  const rows =
-    page?.offset === offset && page.update === update ? page.rows : undefined;
+  // Keep the previous rows mounted while refreshing this page so open evidence
+  // and selected candidates follow the stable review IDs.
+  const rows = page?.offset === offset ? page.rows : undefined;
   const name = providerName[provider];
   return (
     <section className="source-stack">
       <h3>{name}</h3>
-      {error ? (
+      {error && (
         <div>
           <Notice error>{error}</Notice>
           <Button onClick={() => setAttempt((value) => value + 1)}>
             Retry {name}
           </Button>
         </div>
-      ) : !rows ? (
-        <p role="status">Loading {name}…</p>
+      )}
+      {!rows ? (
+        !error && <p role="status">Loading {name}…</p>
       ) : rows.length ? (
         rows.slice(0, PAGE_SIZE).map(render)
       ) : (
@@ -125,12 +141,14 @@ function ReviewEvidence({
   provider,
   row,
   busy,
+  update,
   onResolve,
   onStale,
 }: {
   provider: Provider;
   row: Review;
   busy: boolean;
+  update: number;
   onResolve: (
     id: string,
     action: "link" | "keep_separate" | "skip",
@@ -160,7 +178,7 @@ function ReviewEvidence({
       },
     );
     return () => abort.abort();
-  }, [provider, row.id, open, attempt]);
+  }, [provider, row.id, open, attempt, update]);
 
   const selected = detail?.candidates.find(
     (entry) => entry.game_id === candidate,
@@ -302,9 +320,11 @@ function ReviewEvidence({
 export function ReviewsDialog({
   onClose,
   refresh,
+  pendingCounts,
 }: {
   onClose: () => void;
   refresh: () => void;
+  pendingCounts: Record<Provider, number | undefined>;
 }) {
   const [updates, setUpdates] = useState<Record<Provider, number>>({
     "chess-com": 0,
@@ -343,10 +363,15 @@ export function ReviewsDialog({
       );
       reload(provider);
     } catch (failure) {
-      setError(message(failure));
+      const uncertain = uncertainWrite(failure);
+      setError(
+        message(failure) +
+          (uncertain ? " Check the refreshed queue before retrying." : ""),
+      );
       if (
-        failure instanceof RequestError &&
-        (failure.status === 404 || failure.status === 409)
+        uncertain ||
+        (failure instanceof RequestError &&
+          (failure.status === 404 || failure.status === 409))
       )
         reload(provider);
     } finally {
@@ -369,12 +394,14 @@ export function ReviewsDialog({
           provider={provider}
           kind="reviews"
           update={updates[provider]}
+          pendingCount={pendingCounts[provider]}
           render={(row) => (
             <ReviewEvidence
               key={row.id}
               provider={provider}
               row={row}
               busy={!!pending}
+              update={updates[provider]}
               onStale={() => reload(provider)}
               onResolve={(id, action, target) =>
                 void resolve(provider, id, action, target)
@@ -417,9 +444,15 @@ export function DeletedDialog({
   const guard = useRef(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [uncertain, setUncertain] = useState(false);
+
+  function reload(provider: Provider) {
+    setUpdates((values) => ({ ...values, [provider]: values[provider] + 1 }));
+    refresh();
+  }
 
   async function restore() {
-    if (!selected || guard.current) return;
+    if (!selected || guard.current || uncertain) return;
     const { provider, row } = selected;
     guard.current = true;
     setBusy(true);
@@ -430,17 +463,21 @@ export function DeletedDialog({
           provider,
           `/suppressed/${encodeURIComponent(row.external_id)}/restore`,
         ),
-        { method: "POST" },
+        { method: "POST", timeoutMs: RESTORE_TIMEOUT_MS },
       );
       setNotice(restoreMessages[result.outcome]);
       setSelected(undefined);
-      setUpdates((values) => ({ ...values, [provider]: values[provider] + 1 }));
-      refresh();
+      reload(provider);
     } catch (failure) {
+      const needsCheck = uncertainWrite(failure);
+      setUncertain(needsCheck);
+      if (needsCheck) reload(provider);
       const retry =
         failure instanceof RequestError && failure.retryAt != null
           ? ` Retry after ${utc(failure.retryAt)}.`
-          : " Check the source and try again.";
+          : needsCheck
+            ? " The result is unknown. Check the deleted games list before trying again."
+            : " Check the source and try again.";
       setError(message(failure) + retry);
     } finally {
       guard.current = false;
@@ -489,6 +526,7 @@ export function DeletedDialog({
                     setSelected({ provider, row });
                     setNotice("");
                     setError("");
+                    setUncertain(false);
                   }}
                 >
                   Restore
@@ -518,13 +556,19 @@ export function DeletedDialog({
             >
               Cancel
             </Button>
-            <Button
-              variant="primary"
-              onClick={() => void restore()}
-              disabled={busy}
-            >
-              Confirm restore
-            </Button>
+            {uncertain ? (
+              <Button variant="primary" onClick={() => setSelected(undefined)}>
+                Check deleted games
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                onClick={() => void restore()}
+                disabled={busy}
+              >
+                Confirm restore
+              </Button>
+            )}
           </Actions>
         </>
       )}

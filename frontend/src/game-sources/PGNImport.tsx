@@ -11,8 +11,10 @@ import {
   type Preview,
   message,
   pgnPath,
+  READ_TIMEOUT_MS,
   request,
   RequestError,
+  uncertainWrite,
 } from "./api";
 import {
   Actions,
@@ -58,11 +60,25 @@ type Drafts = Record<string, Draft>;
 function readFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
+    const timer = setTimeout(() => {
+      reject(
+        new Error(
+          `Reading ${file.name} timed out. Check the file and try again.`,
+        ),
+      );
+      reader.abort();
+    }, READ_TIMEOUT_MS);
+    reader.onloadend = () => clearTimeout(timer);
     reader.onload = () => resolve(String(reader.result).split(",", 2)[1] ?? "");
     reader.onerror = () =>
       reject(new Error(`Could not read ${file.name}. Select the file again.`));
     reader.onabort = reader.onerror;
-    reader.readAsDataURL(file);
+    try {
+      reader.readAsDataURL(file);
+    } catch (error) {
+      clearTimeout(timer);
+      reject(error);
+    }
   });
 }
 
@@ -384,11 +400,7 @@ function ImportDialog({
       setError(message(failure));
       if (failure instanceof RequestError && failure.status === 409) {
         setStale(true);
-      } else if (
-        !(failure instanceof RequestError) ||
-        failure.status === 0 ||
-        failure.status >= 500
-      ) {
+      } else if (uncertainWrite(failure)) {
         setReceipt(decisions);
       } else {
         setReceipt(undefined);

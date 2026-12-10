@@ -83,7 +83,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.1.2 | PGN Import | Accepted by the user after code review and CI Quality #38. |
 | 09.1.3 | Chess.com Integration | Accepted by the user after code review and CI Quality #40. |
 | 09.1.4 | Lichess Integration | Accepted by the user after code review and CI Quality #42. |
-| 09.1.5 | Import UI/UX | Implemented. Awaiting code review and user visual and functional acceptance. |
+| 09.1.5 | Import UI/UX | Implemented with live review refresh and request recovery fixes. Awaiting code review and user visual and functional acceptance. |
 | 09.1.6 | Acceptance & Integration | Awaiting implementation authorization. |
 
 ## Remaining Proposed and TBD Decisions

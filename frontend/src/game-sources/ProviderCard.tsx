@@ -11,6 +11,7 @@ import {
   request,
   RequestError,
   sourcePath,
+  uncertainWrite,
 } from "./api";
 import { Actions, Notice, SourceDialog, utc } from "./shared";
 
@@ -123,12 +124,14 @@ function ProviderDialog({
   status,
   onClose,
   onSaved,
+  refresh,
 }: {
   provider: Provider;
   kind: "account" | "filters";
   status: SourceStatus;
   onClose: () => void;
   onSaved: (text: string) => void;
+  refresh: () => void;
 }) {
   const account = status.account;
   const name = providerName[provider];
@@ -187,8 +190,11 @@ function ProviderDialog({
       const retry =
         failure instanceof RequestError && failure.retryAt != null
           ? ` Retry after ${utc(failure.retryAt)}.`
-          : "";
+          : uncertainWrite(failure)
+            ? " The change may already have been saved. Check the provider card before retrying."
+            : "";
       setError(message(failure) + retry);
+      if (uncertainWrite(failure)) refresh();
     } finally {
       pending.current = false;
       setBusy(false);
@@ -375,7 +381,12 @@ export function ProviderCard({
       await request(sourcePath(provider, "/sync"), { method: "POST" });
       announce(`${name} synchronization started in the background.`);
     } catch (error) {
-      setActionError(message(error));
+      setActionError(
+        message(error) +
+          (uncertainWrite(error)
+            ? " Check whether synchronization started before retrying."
+            : ""),
+      );
     } finally {
       refresh();
       pending.current = false;
@@ -529,6 +540,7 @@ export function ProviderCard({
           provider={provider}
           kind={dialog}
           status={status}
+          refresh={refresh}
           onClose={() => setDialog(undefined)}
           onSaved={(text) => {
             setDialog(undefined);

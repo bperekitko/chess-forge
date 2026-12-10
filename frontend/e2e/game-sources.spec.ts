@@ -123,6 +123,15 @@ test("keyboard Settings, real multi-file import, duplicates, stale decisions and
     .getByLabel("Playing color for game 1 in league.pgn")
     .selectOption("white");
 
+  await page.clock.install();
+  let releaseResponse!: () => void;
+  let markCommitted!: () => void;
+  const heldResponse = new Promise<void>((resolve) => {
+    releaseResponse = resolve;
+  });
+  const committed = new Promise<void>((resolve) => {
+    markCommitted = resolve;
+  });
   let intercepted = 0;
   let expire = true;
   let sent: unknown;
@@ -138,7 +147,9 @@ test("keyboard Settings, real multi-file import, duplicates, stale decisions and
     if (intercepted === 2) {
       sent = route.request().postDataJSON();
       expect((await route.fetch()).ok()).toBe(true);
-      return route.abort("connectionreset");
+      markCommitted();
+      await heldResponse;
+      return route.abort("connectionreset").catch(() => undefined);
     }
     expect(route.request().postDataJSON()).toEqual(sent);
     return route.fallback();
@@ -157,6 +168,19 @@ test("keyboard Settings, real multi-file import, duplicates, stale decisions and
       .selectOption("create");
   }
   await page.getByRole("button", { name: "Confirm import" }).click();
+  try {
+    await committed;
+    await expect(
+      page.getByRole("button", { name: "Close dialog" }),
+    ).toBeDisabled();
+    await page.clock.fastForward(30_001);
+    await expect(page.getByRole("alert")).toContainText("request timed out");
+    await expect(
+      page.getByRole("button", { name: "Close dialog" }),
+    ).toBeEnabled();
+  } finally {
+    releaseResponse();
+  }
   await page.getByRole("button", { name: "Retry confirmation" }).click();
   await expect(page.getByLabel("Import results")).toContainText("2 imported");
   expect(intercepted).toBe(3);

@@ -192,7 +192,8 @@ The approved Game Sources prototype guides Settings → Game Sources. The worksp
 
 - `GET /api/games/summary` is read-only. It returns the number of logical games in `total`, distinct game counts per provider in `providers`, an opaque database `revision`, and the backend's `pgn_limits` for files, bytes, games and encodings. Provider counts may overlap. The revision changes after database recovery or server restart and invalidates mounted Game Sources dialogs and previews.
 - Existing provider review responses expose candidate summaries, their primary source, playing color, start time, and `can_link`. Review detail includes `can_keep_separate`, which accounts for an occupied or suppressed provider ID. Decisions still revalidate against the database at submission.
-- Existing PGN, synchronization, review and restore write contracts remain authoritative. The browser sends the original file bytes, confirms eligible choices explicitly and retries the same confirmation after an uncertain response. Selecting a fresh preview resets decisions. No schema migration is required.
+- An open review dialog reuses the provider counts from the existing synchronization status reads. A changed count refreshes that provider’s current page. Open evidence and candidate selections stay mounted for rows that remain on the page. A page that becomes empty steps back to the previous page.
+- Game Sources deadlines are 10 seconds for reads and local file loading, 30 seconds for ordinary submissions, and 60 seconds for suppressed-game restoration, which can wait for provider requests. The deadline covers the HTTP response body. An uncertain write releases the dialog and offers a way to check current state. For PGN confirmation, retry sends the same preview token and decisions so the backend can return an existing receipt. Selecting a fresh preview resets decisions.
 
 ### 09.2 — Engine Foundation
 

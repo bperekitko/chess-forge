@@ -196,3 +196,6 @@ Review regressions simulate late-finishing correspondence games in different his
 ## Stage 09.1.5 Game Sources interface
 
 Chromium verifies keyboard Settings navigation, focus return, provider confirmation, filter editing, background synchronization and retry states. Controlled provider fixtures cover source evidence, blocked candidates and all suppression restoration outcomes. The real loopback backend verifies file limits, multi-file PGN preview and confirmation, duplicate and conflict decisions and database recovery during an open preview. Backend tests verify unique counts, provider overlap, backend upload limits and recovery revision changes. Capture the desktop and narrow Settings views with `CHESSFORGE_SCREENSHOTS` and the Game Sources Playwright specification.
+
+
+Review regressions simulate a background review count change while an older provider page and candidate are selected. Check that the other provider is unaffected and unchanged counts leave queue requests idle. Cover deadlines before response headers and during body reads, plus cleanup on navigation. Chromium holds a real PGN confirmation response after the database commits, advances the browser clock, and verifies that the retry uses the same decisions and adds each game once.
