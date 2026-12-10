@@ -5,7 +5,7 @@ import re
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 from anyio import open_file
@@ -35,6 +35,7 @@ class Asset(BaseModel):
     size: int
     variant: str
     sha256: str | None
+    archive_verification: Literal["publisher_sha256", "unavailable"]
 
 
 class Release(BaseModel):
@@ -107,6 +108,7 @@ def select_release(data: Any, host: Host, requested: str | None) -> Release:
                     variant=variant,
                     size=size,
                     sha256=digest.removeprefix("sha256:") if digest else None,
+                    archive_verification=("publisher_sha256" if digest else "unavailable"),
                 )
             )
     return Release(

@@ -9,7 +9,7 @@ import tarfile
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 from zipfile import ZipFile
 
 import httpx
@@ -104,6 +104,7 @@ class GitHub:
         self.redirect: str | None = None
         self.download_error: Exception | None = None
         self.bad_digest = False
+        self.missing_digest = False
         self.uris: list[str] = []
 
     async def request(self, request: httpx.Request) -> httpx.Response:
@@ -115,6 +116,8 @@ class GitHub:
         if url.startswith(API):
             tag = f"sf_{self.version}" if url.endswith("/latest") else url.rsplit("/", 1)[-1]
             data = metadata(tag, archive(tag.removeprefix("sf_")))
+            if self.missing_digest:
+                del data["assets"][0]["digest"]
             if self.bad_digest:
                 data["assets"][0]["digest"] = "sha256:" + "0" * 64
             return httpx.Response(200, stream=Body(json.dumps(data).encode()))
@@ -198,6 +201,109 @@ def test_stable_release_and_universal_dispatch() -> None:
     for changes in ({"prerelease": True}, {"draft": True}, {"tag_name": "dev-nightly"}):
         with pytest.raises(EngineError, match="stable"):
             select_release(raw | changes, HOST, None)
+
+
+@pytest.mark.anyio
+async def test_archive_digest_unavailable_is_explicit(
+    app_client: tuple[FastAPI, AsyncClient, GitHub],
+) -> None:
+    _, client, github = app_client
+    github.missing_digest = True
+    release = (await client.get(ROOT + "/releases/latest")).raise_for_status().json()
+    assert release["asset"]["sha256"] is None
+    assert release["asset"]["archive_verification"] == "unavailable"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("damage", ["missing", "corrupt"])
+async def test_corrupt_managed_release_can_be_reinstalled_atomically(
+    app_client: tuple[FastAPI, AsyncClient, GitHub],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    damage: str,
+) -> None:
+    app, client, _ = app_client
+    engines = app.state.engines
+    root = engines.root
+    sf19 = root / "sf_19/x86-64-universal/stockfish"
+    sf20 = root / "sf_20/x86-64-universal/stockfish"
+    sf19.parent.mkdir(parents=True)
+    sf19.write_bytes(ELF + b"19")
+    old = Installation(
+        id=UUID("19000000-0000-0000-0000-000000000001"),
+        origin="managed",
+        path="sf_19/x86-64-universal/stockfish",
+        name="Stockfish 19",
+        release_tag="sf_19",
+        release_version="19",
+        variant="x86-64-universal",
+        source_url="https://github.com/official-stockfish/Stockfish/tree/sf_19",
+        sha256=hashlib.sha256(sf19.read_bytes()).hexdigest(),
+        validated_at=1,
+        installed_at=1,
+    )
+    with engines.store.engine.begin() as connection:
+        old_id = engines.store.activate(connection, old)
+
+    sf20.parent.mkdir(parents=True)
+    if damage == "missing":
+        original: bytes | None = None
+    else:
+        sf20.write_bytes(b"corrupt executable")
+        original = b"corrupt executable"
+
+    def create_payload() -> Path:
+        directory = tmp_path / f"validated-{uuid4().hex}"
+        directory.mkdir()
+        executable = directory / "stockfish"
+        executable.write_bytes(ELF + b"20")
+        executable.chmod(0o700)
+        (directory / "Source.txt").write_text(
+            "https://github.com/official-stockfish/Stockfish/tree/sf_20\n"
+        )
+        return directory
+
+    payload_dir = create_payload()
+    executable = payload_dir / "stockfish"
+    repaired_item = Installation(
+        id=UUID("20000000-0000-0000-0000-000000000001"),
+        origin="managed",
+        path="sf_20/x86-64-universal/stockfish",
+        name="Stockfish 20",
+        release_tag="sf_20",
+        release_version="20",
+        variant="x86-64-universal",
+        source_url="https://github.com/official-stockfish/Stockfish/tree/sf_20",
+        sha256=hashlib.sha256(executable.read_bytes()).hexdigest(),
+        validated_at=2,
+        installed_at=2,
+    )
+
+    def fail_commit(_connection: Connection, _item: Installation) -> str:
+        raise OSError("simulated database failure")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(engines.store, "activate", fail_commit)
+        with pytest.raises(OSError, match="simulated database failure"):
+            engines._commit(repaired_item, payload_dir)
+    if original is None:
+        assert not sf20.exists()
+    else:
+        assert sf20.read_bytes() == original
+    assert not list(sf20.parent.parent.glob(".recovery-*"))
+    with engines.store.engine.begin() as connection:
+        assert engines.store.selected(connection).id == old_id
+
+    engines._commit(repaired_item, create_payload())
+    assert sf20.is_file() and sf19.is_file()
+    assert not list(root.glob("sf_20/.recovery-*"))
+    status = (await client.get(ROOT)).raise_for_status().json()["selected"]
+    assert status["installation"]["release_tag"] == "sf_20"
+    assert status["installation"]["archive_verification"] == "unavailable"
+    assert status["installation"]["asset_sha256"] is None
+    assert status["installation"]["sha256"] == repaired_item.sha256
+    engines._commit(old, None)
+    assert (await client.get(ROOT)).json()["selected"]["installation"]["release_tag"] == "sf_19"
 
 
 @pytest.mark.parametrize(

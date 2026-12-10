@@ -378,32 +378,52 @@ class Engines:
 
     def _commit(self, item: Installation, payload: Path | None) -> UUID:
         placed: Path | None = None
+        displaced: Path | None = None
         try:
             path = self._path(item)
             if payload is not None:
-                placed = self._publish(path, item.sha256, payload)
+                placed, displaced = self._publish(path, item.sha256, payload)
             with write_transaction(self.store.engine) as connection:
                 identity = self.store.activate(connection, item)
+            if displaced is not None:
+                shutil.rmtree(displaced, ignore_errors=True)
             return identity
         except BaseException:
             if placed is not None:
                 shutil.rmtree(placed, ignore_errors=True)
+            if displaced is not None and displaced.exists():
+                displaced.rename(path.parent)
             raise
 
-    def _publish(self, path: Path, sha256: str, payload: Path) -> Path | None:
+    def _publish(self, path: Path, sha256: str, payload: Path) -> tuple[Path | None, Path | None]:
         destination = path.parent
         destination.parent.mkdir(mode=0o700, exist_ok=True)
         if not destination.exists():
             payload.rename(destination)
-            return destination
-        # A previous backup can omit the metadata for an installed release.
-        if fingerprint(path) != sha256 or any(
-            (destination / notice.name).is_symlink()
-            or not (destination / notice.name).is_file()
-            or (destination / notice.name).stat().st_size != notice.stat().st_size
-            or (destination / notice.name).read_bytes() != notice.read_bytes()
-            for notice in payload.iterdir()
-            if notice.name != "stockfish"
-        ):
-            raise EngineError("changed", "Existing managed files differ from the official release.")
-        return None
+            return destination, None
+        if destination.is_symlink() or not destination.is_dir():
+            raise EngineError("invalid", "Managed installation directory is not a safe directory.")
+        try:
+            matches = fingerprint(path) == sha256 and all(
+                not (destination / notice.name).is_symlink()
+                and (destination / notice.name).is_file()
+                and (destination / notice.name).stat().st_size == notice.stat().st_size
+                and (destination / notice.name).read_bytes() == notice.read_bytes()
+                for notice in payload.iterdir()
+                if notice.name != "stockfish"
+            )
+        except (OSError, EngineError):
+            matches = False
+        if matches:
+            return None, None
+
+        # Keep the prior directory recoverable until the DB selection commits.
+        # This also repairs missing executables from partial/older installations.
+        displaced = destination.with_name(f".recovery-{uuid4().hex}")
+        destination.rename(displaced)
+        try:
+            payload.rename(destination)
+        except BaseException:
+            displaced.rename(destination)
+            raise
+        return destination, displaced

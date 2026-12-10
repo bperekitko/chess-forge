@@ -2,7 +2,7 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 from sqlalchemy.dialects.sqlite import insert
 
 
@@ -22,6 +22,19 @@ class Installation(BaseModel):
     installed_at: int | None = None
     validated_at: int
     needs_validation: bool = False
+    archive_verification: Literal["publisher_sha256", "unavailable", "not_applicable"] = (
+        "unavailable"
+    )
+
+    @model_validator(mode="after")
+    def set_archive_verification(self) -> "Installation":
+        if self.origin == "external":
+            self.archive_verification = "not_applicable"
+        else:
+            self.archive_verification = (
+                "publisher_sha256" if self.asset_sha256 is not None else "unavailable"
+            )
+        return self
 
 
 class EngineStore:
@@ -98,7 +111,9 @@ class EngineStore:
         else:
             identity = uuid4()
             connection.execute(
-                table.insert().values(**installation.model_dump() | {"id": identity})
+                table.insert().values(
+                    **installation.model_dump(exclude={"archive_verification"}) | {"id": identity}
+                )
             )
         connection.execute(
             insert(self.selection)
