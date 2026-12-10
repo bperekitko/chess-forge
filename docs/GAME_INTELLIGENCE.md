@@ -216,7 +216,7 @@ The [approved sequence](ROADMAP.md#stage-092-breakdown--approved) is 09.2.1 Engi
 
 #### 09.2.1 — Engine Discovery & Installation
 
-**Status** — Implemented. Awaiting code review and user acceptance.
+**Status** — Accepted after review of `f7be6025c62a6c5548ef808f415cd3c6ae9a81c0` and successful CI Quality #48. Full manual installation acceptance is deferred to 09.2.5. An abrupt process exit can leave a `.recovery-*` directory. This is accepted technical debt.
 
 Ubuntu Linux x86-64 is the validated platform. Discovery presents the saved selection first, then managed installations, absolute PATH entries named `stockfish`, and conventional Ubuntu locations. Discovery reads paths and fingerprints without launching executables. Select an existing trusted native Linux x86-64 Stockfish executable explicitly. A missing, changed, invalid, incompatible, unavailable or unvalidated selection stays selected and carries its status. The API does not fall back to another executable automatically.
 
@@ -233,13 +233,31 @@ Read only the official Stockfish GitHub Releases repository for stable release m
 | `POST /api/engines/rollback` | Require a managed `installation_id` and `confirmed: true`. Revalidate that existing fingerprint and select it. This route also revalidates a restored managed selection. |
 | `GET /api/engines/operations/{id}` | Return the latest operation's phase, status, timestamps, actual download bytes and known total, result installation ID, or failure code and message. |
 
-Mutations return `202` with an operation ID. A concurrent mutation returns `409`, invalid inputs return `422`, and unavailable release metadata can return `503`. A missing or expired in-process operation ID returns `404`. Status reads and training work offline. Acquisition and validation run in the background. The process retains the latest operation until the next mutation or restart. Settings UI, analytical UCI calls and resource controls are assigned to later stages.
+Mutations return `202` with an operation ID. A concurrent mutation returns `409`, invalid inputs return `422`, and unavailable release metadata can return `503`. A missing or expired in-process operation ID returns `404`. Status reads and training work offline. Acquisition and validation run in the background. The process retains the latest operation until the next mutation or restart. Settings UI and user resource controls are assigned to later stages.
 
 Install under the application data directory without privilege elevation. Download with a 120-second deadline and a 128 MiB compressed limit. Check an available GitHub SHA-256 digest and retain it separately from the executable fingerprint. Release assets and managed installation status explicitly report `archive_verification`: `publisher_sha256` means the archive matched the publisher-provided digest; `unavailable` means GitHub supplied no SHA-256 digest, so only a local executable fingerprint is available. The executable fingerprint is never presented as publisher verification. External installations report `not_applicable`. ZIP/database backups and full-data exports carry installation references, selections and digests. After restore, a matching file needs a fresh explicit UCI validation before the API reports it available. Use external selection again for an external path or the stored installation ID for a managed path.
 
 Reinstalling a managed release repairs a missing or corrupted executable in its existing version directory. The validated staged directory replaces the damaged directory only during activation; the prior directory is retained under a temporary recovery name until the SQLite selection transaction commits. If activation or persistence fails, the new directory is removed and the prior directory is restored. Other version directories and their rollback records remain untouched.
 
 Stockfish source headers specify GPL-3.0-or-later. ChessForge acquires a copy for the user's local use from the official release on request. Managed installs retain the license, available author and readme notices, and the matching upstream source URL. The repository and backups carry no engine binaries or archives. Any future distribution that conveys binaries requires separate authorization and GPL compliance review, including applicable notices and Corresponding Source obligations. Existing project terms and the pinned python-chess dependency remain in force. [Stockfish license and sources](https://github.com/official-stockfish/Stockfish/tree/sf_19), [GPL-3.0-or-later](https://spdx.org/licenses/GPL-3.0-or-later.html)
+
+#### 09.2.2 — UCI Engine Service
+
+**Status** — Approved and implemented. Awaiting code review and user acceptance.
+
+The localhost API runs one bounded standard chess search at a time using the explicitly selected, validated Stockfish binary. It checks compatibility and the executable fingerprint on each admission. Startup is lazy. Consecutive requests reuse the process, check readiness and send `ucinewgame` to reset search state between requests. A missing or changed executable requires user action. A failed, cancelled or timed-out search discards the process. The next request can start a fresh process for the same selected installation.
+
+| Method and path | Contract |
+| --- | --- |
+| `GET /api/engines/analysis` | Lifecycle state, loaded engine identity, advertised UCI option definitions and the last structured error. States are `idle`, `starting`, `ready`, `analyzing`, `stopping` and `failed`. |
+| `POST /api/engines/analysis` | Accept `fen`, optional `root_fen` and `moves`, required `limits` and optional `multipv`. Return the completed search over the same HTTP request. |
+| `DELETE /api/engines/analysis` | Cancel the active search and wait for cleanup. Return `204`, or `404` if no search is active. |
+
+The request requires a complete standard chess FEN. With history, supply the root FEN and up to 1,024 legal UCI plies. Replay must match the requested final FEN, including counters and the en passant field. Without history, repetition information before the FEN is unavailable. Send at least one of `limits.depth` (1–40), `limits.nodes` (1–10,000,000) or `limits.time_ms` (1–60,000). Multiple supplied limits are passed together as UCI stop conditions. MultiPV defaults to 1 and is capped at 8, the number of available moves (one slot for a terminal position), and the engine's declared support. Startup/readiness has an eight-second deadline. The search deadline is 65 seconds, shortened to the requested time plus five seconds when supplied.
+
+Results include the installation and executable SHA-256, effective UCI configuration from the engine's declared defaults and applied options, requested search limits, MultiPV and measured wall duration for the search. Each line contains its index, UCI principal variation, depth, selective depth, nodes, NPS and reported engine time in seconds. Use `centipawns` for centipawn scores and `mate` for signed UCI mate distance in moves. Both use White's perspective. Positive values favor White. A mate distance of zero uses `mate_winner` to identify the winner. `score_bound` reports a lower or upper bound from White's perspective when the engine reports one. Unavailable fields are null. A short search can return fewer than the requested number of lines.
+
+Invalid requests and unsupported MultiPV return `422`. Analysis conflicts with active analysis, selection, rollback or installation and returns `409`. A cancelled request returns `409` with code `cancelled`. Readiness or search deadlines return `504` and unavailable engines return `503`. Operational failures include a code and message under `detail`. Restore drains admitted requests under the existing API gate, shuts the engine down, and requires revalidation of the restored reference. Ordinary backup and training calls can run alongside analysis. Search results and diagnostics are in memory. Engine options are read-only through this API.
 
 ### 09.3 — Analysis Pipeline
 

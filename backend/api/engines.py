@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 
+from backend.modules.engines.analysis import Diagnostics, Position, Result
 from backend.modules.engines.releases import TAG, EngineError, Release
 from backend.modules.engines.service import Candidate, Engines, Job, Status, Update
 
@@ -49,6 +50,31 @@ def engine_router() -> APIRouter:
     @router.get("")
     def status(request: Request, response: Response) -> Status:
         return _service(request, response).status()
+
+    @router.get("/analysis")
+    async def diagnostics(request: Request, response: Response) -> Diagnostics:
+        return _service(request, response).analysis.diagnostics()
+
+    @router.post("/analysis")
+    async def analyze(data: Position, request: Request, response: Response) -> Result:
+        service = _service(request, response)
+        if service.task is not None and not service.task.done():
+            raise _http_error(EngineError("busy", "A Stockfish installation operation is active."))
+        try:
+            return await service.analysis.run(data, service.analysis_selection)
+        except EngineError as error:
+            status = {
+                "busy": 409,
+                "cancelled": 409,
+                "unsupported": 422,
+                "uci_timeout": 504,
+            }.get(error.code, 503)
+            raise HTTPException(status, {"code": error.code, "message": str(error)}) from None
+
+    @router.delete("/analysis", status_code=204)
+    async def cancel_analysis(request: Request, response: Response) -> None:
+        if not await _service(request, response).analysis.cancel():
+            raise HTTPException(404, "No active Stockfish analysis.")
 
     @router.get("/discovery")
     def discovery(request: Request, response: Response) -> list[Candidate]:

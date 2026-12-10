@@ -15,6 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from backend.core.restore_gate import RestoreGate
 from backend.database.connection import write_transaction
+from backend.modules.engines.analysis import Analysis
 from backend.modules.engines.binary import extract, fingerprint, validate_uci
 from backend.modules.engines.platform import VARIANTS, Host, detect_host, system_paths
 from backend.modules.engines.releases import TAG, EngineError, Release, Releases, version_key
@@ -83,6 +84,7 @@ class Engines:
         self.gate = gate
         self.releases = releases
         self.host = detect_host()
+        self.analysis = Analysis()
         self.epoch = 0
         self.job: Job | None = None
         self.task: asyncio.Task[None] | None = None
@@ -97,6 +99,7 @@ class Engines:
         if self.task and not self.task.done():
             self.task.cancel()
             await asyncio.gather(self.task, return_exceptions=True)
+        await self.analysis.close()
         await self.releases.http.aclose()
 
     def _supported(self) -> None:
@@ -223,10 +226,24 @@ class Engines:
             ),
         )
 
+    def analysis_selection(self) -> tuple[Installation, Path]:
+        with self.store.engine.begin() as connection:
+            selected = self.store.selected(connection)
+        if selected is None:
+            raise EngineError("missing", "Select a validated Stockfish installation first.")
+        candidate = self._candidate(selected.path, "selected", selected)
+        if candidate.status != "available":
+            raise EngineError(
+                candidate.status, candidate.detail or "Revalidate the selected Stockfish first."
+            )
+        return selected, Path(candidate.path)
+
     def begin(self, operation: Operation, perform: Callable[[Job, int], Awaitable[UUID]]) -> Job:
         self._supported()
         if self.task and not self.task.done():
             raise EngineError("busy", "Another Stockfish operation is in progress.")
+        if self.analysis.busy:
+            raise EngineError("busy", "Cancel or finish the active Stockfish analysis first.")
         job = Job(id=uuid4(), operation=operation, started_at=int(time()))
         self.job = job
         self.task = asyncio.create_task(self._run(job, self.epoch, perform))
@@ -236,6 +253,7 @@ class Engines:
         self, job: Job, epoch: int, perform: Callable[[Job, int], Awaitable[UUID]]
     ) -> None:
         try:
+            await self.analysis.stop()
             job.installation_id = await perform(job, epoch)
             job.status = "completed"
         except asyncio.CancelledError:

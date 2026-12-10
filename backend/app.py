@@ -177,7 +177,10 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
         app.state.lichess.invalidate()
         app.state.engines.invalidate()
 
-    app.include_router(backup_router(engine, initialize, after_restore))
+    async def stop_engine() -> None:
+        await app.state.engines.analysis.close()
+
+    app.include_router(backup_router(engine, initialize, after_restore, stop_engine))
     app.include_router(chess_com_router())
     app.include_router(lichess_router())
     app.include_router(configuration_router())

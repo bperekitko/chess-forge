@@ -1,0 +1,321 @@
+import asyncio
+import re
+from collections.abc import Callable
+from contextlib import suppress
+from pathlib import Path
+from time import monotonic
+from typing import Annotated, Literal, Self
+
+import chess
+import chess.engine
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+from backend.modules.engines.binary import UCI_TIMEOUT, Probe, kill_group
+from backend.modules.engines.releases import EngineError
+from backend.modules.engines.store import Installation
+
+SEARCH_TIMEOUT = 65
+Fen = Annotated[str, StringConstraints(max_length=128)]
+Move = Annotated[str, StringConstraints(pattern=r"^[a-h][1-8][a-h][1-8][qrbn]?$")]
+
+
+class Limits(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    depth: int | None = Field(default=None, ge=1, le=40)
+    nodes: int | None = Field(default=None, ge=1, le=10_000_000)
+    time_ms: int | None = Field(default=None, ge=1, le=60_000)
+
+    @model_validator(mode="after")
+    def bounded(self) -> Self:
+        if self.depth is self.nodes is self.time_ms is None:
+            raise ValueError("Provide at least one search limit.")
+        return self
+
+
+def board_from_fen(fen: str) -> chess.Board:
+    fields = fen.split()
+    if len(fields) != 6 or not all(re.fullmatch(r"[0-9]{1,6}", n) for n in fields[-2:]):
+        raise ValueError("Expected a complete standard chess FEN.")
+    if int(fields[-1]) == 0 or not re.fullmatch(r"K?Q?k?q?|-", fields[2]):
+        raise ValueError("Invalid FEN counters or castling rights.")
+    board = chess.Board(fen)
+    if not board.is_valid():
+        raise ValueError("Invalid standard chess position.")
+    return board
+
+
+class Position(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    fen: Fen
+    root_fen: Fen | None = None
+    moves: list[Move] = Field(default_factory=list, max_length=1024)
+    limits: Limits
+    multipv: int = Field(default=1, ge=1, le=8)
+
+    def board(self) -> chess.Board:
+        target = board_from_fen(self.fen)
+        if self.root_fen is None:
+            if self.moves:
+                raise ValueError("Move history requires root_fen.")
+            return target
+        board = board_from_fen(self.root_fen)
+        for move in self.moves:
+            board.push_uci(move)
+        if board.fen(en_passant="fen") != target.fen(en_passant="fen"):
+            raise ValueError("Move history does not reach the requested FEN.")
+        return board
+
+    @model_validator(mode="after")
+    def legal(self) -> Self:
+        board = self.board()
+        if self.multipv > max(1, board.legal_moves.count()):
+            raise ValueError("MultiPV exceeds the number of legal moves.")
+        return self
+
+
+class Line(BaseModel):
+    multipv: int
+    centipawns: int | None
+    mate: int | None
+    mate_winner: Literal["white", "black"] | None
+    score_bound: Literal["lower", "upper"] | None
+    pv: list[str] | None
+    depth: int | None
+    seldepth: int | None
+    nodes: int | None
+    nps: int | None
+    engine_time_seconds: float | None
+
+
+def line_from_info(index: int, info: chess.engine.InfoDict) -> Line:
+    score = info.get("score")
+    bound: Literal["lower", "upper"] | None = None
+    if info.get("lowerbound"):
+        bound = "lower" if score is None or score.turn == chess.WHITE else "upper"
+    elif info.get("upperbound"):
+        bound = "upper" if score is None or score.turn == chess.WHITE else "lower"
+    white = score.white() if score is not None else None
+    pv = info.get("pv")
+    mate = white.mate() if white is not None else None
+    return Line(
+        multipv=info.get("multipv", index),
+        centipawns=white.score() if white is not None else None,
+        mate=mate,
+        mate_winner=(
+            ("white" if white > chess.engine.Cp(0) else "black")
+            if white is not None and mate is not None
+            else None
+        ),
+        score_bound=bound,
+        pv=[move.uci() for move in pv] if pv is not None else None,
+        depth=info.get("depth"),
+        seldepth=info.get("seldepth"),
+        nodes=info.get("nodes"),
+        nps=info.get("nps"),
+        engine_time_seconds=info.get("time"),
+    )
+
+
+class Result(BaseModel):
+    engine: Installation
+    configuration: dict[str, int | bool | str | None]
+    limits: Limits
+    multipv: int
+    duration_seconds: float
+    lines: list[Line]
+
+
+class Fault(BaseModel):
+    code: str
+    message: str
+
+
+class Diagnostics(BaseModel):
+    state: Literal["idle", "starting", "ready", "analyzing", "stopping", "failed"]
+    engine: Installation | None
+    options: list[chess.engine.Option]
+    error: Fault | None
+
+
+class SearchProtocol(Probe):
+    output_limit = 16 * 1024**2
+
+
+class Analysis:
+    def __init__(self) -> None:
+        self.task: asyncio.Task[Result] | None = None
+        self.transport: asyncio.SubprocessTransport | None = None
+        self.protocol: SearchProtocol | None = None
+        self.engine: Installation | None = None
+        self.state: Literal["idle", "starting", "ready", "analyzing", "stopping", "failed"] = "idle"
+        self.error: Fault | None = None
+
+    @property
+    def busy(self) -> bool:
+        return self.task is not None and not self.task.done()
+
+    def diagnostics(self) -> Diagnostics:
+        return Diagnostics(
+            state=self.state,
+            engine=self.engine,
+            options=list(self.protocol.options.values()) if self.protocol else [],
+            error=self.error,
+        )
+
+    def _exited(self, protocol: SearchProtocol) -> None:
+        if self.protocol is protocol and self.state == "ready":
+            assert self.transport is not None
+            kill_group(self.transport.get_pid())
+            self.transport.close()
+            self.transport = self.protocol = None
+            self.state = "failed"
+            self.error = Fault(code="engine_terminated", message="Stockfish exited unexpectedly.")
+
+    async def stop(self, *, graceful: bool = True) -> None:
+        transport, protocol = self.transport, self.protocol
+        self.transport = self.protocol = self.engine = None
+        self.state = "stopping"
+        if transport is not None and protocol is not None:
+            try:
+                if graceful and not protocol.returncode.done():
+                    with suppress(TimeoutError, chess.engine.EngineError, OSError):
+                        async with asyncio.timeout(1):
+                            await protocol.quit()
+            finally:
+                kill_group(transport.get_pid())
+                transport.close()
+                with suppress(TimeoutError):
+                    await asyncio.wait_for(asyncio.shield(protocol.returncode), 2)
+        self.state = "idle"
+        self.error = None
+
+    async def cancel(self) -> bool:
+        task = self.task
+        if task is None or task.done():
+            return False
+        if not task.cancelling() and self.state != "stopping":
+            task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        return True
+
+    async def close(self) -> None:
+        await self.cancel()
+        await self.stop()
+
+    async def run(
+        self, position: Position, selected: Callable[[], tuple[Installation, Path]]
+    ) -> Result:
+        if self.busy:
+            raise EngineError("busy", "Another Stockfish analysis is in progress.")
+        task = asyncio.create_task(self._search(position, selected))
+        self.task = task
+        try:
+            return await asyncio.shield(task)
+        except asyncio.CancelledError:
+            if not task.cancelled():
+                await self.cancel()
+                raise
+            raise EngineError("cancelled", "Stockfish analysis was cancelled.") from None
+
+    async def _search(
+        self, position: Position, selected: Callable[[], tuple[Installation, Path]]
+    ) -> Result:
+        self.error = None
+        search: asyncio.Task[list[chess.engine.InfoDict] | chess.engine.InfoDict] | None = None
+        try:
+            async with asyncio.timeout(UCI_TIMEOUT):
+                item, path = await asyncio.to_thread(selected)
+                if self.protocol is None or self.protocol.returncode.done() or self.engine != item:
+                    await self.stop()
+                    self.state = "starting"
+                    self.transport, self.protocol = await SearchProtocol.popen(
+                        str(path), setpgrp=True, cwd=path.parent
+                    )
+                    protocol = self.protocol
+                    protocol.returncode.add_done_callback(lambda _: self._exited(protocol))
+                    await protocol.initialize()
+                    if protocol.id.get("name") != item.name:
+                        raise EngineError("identity", "The selected Stockfish identity changed.")
+                    self.engine = item
+                protocol = self.protocol
+                protocol.output_bytes = 0
+                await protocol.ping()
+            option = protocol.options.get("MultiPV")
+            if position.multipv > 1 and (
+                option is None or option.max is None or position.multipv > option.max
+            ):
+                self.state = "ready"
+                raise EngineError(
+                    "unsupported", "The selected engine does not support this MultiPV."
+                )
+            self.state = "analyzing"
+            start = monotonic()
+            limits = position.limits
+            async with asyncio.timeout(
+                min(SEARCH_TIMEOUT, limits.time_ms / 1000 + 5)
+                if limits.time_ms is not None
+                else SEARCH_TIMEOUT
+            ):
+                search = asyncio.create_task(
+                    protocol.analyse(
+                        position.board(),
+                        chess.engine.Limit(
+                            depth=limits.depth,
+                            nodes=limits.nodes,
+                            time=limits.time_ms / 1000 if limits.time_ms is not None else None,
+                        ),
+                        multipv=position.multipv if option is not None else None,
+                        game=object(),
+                    )
+                )
+                # Keep python-chess's result future alive until the process exits.
+                infos = await asyncio.shield(search)
+            if protocol.returncode.done():
+                raise chess.engine.EngineTerminatedError("Engine exited after search.")
+            self.state = "ready"
+            configuration = {
+                name: protocol.config.get(name, spec.default)
+                for name, spec in protocol.options.items()
+                if spec.type != "button"
+            }
+            return Result(
+                engine=item,
+                configuration=configuration,
+                limits=limits,
+                multipv=position.multipv,
+                duration_seconds=monotonic() - start,
+                lines=[
+                    line_from_info(index, info)
+                    for index, info in enumerate(infos if isinstance(infos, list) else [infos], 1)
+                    if info
+                ],
+            )
+        except asyncio.CancelledError:
+            await self.stop(graceful=False)
+            self.error = Fault(code="cancelled", message="Stockfish analysis was cancelled.")
+            raise
+        except (
+            EngineError,
+            TimeoutError,
+            chess.engine.EngineError,
+            OSError,
+            RuntimeError,
+        ) as error:
+            if isinstance(error, EngineError):
+                fault = error
+            elif isinstance(error, TimeoutError):
+                fault = EngineError(
+                    "uci_timeout", "Stockfish exceeded its analysis or readiness deadline."
+                )
+            elif isinstance(error, chess.engine.EngineTerminatedError):
+                fault = EngineError("engine_terminated", "Stockfish exited unexpectedly.")
+            else:
+                fault = EngineError("uci", "Stockfish could not complete the UCI operation.")
+            if fault.code != "unsupported":
+                await self.stop(graceful=False)
+                self.state = "failed"
+            self.error = Fault(code=fault.code, message=str(fault))
+            raise fault from None
+        finally:
+            if search is not None:
+                await asyncio.gather(search, return_exceptions=True)

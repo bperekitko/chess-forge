@@ -1,5 +1,5 @@
 import sqlite3
-from collections.abc import Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Annotated
@@ -43,7 +43,10 @@ Backups = Annotated[BackupService, Depends(backups)]
 
 
 def backup_router(
-    engine: sa.Engine, initialize: Callable[[sa.Engine], object], after_restore: Callable[[], None]
+    engine: sa.Engine,
+    initialize: Callable[[sa.Engine], object],
+    after_restore: Callable[[], None],
+    stop_engine: Callable[[], Awaitable[None]],
 ) -> APIRouter:
     router = APIRouter()
 
@@ -80,9 +83,14 @@ def backup_router(
             return await to_thread.run_sync(service.prepare, archive, initialize)
 
     @router.post(RESTORE_PATH, status_code=204)
-    def restore(data: RestoreConfirmation, service: Backups) -> None:
-        service.restore(data.token, engine)
-        after_restore()
+    async def restore(data: RestoreConfirmation, service: Backups) -> None:
+        await stop_engine()
+
+        def apply() -> None:
+            service.restore(data.token, engine)
+            after_restore()
+
+        await to_thread.run_sync(apply)
 
     @router.get("/api/backups/export")
     def export(service: Backups) -> JSONResponse:

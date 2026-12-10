@@ -378,3 +378,9 @@ The user accepted Stage 09.1.6 after successful [Quality #46](https://github.com
 ## D-055 — Stockfish Engine Foundation — Approved
 
 The user approved five stages for Engine Foundation and authorized only 09.2.1. Support and validate Ubuntu Linux x86-64 first. Discover existing Stockfish without executing it, require explicit selection or an official stable release tag with confirmation, and preserve working installations for explicit rollback. Keep archive verification distinct from executable fingerprints and retain upstream license and source provenance. Database backup carries metadata. Restored references require explicit revalidation. The full UCI service, resource configuration, graphical Settings and integration acceptance retain their separate stages. See the [approved breakdown](ROADMAP.md#stage-092-breakdown--approved) and [implementation contracts](GAME_INTELLIGENCE.md#0921--engine-discovery--installation).
+
+The user accepted 09.2.1 after review of `f7be6025` and CI Quality #48. Full manual installation acceptance is deferred to 09.2.5. Abrupt termination can leave a `.recovery-*` directory, which the user accepted as technical debt.
+
+## D-056 — Bounded Single-Position UCI Service — Approved
+
+Stage 09.2.2 reuses one explicitly selected and validated engine process. Searches run serially with bounded inputs and deadlines. Each request starts a fresh UCI game context and may supply legal history for repetition. Results use White’s perspective and retain separate centipawn and mate fields. Cancellation and engine failures discard the process. Engine mutations and restore coordinate with active analysis. See the [API contract](GAME_INTELLIGENCE.md#0922--uci-engine-service).

@@ -177,13 +177,15 @@ def kill_group(pid: int) -> None:
 
 
 class Probe(chess.engine.UciProtocol):
+    output_limit = MAX_OUTPUT
+
     def __init__(self) -> None:
         super().__init__()
         self.output_bytes = 0
 
     def pipe_data_received(self, fd: int, data: bytes | str) -> None:
         self.output_bytes += len(data)
-        if self.output_bytes > MAX_OUTPUT:
+        if self.output_bytes > self.output_limit:
             if self.transport is not None:
                 kill_group(self.transport.get_pid())
             return

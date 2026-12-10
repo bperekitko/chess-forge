@@ -269,3 +269,11 @@ A second disposable installation masked optional CPU flags and selected the **St
 The final local run passed 222 pytest tests, 28 Vitest tests, 11 Chromium tests, dependency checks, lint, formatting, type checks and the frontend production build. The UCI probe uses the existing `chess==2.0.0` pin.
 
 For manual acceptance on Ubuntu, inspect discovery and confirm a trusted executable or the available stable release. Verify the selected identity and digest, verify that an offline update check leaves selection available, and restore an engine metadata backup in a disposable directory. Confirm a missing executable or a reference awaiting revalidation leaves training accessible.
+
+## Stage 09.2.2 UCI Engine Service
+
+Use the controlled subprocess fixture to verify position and limit validation, UCI history, search reset, process reuse, White perspective for Black-to-move scores and bounds, mate scores, missing metrics, cancellation, timeout, crash recovery, executable changes, concurrent mutation rejection, restore and training during a search.
+
+For the real smoke test on Ubuntu, point `CHESSFORGE_TEST_STOCKFISH` to a trusted native Stockfish executable and run `.venv/bin/python -m pytest -q tests/test_uci_analysis.py`. The test selects the binary in a temporary database, searches with MultiPV and bounded depth, nodes and time, reuses the process, checks legal UCI variations and a terminal mate score, and verifies shutdown. For manual API verification, select a trusted executable through `POST /api/engines/selection`, submit a starting-position FEN with a depth limit of 6, inspect diagnostics, repeat offline, then try cancellation during a longer search.
+
+The Stage 09.2.2 smoke test passed on Ubuntu 24.04.4 LTS x86-64 using the official Stockfish 19 Universal executable. The archive matched SHA-256 `9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f`. The process was reused for consecutive analyses and reaped on application shutdown.
