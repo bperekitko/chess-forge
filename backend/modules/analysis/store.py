@@ -203,16 +203,19 @@ class AnalysisStore:
                 raise
 
     def create_run(self, spec: RunSpec) -> RunSummary:
-        spec = RunSpec.model_validate(spec.model_dump())
         with write_transaction(self.engine) as connection:
-            game = self._game(connection, spec.game_id)
-            source_boards(game)
-            assert game.initial_fen is not None
-            run = AnalysisRun(
-                **spec.model_dump(), game_fingerprint=content_key(game.initial_fen, game.moves)
-            )
-            connection.execute(self.runs.insert().values(**run.model_dump()))
-            return self._summary(connection, run)
+            return self.create_in(connection, spec)
+
+    def create_in(self, connection: sa.Connection, spec: RunSpec) -> RunSummary:
+        spec = RunSpec.model_validate(spec.model_dump())
+        game = self._game(connection, spec.game_id)
+        source_boards(game)
+        assert game.initial_fen is not None
+        run = AnalysisRun(
+            **spec.model_dump(), game_fingerprint=content_key(game.initial_fen, game.moves)
+        )
+        connection.execute(self.runs.insert().values(**run.model_dump()))
+        return self._summary(connection, run)
 
     def _game(self, connection: sa.Connection, game_id: UUID) -> Game:
         game = self.games.read_game(connection, game_id)
@@ -470,49 +473,50 @@ class AnalysisStore:
 
     def append(self, run_id: UUID, batch: EvidenceBatch) -> RunSummary:
         """Append related records atomically. Finalized runs are immutable."""
+        with write_transaction(self.engine) as connection:
+            return self.append_in(connection, run_id, batch)
+
+    def append_in(
+        self, connection: sa.Connection, run_id: UUID, batch: EvidenceBatch
+    ) -> RunSummary:
         batch = EvidenceBatch.model_validate(batch.model_dump())
         if any(record.legacy_claims is not None for record in batch.moves) or any(
             record.legacy_claims is not None for record in batch.critical
         ):
             raise AnalysisError("Legacy claims are reserved for migrated evidence.")
-        with write_transaction(self.engine) as connection:
-            run = self._run(connection, run_id)
-            if run is None or run.status != "incomplete":
-                raise AnalysisError("Evidence can only be appended to an incomplete run.")
-            game = self._game(connection, run.game_id)
-            if game.initial_fen is None or (
-                content_key(game.initial_fen, game.moves) != run.game_fingerprint
-            ):
-                raise AnalysisError("The source game has changed since this run was created.")
-            if batch.positions or batch.moves or batch.verifications:
-                boards = source_boards(game)
-                for draft in batch.positions:
-                    self._insert_position(connection, position_record(run, game, boards, draft))
-                for move in batch.moves:
-                    self._check_move(connection, run, game, boards, move)
-                    connection.execute(
-                        self.moves.insert().values(
-                            run_id=run.id, game_id=game.id, **move.model_dump()
-                        )
-                    )
-                for verification in batch.verifications:
-                    self._verify_move(connection, run, game, boards, verification)
-            for candidate in batch.critical:
-                self._check_critical(connection, run.id, game, candidate)
+        run = self._run(connection, run_id)
+        if run is None or run.status != "incomplete":
+            raise AnalysisError("Evidence can only be appended to an incomplete run.")
+        game = self._game(connection, run.game_id)
+        if game.initial_fen is None or (
+            content_key(game.initial_fen, game.moves) != run.game_fingerprint
+        ):
+            raise AnalysisError("The source game has changed since this run was created.")
+        if batch.positions or batch.moves or batch.verifications:
+            boards = source_boards(game)
+            for draft in batch.positions:
+                self._insert_position(connection, position_record(run, game, boards, draft))
+            for move in batch.moves:
+                self._check_move(connection, run, game, boards, move)
                 connection.execute(
-                    self.critical.insert().values(run_id=run.id, **candidate.model_dump())
+                    self.moves.insert().values(run_id=run.id, game_id=game.id, **move.model_dump())
                 )
-            if batch.lifecycle is not None:
-                values = batch.lifecycle.model_dump()
-                if run.started_at_ms is not None:
-                    if batch.lifecycle.started_at_ms not in (None, run.started_at_ms):
-                        raise AnalysisError("A recorded start time cannot be changed.")
-                    values["started_at_ms"] = run.started_at_ms
-                run = AnalysisRun.model_validate(run.model_dump() | values)
-                connection.execute(
-                    self.runs.update().where(self.runs.c.id == run.id).values(**values)
-                )
-            return self._summary(connection, run)
+            for verification in batch.verifications:
+                self._verify_move(connection, run, game, boards, verification)
+        for candidate in batch.critical:
+            self._check_critical(connection, run.id, game, candidate)
+            connection.execute(
+                self.critical.insert().values(run_id=run.id, **candidate.model_dump())
+            )
+        if batch.lifecycle is not None:
+            values = batch.lifecycle.model_dump()
+            if run.started_at_ms is not None:
+                if batch.lifecycle.started_at_ms not in (None, run.started_at_ms):
+                    raise AnalysisError("A recorded start time cannot be changed.")
+                values["started_at_ms"] = run.started_at_ms
+            run = AnalysisRun.model_validate(run.model_dump() | values)
+            connection.execute(self.runs.update().where(self.runs.c.id == run.id).values(**values))
+        return self._summary(connection, run)
 
     def update_lifecycle(self, run_id: UUID, lifecycle: Lifecycle) -> RunSummary:
         return self.append(run_id, EvidenceBatch(lifecycle=lifecycle))

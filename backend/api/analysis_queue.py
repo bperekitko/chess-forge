@@ -1,0 +1,68 @@
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, Query, Request, Response
+from pydantic import Field
+
+from backend.modules.analysis.queue import Action, Job, Priority, RequestSpec
+from backend.modules.analysis.store import AnalysisError
+from backend.modules.analysis.worker import Worker
+from backend.modules.engines.releases import EngineError
+from backend.modules.games.models import GameRecord
+
+
+class Change(GameRecord):
+    action: Action
+    priority: Priority | None = None
+
+
+def analysis_queue_router() -> APIRouter:
+    router = APIRouter(prefix="/api/analysis/jobs")
+
+    def worker(request: Request, response: Response) -> Worker:
+        response.headers["Cache-Control"] = "no-store"
+        result: Worker = request.app.state.analysis_worker
+        return result
+
+    @router.get("")
+    def list_jobs(
+        request: Request,
+        response: Response,
+        after: Annotated[int, Query(ge=0)] = 0,
+        limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    ) -> list[Job]:
+        return worker(request, response).queue.list_jobs(after, limit)
+
+    @router.post("", status_code=201)
+    def enqueue(data: RequestSpec, request: Request, response: Response) -> Job:
+        return enqueue_batch([data], request, response)[0]
+
+    @router.post("/batch", status_code=201)
+    def enqueue_batch(
+        data: Annotated[list[RequestSpec], Field(min_length=1, max_length=100)],
+        request: Request,
+        response: Response,
+    ) -> list[Job]:
+        try:
+            return worker(request, response).queue.enqueue(data)
+        except AnalysisError as error:
+            raise HTTPException(409, str(error)) from None
+
+    @router.patch("/{run_id}")
+    async def change(
+        run_id: UUID,
+        data: Change,
+        request: Request,
+        response: Response,
+    ) -> Job:
+        service = worker(request, response)
+        try:
+            if data.action == "resume":
+                return await service.resume(run_id)
+            return await service.queue.store.admitted(
+                lambda: service.queue.change(run_id, data.action, data.priority)
+            )
+        except (AnalysisError, EngineError) as error:
+            raise HTTPException(409, str(error)) from None
+
+    return router

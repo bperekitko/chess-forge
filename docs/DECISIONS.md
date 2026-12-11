@@ -431,3 +431,9 @@ Finalized runs keep their evidence. Reanalysis creates an independent run. A cri
 ### Stage 09.3.2 review
 
 `0016_analysis_verification` adds explicit unrestricted verification references and audit storage for unsupported legacy claims. Derive coverage independently of processing completion. Reuse the same compatibility and legal-root rules during repository validation and upgrade of old evidence. Keep `0015` readable through the additive migration and staged restore.
+
+## Stage 09.3.3 — Persistent Analysis Job Queue
+
+**Approved** scope uses one asynchronous worker and the existing restore gate, engine admission and thermal monitor. The worker reserves the engine for one executor step at a time. Restore drains the current step before replacing the database. A thermal pause requires an explicit resume with a normal sensor reading. Engine fingerprint and effective settings must match before execution or resumption with an executor.
+
+Retry of a failed job and explicit reanalysis of a finalized job create fresh runs using the original request. A request with different settings can be enqueued separately. Recovery and pause/resume continue the same run from the committed checkpoint. The application ships without a production executor in this stage. Queued work remains pending until an executor is supplied.

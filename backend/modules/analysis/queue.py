@@ -1,0 +1,300 @@
+"""Persistent scheduling and atomic publication of analysis steps."""
+
+from time import time_ns
+from typing import Annotated, Literal
+from uuid import UUID, uuid4
+
+import sqlalchemy as sa
+from pydantic import Field, JsonValue
+
+from backend.database.connection import write_transaction
+from backend.modules.analysis.models import (
+    EvidenceBatch,
+    Lifecycle,
+    RunRequest,
+    RunSpec,
+    RunSummary,
+    canonical_digest,
+)
+from backend.modules.analysis.store import AnalysisError, AnalysisStore
+from backend.modules.games.models import GameRecord
+
+Status = Literal["queued", "running", "paused", "completed", "failed", "cancelled"]
+Action = Literal["pause", "resume", "cancel", "priority", "retry", "reanalyze"]
+Priority = Annotated[int, Field(ge=-100, le=100)]
+ACTIVE = ("queued", "running", "paused")
+FINAL = ("completed", "failed", "cancelled")
+
+
+def now_ms() -> int:
+    return time_ns() // 1_000_000
+
+
+class RequestSpec(RunRequest):
+    game_id: Annotated[UUID, Field(strict=False)]
+    priority: Priority = 0
+
+
+class Job(GameRecord):
+    sequence: int
+    run: RunSummary
+    status: Status
+    priority: Priority
+    committed_steps: int
+    checkpoint: JsonValue
+    reason: str | None
+    updated_at_ms: int
+
+
+class Step(GameRecord):
+    checkpoint: JsonValue
+    evidence: EvidenceBatch = Field(default_factory=EvidenceBatch)
+    completed: bool = False
+
+
+class Queue:
+    def __init__(self, store: AnalysisStore) -> None:
+        self.store = store
+        self.engine = store.engine
+        self.jobs = sa.Table(
+            "analysis_job",
+            sa.MetaData(),
+            sa.Column("run_id", sa.Uuid),
+            sa.Column("game_id", sa.Uuid),
+            sa.Column("lease", sa.Uuid),
+            sa.Column("checkpoint", sa.JSON(none_as_null=True)),
+            autoload_with=self.engine,
+            resolve_fks=False,
+        )
+
+    def _view(self, db: sa.Connection, row: sa.RowMapping) -> Job:
+        run = self.store._run(db, row.run_id)
+        if run is None:
+            raise AnalysisError("The job run is missing.")
+        return Job.model_validate(
+            {
+                **{key: row[key] for key in Job.model_fields if key != "run"},
+                "run": self.store._summary(db, run),
+            }
+        )
+
+    def _row(self, db: sa.Connection, run_id: UUID) -> sa.RowMapping:
+        row = (
+            db.execute(self.jobs.select().where(self.jobs.c.run_id == run_id))
+            .mappings()
+            .one_or_none()
+        )
+        if row is None:
+            raise AnalysisError("Analysis job does not exist.")
+        return row
+
+    def get(self, run_id: UUID) -> Job:
+        with self.engine.connect() as db:
+            return self._view(db, self._row(db, run_id))
+
+    def list_jobs(self, after: int, limit: int) -> list[Job]:
+        with self.engine.connect() as db:
+            rows = db.execute(
+                self.jobs.select()
+                .where(self.jobs.c.sequence > after)
+                .order_by(self.jobs.c.sequence)
+                .limit(limit)
+            ).mappings()
+            return [self._view(db, row) for row in rows]
+
+    def _enqueue(self, db: sa.Connection, spec: RunSpec, priority: int, *, repeat: bool) -> Job:
+        digest = canonical_digest(spec.model_dump(mode="json", exclude={"id", "created_at_ms"}))
+        jobs = self.jobs.c
+        equivalent = (jobs.game_id == spec.game_id, jobs.equivalence == digest)
+        if db.scalar(sa.select(sa.exists().where(*equivalent, jobs.status.in_(ACTIVE)))):
+            raise AnalysisError("An equivalent active job already exists.")
+        if not repeat and db.scalar(sa.select(sa.exists().where(*equivalent))):
+            raise AnalysisError("Use retry or explicit reanalysis for an existing request.")
+        run = self.store.create_in(db, spec)
+        db.execute(
+            self.jobs.insert().values(
+                run_id=run.id,
+                game_id=run.game_id,
+                equivalence=digest,
+                status="queued",
+                priority=priority,
+                committed_steps=0,
+                updated_at_ms=now_ms(),
+            )
+        )
+        return self._view(db, self._row(db, run.id))
+
+    def enqueue(self, requests: list[RequestSpec]) -> list[Job]:
+        with write_transaction(self.engine) as db:
+            return [
+                self._enqueue(
+                    db,
+                    RunSpec.model_validate(
+                        item.model_dump(exclude={"priority"}) | {"created_at_ms": now_ms()}
+                    ),
+                    item.priority,
+                    repeat=False,
+                )
+                for item in requests
+            ]
+
+    def _update(self, db: sa.Connection, run_id: UUID, **values: object) -> None:
+        db.execute(
+            self.jobs.update()
+            .where(self.jobs.c.run_id == run_id)
+            .values(updated_at_ms=now_ms(), **values)
+        )
+
+    def change(
+        self,
+        run_id: UUID,
+        action: Action,
+        priority: Priority | None,
+        *,
+        approved: Job | None = None,
+    ) -> Job:
+        with write_transaction(self.engine) as db:
+            row = self._row(db, run_id)
+            view = self._view(db, row)
+            if action == "priority" and row.status in ACTIVE and priority is not None:
+                self._update(db, run_id, priority=priority)
+            elif action == "pause" and row.status in ("queued", "running"):
+                self._update(db, run_id, status="paused", reason="user", lease=None)
+            elif action == "resume" and row.status == "paused" and approved == view:
+                self._update(db, run_id, status="queued", reason=None, lease=None)
+            elif action == "cancel" and row.status in ACTIVE:
+                self._finish(db, view, "cancelled", "Cancelled by user.")
+            elif (action == "retry" and row.status == "failed") or (
+                action == "reanalyze" and row.status in FINAL
+            ):
+                spec = RunSpec.model_validate(
+                    view.run.model_dump(include=set(RunSpec.model_fields))
+                    | {"id": uuid4(), "created_at_ms": now_ms()}
+                )
+                return self._enqueue(db, spec, row.priority, repeat=True)
+            else:
+                raise AnalysisError("This operation is unavailable in the current job state.")
+            return self._view(db, self._row(db, run_id))
+
+    def _finish(
+        self,
+        db: sa.Connection,
+        job: Job,
+        status: Literal["failed", "cancelled"],
+        reason: str,
+    ) -> None:
+        self.store.append_in(
+            db,
+            job.run.id,
+            EvidenceBatch(
+                lifecycle=Lifecycle(
+                    status=status,
+                    completed_at_ms=max(now_ms(), job.run.started_at_ms or job.run.created_at_ms),
+                    failure=reason if status == "failed" else None,
+                    incomplete_reason=reason,
+                )
+            ),
+        )
+        self._update(db, job.run.id, status=status, reason=reason, lease=None)
+
+    def recover(self) -> None:
+        with write_transaction(self.engine) as db:
+            db.execute(
+                self.jobs.update()
+                .where(self.jobs.c.status == "running")
+                .values(
+                    status="queued",
+                    lease=None,
+                    reason="interrupted",
+                    updated_at_ms=now_ms(),
+                )
+            )
+
+    def claim(self, lease: UUID) -> Job | None:
+        with write_transaction(self.engine) as db:
+            cols = self.jobs.c
+            if db.scalar(sa.select(sa.exists().where(cols.status == "running"))):
+                return None
+            row = (
+                db.execute(
+                    self.jobs.select()
+                    .where(cols.status == "queued")
+                    .order_by(
+                        cols.priority.desc(),
+                        cols.sequence,
+                    )
+                    .limit(1)
+                )
+                .mappings()
+                .one_or_none()
+            )
+            if row is None:
+                return None
+            self._update(db, row.run_id, status="running", lease=lease, reason=None)
+            return self._view(db, self._row(db, row.run_id))
+
+    def owns(self, run_id: UUID, lease: UUID) -> bool:
+        with self.engine.connect() as db:
+            return self._owned(db, run_id, lease) is not None
+
+    def _owned(self, db: sa.Connection, run_id: UUID, lease: UUID) -> sa.RowMapping | None:
+        return (
+            db.execute(
+                self.jobs.select().where(
+                    self.jobs.c.run_id == run_id,
+                    self.jobs.c.lease == lease,
+                )
+            )
+            .mappings()
+            .one_or_none()
+        )
+
+    def publish(self, run_id: UUID, lease: UUID, step: Step) -> None:
+        with write_transaction(self.engine) as db:
+            row = self._owned(db, run_id, lease)
+            if row is None:
+                return
+            if step.evidence.lifecycle is not None:
+                raise AnalysisError("The queue owns the run lifecycle.")
+            job = self._view(db, row)
+            started = job.run.started_at_ms or max(now_ms(), job.run.created_at_ms)
+            lifecycle = Lifecycle(started_at_ms=started)
+            if step.completed:
+                lifecycle = Lifecycle(
+                    status="completed",
+                    started_at_ms=started,
+                    completed_at_ms=max(now_ms(), started),
+                )
+            self.store.append_in(
+                db, run_id, step.evidence.model_copy(update={"lifecycle": lifecycle})
+            )
+            self._update(
+                db,
+                run_id,
+                status="completed" if step.completed else "queued",
+                lease=None,
+                committed_steps=row.committed_steps + 1,
+                checkpoint=step.checkpoint,
+            )
+
+    def stop_claim(self, run_id: UUID, lease: UUID, reason: str, *, pause: bool) -> None:
+        with write_transaction(self.engine) as db:
+            row = self._owned(db, run_id, lease)
+            if row is None:
+                return
+            if pause:
+                self._update(db, run_id, status="paused", reason=reason, lease=None)
+            else:
+                self._finish(db, self._view(db, row), "failed", reason)
+
+    def validate_snapshot(self) -> None:
+        with self.engine.connect() as db:
+            for row in db.execute(self.jobs.select()).mappings():
+                job = self._view(db, row)
+                expected = "incomplete" if job.status in ACTIVE else job.status
+                spec = RunSpec.model_validate(job.run.model_dump(include=set(RunSpec.model_fields)))
+                digest = canonical_digest(
+                    spec.model_dump(mode="json", exclude={"id", "created_at_ms"})
+                )
+                if job.run.status != expected or row.equivalence != digest:
+                    raise AnalysisError("Stored job does not match its analysis run.")

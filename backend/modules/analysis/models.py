@@ -31,8 +31,7 @@ class SearchLimits(GameRecord):
         return any(v is not None for v in (self.requested_depth, self.time_ms, self.node_limit))
 
 
-class RunSpec(GameRecord):
-    id: UUID = Field(default_factory=uuid4)
+class RunRequest(GameRecord):
     game_id: UUID
     engine_name: Label
     engine_version: Label
@@ -42,13 +41,17 @@ class RunSpec(GameRecord):
     methodology_version: Label
     evaluation_version: Label
     classification_version: Label
-    created_at_ms: NonNegativeInt
 
     @model_validator(mode="after")
     def check_limits(self) -> Self:
         if not self.search.bounded():
             raise ValueError("An analysis run requires bounded search settings.")
         return self
+
+
+class RunSpec(RunRequest):
+    id: UUID = Field(default_factory=uuid4)
+    created_at_ms: NonNegativeInt
 
 
 class Lifecycle(GameRecord):

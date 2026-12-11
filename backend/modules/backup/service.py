@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from backend.core.config import PROJECT_ROOT
 from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database, migration_config
+from backend.modules.analysis.queue import Queue
 from backend.modules.analysis.store import AnalysisStore
 from backend.modules.backup.archive import (
     APP_VERSION,
@@ -393,7 +394,9 @@ class BackupService:
                     try:
                         migrate_database(engine, restored, protect=False)
                         initialize(engine)
-                        AnalysisStore(GameStore(engine)).validate_snapshot()
+                        analysis = AnalysisStore(GameStore(engine))
+                        analysis.validate_snapshot()
+                        Queue(analysis).validate_snapshot()
                     except ValueError as error:
                         raise BackupError("Stored analysis evidence is invalid.") from error
                 finally:

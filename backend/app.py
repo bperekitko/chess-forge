@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
+from backend.api.analysis_queue import analysis_queue_router
 from backend.api.backup import backup_router
 from backend.api.calendar import calendar_router
 from backend.api.chess_com import chess_com_router
@@ -30,7 +31,9 @@ from backend.core.restore_gate import RestoreGate, RestoreMiddleware
 from backend.core.security import local_requests_only
 from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database
+from backend.modules.analysis.queue import Queue
 from backend.modules.analysis.store import AnalysisStore
+from backend.modules.analysis.worker import Executor, Worker
 from backend.modules.backup.archive import APP_VERSION
 from backend.modules.backup.service import ERRORS, BackupService
 from backend.modules.engines.releases import Releases
@@ -106,7 +109,13 @@ async def run_backup_check(gate: RestoreGate, backups: BackupService) -> None:
                 logger.exception("Could not check scheduled backups")
 
 
-def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None = None) -> FastAPI:
+def create_app(
+    database: Path,
+    port: int = DEFAULT_PORT,
+    frontend: Path | None = None,
+    *,
+    analysis_executor: Executor | None = None,
+) -> FastAPI:
     engine = create_database_engine(database)
     gate = RestoreGate()
 
@@ -137,6 +146,10 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
             app.state.pgn_import = PGNImport(games, profiles)
             engines = Engines(EngineStore(engine), database.parent, gate, Releases())
             app.state.engines = engines
+            queue = Queue(app.state.analysis_store)
+            queue.recover()
+            worker = Worker(queue, engines, analysis_executor)
+            app.state.analysis_worker = worker
             chess_com = ChessCom(ChessComRepository(games, profiles), ChessComClient(), gate)
             app.state.chess_com = chess_com
             lichess = Lichess(LichessRepository(games, profiles), LichessClient(), gate)
@@ -147,10 +160,13 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
             periodic = asyncio.create_task(maintenance(stop, gate, sessions, backups))
             startup = asyncio.create_task(run_backup_check(gate, backups))
             game_sync = asyncio.gather(chess_com.serve(stop), lichess.serve(stop))
+            analysis_task = asyncio.create_task(worker.serve())
             try:
                 yield
             finally:
                 stop.set()
+                analysis_task.cancel()
+                await asyncio.gather(analysis_task, return_exceptions=True)
                 await engines.close()
                 await periodic
                 await startup
@@ -178,6 +194,7 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
         app.state.chess_com.invalidate()
         app.state.lichess.invalidate()
         app.state.engines.invalidate()
+        app.state.analysis_worker.queue.recover()
 
     async def stop_engine() -> None:
         await app.state.engines.analysis.close()
@@ -194,6 +211,7 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
     app.include_router(pgn_import_router())
     app.include_router(game_sources_router())
     app.include_router(engine_router())
+    app.include_router(analysis_queue_router())
     if frontend is not None:
 
         async def app_shell() -> FileResponse:

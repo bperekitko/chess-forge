@@ -324,7 +324,7 @@ See the [Stage 09.2.5 acceptance report](ENGINE_FOUNDATION_ACCEPTANCE.md) for re
 
 ### 09.3 — Analysis Pipeline
 
-**Approved** — [Seven-stage breakdown](ROADMAP.md#stage-093-breakdown--approved). Stage 09.3.1 was accepted after review of `68347acffd713e7e20b4e94c569b9105dfbb19d0` and successful [CI Quality #60](https://github.com/bperekitko/chess-forge/actions/runs/48827032205). [Policy v1](ANALYSIS_SPECIFICATION.md) is accepted as an experimental baseline. Stage 09.3.2 is implemented and awaiting code review and explicit acceptance.
+**Approved** — [Seven-stage breakdown](ROADMAP.md#stage-093-breakdown--approved). Stage 09.3.1 was accepted after review of `68347acffd713e7e20b4e94c569b9105dfbb19d0` and successful [CI Quality #60](https://github.com/bperekitko/chess-forge/actions/runs/48827032205). [Policy v1](ANALYSIS_SPECIFICATION.md) is accepted as an experimental baseline. Stage 09.3.2 was accepted at `7fb2f00` after CI Quality #62 passed.
 
 - **Objective** — Produce recoverable, versioned move and position analysis that downstream stages can interpret and reproduce.
 - **Dependencies** — 09.1 corpus and move/clock provenance, 09.2 engine interface, and approved analytical and job-state rules.
@@ -335,6 +335,10 @@ See the [Stage 09.2.5 acceptance report](ENGINE_FOUNDATION_ACCEPTANCE.md) for re
 #### 09.3.2 — Analysis Data Foundation
 
 Revision `0015_analysis_data` adds independent runs, position searches, ranked lines, move evidence and versioned critical flags. The internal repository validates legal history, reference ownership, exact and partial scores, and terminal outcomes. It stores caller-supplied classification and verification decisions. Historical results preserve engine fingerprints independently of Engine Settings. Game deletion cascades to analysis. Diagnostic exclusion leaves evidence available. Review revision `0016_analysis_verification` separates processing completion from analytical coverage and records both inputs to same-root verification. The repository checks complete MultiPV and compatible adjacent searches. See the [schema and repository contract](DATA_MODEL.md#stage-0932-analysis-data-foundation--implemented).
+
+#### 09.3.3 — Analysis Job Queue
+
+The protected local API lists jobs with `GET /api/analysis/jobs` (`after` sequence and `limit`), accepts individual requests with `POST /api/analysis/jobs` and atomic batches at `POST /api/analysis/jobs/batch`. Requests supply game ID, engine identity, effective configuration, search limits, policy versions and optional priority. `PATCH /api/analysis/jobs/{run_id}` takes an `action` of `pause`, `resume`, `cancel`, `retry`, `priority` or `reanalyze`. A priority change also requires `priority`. Job responses carry status, committed steps, checkpoint and run coverage. The queue is available without a production search executor. See the [storage and recovery contract](DATA_MODEL.md#stage-0933-analysis-job-queue--implemented).
 
 ### 09.4 — Game Explorer
 
