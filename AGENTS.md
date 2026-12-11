@@ -34,7 +34,20 @@
 - Do not perform unrelated refactoring.
 - Do not overwrite the user's changes.
 - Do not perform destructive operations without explicit consent.
-- Do not create commits or publish changes unless the user instructs you to do so.
+- Do not create commits or publish changes unless the user instructs you to do so. When instructed, complete the requested commit and publication.
+
+## Token and Usage Efficiency
+
+- Read only files directly relevant to the approved task; avoid repeatedly reading unchanged files and documentation.
+- Prefer targeted searches and selective file reads over full repository scans, and limit command output to relevant results and errors.
+- Reuse existing architectural decisions, patterns and components.
+- Run targeted tests during development. Rely on CI for the complete quality suite unless full local verification is explicitly required.
+- Do not repeat successful checks unless subsequent changes could affect their results.
+- Avoid unrelated refactoring, speculative improvements and unnecessary abstractions.
+- Update only documentation affected by the implementation, and do not duplicate information already recorded in project documentation.
+- Keep progress updates and final reports concise.
+- Stop once the approved acceptance criteria are satisfied.
+- Optimize token consumption without compromising correctness, security, data integrity or required test coverage.
 
 ## Quality
 
@@ -44,7 +57,7 @@
 - Do not hide errors or replace missing data with fictitious values.
 - Keep demonstration data separate from real data.
 - Document limitations and known issues.
-- After a task, provide a short summary of changes and test results. For documentation-only changes, check document consistency and links; application tests are not applicable.
+- After a task, provide a short summary of changes and test results. For documentation-only changes, check document consistency and links; application tests are not applicable. Follow task-specific reporting requirements when supplied.
 
 ## Product Principles
 
