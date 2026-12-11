@@ -427,3 +427,7 @@ The user accepted Stage 09.2.3 after reviewing `586e9555d3c1f40bdd4bd59f899ad88f
 **Approved** — Add revision `0015_analysis_data` with run, position, ranked line, move and critical evidence tables. Snapshot historical engine provenance directly in each run. Keep exact search hashes searchable and nonunique. Use composite foreign keys to bind moves and flags to the right run and position, complemented by chess replay and score validation at the repository boundary. Store batches under the SQLite writer lock and use restore admission for live callers.
 
 Finalized runs keep their evidence. Reanalysis creates an independent run. A critical decision can append another observation for the same flag, preserving the original candidate. Restore previews validate staged chess evidence after migrating the staged copy. The game ownership and backup formats remain the existing local SQLite contracts.
+
+### Stage 09.3.2 review
+
+`0016_analysis_verification` adds explicit unrestricted verification references and audit storage for unsupported legacy claims. Derive coverage independently of processing completion. Reuse the same compatibility and legal-root rules during repository validation and upgrade of old evidence. Keep `0015` readable through the additive migration and staged restore.

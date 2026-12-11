@@ -101,7 +101,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | Stage | Deliverable | Status |
 | --- | --- | --- |
 | 09.3.1 | Analysis Specification | Accepted after review and Quality #60. Policy v1 is an experimental baseline. See the [specification](ANALYSIS_SPECIFICATION.md) and [calibration](ANALYSIS_CALIBRATION_REPORT.md). |
-| 09.3.2 | Analysis Data Foundation | Implemented in `0015_analysis_data`. Awaiting code review and explicit acceptance. |
+| 09.3.2 | Analysis Data Foundation | Implemented in `0015_analysis_data`, with review fixes in `0016_analysis_verification`. Awaiting code review and explicit acceptance. |
 | 09.3.3 | Analysis Job Queue | Awaiting authorization |
 | 09.3.4 | Standard Game Analysis | Awaiting authorization |
 | 09.3.5 | Critical Position Analysis | Awaiting authorization |

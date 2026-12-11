@@ -334,7 +334,7 @@ See the [Stage 09.2.5 acceptance report](ENGINE_FOUNDATION_ACCEPTANCE.md) for re
 
 #### 09.3.2 — Analysis Data Foundation
 
-Revision `0015_analysis_data` adds independent runs, position searches, ranked lines, move evidence and versioned critical flags. The internal repository validates legal history, reference ownership, exact and partial scores, and terminal outcomes. It stores caller-supplied classification and verification decisions. Historical results preserve engine fingerprints independently of Engine Settings. Game deletion cascades to analysis. Diagnostic exclusion leaves evidence available. See the [schema and repository contract](DATA_MODEL.md#stage-0932-analysis-data-foundation--implemented).
+Revision `0015_analysis_data` adds independent runs, position searches, ranked lines, move evidence and versioned critical flags. The internal repository validates legal history, reference ownership, exact and partial scores, and terminal outcomes. It stores caller-supplied classification and verification decisions. Historical results preserve engine fingerprints independently of Engine Settings. Game deletion cascades to analysis. Diagnostic exclusion leaves evidence available. Review revision `0016_analysis_verification` separates processing completion from analytical coverage and records both inputs to same-root verification. The repository checks complete MultiPV and compatible adjacent searches. See the [schema and repository contract](DATA_MODEL.md#stage-0932-analysis-data-foundation--implemented).
 
 ### 09.4 — Game Explorer
 

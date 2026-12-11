@@ -348,3 +348,9 @@ Disposable SQLite fixtures exercise upgrade from `0014_engine_resources`, mainte
 Repository regressions cover repeated searches, MultiPV, shared adjacency, black-to-move setups, distinct histories at identical FENs, CP/mate/terminal outcomes, malformed WDL and missing/bounded results, move and reference ownership, rollback, restore admission under cancellation, deletion suppression and diagnostic exclusion. These tests use supplied evidence fixtures.
 
 Final local quality run passed with 281 pytest tests (including native Stockfish), 6 standalone diagnostic tests, 28 Vitest tests and 16 Playwright tests. Dependency checks, lint, formatting, type checks and the frontend production build passed.
+
+### Stage 09.3.2 review regressions
+
+The review tests distinguish complete processing from usable coverage, verify legal-root caps on MultiPV, reject incomplete eligible lines and check matching settings and effective options. They also cover missing, mismatched and wrong-owner same-root references, preservation of unresolved evidence, and staged restore rejection of current-schema backups with altered MultiPV or comparison links. A genuine `0015` fixture exercises live migration and staged ZIP restore, including preservation of valid comparisons and archival of unsupported claims.
+
+Final review verification passed locally with 303 pytest tests including native Stockfish, 6 standalone diagnostic tests, 28 Vitest and 16 Playwright. Dependency, lint, formatting, type and production build checks passed.

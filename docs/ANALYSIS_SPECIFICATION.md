@@ -22,6 +22,9 @@ For a board-proven terminal condition, keep the exact outcome independently of e
 
 Repeated comparisons must use matched positions, the same engine and effective options, and equivalent reset conditions. Report disagreements separately within a depth and against a bounded deeper reference. Hold out entire games and players from method development. A stratified sample intentionally enriched for problems can measure agreement on sampled positions but cannot estimate production prevalence.
 
+
+For persisted analysis, compare matching requested depth, time, node and MultiPV limits and matching effective configuration within a run. At equal time or node limits with no fixed depth, require the same attained depth. An exact adjacent terminal outcome needs no synthetic search settings. A verified played-move comparison records both the unrestricted reference and the constrained played-move search at the same legal root. Eligible MultiPV requires every expected distinct scored root, capped by the legal move count or one constrained root. Preserve shorter results as incomplete. Processing completion, coverage and analytical eligibility are separate fields in repository results.
+
 ## Move classification
 
 | Proposed band | Expected-score loss | CP fallback candidate when WDL unavailable |

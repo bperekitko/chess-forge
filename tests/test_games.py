@@ -24,7 +24,7 @@ from backend.modules.planner.models import TrainingPlan
 from backend.modules.profile.schema import Configuration
 from backend.modules.session.models import ExerciseCommand, ExerciseRecord, StartSession
 
-HEAD_REVISION = "0015_analysis_data"
+HEAD_REVISION = "0016_analysis_verification"
 PREVIOUS_REVISION = "0009_bonus_sessions"
 INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 PGN = '[White "Test Player"]\r\n[Black "?"]\r\n\r\n1. e4 {[%clk 0:15:00]} e5 *\r\n'

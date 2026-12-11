@@ -88,6 +88,21 @@ class AnalysisRun(RunSpec, Lifecycle):
         return self
 
 
+class EvidenceCoverage(GameRecord):
+    positions_total: NonNegativeInt
+    positions_recorded: NonNegativeInt
+    positions_eligible: NonNegativeInt
+    moves_total: NonNegativeInt
+    moves_recorded: NonNegativeInt
+    moves_eligible: NonNegativeInt
+    eligibility: Literal["unusable", "partial", "eligible"]
+    comparable: bool
+
+
+class RunSummary(AnalysisRun):
+    coverage: EvidenceCoverage
+
+
 class SearchLine(GameRecord):
     rank: MultiPV
     pv: list[str] = Field(default_factory=list)
@@ -204,6 +219,7 @@ class MoveEvidence(GameRecord):
     before_id: UUID
     after_id: UUID
     verification_id: UUID | None = None
+    verification_reference_id: UUID | None = None
     cp_change: int | None = None
     expected_change: Annotated[float, Field(ge=-1, le=1)] | None = None
     cp_loss: NonNegativeInt | None = None
@@ -220,6 +236,7 @@ class MoveEvidence(GameRecord):
     classification_version: Label
     verification_status: Literal["pending", "verified", "unresolved"] = "pending"
     unresolved_reason: Label | None = None
+    legacy_claims: dict[str, JsonValue] | None = None
 
     @model_validator(mode="after")
     def check_verification(self) -> Self:
@@ -230,8 +247,8 @@ class MoveEvidence(GameRecord):
         if (self.verification_status == "unresolved") != (self.unresolved_reason is not None):
             raise ValueError("Unresolved verification requires a reason.")
         if self.verification_status == "verified":
-            if self.verification_id is None:
-                raise ValueError("Verified moves require same-root evidence.")
+            if self.verification_id is None or self.verification_reference_id is None:
+                raise ValueError("Verified moves require both same-root searches.")
         elif self.verified_classification is not None:
             raise ValueError("A verified classification requires verified status.")
         return self
@@ -240,6 +257,7 @@ class MoveEvidence(GameRecord):
 class MoveVerification(GameRecord):
     ply: PositiveInt
     verification_id: UUID | None = None
+    verification_reference_id: UUID | None = None
     verified_classification: Classification | None = None
     verification_status: Literal["verified", "unresolved"]
     unresolved_reason: Label | None = None
@@ -255,9 +273,11 @@ class CriticalEvidence(GameRecord):
     provenance: Label
     severity: Label | None = None
     verification_id: UUID | None = None
+    verification_reference_id: UUID | None = None
     verification_status: Literal["pending", "verified", "rejected", "unresolved"] = "pending"
     supersedes_id: UUID | None = None
     reason: Label | None = None
+    legacy_claims: dict[str, JsonValue] | None = None
 
     @model_validator(mode="after")
     def check_verification(self) -> Self:
@@ -267,6 +287,12 @@ class CriticalEvidence(GameRecord):
             raise ValueError("Rejected or unresolved flags require an explanation.")
         if self.verification_status in {"verified", "rejected"} and self.verification_id is None:
             raise ValueError("A verification decision requires evidence.")
+        if (
+            self.move_ply is not None
+            and self.verification_status in {"verified", "rejected"}
+            and self.verification_reference_id is None
+        ):
+            raise ValueError("A resolved move flag requires both same-root searches.")
         if self.supersedes_id == self.id:
             raise ValueError("A candidate cannot supersede itself.")
         if self.verification_id == self.position_id:
@@ -283,7 +309,7 @@ class EvidenceBatch(GameRecord):
 
 
 class RunEvidence(GameRecord):
-    run: AnalysisRun
+    run: RunSummary
     positions: list[PositionEvidence]
     moves: list[MoveEvidence]
     critical: list[CriticalEvidence]

@@ -12,10 +12,12 @@ from anyio import to_thread
 
 from backend.core.restore_gate import RestoreGate
 from backend.database.connection import write_transaction
+from backend.modules.analysis.compatibility import CHANGES, LIMITS, comparable, expected_lines
 from backend.modules.analysis.models import (
     AnalysisRun,
     CriticalEvidence,
     EvidenceBatch,
+    EvidenceCoverage,
     Lifecycle,
     MoveEvidence,
     MoveVerification,
@@ -23,6 +25,7 @@ from backend.modules.analysis.models import (
     PositionEvidence,
     RunEvidence,
     RunSpec,
+    RunSummary,
     SearchLine,
     canonical_digest,
 )
@@ -89,13 +92,15 @@ def position_record(
         if line.pv and draft.root_move is not None and line.pv[0] != draft.root_move:
             raise AnalysisError("The PV does not begin with the constrained move.")
         if line.pv:
-            if line.pv[0] in first_moves:
-                raise AnalysisError("MultiPV lines must have distinct root moves.")
-            first_moves.add(line.pv[0])
+            first_moves.add(board.parse_uci(line.pv[0]))
         for uci in line.pv:
             if uci == "0000":
                 raise AnalysisError("A PV cannot contain a null move.")
             variation.push_uci(uci)
+    if draft.eligibility == "eligible" and draft.terminal_outcome is None:
+        expected = expected_lines(board, draft.multipv, draft.root_move)
+        if not expected or len(first_moves) != len(draft.lines) or len(first_moves) != expected:
+            raise AnalysisError("Eligible MultiPV requires every expected distinct legal line.")
     identity = canonical_digest(
         {
             "identity": "analysis-search-v1",
@@ -141,6 +146,11 @@ class AnalysisStore:
                 name,
                 metadata,
                 *(sa.Column(key, sa.Uuid(), primary_key=key == primary) for key in uuid_columns),
+                *(
+                    [sa.Column("legacy_claims", sa.JSON(none_as_null=True))]
+                    if name in {"analysis_move", "analysis_critical"}
+                    else []
+                ),
                 autoload_with=self.engine,
                 resolve_fks=False,
             )
@@ -149,10 +159,22 @@ class AnalysisStore:
         self.positions = table("analysis_position", "id", "run_id")
         self.lines = table("analysis_line", "position_id")
         self.moves = table(
-            "analysis_move", "run_id", "game_id", "before_id", "after_id", "verification_id"
+            "analysis_move",
+            "run_id",
+            "game_id",
+            "before_id",
+            "after_id",
+            "verification_id",
+            "verification_reference_id",
         )
         self.critical = table(
-            "analysis_critical", "id", "run_id", "position_id", "verification_id", "supersedes_id"
+            "analysis_critical",
+            "id",
+            "run_id",
+            "position_id",
+            "verification_id",
+            "supersedes_id",
+            "verification_reference_id",
         )
 
     async def admitted[T](self, operation: Callable[[], T]) -> T:
@@ -180,7 +202,7 @@ class AnalysisStore:
                     )
                 raise
 
-    def create_run(self, spec: RunSpec) -> AnalysisRun:
+    def create_run(self, spec: RunSpec) -> RunSummary:
         spec = RunSpec.model_validate(spec.model_dump())
         with write_transaction(self.engine) as connection:
             game = self._game(connection, spec.game_id)
@@ -190,7 +212,7 @@ class AnalysisStore:
                 **spec.model_dump(), game_fingerprint=content_key(game.initial_fen, game.moves)
             )
             connection.execute(self.runs.insert().values(**run.model_dump()))
-            return run
+            return self._summary(connection, run)
 
     def _game(self, connection: sa.Connection, game_id: UUID) -> Game:
         game = self.games.read_game(connection, game_id)
@@ -239,11 +261,10 @@ class AnalysisStore:
         before: sa.RowMapping,
         after: sa.RowMapping,
     ) -> None:
-        if all(
-            v is None
-            for v in (move.cp_change, move.cp_loss, move.expected_change, move.expected_loss)
-        ):
+        if all(getattr(move, key) is None for key in CHANGES):
             return
+        if not comparable(before, after, allow_terminal=True):
+            raise AnalysisError("Reported changes require compatible eligible adjacent searches.")
         scores: list[tuple[int | None, float | None]] = []
         for position in (before, after):
             if position["eligibility"] != "eligible":
@@ -297,12 +318,48 @@ class AnalysisStore:
         if before["root_move"] is not None or after["root_move"] is not None:
             raise AnalysisError("Adjacent evidence must be unrestricted.")
         self._check_changes(connection, move, before, after)
-        if move.verification_id is not None:
-            verification = self._reference(connection, run.id, move.verification_id, move.ply - 1)
-            if verification["root_move"] != game.moves[move.ply - 1].uci:
-                raise AnalysisError("Same-root verification must force the source move.")
-            if move.verification_status == "verified" and verification["eligibility"] != "eligible":
-                raise AnalysisError("Verified moves require eligible verification evidence.")
+        self._check_verification(
+            connection,
+            run.id,
+            move.ply - 1,
+            move.verification_reference_id,
+            move.verification_id,
+            move.verification_status == "verified",
+            game.moves[move.ply - 1].uci,
+        )
+
+    def _check_verification(
+        self,
+        connection: sa.Connection,
+        run_id: UUID,
+        index: int,
+        reference_id: UUID | None,
+        result_id: UUID | None,
+        resolved: bool,
+        played: str | None,
+    ) -> None:
+        reference = (
+            self._reference(connection, run_id, reference_id, index)
+            if reference_id is not None
+            else None
+        )
+        result = (
+            self._reference(connection, run_id, result_id, index) if result_id is not None else None
+        )
+        if reference is not None and reference["root_move"] is not None:
+            raise AnalysisError("The verification reference must be unrestricted.")
+        if result is not None and result["root_move"] != played:
+            raise AnalysisError("Verification must use the expected root constraint.")
+        if not resolved:
+            return
+        if result is None or result["eligibility"] != "eligible":
+            raise AnalysisError("Verification requires eligible result evidence.")
+        if played is not None and reference is None:
+            raise AnalysisError("Same-root verification requires an unrestricted reference.")
+        if reference is not None and (
+            reference_id == result_id or not comparable(reference, result)
+        ):
+            raise AnalysisError("Verification requires independent, compatible eligible searches.")
 
     def _verify_move(
         self,
@@ -325,7 +382,7 @@ class AnalysisStore:
         connection.execute(self.moves.update().where(match).values(**updates))
 
     def _check_critical(
-        self, connection: sa.Connection, run_id: UUID, candidate: CriticalEvidence
+        self, connection: sa.Connection, run_id: UUID, game: Game, candidate: CriticalEvidence
     ) -> None:
         self._reference(connection, run_id, candidate.position_id, candidate.position_index)
         if candidate.supersedes_id is not None:
@@ -341,33 +398,83 @@ class AnalysisStore:
                     "A revision must supersede the same candidate flag and position."
                 )
 
-        if candidate.verification_id is not None:
-            verification = self._reference(
-                connection, run_id, candidate.verification_id, candidate.position_index
-            )
-            if (
-                candidate.verification_status in {"verified", "rejected"}
-                and verification["eligibility"] != "eligible"
+        played = None
+        if candidate.move_ply is not None:
+            if candidate.move_ply > len(game.moves):
+                raise AnalysisError("The candidate source move does not exist.")
+            played = game.moves[candidate.move_ply - 1].uci
+        self._check_verification(
+            connection,
+            run_id,
+            candidate.position_index,
+            candidate.verification_reference_id,
+            candidate.verification_id,
+            candidate.verification_status in {"verified", "rejected"},
+            played,
+        )
+
+    def _summary(self, connection: sa.Connection, run: AnalysisRun) -> RunSummary:
+        moves_total = connection.scalar(
+            sa.select(sa.func.count())
+            .select_from(self.games.moves)
+            .where(self.games.moves.c.game_id == run.game_id)
+        )
+        assert moves_total is not None
+        recorded: set[int] = set()
+        eligible: set[int] = set()
+        by_id: dict[UUID, sa.RowMapping] = {}
+        for row in connection.execute(
+            sa.select(self.positions).where(self.positions.c.run_id == run.id)
+        ).mappings():
+            terminal = row["terminal_outcome"] is not None
+            if row["root_move"] is not None or (row["purpose"] != "standard" and not terminal):
+                continue
+            index = row["position_index"]
+            recorded.add(index)
+            if row["eligibility"] == "eligible" and (
+                terminal
+                or (
+                    row["configuration"] == run.configuration.model_dump()
+                    and all(row[key] == getattr(run.search, key) for key in LIMITS)
+                )
             ):
-                raise AnalysisError("A resolved candidate requires eligible verification evidence.")
+                eligible.add(index)
+                by_id[row["id"]] = row
 
-    def _check_completion(self, connection: sa.Connection, run: AnalysisRun, game: Game) -> None:
-        if run.status != "completed":
-            return
-        count = connection.scalar(
-            sa.select(sa.func.count()).select_from(self.moves).where(self.moves.c.run_id == run.id)
+        moves_recorded = moves_eligible = 0
+        for row in connection.execute(
+            sa.select(self.moves.c.before_id, self.moves.c.after_id).where(
+                self.moves.c.run_id == run.id
+            )
+        ).mappings():
+            moves_recorded += 1
+            before, after = by_id.get(row["before_id"]), by_id.get(row["after_id"])
+            if (
+                before is not None
+                and after is not None
+                and comparable(before, after, allow_terminal=True)
+            ):
+                moves_eligible += 1
+        full = len(eligible) == moves_total + 1 and moves_eligible == moves_total
+        coverage = EvidenceCoverage(
+            positions_total=moves_total + 1,
+            positions_recorded=len(recorded),
+            positions_eligible=len(eligible),
+            moves_total=moves_total,
+            moves_recorded=moves_recorded,
+            moves_eligible=moves_eligible,
+            eligibility="eligible" if full else "partial" if eligible else "unusable",
+            comparable=full and run.status == "completed",
         )
-        initial = connection.scalar(
-            sa.select(self.positions.c.id)
-            .where(self.positions.c.run_id == run.id, self.positions.c.position_index == 0)
-            .limit(1)
-        )
-        if count != len(game.moves) or initial is None:
-            raise AnalysisError("Completed runs require evidence covering the source main line.")
+        return RunSummary(**run.model_dump(), coverage=coverage)
 
-    def append(self, run_id: UUID, batch: EvidenceBatch) -> AnalysisRun:
+    def append(self, run_id: UUID, batch: EvidenceBatch) -> RunSummary:
         """Append related records atomically. Finalized runs are immutable."""
         batch = EvidenceBatch.model_validate(batch.model_dump())
+        if any(record.legacy_claims is not None for record in batch.moves) or any(
+            record.legacy_claims is not None for record in batch.critical
+        ):
+            raise AnalysisError("Legacy claims are reserved for migrated evidence.")
         with write_transaction(self.engine) as connection:
             run = self._run(connection, run_id)
             if run is None or run.status != "incomplete":
@@ -391,7 +498,7 @@ class AnalysisStore:
                 for verification in batch.verifications:
                     self._verify_move(connection, run, game, boards, verification)
             for candidate in batch.critical:
-                self._check_critical(connection, run.id, candidate)
+                self._check_critical(connection, run.id, game, candidate)
                 connection.execute(
                     self.critical.insert().values(run_id=run.id, **candidate.model_dump())
                 )
@@ -402,13 +509,12 @@ class AnalysisStore:
                         raise AnalysisError("A recorded start time cannot be changed.")
                     values["started_at_ms"] = run.started_at_ms
                 run = AnalysisRun.model_validate(run.model_dump() | values)
-                self._check_completion(connection, run, game)
                 connection.execute(
                     self.runs.update().where(self.runs.c.id == run.id).values(**values)
                 )
-            return run
+            return self._summary(connection, run)
 
-    def update_lifecycle(self, run_id: UUID, lifecycle: Lifecycle) -> AnalysisRun:
+    def update_lifecycle(self, run_id: UUID, lifecycle: Lifecycle) -> RunSummary:
         return self.append(run_id, EvidenceBatch(lifecycle=lifecycle))
 
     def _read_positions(
@@ -449,7 +555,7 @@ class AnalysisStore:
             .order_by(self.critical.c.position_index, self.critical.c.id)
         )
         return RunEvidence(
-            run=run,
+            run=self._summary(connection, run),
             positions=self._read_positions(connection, self.positions.c.run_id == run.id),
             moves=[
                 MoveEvidence.model_validate(dict(row))
@@ -466,14 +572,16 @@ class AnalysisStore:
             run = self._run(connection, run_id)
             return self._read_run(connection, run) if run is not None else None
 
-    def history(self, game_id: UUID) -> list[AnalysisRun]:
+    def history(self, game_id: UUID) -> list[RunSummary]:
         with self.engine.begin() as connection:
             rows = connection.execute(
                 sa.select(self.runs)
                 .where(self.runs.c.game_id == game_id)
                 .order_by(self.runs.c.created_at_ms.desc(), self.runs.c.id.desc())
             ).mappings()
-            return [AnalysisRun.model_validate(dict(row)) for row in rows]
+            return [
+                self._summary(connection, AnalysisRun.model_validate(dict(row))) for row in rows
+            ]
 
     def find_search(self, identity: str) -> list[PositionEvidence]:
         with self.engine.begin() as connection:
@@ -495,7 +603,6 @@ class AnalysisStore:
                     raise AnalysisError("Stored analysis fingerprint disagrees with the source.")
                 boards = source_boards(game)
                 evidence = self._read_run(connection, run)
-                self._check_completion(connection, run, game)
                 for position in evidence.positions:
                     if position_record(run, game, boards, position) != position:
                         raise AnalysisError(
@@ -517,4 +624,4 @@ class AnalysisStore:
                         current = parents.get(current)
                     seen.update(chain)
                 for candidate in evidence.critical:
-                    self._check_critical(connection, run.id, candidate)
+                    self._check_critical(connection, run.id, game, candidate)

@@ -390,9 +390,9 @@ class BackupService:
                 self._validate_compatibility(restored, manifest, stage)
                 engine = create_database_engine(restored)
                 try:
-                    migrate_database(engine, restored, protect=False)
-                    initialize(engine)
                     try:
+                        migrate_database(engine, restored, protect=False)
+                        initialize(engine)
                         AnalysisStore(GameStore(engine)).validate_snapshot()
                     except ValueError as error:
                         raise BackupError("Stored analysis evidence is invalid.") from error

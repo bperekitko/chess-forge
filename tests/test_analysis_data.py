@@ -4,9 +4,10 @@ from datetime import date
 from functools import partial
 from pathlib import Path
 from threading import Event
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
+import sqlalchemy as sa
 from alembic import command
 from pydantic import ValidationError
 from sqlalchemy import Engine, text
@@ -19,6 +20,7 @@ from backend.core.restore_gate import RestoreGate
 from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database, migration_config
 from backend.modules.analysis.models import (
+    AnalysisRun,
     CriticalEvidence,
     EngineConfiguration,
     EvidenceBatch,
@@ -30,16 +32,21 @@ from backend.modules.analysis.models import (
     SearchLimits,
     SearchLine,
 )
-from backend.modules.analysis.store import AnalysisError, AnalysisStore
+from backend.modules.analysis.store import (
+    AnalysisError,
+    AnalysisStore,
+    position_record,
+    source_boards,
+)
 from backend.modules.backup.archive import BackupError
 from backend.modules.backup.service import BackupService
 from backend.modules.games.models import Game, Move
-from backend.modules.games.store import GameStore
+from backend.modules.games.store import GameStore, content_key
 from backend.modules.planner.models import TrainingPlan
 from backend.modules.profile.schema import Configuration
 from backend.modules.session.models import ExerciseCommand, ExerciseRecord, StartSession
 
-REVISION = "0015_analysis_data"
+REVISION = "0016_analysis_verification"
 PREVIOUS = "0014_engine_resources"
 CONFIG = EngineConfiguration(threads=2, hash_mib=256, options={"UCI_ShowWDL": True})
 SHA = "a" * 64
@@ -125,6 +132,7 @@ def test_runs_share_adjacency_but_keep_independent_searches(
     a, b, c = position(0, "e2e4"), position(1, "e7e5"), position(2, "g1f3")
     repeat = position(0, "d2d4", cp=12)
     verify = position(0, "e2e4", root_move="e2e4", depth=22)
+    reference = position(0, "d2d4", depth=22)
     multipv = PositionDraft(
         position_index=0,
         configuration=CONFIG,
@@ -139,6 +147,7 @@ def test_runs_share_adjacency_but_keep_independent_searches(
         **move(1, a, b, black=False).model_dump(
             exclude={
                 "verification_id",
+                "verification_reference_id",
                 "verification_status",
                 "expected_loss",
                 "cp_change",
@@ -149,6 +158,7 @@ def test_runs_share_adjacency_but_keep_independent_searches(
             }
         ),
         verification_id=verify.id,
+        verification_reference_id=reference.id,
         verification_status="verified",
         expected_loss=0.0,
         cp_change=0,
@@ -170,6 +180,7 @@ def test_runs_share_adjacency_but_keep_independent_searches(
         update={
             "id": uuid4(),
             "verification_id": verify.id,
+            "verification_reference_id": reference.id,
             "verification_status": "rejected",
             "reason": "Recheck found a smaller loss.",
             "supersedes_id": candidate.id,
@@ -178,14 +189,14 @@ def test_runs_share_adjacency_but_keep_independent_searches(
     store.append(
         run.id,
         EvidenceBatch(
-            positions=[a, b, c, repeat, verify, multipv],
+            positions=[a, b, c, repeat, verify, reference, multipv],
             moves=[first, move(2, b, c, black=True)],
             critical=[candidate, rejected],
             lifecycle=Lifecycle(status="completed", started_at_ms=100, completed_at_ms=101),
         ),
     )
     historical = store.read(run.id)
-    assert historical is not None
+    assert historical is not None and historical.run.coverage.comparable
     assert historical.moves[0].after_id == historical.moves[1].before_id == b.id
     assert historical.moves[0].clock_after_ms == 0
     assert set(r.verification_status for r in historical.critical) == {"pending", "rejected"}
@@ -324,8 +335,6 @@ def test_exact_mate_and_partial_bounded_evidence(
         incomplete_reason="No scored response.",
     )
     store.append(opening.id, EvidenceBatch(positions=[partial, missing]))
-    with pytest.raises(AnalysisError, match="covering"):
-        store.update_lifecycle(opening.id, Lifecycle(status="completed", completed_at_ms=101))
     store.update_lifecycle(
         opening.id,
         Lifecycle(
@@ -396,13 +405,15 @@ def test_pending_move_can_receive_one_verification_preserving_preliminary_eviden
     )
     store.append(run.id, EvidenceBatch(positions=[a, b], moves=[preliminary]))
     verified = position(0, "e2e4", root_move="e2e4", depth=22)
+    reference = position(0, "d2d4", depth=22)
     result = MoveVerification(
         ply=1,
         verification_id=verified.id,
+        verification_reference_id=reference.id,
         verification_status="verified",
         verified_classification="good",
     )
-    store.append(run.id, EvidenceBatch(positions=[verified], verifications=[result]))
+    store.append(run.id, EvidenceBatch(positions=[verified, reference], verifications=[result]))
     evidence = store.read(run.id)
     assert evidence is not None
     assert evidence.moves[0].preliminary_classification == "mistake"
@@ -589,4 +600,405 @@ def test_additive_upgrade_older_backup_and_downgrade_refusal(tmp_path: Path) -> 
         assert store.history(game.id) == []
     finally:
         service.close()
+        engine.dispose()
+
+
+def test_processing_completion_does_not_claim_usable_evidence(
+    database: tuple[Engine, AnalysisStore, Game],
+    tmp_path: Path,
+) -> None:
+    engine, store, game = database
+    run = store.create_run(spec(game))
+    absent = [
+        PositionDraft(
+            position_index=index,
+            configuration=CONFIG,
+            requested_depth=16,
+            purpose="standard",
+            eligibility="incomplete",
+            incomplete_reason="No scored line.",
+        )
+        for index in range(3)
+    ]
+    forced = position(0, "e2e4", root_move="e2e4")
+    unrelated = position(0, "d2d4", depth=22)
+    result = store.append(
+        run.id,
+        EvidenceBatch(
+            positions=[*absent, forced, unrelated],
+            moves=[move(1, *absent[:2], black=False)],
+            lifecycle=Lifecycle(status="completed", completed_at_ms=200),
+        ),
+    )
+    assert result.status == "completed"
+    assert result.coverage.positions_recorded == 3
+    assert result.coverage.positions_eligible == 0
+    assert result.coverage.moves_recorded == 1
+    assert result.coverage.eligibility == "unusable" and not result.coverage.comparable
+    assert store.history(game.id)[0] == result
+    snapshot = store.read(run.id)
+    assert snapshot is not None and snapshot.run == result
+    store.validate_snapshot()
+    backup = BackupService(tmp_path / "analysis.sqlite3")
+    saved = backup.create("manual")
+    preview = backup.prepare(backup.listed(saved.id), initialize)
+    backup.restore(preview.token, engine)
+    assert store.history(game.id)[0].coverage.eligibility == "unusable"
+
+
+def test_processing_can_finish_with_partially_eligible_unresolved_move(
+    database: tuple[Engine, AnalysisStore, Game],
+) -> None:
+    _, store, game = database
+    run = store.create_run(spec(game))
+    first = position(0, "e2e4")
+    after = PositionDraft(
+        position_index=1,
+        configuration=CONFIG,
+        requested_depth=16,
+        purpose="standard",
+        eligibility="incomplete",
+        incomplete_reason="No scored line.",
+    )
+    result = store.append(
+        run.id,
+        EvidenceBatch(
+            positions=[first, after],
+            moves=[
+                move(1, first, after, black=False).model_copy(
+                    update={
+                        "verification_status": "unresolved",
+                        "unresolved_reason": "No paired score.",
+                    }
+                )
+            ],
+            lifecycle=Lifecycle(status="completed", completed_at_ms=201),
+        ),
+    )
+    assert result.coverage.positions_eligible == 1 and result.coverage.moves_eligible == 0
+    assert result.coverage.eligibility == "partial" and not result.coverage.comparable
+    snapshot = store.read(run.id)
+    assert snapshot is not None and snapshot.moves[0].verification_status == "unresolved"
+
+
+def test_multipv_counts_distinct_lines_up_to_legal_and_constrained_root_limits(
+    database: tuple[Engine, AnalysisStore, Game],
+) -> None:
+    _, store, game = database
+    run = store.create_run(spec(game))
+    root = position(0, "e2e4").model_copy(update={"multipv": 3})
+    duplicate = root.model_copy(
+        update={
+            "lines": [
+                root.lines[0],
+                root.lines[0].model_copy(update={"rank": 2}),
+                root.lines[0].model_copy(update={"rank": 3, "pv": ["d2d4"]}),
+            ],
+        }
+    )
+    for draft in (root, duplicate):
+        with pytest.raises(AnalysisError, match="expected distinct"):
+            store.append(run.id, EvidenceBatch(positions=[draft]))
+    partial = root.model_copy(
+        update={"eligibility": "incomplete", "incomplete_reason": "Partial PV."}
+    )
+    constrained = position(0, "e2e4", root_move="e2e4").model_copy(update={"multipv": 3})
+    store.append(run.id, EvidenceBatch(positions=[partial, constrained]))
+    found = store.read(run.id)
+    assert found is not None
+    assert {p.eligibility for p in found.positions} == {"eligible", "incomplete"}
+    single = Game(
+        profile_id=game.profile_id,
+        user_color="black",
+        primary_source=local_source(),
+        initial_fen="k7/8/K7/8/8/8/8/Q7 b - - 0 1",
+    )
+    store.games.create(single)
+    single_run = store.create_run(spec(single))
+    store.append(
+        single_run.id,
+        EvidenceBatch(positions=[position(0, "a8b8").model_copy(update={"multipv": 5})]),
+    )
+    store.validate_snapshot()
+
+
+@pytest.mark.parametrize("mismatch", ["depth", "time", "nodes", "threads", "hash", "option"])
+def test_adjacent_reported_changes_require_matching_search_inputs(
+    database: tuple[Engine, AnalysisStore, Game],
+    mismatch: str,
+) -> None:
+    _, store, game = database
+    run = store.create_run(spec(game))
+    a, b = position(0, "e2e4"), position(1, "e7e5")
+    updates: dict[str, dict[str, object]] = {
+        "depth": {"requested_depth": 18, "attained_depth": 18},
+        "time": {"time_ms": 1000},
+        "nodes": {"node_limit": 50_000},
+        "threads": {"configuration": CONFIG.model_copy(update={"threads": 4})},
+        "hash": {"configuration": CONFIG.model_copy(update={"hash_mib": 512})},
+        "option": {"configuration": CONFIG.model_copy(update={"options": {"SyzygyProbeDepth": 2}})},
+    }
+    b = b.model_copy(update=updates[mismatch])
+    measured = move(1, a, b, black=False).model_copy(update={"cp_loss": 0, "expected_change": 0.0})
+    with pytest.raises(AnalysisError, match="compatible eligible adjacent"):
+        store.append(run.id, EvidenceBatch(positions=[a, b], moves=[measured]))
+    assert store.read(run.id) is not None
+    store.append(run.id, EvidenceBatch(positions=[a, b], moves=[move(1, a, b, black=False)]))
+    snapshot = store.read(run.id)
+    assert snapshot is not None and snapshot.run.coverage.moves_eligible == 0
+
+
+@pytest.mark.parametrize(
+    "bad_reference",
+    [
+        "other_run",
+        "wrong_position",
+        "forced",
+        "depth",
+        "config",
+        "ineligible",
+        "wrong_played_move",
+        "missing",
+    ],
+)
+def test_same_root_verification_requires_a_compatible_explicit_pair(
+    database: tuple[Engine, AnalysisStore, Game],
+    bad_reference: str,
+) -> None:
+    _, store, game = database
+    run = store.create_run(spec(game))
+    a, b = position(0, "e2e4"), position(1, "e7e5")
+    store.append(run.id, EvidenceBatch(positions=[a, b], moves=[move(1, a, b, black=False)]))
+    reference = position(0, "d2d4", depth=22)
+    forced = position(0, "e2e4", depth=22, root_move="e2e4")
+    writes = [forced]
+    if bad_reference == "other_run":
+        store.append(store.create_run(spec(game)).id, EvidenceBatch(positions=[reference]))
+    elif bad_reference == "missing":
+        pass
+    elif bad_reference == "forced":
+        reference = forced
+    else:
+        if bad_reference == "wrong_position":
+            reference = position(1, "e7e5", depth=22)
+        elif bad_reference == "depth":
+            reference = position(0, "d2d4", depth=20)
+        elif bad_reference == "config":
+            reference = reference.model_copy(
+                update={
+                    "configuration": CONFIG.model_copy(update={"hash_mib": 128}),
+                }
+            )
+        elif bad_reference == "ineligible":
+            reference = reference.model_copy(
+                update={
+                    "eligibility": "ineligible",
+                    "incomplete_reason": "Bounded recheck.",
+                }
+            )
+        elif bad_reference == "wrong_played_move":
+            forced = position(0, "d2d4", depth=22, root_move="d2d4")
+            writes = [forced]
+        writes.append(reference)
+    decision = MoveVerification(
+        ply=1,
+        verification_id=forced.id,
+        verification_status="verified",
+        verification_reference_id=None if bad_reference == "missing" else reference.id,
+    )
+    with pytest.raises((AnalysisError, ValidationError)):
+        store.append(run.id, EvidenceBatch(positions=writes, verifications=[decision]))
+    found = store.read(run.id)
+    assert found is not None and len(found.positions) == 2
+    assert found.moves[0].verification_status == "pending"
+
+
+@pytest.mark.parametrize("tamper", ["short_multipv", "adjacent", "same_root", "critical"])
+def test_staged_restore_rejects_semantically_invalid_comparisons(
+    database: tuple[Engine, AnalysisStore, Game],
+    tmp_path: Path,
+    tamper: str,
+) -> None:
+    engine, store, game = database
+    run = store.create_run(spec(game))
+    a, b = position(0, "e2e4"), position(1, "e7e5")
+    wide = position(0, "e2e4").model_copy(
+        update={
+            "multipv": 2,
+            "lines": [
+                a.lines[0],
+                a.lines[0].model_copy(
+                    update={
+                        "rank": 2,
+                        "pv": ["d2d4"],
+                    }
+                ),
+            ],
+        }
+    )
+    reference = position(0, "d2d4", depth=22)
+    forced = position(0, "e2e4", depth=22, root_move="e2e4")
+    wrong = position(0, "d2d4", depth=20)
+    record = move(1, a, b, black=False).model_copy(
+        update={
+            "expected_loss": 0.0,
+            "verification_id": forced.id,
+            "verification_reference_id": reference.id,
+            "verification_status": "verified",
+        }
+    )
+    flag = CriticalEvidence(
+        position_index=0,
+        position_id=a.id,
+        move_ply=1,
+        flag="significant",
+        flag_version="v1",
+        provenance="fixture",
+        verification_reference_id=reference.id,
+        verification_id=forced.id,
+        verification_status="verified",
+    )
+    store.append(
+        run.id,
+        EvidenceBatch(
+            positions=[a, b, wide, reference, forced, wrong],
+            moves=[record],
+            critical=[flag],
+        ),
+    )
+    backup = BackupService(tmp_path / "analysis.sqlite3")
+    snapshot = backup.create("manual")
+    preview = backup.prepare(backup.listed(snapshot.id), initialize)
+    backup.close()
+    assert preview.manifest.schema_revision == REVISION
+    with engine.begin() as connection:
+        if tamper == "short_multipv":
+            connection.execute(
+                store.lines.delete().where(
+                    store.lines.c.position_id == wide.id,
+                    store.lines.c.rank == 2,
+                )
+            )
+        elif tamper == "adjacent":
+            connection.execute(store.moves.update().values(before_id=wrong.id))
+        elif tamper == "same_root":
+            connection.execute(store.moves.update().values(verification_reference_id=wrong.id))
+        else:
+            connection.execute(store.critical.update().values(verification_reference_id=wrong.id))
+    snapshot = backup.create("manual")
+    with pytest.raises(BackupError, match="analysis evidence is invalid"):
+        backup.prepare(backup.listed(snapshot.id), initialize)
+
+
+def test_migrate_and_restore_0015_preserving_legacy_claims(tmp_path: Path) -> None:
+    path = tmp_path / "legacy.sqlite3"
+    engine = create_database_engine(path)
+    backup = BackupService(path)
+    try:
+        migrate_database(engine, path, revision="0015_analysis_data")
+        add_profile(engine)
+        initialize(engine)
+        game = sample_game(profile_id(engine))
+        GameStore(engine).create(game)
+        assert game.initial_fen is not None
+        run = AnalysisRun(
+            **spec(game).model_dump(),
+            game_fingerprint=content_key(game.initial_fen, game.moves),
+        )
+        a, b, c = position(0, "e2e4"), position(1, "e7e5"), position(2, "g1f3")
+        a = a.model_copy(
+            update={
+                "multipv": 2,
+                "lines": [
+                    a.lines[0],
+                    a.lines[0].model_copy(
+                        update={
+                            "rank": 2,
+                            "pv": ["d2d4"],
+                        }
+                    ),
+                ],
+            }
+        )
+        constrained = position(0, "e2e4", root_move="e2e4", depth=22)
+        unmatched = position(0, "d2d4", depth=22, root_move="d2d4")
+        source = source_boards(game)
+        with engine.begin() as connection:
+            metadata = sa.MetaData()
+
+            def insert(table: str, values: dict[str, object]) -> None:
+                reflected = sa.Table(table, metadata, autoload_with=connection, resolve_fks=False)
+                connection.execute(
+                    reflected.insert().values(
+                        **{
+                            key: value.hex if isinstance(value, UUID) else value
+                            for key, value in values.items()
+                            if key in reflected.c
+                        }
+                    )
+                )
+
+            insert("analysis_run", run.model_dump())
+            for draft in (a, b, c, constrained, unmatched):
+                record = position_record(run, game, source, draft)
+                insert("analysis_position", record.model_dump(exclude={"lines"}))
+                # The older repository accepted one exact line for a requested MultiPV 2.
+                insert("analysis_line", record.lines[0].model_dump() | {"position_id": record.id})
+            evidence = move(1, a, b, black=False).model_copy(
+                update={
+                    "verification_status": "verified",
+                    "verified_classification": "good",
+                    "verification_id": constrained.id,
+                    "preliminary_classification": "mistake",
+                    "expected_loss": 0.0,
+                    "cp_change": 0,
+                }
+            )
+            insert("analysis_move", evidence.model_dump() | {"game_id": game.id, "run_id": run.id})
+            valid = move(2, b, c, black=True).model_copy(update={"expected_loss": 0.0})
+            insert("analysis_move", valid.model_dump() | {"game_id": game.id, "run_id": run.id})
+            insert(
+                "analysis_critical",
+                {
+                    "id": uuid4(),
+                    "run_id": run.id,
+                    "position_index": 0,
+                    "position_id": a.id,
+                    "move_ply": 1,
+                    "flag": "significant",
+                    "flag_version": "v1",
+                    "provenance": "fixture",
+                    "verification_id": unmatched.id,
+                    "verification_status": "rejected",
+                    "reason": "Legacy decision.",
+                },
+            )
+        original = backup.create("manual")
+        assert original.schema_revision == "0015_analysis_data"
+        migrate_database(engine, path, before_upgrade=lambda: backup.create("pre-update"))
+        store = AnalysisStore(GameStore(engine))
+        upgraded = store.read(run.id)
+        assert upgraded is not None
+        partial = next(p for p in upgraded.positions if p.id == a.id)
+        assert partial.eligibility == "incomplete" and len(partial.lines) == 1
+        migrated = upgraded.moves[0]
+        assert migrated.verification_status == "unresolved"
+        assert migrated.preliminary_classification == "mistake"
+        assert migrated.verification_id == constrained.id
+        assert migrated.verified_classification is None and migrated.expected_loss is None
+        assert migrated.legacy_claims is not None
+        assert migrated.legacy_claims["verified_classification"] == "good"
+        assert migrated.legacy_claims["expected_loss"] == 0.0
+        assert upgraded.moves[1].expected_loss == 0.0
+        assert upgraded.moves[1].legacy_claims is None
+        assert upgraded.critical[0].verification_status == "unresolved"
+        assert upgraded.critical[0].verification_id is None
+        assert upgraded.critical[0].legacy_claims is not None
+        assert upgraded.critical[0].legacy_claims["verification_id"] == unmatched.id.hex
+        preview = backup.prepare(backup.listed(original.id), initialize)
+        backup.restore(preview.token, engine)
+        assert store.read(run.id) == upgraded
+        assert backup.export(engine)["schema_revision"] == REVISION
+    finally:
+        backup.close()
         engine.dispose()
