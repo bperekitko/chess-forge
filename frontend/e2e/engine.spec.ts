@@ -357,8 +357,14 @@ async function fixture(page: Page, initial: Candidate | null) {
             ],
           },
         });
-      case "GET /benchmarks":
-        return route.fulfill({ json: state.records });
+      case "GET /benchmarks": {
+        const query = new URL(route.request().url()).searchParams;
+        const offset = Number(query.get("offset") ?? 0);
+        const limit = Number(query.get("limit") ?? 20);
+        return route.fulfill({
+          json: state.records.slice(offset, offset + limit),
+        });
+      }
       case "GET /benchmarks/active":
         return state.benchmark
           ? route.fulfill({ json: state.benchmark })
@@ -372,6 +378,17 @@ async function fixture(page: Page, initial: Candidate | null) {
         return route.fulfill({ status: 204 });
       }
       default:
+        if (method === "GET" && path.startsWith("/benchmarks/")) {
+          const record = state.records.find(
+            ({ result }) => path === `/benchmarks/${result.id}`,
+          );
+          return record
+            ? route.fulfill({ json: record })
+            : route.fulfill({
+                status: 404,
+                json: { detail: "No completed benchmark has that ID." },
+              });
+        }
         throw new Error(`Unexpected engine endpoint: ${method} ${path}`);
     }
   });
@@ -712,4 +729,150 @@ test("benchmark progress, thermal abort, cancellation, stale history and mobile 
   await expect(
     page.getByText("Balanced selected", { exact: true }),
   ).toBeVisible();
+});
+
+function deferResponse() {
+  let release!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { ready, release };
+}
+
+function pagedBenchmarks() {
+  const records = Array.from({ length: 21 }, (_, index) => {
+    const record = benchmarkRecord(`benchmark-${index}`);
+    record.result.measured_at -= index * 60;
+    return record;
+  });
+  records[20].result.profiles.eco!.duration_seconds = 0.223;
+  records[20].recommendation = {
+    profile: "performance",
+    explanation: "Recommendation from the earlier benchmark.",
+  };
+  return records;
+}
+
+test("benchmark recommendations require fresh applicability after history refresh", async ({
+  page,
+}) => {
+  const { state, writes } = await fixture(
+    page,
+    candidate(managed, "available"),
+  );
+  state.records = pagedBenchmarks();
+  await page.goto(settings);
+  const action = page.getByRole("button", { name: "Use recommended profile" });
+  await expect(action).toBeEnabled();
+
+  const firstUrl = origin + "/api/engines/benchmarks?limit=20";
+  const firstResponse = deferResponse();
+  await page.route(
+    firstUrl,
+    async (route) => {
+      await firstResponse.ready;
+      await route.fallback();
+    },
+    { times: 1 },
+  );
+  const firstRequest = page.waitForRequest(firstUrl);
+  const refresh = page.getByRole("button", { name: "Refresh", exact: true });
+  await refresh.click();
+  await firstRequest;
+  await expect(action).toHaveCount(0);
+  await expect(
+    page.getByText(
+      "Checking whether this result applies to the current engine.",
+    ),
+  ).toBeVisible();
+  firstResponse.release();
+  await expect(action).toBeEnabled();
+
+  await page.getByText("Benchmark history", { exact: true }).click();
+  await page.getByRole("button", { name: "Earlier benchmarks" }).click();
+  await page.getByRole("button", { name: /View benchmark from/ }).click();
+  await expect(
+    page.getByText("Recommended: Performance", { exact: true }),
+  ).toBeVisible();
+
+  const olderUrl = origin + "/api/engines/benchmarks?limit=20&offset=20";
+  const olderResponse = deferResponse();
+  await page.route(
+    olderUrl,
+    async (route) => {
+      await olderResponse.ready;
+      await route.fulfill({
+        status: 503,
+        json: { detail: "Earlier history could not be refreshed." },
+      });
+    },
+    { times: 1 },
+  );
+  const olderRequest = page.waitForRequest(olderUrl);
+  await refresh.click();
+  await olderRequest;
+  await expect(action).toHaveCount(0);
+  olderResponse.release();
+  await expect(page.getByRole("alert")).toContainText(
+    "Earlier history could not be refreshed.",
+  );
+  await expect(
+    page.getByText(
+      "Current recommendation unavailable. Refresh to verify this result.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("row", { name: /^Eco/ })).toContainText("223.0");
+  await expect(action).toHaveCount(0);
+  expect(writes).toEqual([]);
+
+  const selectedUrl = origin + "/api/engines/benchmarks/benchmark-20";
+  const selectedResponse = deferResponse();
+  await page.route(
+    selectedUrl,
+    async (route) => {
+      await selectedResponse.ready;
+      await route.fallback();
+    },
+    { times: 1 },
+  );
+  const selectedRequest = page.waitForRequest(selectedUrl);
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await selectedRequest;
+  await expect(action).toHaveCount(0);
+  selectedResponse.release();
+  await expect(action).toBeEnabled();
+});
+
+test("explicit benchmark selection survives history pagination and missing records", async ({
+  page,
+}) => {
+  const { state } = await fixture(page, candidate(managed, "available"));
+  state.records = pagedBenchmarks();
+  await page.goto(settings);
+  const eco = page.getByRole("row", { name: /^Eco/ });
+  await expect(eco).toContainText("102.0");
+  await page.getByText("Benchmark history", { exact: true }).click();
+  await page.getByRole("button", { name: "Earlier benchmarks" }).click();
+  await page.getByRole("button", { name: /View benchmark from/ }).click();
+  await expect(eco).toContainText("223.0");
+
+  await page.getByRole("button", { name: "Newer benchmarks" }).click();
+  await expect(
+    page.getByRole("button", { name: /View benchmark from/ }),
+  ).toHaveCount(20);
+  await expect(eco).toContainText("223.0");
+
+  state.records.pop();
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "No completed benchmark has that ID.",
+  );
+  await expect(eco).toContainText("223.0");
+  await expect(
+    page.getByRole("button", { name: "Use recommended profile" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "View latest benchmark", exact: true })
+    .click();
+  await expect(eco).toContainText("102.0");
 });

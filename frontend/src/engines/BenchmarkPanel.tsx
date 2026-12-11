@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { Button, Card, StatusIndicator } from "../ui/components";
 import {
   degrees,
@@ -134,19 +134,23 @@ function Progress({
   );
 }
 
-function Results({
-  view,
-  currentProfile,
-  engineSha,
-  canStage,
-  onStage,
-}: {
-  view: BenchmarkView;
+type Verification = "current" | "checking" | "unavailable";
+
+interface ResultContext {
   currentProfile?: Profile;
   engineSha?: string | null;
   canStage: boolean;
   onStage: (profile: Preset) => void;
-}) {
+}
+
+function Results({
+  view,
+  verification,
+  currentProfile,
+  engineSha,
+  canStage,
+  onStage,
+}: ResultContext & { view: BenchmarkView; verification: Verification }) {
   const { result } = view;
   const rows = presets.flatMap((profile) => {
     const value = result.profiles[profile];
@@ -158,14 +162,19 @@ function Results({
     0,
   );
   const fastest = Math.min(...rows.map(({ value }) => value.duration_seconds));
-  const verifying = engineSha === undefined;
+  const verifying = verification === "checking" || engineSha === undefined;
   const stale =
     view.stale_reasons.length > 0 ||
-    (!verifying && engineSha !== result.engine.sha256);
+    (verification === "current" &&
+      !verifying &&
+      engineSha !== result.engine.sha256);
   const staleReasons = view.stale_reasons.length
     ? view.stale_reasons
     : ["engine"];
-  const recommendation = stale || verifying ? null : view.recommendation;
+  const recommendation =
+    stale || verifying || verification === "unavailable"
+      ? null
+      : view.recommendation;
   return (
     <div className="engine-stack">
       <div className="engine-row">
@@ -215,6 +224,10 @@ function Results({
                   .join(" · ")}
               </p>
               <p>Run a new benchmark for a current recommendation.</p>
+            </Notice>
+          ) : verification === "unavailable" ? (
+            <Notice>
+              Current recommendation unavailable. Refresh to verify this result.
             </Notice>
           ) : verifying ? (
             <Notice tone="info">
@@ -354,6 +367,71 @@ function MeasurementRow({
   );
 }
 
+const PAGE_SIZE = 20;
+
+interface Selection {
+  entry: BenchmarkView;
+  offset: number;
+}
+
+function SelectedResult({
+  entry,
+  historySnapshot,
+  refreshAllowed,
+  listVerification,
+  ...context
+}: ResultContext & {
+  entry: BenchmarkView;
+  historySnapshot: BenchmarkView[] | undefined;
+  refreshAllowed: boolean;
+  listVerification: Verification;
+}) {
+  const id = entry.result.id;
+  const read = useCallback(
+    async (signal: AbortSignal) => ({
+      historySnapshot,
+      view: await engineRequest<BenchmarkView>(
+        `/benchmarks/${encodeURIComponent(id)}`,
+        { signal },
+      ),
+    }),
+    [historySnapshot, id],
+  );
+  const detail = useEngineQuery(read, refreshAllowed);
+  // A fresh history snapshot invalidates the previously checked recommendation.
+  const verification =
+    listVerification !== "current"
+      ? listVerification
+      : detail.loading
+        ? "checking"
+        : detail.error
+          ? "unavailable"
+          : detail.data && detail.data.historySnapshot === historySnapshot
+            ? "current"
+            : "checking";
+
+  return (
+    <>
+      {detail.error && (
+        <div className="engine-actions">
+          <FaultNotice fault={detail.error} />
+          <Button
+            disabled={!refreshAllowed || detail.loading}
+            onClick={() => void detail.refresh()}
+          >
+            Retry selected benchmark
+          </Button>
+        </div>
+      )}
+      <Results
+        {...context}
+        view={detail.data?.view ?? entry}
+        verification={verification}
+      />
+    </>
+  );
+}
+
 export function BenchmarkPanel({
   job,
   history,
@@ -386,23 +464,44 @@ export function BenchmarkPanel({
   const resultId = useId();
   const resultHeading = useRef<HTMLDivElement>(null);
   const [offset, setOffset] = useState(0);
-  const [viewing, setViewing] = useState<string>();
-  const newest = history.data?.[0]?.result.id;
+  const [viewing, setViewing] = useState<Selection>();
+  const firstPage = history.data;
+  const latest = firstPage?.[0];
+  const refreshAllowed =
+    visible && firstPage !== undefined && !history.loading && !history.error;
   const readOlder = useCallback(
-    (signal: AbortSignal) =>
-      engineRequest<BenchmarkView[]>(`/benchmarks?limit=20&offset=${offset}`, {
-        signal,
-      }),
-    [offset],
+    async (signal: AbortSignal) => ({
+      firstPage,
+      offset,
+      records: await engineRequest<BenchmarkView[]>(
+        `/benchmarks?limit=${PAGE_SIZE}&offset=${offset}`,
+        { signal },
+      ),
+    }),
+    [firstPage, offset],
   );
-  const older = useEngineQuery(readOlder);
-  const { refresh: refreshOlder } = older;
-  useEffect(() => {
-    if (visible && offset > 0 && history.data) void refreshOlder();
-  }, [visible, offset, history.data, refreshOlder]);
-  const records = (offset === 0 ? history.data : older.data) ?? [];
-  const selectedRecord = records.find(({ result }) => result.id === viewing);
-  const viewed = selectedRecord ?? history.data?.[0];
+  const older = useEngineQuery(readOlder, refreshAllowed && offset > 0);
+  const olderCurrent =
+    older.data?.offset === offset && older.data.firstPage === firstPage;
+  const records =
+    (offset === 0
+      ? firstPage
+      : olderCurrent
+        ? older.data?.records
+        : undefined) ?? [];
+  const selectedPageVisible = offset > 0 && viewing?.offset === offset;
+  const listVerification: Verification = history.loading
+    ? "checking"
+    : history.error
+      ? "unavailable"
+      : selectedPageVisible && older.loading
+        ? "checking"
+        : selectedPageVisible && older.error
+          ? "unavailable"
+          : !refreshAllowed || (selectedPageVisible && !olderCurrent)
+            ? "checking"
+            : "current";
+  const resultContext = { currentProfile, engineSha, canStage: !busy, onStage };
   const running = job?.status === "running";
 
   function run() {
@@ -412,11 +511,7 @@ export function BenchmarkPanel({
       label: "Start benchmark",
       detail:
         "The benchmark runs all four presets, including Maximum. It can briefly use all available CPU threads and raise CPU temperature. Your selected profile stays unchanged.",
-      apply: async () => {
-        await start();
-        setViewing(undefined);
-        setOffset(0);
-      },
+      apply: start,
     });
   }
 
@@ -483,19 +578,36 @@ export function BenchmarkPanel({
         id={resultId}
         className="engine-stack"
       >
-        {viewed ? (
+        {viewing ? (
+          <>
+            <div className="engine-actions">
+              <Button
+                onClick={() => {
+                  setViewing(undefined);
+                  resultHeading.current?.focus();
+                }}
+              >
+                View latest benchmark
+              </Button>
+            </div>
+            <SelectedResult
+              key={viewing.entry.result.id}
+              {...resultContext}
+              entry={viewing.entry}
+              historySnapshot={
+                selectedPageVisible ? older.data?.records : firstPage
+              }
+              refreshAllowed={listVerification === "current"}
+              listVerification={listVerification}
+            />
+          </>
+        ) : latest ? (
           <Results
-            view={viewed}
-            currentProfile={currentProfile}
-            engineSha={
-              history.error || (offset > 0 && older.loading)
-                ? undefined
-                : engineSha
-            }
-            canStage={!busy && !history.error}
-            onStage={onStage}
+            {...resultContext}
+            view={latest}
+            verification={listVerification}
           />
-        ) : history.data ? (
+        ) : firstPage ? (
           <div className="engine-empty">
             No completed benchmarks yet. Run a benchmark to compare profiles.
           </div>
@@ -507,13 +619,15 @@ export function BenchmarkPanel({
           />
         )}
       </div>
-      {history.data && history.data.length > 0 && (
+      {(latest || offset > 0) && (
         <details>
           <summary>Benchmark history</summary>
           <div className="engine-stack">
-            {offset > 0 && older.loading ? (
+            {offset > 0 &&
+            !history.error &&
+            (history.loading || older.loading) ? (
               <p role="status">Loading earlier benchmarks…</p>
-            ) : offset > 0 && older.error ? (
+            ) : offset > 0 && !history.error && older.error ? (
               <ReadState
                 error={older.error}
                 retry={older.refresh}
@@ -533,14 +647,14 @@ export function BenchmarkPanel({
                       {entry.result.engine.name} · Methodology v
                       {entry.result.methodology_version}
                       {entry.stale_reasons.length > 0 ? " · Stale" : ""}
-                      {newest === entry.result.id ? " · Latest" : ""}
+                      {latest?.result.id === entry.result.id ? " · Latest" : ""}
                     </p>
                   </div>
                   <Button
                     aria-controls={resultId}
                     aria-label={`View benchmark from ${measuredDate(entry.result.measured_at)}`}
                     onClick={() => {
-                      setViewing(entry.result.id);
+                      setViewing({ entry, offset });
                       resultHeading.current?.focus();
                     }}
                   >
@@ -549,17 +663,17 @@ export function BenchmarkPanel({
                 </div>
               ))
             )}
-            {(offset > 0 || records.length === 20) && (
+            {(offset > 0 || records.length === PAGE_SIZE) && (
               <div className="engine-actions">
                 <Button
                   disabled={offset === 0}
-                  onClick={() => setOffset((value) => value - 20)}
+                  onClick={() => setOffset((value) => value - PAGE_SIZE)}
                 >
                   Newer benchmarks
                 </Button>
                 <Button
-                  disabled={records.length < 20 || older.loading}
-                  onClick={() => setOffset((value) => value + 20)}
+                  disabled={records.length < PAGE_SIZE || older.loading}
+                  onClick={() => setOffset((value) => value + PAGE_SIZE)}
                 >
                   Earlier benchmarks
                 </Button>
