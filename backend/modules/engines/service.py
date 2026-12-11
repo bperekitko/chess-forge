@@ -147,77 +147,81 @@ class Engines:
         for release in self.root.iterdir():
             if release.is_symlink() or not release.is_dir():
                 continue
+            candidates = [path for path in expected if path.parent == release]
+            recoveries: dict[Path, list[Path]] = {}
             for recovery in release.glob(".recovery-*"):
                 suffix = recovery.name.removeprefix(".recovery-")
-                if (
-                    re.fullmatch(r"[0-9a-f]{32}", suffix) is None
-                    or recovery.is_symlink()
-                    or not recovery.is_dir()
-                ):
-                    continue
-                # The recovery name contains only a nonce; the installation variant
-                # is identified by its recorded executable path and matching digest.
-                candidates = [path for path in expected if path.parent == release]
-                recovery_binary = recovery / "stockfish"
+                variant, separator, nonce = suffix.rpartition("--")
                 try:
-                    recovery_hash = fingerprint(recovery_binary)
+                    if (
+                        re.fullmatch(r"[0-9a-f]{32}", nonce) is None
+                        or (separator and variant not in VARIANTS)
+                        or (not separator and len(candidates) != 1)
+                        or not self._safe_recovery_contents(recovery)
+                    ):
+                        logger.warning("Leaving unsafe Stockfish recovery directory %s", recovery)
+                        continue
+                    digest = fingerprint(recovery / "stockfish")
                 except (EngineError, OSError):
-                    recovery_hash = None
+                    logger.warning("Could not validate Stockfish recovery directory %s", recovery)
+                    continue
                 matching = [
-                    path for path in candidates if recovery_hash in expected.get(path, set())
+                    path
+                    for path in candidates
+                    if (not separator or path.name == variant) and digest in expected[path]
                 ]
-                valid_destination = []
-                for path in candidates:
-                    if not path.is_dir() or path.is_symlink():
-                        continue
-                    try:
-                        if fingerprint(path / "stockfish") in expected[path]:
-                            valid_destination.append(path)
-                    except (EngineError, OSError):
-                        continue
-                if valid_destination:
-                    shutil.rmtree(recovery, ignore_errors=True)
+                if len(matching) != 1:
+                    logger.warning(
+                        "Leaving unrecognized or ambiguous Stockfish recovery %s", recovery
+                    )
                     continue
-                if len(matching) != 1 or recovery_hash is None:
-                    logger.warning("Leaving unrecognized Stockfish recovery directory %s", recovery)
+                recoveries.setdefault(matching[0], []).append(recovery)
+
+            for destination, copies in recoveries.items():
+                if len(copies) != 1 or len(expected[destination]) != 1:
+                    logger.warning("Leaving ambiguous Stockfish recoveries for %s", destination)
                     continue
-                destination = matching[0]
+                recovery = copies[0]
                 try:
-                    if destination.exists():
-                        if destination.is_symlink() or not destination.is_dir():
+                    if destination.exists() or destination.is_symlink():
+                        if not self._safe_recovery_contents(destination):
                             logger.warning(
-                                "Leaving Stockfish recovery directory beside unsafe destination %s",
-                                destination,
+                                "Leaving recovery beside unsafe destination %s", destination
                             )
                             continue
-                        managed_files = {
-                            "stockfish",
-                            "Copying.txt",
-                            "AUTHORS",
-                            "README.md",
-                            "Source.txt",
-                            "CITATION.cff",
-                            "CONTRIBUTING.md",
-                            "Top CPU Contributors.txt",
-                        }
-                        if any(
-                            entry.name not in managed_files
-                            or entry.is_symlink()
-                            or not entry.is_file()
-                            for entry in destination.iterdir()
-                        ):
-                            logger.warning(
-                                "Leaving Stockfish recovery directory beside user-managed files %s",
-                                destination,
-                            )
+                        binary = destination / "stockfish"
+                        if binary.exists() and fingerprint(binary) in expected[destination]:
+                            if recovery.name.startswith(f".recovery-{destination.name}--"):
+                                shutil.rmtree(recovery)
+                            else:
+                                logger.warning("Leaving legacy Stockfish recovery %s", recovery)
                             continue
                         shutil.rmtree(destination)
                     recovery.rename(destination)
                     logger.info("Recovered interrupted Stockfish installation at %s", destination)
-                except OSError:
-                    logger.exception(
-                        "Could not recover interrupted Stockfish installation %s", recovery
-                    )
+                except (EngineError, OSError):
+                    logger.exception("Could not recover Stockfish installation %s", recovery)
+
+    @staticmethod
+    def _safe_recovery_contents(directory: Path) -> bool:
+        managed_files = {
+            "stockfish",
+            "Copying.txt",
+            "AUTHORS",
+            "README.md",
+            "Source.txt",
+            "CITATION.cff",
+            "CONTRIBUTING.md",
+            "Top CPU Contributors.txt",
+        }
+        return (
+            not directory.is_symlink()
+            and directory.is_dir()
+            and all(
+                entry.name in managed_files and not entry.is_symlink() and entry.is_file()
+                for entry in directory.iterdir()
+            )
+        )
 
     def invalidate(self) -> None:
         # A restored backup supplies references, never authorization to execute them.
@@ -705,7 +709,7 @@ class Engines:
 
         # Keep the prior directory recoverable until the DB selection commits.
         # This also repairs missing executables from partial/older installations.
-        displaced = destination.with_name(f".recovery-{uuid4().hex}")
+        displaced = destination.with_name(f".recovery-{destination.name}--{uuid4().hex}")
         destination.rename(displaced)
         try:
             payload.rename(destination)

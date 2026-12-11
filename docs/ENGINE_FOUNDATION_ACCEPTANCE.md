@@ -25,7 +25,7 @@ All install, restore, analysis and sustained-workload checks used disposable dir
 | --- | --- | --- |
 | 09.2.1 | Discovery, trusted external selection, official acquisition, archive digest versus executable fingerprint, update detection, rollback and repair | **Passed.** Controlled installer and failure fixtures plus real Stockfish 19 and 18 release operations. A copied external Stockfish 19 was explicitly selected and then rolled back to the managed installation. A deliberately damaged disposable managed executable stayed selected but unavailable until the official installer repaired it. |
 | 09.2.1 | Missing, modified, incompatible, unvalidated, failed download, interrupted transfer, offline lookup and failure atomicity | **Passed in controlled tests.** Fixtures cover unavailable states, publisher digest mismatch/unavailability, unsafe archives, interrupted streams, offline release lookup and transactional rollback. No real network interruption was injected during the successful official downloads. |
-| 09.2.1 | Interrupted managed-install publication | **Passed after remediation.** Startup tests simulate a process interruption before SQLite commit and after commit. Recognized old files are restored or stale recovery copies removed by stored fingerprints. Unknown files, symlinks and ambiguous recovery state are preserved and logged. |
+| 09.2.1 | Interrupted managed-install publication | **Passed after remediation.** Startup tests simulate a process interruption before SQLite commit and after commit. Recognized old files are restored and redundant variant-specific copies can be removed after validation. Unknown files, symlinks and ambiguous recovery state are preserved and logged. |
 | 09.2.2 | Legal positions and history, White-perspective centipawn and mate scores, legal PV, MultiPV, depth/node/time bounds, process reuse/reset, cancellation, timeout, crash recovery, concurrency and shutdown | **Passed.** Controlled UCI peers cover negative and partial cases; the full run enabled its native Stockfish integration test. Live API searches used legal supplied history and MultiPV, and the Chromium diagnostics panel returned a bounded legal variation. |
 | 09.2.3 | Eco, Balanced, Performance, Maximum and Custom requested/effective Threads and Hash; unsafe custom rejection; persistence and UCI limits | **Passed.** Live Stockfish 19 returned the expected allocations on a 20-thread host. Balanced and Custom preferences persisted in backup/restore. Custom 1,024 threads was rejected with `unsafe_custom`. |
 | 09.2.3 | Constrained resources and restore on a host with different effective CPU availability | **Passed for CPU affinity; memory-limit case covered by controlled fixtures.** A second instance ran under `taskset -c 0-3`, restored the same SQLite archive, required explicit engine revalidation and applied Balanced as 2 threads/256 MiB after a search. Maximum resolved to 4 threads. Custom 20 threads was rejected. No writable child memory cgroup was available for a live memory-limit run. |
@@ -71,9 +71,9 @@ Restoration marked the managed engine reference unvalidated. Explicit rollback/r
 
 An abrupt termination can occur after the old managed directory is renamed to `.recovery-*` but before the new directory and SQLite selection are both durable. That could leave the selected executable missing or mismatched after restart, so the accepted orphan-directory debt required remediation before Engine Foundation could be closed.
 
-Engine service startup now compares recognized recovery directories against registered managed executable fingerprints. If the selected/registered destination is valid, a stale recovery copy is removed. If the destination is missing or contains only an uncommitted managed replacement and recovery contains a registered executable, the matching directory is restored. The code never runs the binary during this check. Regression tests instantiate a new Engine service after simulated interruption on each side of the SQLite commit. A third test verifies that unknown user files are not deleted.
+New recovery directories use `.recovery-<variant>--<nonce>`. Startup scopes them to the exact release and variant and checks the executable fingerprint against SQLite. It checks both directories for unexpected entries and symlinks before cleanup. A recognized recovery can restore an interrupted publication. Cleanup of a redundant recovery requires a valid destination for that exact variant.
 
-Ambiguous fingerprint matches, symlinks, non-directory recovery paths and destination directories containing unknown entries are left untouched and logged for manual review. This avoids destructive cleanup; it is the remaining narrow recovery limitation. No migration or backup schema change was needed.
+Legacy nonce-only directories are eligible for restoration only when the release has one registered destination and the recovered fingerprint matches it. Startup preserves legacy copies beside valid destinations, multiple matching copies, and recovery binaries whose fingerprints are no longer registered after a commit. These cases are logged for manual review. Regression tests cover both transaction boundaries, sibling variants, shared fingerprints, unknown files, and symlinks. No migration or backup schema change was needed.
 
 ## UI and accessibility evidence
 
@@ -97,6 +97,8 @@ Final local verification after the recovery fix:
 - Browser: 16 Playwright tests passed with loopback access; external requests are blocked by the offline browser checks.
 
 GitHub Actions [Quality #56](https://github.com/bperekitko/chess-forge/actions/runs/48783886881) completed successfully for implementation commit `b9af02223789e322e41439d53266093512ffcff7`.
+
+The recovery review follow-up passed 264 backend tests, including native Stockfish, and 28 frontend unit tests. Dependency, lint, formatting, type and production build checks also passed.
 
 ## Unverified items and limitations
 

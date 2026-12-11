@@ -322,7 +322,8 @@ async def test_startup_recovers_interrupted_managed_installation_before_database
     recovery = target.parent.with_name(f".recovery-{uuid4().hex}")
     target.parent.rename(recovery)
     target.parent.mkdir()
-    target.write_bytes(b"new files published before the interrupted transaction")
+    target.write_bytes(ELF + b"new files published before the interrupted transaction")
+    target.chmod(0o700)
 
     engines = app.state.engines
     restarted = type(engines)(
@@ -340,7 +341,7 @@ async def test_startup_recovers_interrupted_managed_installation_before_database
 
 
 @pytest.mark.anyio
-async def test_startup_removes_recovery_directory_after_database_commit(
+async def test_startup_preserves_unregistered_recovery_after_database_commit(
     app_client: tuple[FastAPI, AsyncClient, GitHub],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -384,7 +385,8 @@ async def test_startup_removes_recovery_directory_after_database_commit(
         engines.gate,
         Releases(httpx.MockTransport(github.request)),
     )
-    assert not recovery.exists()
+    assert recovery.name.startswith(f".recovery-{target.parent.name}--")
+    assert recovery.is_dir()
     assert target.read_bytes() == replacement_bytes
     status = (await client.get(ROOT)).raise_for_status().json()["selected"]
     assert status["installation"]["sha256"] == replacement.sha256
@@ -684,3 +686,49 @@ async def test_offline_restart_with_missing_selection(
         assert status["selected"]["installation"]["id"] == job["installation_id"]
         assert (await client.get("/api/planner/calendar/dashboard")).is_success
         assert not github.uris
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("case", ["other_variant", "ambiguous", "unknown_file", "symlink", "clean"])
+async def test_startup_validates_exact_recovery_before_cleanup(
+    app_client: tuple[FastAPI, AsyncClient, GitHub],
+    caplog: pytest.LogCaptureFixture,
+    case: str,
+) -> None:
+    app, client, _ = app_client
+    installed = await operation(app, client, "installations", {"tag": "sf_19"})
+    engines = app.state.engines
+    with engines.store.engine.connect() as connection:
+        item = engines.store.by_id(connection, UUID(installed["installation_id"]))
+    assert item is not None
+    target = engines.root / item.path
+    recovered_variant = target.parent.name
+    if case in {"other_variant", "ambiguous"}:
+        variant = "x86-64" if recovered_variant != "x86-64" else "x86-64-universal"
+        other = target.parent.parent / variant
+        shutil.copytree(target.parent, other)
+        engines._commit(
+            item.model_copy(update={"variant": variant, "path": f"sf_19/{variant}/stockfish"}),
+            None,
+        )
+        if case == "other_variant":
+            shutil.rmtree(target.parent)
+    suffix = uuid4().hex if case == "ambiguous" else f"{recovered_variant}--{uuid4().hex}"
+    recovery = target.parent.parent / f".recovery-{suffix}"
+    shutil.copytree(other if case == "other_variant" else target.parent, recovery)
+    if case == "unknown_file":
+        (recovery / "user-note.txt").write_text("keep")
+    elif case == "symlink":
+        (recovery / "README.md").unlink(missing_ok=True)
+        (recovery / "README.md").symlink_to(target)
+
+    engines._recover_reinstall_orphans()
+
+    if case == "other_variant":
+        assert target.is_file()
+        assert (other / "stockfish").is_file()
+    if case in {"clean", "other_variant"}:
+        assert not recovery.exists()
+    else:
+        assert recovery.is_dir()
+        assert str(recovery) in caplog.text
