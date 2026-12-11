@@ -17,9 +17,8 @@ from backend.database.connection import write_transaction
 from backend.modules.engines.analysis import Analysis, Fault
 from backend.modules.engines.benchmark import (
     METHODOLOGY,
-    POSITIONS,
     RECOMMENDATION_POLICY,
-    REPETITIONS,
+    TOTAL_SEARCHES,
     BenchmarkJob,
     BenchmarkResult,
     Recommendation,
@@ -33,7 +32,6 @@ from backend.modules.engines.platform import VARIANTS, Host, detect_host, system
 from backend.modules.engines.releases import TAG, EngineError, Release, Releases, version_key
 from backend.modules.engines.resource_store import ResourceStore
 from backend.modules.engines.resources import (
-    PRESETS,
     ResolvedResources,
     ResourceValues,
     Settings,
@@ -323,9 +321,7 @@ class Engines:
     def begin_benchmark(self) -> BenchmarkJob:
         self._supported()
         self.require_idle()
-        job = BenchmarkJob(
-            id=uuid4(), total_searches=len(PRESETS) * len(POSITIONS) * (REPETITIONS + 1)
-        )
+        job = BenchmarkJob(id=uuid4(), total_searches=TOTAL_SEARCHES)
         self.benchmark_job = job
         self.benchmark_task = asyncio.create_task(self._benchmark(job))
         return job

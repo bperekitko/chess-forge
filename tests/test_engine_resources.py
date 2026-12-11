@@ -13,14 +13,16 @@ from test_uci_analysis import app_client as app_client
 from test_uci_analysis import hardware as hardware
 from test_uci_analysis import peer as peer
 
-from backend.modules.engines import benchmark, binary, service
+from backend.modules.engines import benchmark, binary, service, thermal
 from backend.modules.engines.benchmark import Measurements, recommend
 from backend.modules.engines.hardware import (
     MIB,
     Hardware,
+    ThermalChannel,
     cpu_counters,
     cpu_percent,
     detect_hardware,
+    thermal_channels,
 )
 from backend.modules.engines.releases import EngineError
 from backend.modules.engines.resources import PRESETS, Settings, resolve_resources
@@ -118,6 +120,68 @@ def test_hardware_resolves_parent_cgroup_limits(
     assert later.cpu_temperature_c == 52 and later.fingerprint == result.fingerprint
 
 
+def test_thermal_thresholds_use_their_own_channel(tmp_path: Path) -> None:
+    write_files(
+        tmp_path,
+        {
+            "class/hwmon/hwmon0/name": "coretemp",
+            "class/hwmon/hwmon0/temp1_label": "Package id 0",
+            "class/hwmon/hwmon0/temp1_input": "95000",
+            "class/hwmon/hwmon0/temp1_crit": "100000",
+            "class/hwmon/hwmon0/temp1_max": "92000",
+            "class/hwmon/hwmon1/name": "k10temp",
+            "class/hwmon/hwmon1/temp1_label": "Tctl",
+            "class/hwmon/hwmon1/temp1_input": "115000",
+            "class/thermal/thermal_zone0/type": "x86_pkg_temp",
+            "class/thermal/thermal_zone0/temp": "95000",
+            "class/thermal/thermal_zone1/type": "cpu-thermal",
+            "class/thermal/thermal_zone1/temp": "89000",
+        },
+    )
+    channels = thermal_channels(tmp_path)
+    assert len(channels) == 2
+    status, peak = thermal.read_thermal(channels)
+    assert status.level == "warning" and status.source == "fallback"
+    assert (status.warning_c, status.stop_c, peak) == (80, 90, 95)
+    fallback = tmp_path / "class/thermal/thermal_zone1/temp"
+    fallback.write_text("90000")
+    assert thermal.read_thermal(channels)[0].level == "critical"
+    fallback.write_text("70000")
+    status, _ = thermal.read_thermal(channels)
+    assert status.level == "warning" and (status.warning_c, status.stop_c) == (90, 98)
+    (tmp_path / "class/hwmon/hwmon0/temp1_input").write_text("98000")
+    assert thermal.read_thermal(channels)[0].level == "critical"
+    assert thermal.read_thermal([]) == (thermal.ThermalStatus(), None)
+
+
+@pytest.mark.anyio
+async def test_cooldown_has_a_bounded_wait_when_warning_persists(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sensor = tmp_path / "temperature"
+    sensor.write_text("94000")
+    clock = 0.0
+    waits = []
+
+    async def sleep(seconds: float) -> None:
+        nonlocal clock
+        waits.append(seconds)
+        clock += seconds
+
+    monkeypatch.setattr(thermal, "monotonic", lambda: clock)
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    monkeypatch.setattr(thermal, "SAMPLE_SECONDS", 0.25)
+    readings: list[thermal.ThermalStatus] = []
+    monitor = thermal.ThermalMonitor(
+        [ThermalChannel(sensor, "test CPU", 100, None, "hwmon_critical")], readings.append
+    )
+    await monitor.cooldown()
+    assert waits[0] == thermal.MIN_COOLDOWN_SECONDS
+    assert clock == thermal.MAX_COOLDOWN_SECONDS
+    assert readings and all(sample.level == "warning" for sample in readings)
+
+
 def options() -> chess.engine.UciOptionMap[chess.engine.Option]:
     result: chess.engine.UciOptionMap[chess.engine.Option] = chess.engine.UciOptionMap()
     result["Threads"] = chess.engine.Option("Threads", "spin", 1, 1, 4, None)
@@ -174,6 +238,7 @@ def test_recommendation_is_deterministic_and_accounts_for_cost(hardware: Hardwar
         peak_engine_memory_bytes=160 * MIB,
         available_memory_bytes=hardware.ram_available_bytes,
         cpu_temperature_c=None,
+        duration_variability_percent=1,
     )
     balanced = eco.model_copy(
         update={
@@ -188,7 +253,8 @@ def test_recommendation_is_deterministic_and_accounts_for_cost(hardware: Hardwar
         update={
             "nps": 2000,
             "duration_seconds": 6,
-            "cpu_temperature_c": 86,
+            "cpu_temperature_c": 93,
+            "thermal_warning": True,
         }
     )
     maximum = eco.model_copy(
@@ -202,13 +268,32 @@ def test_recommendation_is_deterministic_and_accounts_for_cost(hardware: Hardwar
         {"maximum": maximum, "performance": performance, "balanced": balanced, "eco": eco}, hardware
     )
     assert choice and choice.profile == "eco" and "unavailable" in choice.explanation
-    assert exclusions == {"performance": "thermal_limit", "maximum": "resource_budget"}
-    better = balanced.model_copy(update={"nps": 1300, "duration_seconds": 8})
+    assert exclusions == {"performance": "thermal_warning", "maximum": "resource_budget"}
+    better = balanced.model_copy(update={"nps": 900, "duration_seconds": 8})
     choice, _ = recommend({"balanced": better, "eco": eco}, hardware)
     assert choice and choice.profile == "balanced" and "20.0%" in choice.explanation
     small = balanced.model_copy(update={"cpu_utilization_percent": 21, "duration_seconds": 9.6})
     choice, _ = recommend({"balanced": small, "eco": eco}, hardware)
     assert choice and choice.profile == "eco"
+    uncertain = better.model_copy(
+        update={
+            "duration_seconds": 9.2,
+            "duration_variability_percent": 11,
+            "cpu_utilization_percent": 21,
+        }
+    )
+    choice, _ = recommend({"balanced": uncertain, "eco": eco}, hardware)
+    assert choice and choice.profile == "eco"
+    without_nps = better.model_copy(update={"nps": None})
+    choice, _ = recommend({"eco": eco, "balanced": without_nps}, hardware)
+    assert choice and choice.profile == "balanced"
+    noisy = eco.model_copy(update={"duration_variability_percent": 30})
+    choice, exclusions = recommend({"eco": noisy, "performance": performance}, hardware)
+    assert choice is None and exclusions["eco"] == "unstable_duration"
+    different_depth = eco.model_copy(update={"depth": benchmark.DEPTH - 1})
+    assert recommend({"eco": different_depth}, hardware)[0] is None
+    interrupted_sensor = eco.model_copy(update={"thermal_coverage_incomplete": True})
+    assert recommend({"eco": interrupted_sensor}, hardware)[1]["eco"] == "thermal_coverage"
     assert recommend({"performance": performance}, hardware)[0] is None
 
 
@@ -305,13 +390,14 @@ async def test_benchmark_workload_history_and_stale_results(
     app, client, _ = app_client
     executable, trace, mode = peer
     mode.write_text("benchmark")
-    monkeypatch.setattr(benchmark, "temperature", lambda: None)
+    monkeypatch.setattr(benchmark, "thermal_channels", list)
+    monkeypatch.setattr(thermal, "MIN_COOLDOWN_SECONDS", 0)
     identity = await start_benchmark(client)
     await asyncio.wait_for(app.state.engines.benchmark_task, 10)
     progress = (await client.get(ACTIVE)).raise_for_status().json()
     assert progress["status"] == "completed"
-    per_profile = len(benchmark.POSITIONS) * (benchmark.REPETITIONS + 1)
-    assert progress["completed_searches"] == progress["total_searches"] == 4 * per_profile
+    per_block = len(benchmark.POSITIONS) * 2
+    assert progress["completed_searches"] == progress["total_searches"] == benchmark.TOTAL_SEARCHES
     view = (await client.get(f"{BENCH}/{identity}")).raise_for_status().json()
     assert view["stale_reasons"] == [] and view["selected_profile"] == "balanced"
     record = view["result"]
@@ -321,6 +407,10 @@ async def test_benchmark_workload_history_and_stale_results(
     assert record["recommendation_policy_version"] == benchmark.RECOMMENDATION_POLICY
     assert record["positions"] == list(benchmark.POSITIONS)
     assert list(record["profiles"]) == list(PRESETS)
+    orders = record["profile_orders"]
+    assert all(set(at_position) == set(PRESETS) for at_position in zip(*orders, strict=True))
+    assert len({(a, b) for order in orders for a, b in zip(order, order[1:], strict=False)}) == 12
+    assert progress["thermal"]["level"] == "unavailable"
     for profile, metrics in record["profiles"].items():
         assert metrics["resources"]["profile"] == profile
         assert (
@@ -328,12 +418,15 @@ async def test_benchmark_workload_history_and_stale_results(
         )
         assert metrics["cpu_temperature_c"] is None and metrics["peak_engine_memory_bytes"] > 0
     commands = trace.read_text().splitlines()
-    assert commands.count(f"go depth {benchmark.DEPTH}") == 4 * per_profile
-    assert commands.count("ucinewgame") == 4 * per_profile
-    assert [
-        (line.count("setoption name Hash"), line.count("ucinewgame"))
-        for line in trace.read_text().split("pid ")[1:]
-    ] == [(1, per_profile)] * 4
+    assert commands.count(f"go depth {benchmark.DEPTH}") == benchmark.TOTAL_SEARCHES
+    assert commands.count("ucinewgame") == benchmark.TOTAL_SEARCHES
+    blocks = trace.read_text().split("pid ")[1:]
+    assert len(blocks) == 4 * benchmark.REPETITIONS
+    for commands_for_block, profile in zip(
+        blocks, (profile for order in orders for profile in order), strict=True
+    ):
+        assert f"setoption name Hash value {PRESETS[profile][1]}" in commands_for_block
+        assert commands_for_block.count("ucinewgame") == per_block
     for line in commands:
         if line.startswith("pid "):
             check_dead(int(line.split()[1]))
@@ -366,11 +459,49 @@ async def test_benchmark_workload_history_and_stale_results(
 
 
 @pytest.mark.anyio
+async def test_critical_heat_reaps_engine_during_warmup(
+    app_client: tuple[FastAPI, AsyncClient, GitHub],
+    peer: tuple[Path, Path, Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    app, client, _ = app_client
+    _, trace, mode = peer
+    sensor = tmp_path / "temperature"
+    sensor.write_text("94000")
+    monkeypatch.setattr(
+        benchmark,
+        "thermal_channels",
+        lambda: [ThermalChannel(sensor, "test CPU", 100, None, "hwmon_critical")],
+    )
+    monkeypatch.setattr(thermal, "SAMPLE_SECONDS", 0.02)
+    mode.write_text("stall")
+    await start_benchmark(client)
+    await wait_for_go(trace, 1)
+    pid = int(trace.read_text().splitlines()[0].split()[1])
+    progress = (await client.get(ACTIVE)).raise_for_status().json()
+    assert progress["status"] == "running" and progress["thermal"]["level"] == "warning"
+    assert progress["completed_searches"] == 0
+    sensor.write_text("98000")
+    await asyncio.wait_for(app.state.engines.benchmark_task, 5)
+    progress = (await client.get(ACTIVE)).raise_for_status().json()
+    assert progress["status"] == "failed" and progress["error"]["code"] == "thermal_critical"
+    assert progress["thermal"]["stop_c"] == 98 and progress["thermal"]["level"] == "critical"
+    assert progress["completed_searches"] == 0
+    check_dead(pid)
+    assert (await client.get(BENCH)).json() == []
+    assert (await client.get(CONFIG)).json()["requested"]["profile"] == "balanced"
+    mode.write_text("normal")
+    assert (await client.post(ANALYSIS, json=REQUEST)).is_success
+
+
+@pytest.mark.anyio
 async def test_benchmark_cancellation_during_restore_and_failure_cleanup(
     app_client: tuple[FastAPI, AsyncClient, GitHub],
     peer: tuple[Path, Path, Path],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(benchmark, "thermal_channels", list)
     app, client, _ = app_client
     executable, trace, mode = peer
     (await client.put(CONFIG, json={"profile": "eco", "confirmed": True})).raise_for_status()

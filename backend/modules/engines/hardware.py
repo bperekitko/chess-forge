@@ -125,19 +125,81 @@ def cpu_percent(before: tuple[int, int] | None, after: tuple[int, int] | None) -
     return round(100 * busy / total, 2) if 0 <= busy <= total and total > 0 else None
 
 
-def temperature(sys: Path = SYS) -> float | None:
-    paths = []
-    for zone in (sys / "class/thermal").glob("thermal_zone*"):
-        if read(zone / "type").lower() in {"x86_pkg_temp", "cpu-thermal", "cpu_thermal"}:
-            paths.append(zone / "temp")
-    for chip in (sys / "class/hwmon").glob("hwmon*"):
-        if read(chip / "name") in {"coretemp", "k10temp", "zenpower", "cpu_thermal"}:
-            paths.extend(chip.glob("temp*_input"))
-    values = (integer(read(path)) for path in paths)
-    return max(
-        (value / 1000 for value in values if value is not None and -40000 <= value <= 150000),
-        default=None,
+def sensor_celsius(path: Path) -> float | None:
+    value = integer(read(path))
+    return value / 1000 if value is not None and -40000 <= value <= 150000 else None
+
+
+@dataclass(frozen=True)
+class ThermalChannel:
+    path: Path
+    name: str
+    critical_c: float | None
+    warning_c: float | None
+    source: str
+
+
+def thermal_channels(sys: Path = SYS) -> list[ThermalChannel]:
+    channels = []
+    for chip in sorted((sys / "class/hwmon").glob("hwmon*")):
+        driver = read(chip / "name")
+        if driver not in {"coretemp", "k10temp", "zenpower", "cpu_thermal"}:
+            continue
+        for path in sorted(chip.glob("temp*_input")):
+            prefix = path.name.removesuffix("_input")
+            label = read(chip / f"{prefix}_label")
+            critical = sensor_celsius(chip / f"{prefix}_crit")
+            # An AMD control value can have a model-specific offset. Use it only
+            # with a matching hardware limit, or use the physical die channels.
+            if (
+                driver in {"k10temp", "zenpower"}
+                and (label == "Tctl" or not label and prefix == "temp1")
+                and critical is None
+            ):
+                continue
+            channels.append(
+                ThermalChannel(
+                    path,
+                    f"{driver}/{chip.name}/{label or prefix}",
+                    critical,
+                    sensor_celsius(chip / f"{prefix}_max"),
+                    "hwmon_critical",
+                )
+            )
+    # The x86 package zone can duplicate a hwmon package sensor without exposing its trip.
+    zones = [
+        (zone, read(zone / "type").lower())
+        for zone in sorted((sys / "class/thermal").glob("thermal_zone*"))
+    ]
+    hwmon_packages = sum(
+        channel.critical_c is not None
+        and channel.name.startswith("coretemp/")
+        and "/Package id " in channel.name
+        and sensor_celsius(channel.path) is not None
+        for channel in channels
     )
+    x86_package_zones = sum(kind == "x86_pkg_temp" for _, kind in zones)
+    for zone, kind in zones:
+        if kind not in {"x86_pkg_temp", "cpu-thermal", "cpu_thermal"}:
+            continue
+        trips: dict[str, list[float]] = {}
+        for path in zone.glob("trip_point_*_type"):
+            measured = sensor_celsius(path.with_name(path.name.removesuffix("_type") + "_temp"))
+            if measured is not None:
+                trips.setdefault(read(path), []).append(measured)
+        critical = min(trips.get("critical", []), default=None)
+        if kind == "x86_pkg_temp" and hwmon_packages >= x86_package_zones and critical is None:
+            continue
+        warning = min(trips.get("hot", []), default=None)
+        channels.append(
+            ThermalChannel(zone / "temp", f"{kind}/{zone.name}", critical, warning, "zone_critical")
+        )
+    return channels
+
+
+def temperature(sys: Path = SYS) -> float | None:
+    values = (sensor_celsius(channel.path) for channel in thermal_channels(sys))
+    return max((value for value in values if value is not None), default=None)
 
 
 class Hardware(BaseModel):

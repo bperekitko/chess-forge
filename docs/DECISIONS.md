@@ -393,3 +393,8 @@ The user accepted 09.2.2 after review of `cd95d4077fe81c483edfbfd26c38101c67a0d9
 **Approved** — Persist the selected resource profile and custom values locally. Resolve Threads and Hash against effective CPU and memory availability and advertised UCI limits before each search. Use a user-initiated benchmark with dedicated Stockfish processes and retain completed evidence in SQLite. Keep benchmarking, settings changes and engine operations mutually exclusive and coordinate benchmark cancellation with backup restoration. Configuration and benchmark history use existing backup and export contracts.
 
 **Proposed** — The initial recommendation policy prioritizes elapsed search time and NPS together and raises the bar for substantially greater CPU, memory or thermal cost. The thresholds are versioned for calibration. See the [policy and API contract](GAME_INTELLIGENCE.md#0923--resource-configuration).
+
+
+### 09.2.3 Review — Thermal Guard and Elapsed Time
+
+Benchmark methodology v2 uses counterbalanced blocks, bounded cooldowns and active thermal polling. It pairs each recognized CPU temperature with the corresponding Linux trip data when available and uses a conservative application fallback otherwise. Warning and termination are distinct states. Recommendation policy v2 compares elapsed time at equal depth, uses NPS as context, and accounts for variability and resource costs. The comparison thresholds remain **Proposed**. See the [policy and API contract](GAME_INTELLIGENCE.md#0923--resource-configuration).

@@ -283,7 +283,7 @@ The Stage 09.2.2 smoke test passed on Ubuntu 24.04.4 LTS x86-64 using the offici
 
 ## Stage 09.2.3 Resource Configuration
 
-Controlled tests cover cgroup v1 and v2 ancestry, CPU affinity, quotas, memory limits, missing thermal sensors, preset rounding and UCI option bounds. Exercise explicit confirmation, restart persistence, custom setting validation, emitted UCI options, backup restoration and revalidation on a smaller host. The benchmark peer verifies fixed searches, resets, process isolation and cleanup, cancellation during a restore drain, timeout, failure recovery, history and stale results. Recommendation fixtures test small performance differences, CPU/memory costs, unavailable temperature and thermal exclusions.
+Controlled tests cover cgroup v1 and v2 ancestry, CPU affinity, quotas, memory limits, missing thermal sensors, preset rounding and UCI option bounds. Exercise explicit confirmation, restart persistence, custom setting validation, emitted UCI options, backup restoration and revalidation on a smaller host. The benchmark peer verifies fixed searches, resets, process isolation and cleanup, cancellation during a restore drain, timeout, failure recovery, history and stale results. Recommendation fixtures test time gains with lower or absent NPS, comparable depth, CPU and memory costs, variability, missing sensors and null results. Sensor fixtures cover per-channel hardware trips, fallback limits, warning-only behavior, bounded cooldown and critical cancellation during a stalled warm-up. The controlled peer verifies the 96-search counterbalanced order and reaping of all subprocesses.
 
 ### Manual verification on Ubuntu
 
@@ -292,10 +292,10 @@ Run against a disposable data directory. Use the same loopback URL and `Origin` 
 1. Read `GET /api/engines/hardware` and `GET /api/engines/resources`. Confirm that Balanced is requested on a new database and unavailable measurements are null.
 2. Select a trusted native Stockfish through `POST /api/engines/selection` with an absolute `path` and `confirmed: true`. Poll the returned engine operation ID until it completes.
 3. Save a safe Custom choice through `PUT /api/engines/resources`, for example `{"profile":"custom","threads":1,"hash_mib":64,"confirmed":true}`. Try an out-of-budget value and inspect the structured rejection. Run `POST /api/engines/analysis` with a legal FEN and a bounded depth and inspect its `resources` and `configuration`.
-4. Start `POST /api/engines/benchmarks` with `{"confirmed":true}` and poll `GET /api/engines/benchmarks/active`. Cancel once with `DELETE /api/engines/benchmarks/active`, then let a fresh run complete. Fetch the record from `GET /api/engines/benchmarks/{id}`. Verify the four profiles, exclusion reasons or recommendation, and that Custom remains selected.
+4. Start `POST /api/engines/benchmarks` with `{"confirmed":true}` and poll `GET /api/engines/benchmarks/active`. Cancel once with `DELETE /api/engines/benchmarks/active`, then let a fresh run complete. Fetch the record from `GET /api/engines/benchmarks/{id}`. Verify the four profiles, thermal and cooldown progress, exclusion reasons or recommendation, and that Custom remains selected.
 5. Create a backup, change the resource selection and restore the backup. Verify that the previous requested and saved custom values and completed results return. Revalidate the Stockfish selection and repeat a search. Verify the starter dashboard works offline when the engine is unavailable.
 
-### Native Stockfish benchmark
+### Native Stockfish benchmark v1 — Historical
 
 On 2026-12-11 at 08:56:00 UTC the protected API completed all 48 searches on Ubuntu 24.04.4 LTS x86-64, Intel Core i9-13900H (14 physical cores, 20 effective threads) and 62.5 GiB RAM. It used the official Stockfish 19 Universal executable, SHA-256 `0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19`. The archive matched SHA-256 `9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f`. Workload version 1 used depth 16, MultiPV 1 and nine measured searches per profile. The API recorded hardware fingerprint `823b180bd3b5d40360cb03c7273c2fcd4e20f2b62fa54b95c16d741cf2aa5c21` and benchmark ID `f82f8327-4030-45f8-86f2-f19236539d8b`.
 
@@ -307,3 +307,18 @@ On 2026-12-11 at 08:56:00 UTC the protected API completed all 48 searches on Ubu
 | Maximum | 20 | 1024 | 180.0 | 13,702,109 | 2,729,845 | 16 | 93.3% | 1,913 | 55.0 | 95 |
 
 Balanced had the shortest median duration. Maximum had the highest NPS and its median search took about 87% longer than Balanced. The Proposed policy reported `thermal_limit` for all profiles and returned a null recommendation. Balanced remained selected. Multi-threaded searches can visit different numbers of nodes at the same depth. Thermal readings are sampled after searches and reflect the test machine's ambient conditions, operating load and run order. The single-machine measurement leaves threshold calibration and broader manual engine acceptance open. The memory reserve is a conservative estimate. A constrained host can return an insufficient-resource error or abort a benchmark if effective settings change between searches.
+
+### Native Stockfish benchmark v2 — Review verification
+
+On 2026-12-11 at 10:25:06 UTC the protected API completed 96 searches on the same Ubuntu 24.04.4 LTS x86-64 host and Stockfish 19 Universal executable. The Linux `coretemp` channels reported a 100 °C critical temperature. The benchmark used a 90 °C warning and a 98 °C application stop threshold. Methodology v2 and recommendation policy v2 recorded ID `56ff8b02-aa26-4eea-9dc1-e73cdf2fd023` with four measured repetitions per position at depth 16 and MultiPV 1.
+
+| Profile | Threads | Hash MiB | Median ms | Median NPS | Median nodes | Timing variation | Median engine CPU | Peak RSS MiB | Median available GiB | Observed max °C |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Eco | 5 | 128 | 104.1 | 6,573,665 | 899,418 | 12.3% | 24.4% | 516 | 56.3 | 95 |
+| Balanced | 10 | 256 | 100.2 | 10,176,592 | 1,493,790 | 10.0% | 47.7% | 811 | 56.0 | 95 |
+| Performance | 15 | 512 | 127.5 | 12,400,136 | 2,386,642 | 18.3% | 71.9% | 1,098 | 55.8 | 93 |
+| Maximum | 20 | 1024 | 148.9 | 13,762,417 | 2,559,412 | 8.9% | 93.4% | 1,914 | 54.9 | 95 |
+
+Balanced had the shortest median duration. Maximum had the highest NPS. All profiles recorded a warning and completed below the application stop threshold. The recommendation was null and Balanced stayed selected. The native run exercised warning and cooldown behavior. Controlled tests cover the critical-stop path without heating the host deliberately.
+
+The temperature values are sampled maxima, and timing variation is a descriptive measure from four repetitions per position. Clock frequency, competing workloads, sensor timing and Stockfish thread scheduling can change repeated results. The table supports verification on this host. Calibration on a broader set of hardware remains open.

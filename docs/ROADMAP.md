@@ -92,7 +92,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | --- | --- | --- |
 | 09.2.1 | Engine Discovery & Installation | Accepted after review of `f7be6025` and Quality #48. Full manual installation acceptance is deferred to 09.2.5. |
 | 09.2.2 | UCI Engine Service | Accepted after review of `cd95d4077fe81c483edfbfd26c38101c67a0d945` and Quality #50. Full manual engine acceptance is deferred to 09.2.5. |
-| 09.2.3 | Resource Configuration | Approved and implemented. Awaiting code review and user acceptance. See the [API and methodology](GAME_INTELLIGENCE.md#0923--resource-configuration). |
+| 09.2.3 | Resource Configuration | Approved and implemented. Review fixes cover thermal monitoring, counterbalanced workload and elapsed-time recommendation. Awaiting review of the fixes and user acceptance. See the [API and methodology](GAME_INTELLIGENCE.md#0923--resource-configuration). |
 | 09.2.4 | Engine UI/UX | Awaiting implementation authorization. |
 | 09.2.5 | Acceptance & Integration | Awaiting implementation authorization. |
 
