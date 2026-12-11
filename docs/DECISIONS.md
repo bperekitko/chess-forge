@@ -418,4 +418,12 @@ The user accepted Stage 09.2.3 after reviewing `586e9555d3c1f40bdd4bd59f899ad88f
 
 **Proposed** — Screen with depth 18 and MultiPV 1, pair adjacent positions under exact search identity, and use same-root played-move searches and deeper checks to verify critical candidates. Prefer native Stockfish WDL expectation loss and preserve mate, uncertainty, missing values and evidence provenance. See the [specification](ANALYSIS_SPECIFICATION.md) and [calibration report](ANALYSIS_CALIBRATION_REPORT.md).
 
-**TBD** — Production thresholds, depth and verification budgets require review and a broader rated cohort. Full-game timing, rated holdout behavior and provider clock interpretation remain open.
+**Approved** — Stage 09.3.1 was accepted after review of `68347acffd713e7e20b4e94c569b9105dfbb19d0` and successful [CI Quality #60](https://github.com/bperekitko/chess-forge/actions/runs/48827032205). Analytical policy v1 is a versioned experimental baseline.
+
+**TBD** — Definitive production thresholds, depth and verification budgets still require broader validation. The rated holdout and full-game timing evidence describe a bounded local experiment. Provider clock interpretation remains open.
+
+## Stage 09.3.2 — Versioned Analysis Evidence Storage
+
+**Approved** — Add revision `0015_analysis_data` with run, position, ranked line, move and critical evidence tables. Snapshot historical engine provenance directly in each run. Keep exact search hashes searchable and nonunique. Use composite foreign keys to bind moves and flags to the right run and position, complemented by chess replay and score validation at the repository boundary. Store batches under the SQLite writer lock and use restore admission for live callers.
+
+Finalized runs keep their evidence. Reanalysis creates an independent run. A critical decision can append another observation for the same flag, preserving the original candidate. Restore previews validate staged chess evidence after migrating the staged copy. The game ownership and backup formats remain the existing local SQLite contracts.

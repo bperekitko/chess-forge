@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from backend.core.config import PROJECT_ROOT
 from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database, migration_config
+from backend.modules.analysis.store import AnalysisStore
 from backend.modules.backup.archive import (
     APP_VERSION,
     MAX_DATABASE,
@@ -34,6 +35,7 @@ from backend.modules.backup.archive import (
     schema_signature,
     write_archive,
 )
+from backend.modules.games.store import GameStore
 
 Retention = Annotated[int, Field(strict=True, ge=1, le=3650)]
 AUTOMATIC: tuple[Literal["daily", "weekly", "monthly"], ...] = ("daily", "weekly", "monthly")
@@ -390,6 +392,10 @@ class BackupService:
                 try:
                     migrate_database(engine, restored, protect=False)
                     initialize(engine)
+                    try:
+                        AnalysisStore(GameStore(engine)).validate_snapshot()
+                    except ValueError as error:
+                        raise BackupError("Stored analysis evidence is invalid.") from error
                 finally:
                     engine.dispose()
                 check_database(restored)

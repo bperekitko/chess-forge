@@ -30,6 +30,7 @@ from backend.core.restore_gate import RestoreGate, RestoreMiddleware
 from backend.core.security import local_requests_only
 from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database
+from backend.modules.analysis.store import AnalysisStore
 from backend.modules.backup.archive import APP_VERSION
 from backend.modules.backup.service import ERRORS, BackupService
 from backend.modules.engines.releases import Releases
@@ -131,6 +132,7 @@ def create_app(database: Path, port: int = DEFAULT_PORT, frontend: Path | None =
             app.state.training_planner = planner
             app.state.plan_transfer = PlanTransfer(planner)
             games = GameStore(engine)
+            app.state.analysis_store = AnalysisStore(games, gate)
             app.state.game_sources_revision = uuid4()
             app.state.pgn_import = PGNImport(games, profiles)
             engines = Engines(EngineStore(engine), database.parent, gate, Releases())

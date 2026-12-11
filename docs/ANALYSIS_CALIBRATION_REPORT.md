@@ -4,6 +4,8 @@
 
 Stage 09.3.1 measured Stockfish search behavior on a small convenience sample. Results are experimental. The numerical policy in the [analysis specification](ANALYSIS_SPECIFICATION.md) is **Proposed**. A rating-matched holdout and full-game timing validation are **TBD**.
 
+The Stage 09.3.1 calibration was accepted after review of `68347acffd713e7e20b4e94c569b9105dfbb19d0` and successful [CI Quality #60](https://github.com/bperekitko/chess-forge/actions/runs/48827032205). The acceptance establishes an experimental baseline. The measured limitations and open validation work still apply.
+
 ## Corpus and reproduction
 
 Source is the [Chess.com August 2020 public monthly archive](https://api.chess.com/pub/player/gothamchess/games/2020/08). Select four games to span the closest available rating pairing, a short mating attack, a different opening/medium-length mate and a long ending. All are completed standard Rapid games, sampled from both sides of the board. The archive had 23 unrated Rapid games and no rated Rapid games. Attempts to retrieve two additional player-month archives returned HTTP 403, so the rated cohort was unavailable for this run.

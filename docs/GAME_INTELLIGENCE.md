@@ -324,13 +324,17 @@ See the [Stage 09.2.5 acceptance report](ENGINE_FOUNDATION_ACCEPTANCE.md) for re
 
 ### 09.3 — Analysis Pipeline
 
-**Approved** — [Seven-stage breakdown](ROADMAP.md#stage-093-breakdown--approved). Only Stage 09.3.1 is authorized. The [analysis specification](ANALYSIS_SPECIFICATION.md) and [calibration report](ANALYSIS_CALIBRATION_REPORT.md) are awaiting review. Numerical analytical policies remain **Proposed**.
+**Approved** — [Seven-stage breakdown](ROADMAP.md#stage-093-breakdown--approved). Stage 09.3.1 was accepted after review of `68347acffd713e7e20b4e94c569b9105dfbb19d0` and successful [CI Quality #60](https://github.com/bperekitko/chess-forge/actions/runs/48827032205). [Policy v1](ANALYSIS_SPECIFICATION.md) is accepted as an experimental baseline. Stage 09.3.2 is implemented and awaiting code review and explicit acceptance.
 
 - **Objective** — Produce recoverable, versioned move and position analysis that downstream stages can interpret and reproduce.
 - **Dependencies** — 09.1 corpus and move/clock provenance, 09.2 engine interface, and approved analytical and job-state rules.
 - **Proposed deliverables** — Persistent background queue with pause/resume, equivalent-setting reuse and explicit reanalysis. Run standard analysis, identify critical positions, verify with deeper MultiPV and retain validated results. Track engine version and parameters, player perspective, before/after scores, best move/PV, selected MultiPV, centipawn loss, WDL, move classification, phase and available clock-derived time. WDL remains an engine-model estimate.
 - **Exclusions** — Game Explorer UI, aggregate diagnostic formulas, weakness ranking, and adopting candidate profile depths as validated defaults.
 - **Proposed acceptance** — Fixtures verify both playing colors, mate handling, WDL and missing values, restart and pause/resume behavior, and reuse versus explicit reanalysis. Failed, partial and incompatible runs have explicit states and cannot appear as completed comparable evidence. Background work leaves training usable.
+
+#### 09.3.2 — Analysis Data Foundation
+
+Revision `0015_analysis_data` adds independent runs, position searches, ranked lines, move evidence and versioned critical flags. The internal repository validates legal history, reference ownership, exact and partial scores, and terminal outcomes. It stores caller-supplied classification and verification decisions. Historical results preserve engine fingerprints independently of Engine Settings. Game deletion cascades to analysis. Diagnostic exclusion leaves evidence available. See the [schema and repository contract](DATA_MODEL.md#stage-0932-analysis-data-foundation--implemented).
 
 ### 09.4 — Game Explorer
 

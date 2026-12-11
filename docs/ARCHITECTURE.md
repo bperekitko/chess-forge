@@ -385,3 +385,7 @@ References: [Vite requirements](https://vite.dev/guide/), [Node.js releases](htt
 ### Calendar and History — Stage 08.6
 
 The local Calendar API reads published mission references and immutable plan revisions. Planner updates maintain the date ledger and record moves in the same SQLite transaction. Calendar corrections use append-only snapshots with a revision check and leave raw timer entries intact. The browser uses the existing local planner request client. See [Training Planner](TRAINING_PLANNER.md#stage-086-calendar-and-history--implemented) and [Data Model](DATA_MODEL.md#stage-086-calendar-and-history-schema).
+
+### Analysis Data Foundation (09.3.2)
+
+The analysis module owns typed run and evidence records and a SQLAlchemy repository, independent of engine processes and scheduling. Inputs and evidence are separate from current selected engine state. SQLite foreign keys enforce ownership and before/after position indexes. The repository replays standard chess history, computes canonical identity, validates lines and atomic evidence batches, and returns a consistent snapshot per read. Calls from the running app hold the restore gate until the SQLite worker exits, including cancellation. The app registers the repository internally without an API or worker. See the [schema and repository contract](DATA_MODEL.md#stage-0932-analysis-data-foundation--implemented).

@@ -8,7 +8,7 @@ The user accepted the MVP application for daily training, including the Applicat
 
 See the [acceptance and verification record](UI_UX_AUDIT.md#d5--final-uiux-acceptance--approved), [release changes](../CHANGELOG.md), and [installation and update instructions](../README.md#install-and-launch-on-ubuntu).
 
-The user accepted **09.0 — Scope & Specification** and completed **09.1 — Game Database & Import** by accepting Stage 09.1.6. The user accepted **09.2.3 — Resource Configuration** after reviewing `586e9555d3c1f40bdd4bd59f899ad88f9ce4cc36` and [Quality #53](https://github.com/bperekitko/chess-forge/actions/runs/48763685224). Stage **09.2.4 — Engine UI/UX** was accepted after review of `bdee09ddcc21917806c95f8f74ec60044775e0a5` and successful CI Quality #55. Engine Foundation (09.2) is fully accepted, including manual acceptance of `f386d5ed712535b631ab8b8fbe740becacfc6dc4` after [CI Quality #58](https://github.com/bperekitko/chess-forge/actions/runs/48792585593). Stage 09.3.1 is awaiting review and explicit user approval. See the [acceptance report](ENGINE_FOUNDATION_ACCEPTANCE.md).
+The user accepted **09.0 — Scope & Specification** and completed **09.1 — Game Database & Import** by accepting Stage 09.1.6. The user accepted **09.2.3 — Resource Configuration** after reviewing `586e9555d3c1f40bdd4bd59f899ad88f9ce4cc36` and [Quality #53](https://github.com/bperekitko/chess-forge/actions/runs/48763685224). Stage **09.2.4 — Engine UI/UX** was accepted after review of `bdee09ddcc21917806c95f8f74ec60044775e0a5` and successful CI Quality #55. Engine Foundation (09.2) is fully accepted, including manual acceptance of `f386d5ed712535b631ab8b8fbe740becacfc6dc4` after [CI Quality #58](https://github.com/bperekitko/chess-forge/actions/runs/48792585593). Stage 09.3.1 was accepted after review of `68347acffd713e7e20b4e94c569b9105dfbb19d0` and successful [CI Quality #60](https://github.com/bperekitko/chess-forge/actions/runs/48827032205). Stage 09.3.2 is implemented and awaiting code review and explicit acceptance. See the [acceptance report](ENGINE_FOUNDATION_ACCEPTANCE.md).
 
 Approved decisions are recorded in [Architecture](ARCHITECTURE.md), [Data Model](DATA_MODEL.md), [MVP](MVP.md), [Testing](TESTING.md), and [Decisions](DECISIONS.md). Earlier user-specific examples remain excluded; users supply their own profiles, schedules, and optional campaign goals.
 
@@ -67,7 +67,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.0 | Scope & Specification | Accepted by the user. See [Game Intelligence](GAME_INTELLIGENCE.md#090--scope--specification). |
 | 09.1 | Game Database & Import | Complete and accepted by the user. |
 | 09.2 | Engine Foundation | Fully accepted, including manual acceptance after Quality #58. |
-| 09.3 | Analysis Pipeline | Breakdown approved. Only 09.3.1 authorized. |
+| 09.3 | Analysis Pipeline | 09.3.1 accepted. 09.3.2 implemented and awaiting acceptance. |
 | 09.4 | Game Explorer | Awaiting implementation authorization. |
 | 09.5 | Performance & Time Analytics | Awaiting implementation authorization. |
 | 09.6 | Weakness Detection | Awaiting implementation authorization. |
@@ -100,8 +100,8 @@ The basic library, streaks, and structured plan import are part of the released 
 
 | Stage | Deliverable | Status |
 | --- | --- | --- |
-| 09.3.1 | Analysis Specification | [Specification](ANALYSIS_SPECIFICATION.md) and [calibration](ANALYSIS_CALIBRATION_REPORT.md) awaiting review and explicit approval |
-| 09.3.2 | Analysis Data Foundation | Awaiting authorization |
+| 09.3.1 | Analysis Specification | Accepted after review and Quality #60. Policy v1 is an experimental baseline. See the [specification](ANALYSIS_SPECIFICATION.md) and [calibration](ANALYSIS_CALIBRATION_REPORT.md). |
+| 09.3.2 | Analysis Data Foundation | Implemented in `0015_analysis_data`. Awaiting code review and explicit acceptance. |
 | 09.3.3 | Analysis Job Queue | Awaiting authorization |
 | 09.3.4 | Standard Game Analysis | Awaiting authorization |
 | 09.3.5 | Critical Position Analysis | Awaiting authorization |

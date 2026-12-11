@@ -340,3 +340,11 @@ The acceptance regressions simulate startup after both sides of the managed inst
 Final complete local quality run after all Stage 09.2.5 changes: **259 pytest**, **28 Vitest**, and **16 Playwright** tests passed. `pip check`, Ruff lint and formatting, mypy, ESLint, Prettier, TypeScript, and the production frontend build passed. Playwright required loopback access to start the isolated app server. Browser requests outside loopback were blocked by the offline checks. Axe-core was not run again because it is not an installed project dependency; the preceding Stage 09.2.4 audit recorded zero WCAG A/AA violations for its sampled states. See the [Stage 09.2.5 UI evidence](UI_UX_AUDIT.md#stage-0925-engine-acceptance--integration).
 
 The Stage 09.2.5 recovery review adds startup regression coverage for two variants of the same release, legacy copies with shared fingerprints, unknown files and symlinks inside recovery directories, and interruption on either side of the SQLite commit. A startup check with a valid destination must retain an unregistered old recovery executable and must only remove a validated redundant copy for that exact variant.
+
+## Stage 09.3.2 Analysis Data Foundation
+
+Disposable SQLite fixtures exercise upgrade from `0014_engine_resources`, maintenance of old game/training/engine tables, older ZIP restore, nonempty downgrade refusal and backup/export round trips with historical engine identities and partial runs. Restore rejects semantically altered evidence even when its declared schema and SQLite foreign keys are intact.
+
+Repository regressions cover repeated searches, MultiPV, shared adjacency, black-to-move setups, distinct histories at identical FENs, CP/mate/terminal outcomes, malformed WDL and missing/bounded results, move and reference ownership, rollback, restore admission under cancellation, deletion suppression and diagnostic exclusion. These tests use supplied evidence fixtures.
+
+Final local quality run passed with 281 pytest tests (including native Stockfish), 6 standalone diagnostic tests, 28 Vitest tests and 16 Playwright tests. Dependency checks, lint, formatting, type checks and the frontend production build passed.

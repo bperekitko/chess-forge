@@ -4,7 +4,7 @@
 
 Stage 09.3.1 calibrates an analytical methodology. The accepted Engine Foundation provides bounded UCI search, resource validation and thermal guards. The approved pipeline sequence is recorded in the [roadmap](ROADMAP.md). Preserve evidence and provenance, prioritize diagnostic reliability and require human verification before attributing causes or recommending training. See [Game Analyzer](GAME_ANALYZER.md) and [calibration evidence](ANALYSIS_CALIBRATION_REPORT.md).
 
-The rules and numerical values below are **Proposed** policy v1, pending review and broader validation. A lower-depth label is preliminary. All thresholds are inclusive at their lower edge unless specified.
+The user accepted policy v1 as a versioned experimental baseline after review of `68347acffd713e7e20b4e94c569b9105dfbb19d0` and successful [CI Quality #60](https://github.com/bperekitko/chess-forge/actions/runs/48827032205). The numerical values still require broader validation before adoption as definitive production policy. A lower-depth label is preliminary. All thresholds are inclusive at their lower edge unless specified.
 
 ## Evaluation contract
 
