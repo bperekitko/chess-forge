@@ -316,7 +316,7 @@ Benchmark progress reports real searches, cooldown, thermal threshold source, wa
 
 #### 09.2.5 — Engine Acceptance & Integration
 
-**Status** — Implementation and acceptance verification complete; awaiting code review and user acceptance. Engine Foundation is not finally accepted. Stage 09.3 is not started.
+**Status** — Implementation and acceptance verification complete; [CI Quality #56](https://github.com/bperekitko/chess-forge/actions/runs/48783886881) passed for `b9af0222`. Awaiting code review and user acceptance. Engine Foundation is not finally accepted. Stage 09.3 is not started.
 
 The acceptance pass used official Stockfish 19 and 18 archives, real bounded UCI searches and the complete versioned benchmark. It verified managed installation, archive digest verification, executable fingerprinting, explicit external selection, update detection, rollback, repair, all five resource profiles, a four-CPU-affinity restore, backup/export and explicit post-restore engine revalidation. A controlled 15-minute Balanced analysis run completed without hitting the hardware-specific application stop threshold. During analysis and benchmark, training, local reads and backup operations remained available; conflicting resource changes were rejected. A startup recovery reconciliation now resolves recognized `.recovery-*` directories against stored managed-engine fingerprints without executing files or changing the database schema. Ambiguous directories and directories containing unknown files are preserved and logged rather than deleted.
 

@@ -96,7 +96,7 @@ Final local verification after the recovery fix:
 - Frontend: 28 Vitest tests passed; ESLint, Prettier, TypeScript and production build passed.
 - Browser: 16 Playwright tests passed with loopback access; external requests are blocked by the offline browser checks.
 
-Exact command results and the completed CI run are recorded in the delivery summary and linked from the roadmap after push.
+GitHub Actions [Quality #56](https://github.com/bperekitko/chess-forge/actions/runs/48783886881) completed successfully for implementation commit `b9af02223789e322e41439d53266093512ffcff7`.
 
 ## Unverified items and limitations
 
