@@ -304,7 +304,7 @@ See [manual verification and Ubuntu measurements](TESTING.md#stage-0923-resource
 
 #### 09.2.4 — Engine UI/UX
 
-**Status** — Approved prototype implemented. Awaiting code review and user acceptance.
+**Status** — Accepted after review of `bdee09ddcc21917806c95f8f74ec60044775e0a5` and successful CI Quality #55.
 
 The Engine tab lives in Settings at `/settings?tab=engine` and uses the existing shared sidebar. The approved visual reference is `../chess-forge-mockups/EnginePrototype.html`. The workspace applies the API contracts above. The other Settings sections keep their order and controls, with Engine between Game Sources and Backup & Recovery. The query string preserves the selected tab in browser history and direct links.
 
@@ -313,6 +313,14 @@ The Chess Engine card displays the saved installation and its availability, loca
 System Hardware uses real sampled host and effective figures. An unavailable measurement is labeled explicitly. The panel loads a sample when opened and offers Refresh. The profile form keeps requested drafts separate from saved and effective values. Confirming a draft sends the requested profile to the backend for validation. Applying a recommendation begins with a draft.
 
 Benchmark progress reports real searches, cooldown, thermal threshold source, warnings and critical stops. Cancellation awaits process cleanup. Results rank elapsed time at equal depth and show supporting measurements and timing variability. History shows methodology, measurement date, engine identity and stale reasons. Selecting a benchmark opens that result by ID independently of the history page. The selected measurements stay visible if the result cannot be refreshed. **View latest benchmark** returns to the latest result. A recommendation becomes actionable only after its current applicability is verified. Loading or failed reads for the result or its relevant history page leave measurements available for reference and suspend the recommendation. Benchmark and UCI progress polling stops when Settings or the document is hidden. Advanced diagnostics are collapsible and offer an on-demand bounded standard position search at depth 6, MultiPV 1 and a 3-second UCI time limit. See [verification](TESTING.md#stage-0924-engine-uiux).
+
+#### 09.2.5 — Engine Acceptance & Integration
+
+**Status** — Implementation and acceptance verification complete; awaiting code review and user acceptance. Engine Foundation is not finally accepted. Stage 09.3 is not started.
+
+The acceptance pass used official Stockfish 19 and 18 archives, real bounded UCI searches and the complete versioned benchmark. It verified managed installation, archive digest verification, executable fingerprinting, explicit external selection, update detection, rollback, repair, all five resource profiles, a four-CPU-affinity restore, backup/export and explicit post-restore engine revalidation. A controlled 15-minute Balanced analysis run completed without hitting the hardware-specific application stop threshold. During analysis and benchmark, training, local reads and backup operations remained available; conflicting resource changes were rejected. A startup recovery reconciliation now resolves recognized `.recovery-*` directories against stored managed-engine fingerprints without executing files or changing the database schema. Ambiguous directories and directories containing unknown files are preserved and logged rather than deleted.
+
+See the [Stage 09.2.5 acceptance report](ENGINE_FOUNDATION_ACCEPTANCE.md) for requirement traceability, methods, actual measurements, completed and outstanding checks, limitations and the readiness assessment for Stage 09.3.
 
 ### 09.3 — Analysis Pipeline
 

@@ -51,3 +51,5 @@ Stage 09.1.1 stores game metadata and user notes, moves, diagnostic flags, all s
 
 
 Stage 09.1.3 includes Chess.com account settings, archive checkpoints, review records and deletion suppressions in the existing ZIP and JSON export contracts. Installing or restoring an older supported archive adds these records through the normal migration chain. Restoration invalidates in-flight synchronization replies for the replaced database.
+
+Stage 09.2.1–09.2.3 add engine installation references, selected engine metadata, resource settings and completed benchmark history to ZIP backups and JSON exports. Stockfish executables and downloaded release archives are excluded. Restored engine references require explicit revalidation; saved resource preferences are re-resolved against the current host and engine before analysis. The format remains the existing SQLite snapshot and JSON export, with no backup schema change. See [Engine Foundation acceptance](ENGINE_FOUNDATION_ACCEPTANCE.md#backup-and-recovery).

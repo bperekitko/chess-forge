@@ -108,6 +108,7 @@ class Engines:
         self.host = detect_host()
         self.analysis = Analysis()
         self.resource_store = ResourceStore(store.engine)
+        self._recover_reinstall_orphans()
         self.configuring = False
         self.benchmark_job: BenchmarkJob | None = None
         self.benchmark_task: asyncio.Task[None] | None = None
@@ -115,6 +116,108 @@ class Engines:
         self.epoch = 0
         self.job: Job | None = None
         self.task: asyncio.Task[None] | None = None
+
+    def _recover_reinstall_orphans(self) -> None:
+        """Resolve interrupted managed-install publication from SQLite fingerprints."""
+        if not self.root.is_dir() or self.root.is_symlink():
+            return
+        try:
+            with self.store.engine.connect() as connection:
+                installations = self.store.all(connection)
+        except SQLAlchemyError:
+            logger.exception("Could not inspect managed Stockfish recovery directories")
+            return
+
+        expected: dict[Path, set[str]] = {}
+        for item in installations:
+            if item.origin != "managed":
+                continue
+            tag, variant = item.release_tag, item.variant
+            if (
+                tag is None
+                or re.fullmatch(TAG, tag) is None
+                or variant not in VARIANTS
+                or item.path != f"{tag}/{variant}/stockfish"
+            ):
+                continue
+            target = self.root / item.path
+            if target.resolve() == target:
+                expected.setdefault(target.parent, set()).add(item.sha256)
+
+        for release in self.root.iterdir():
+            if release.is_symlink() or not release.is_dir():
+                continue
+            for recovery in release.glob(".recovery-*"):
+                suffix = recovery.name.removeprefix(".recovery-")
+                if (
+                    re.fullmatch(r"[0-9a-f]{32}", suffix) is None
+                    or recovery.is_symlink()
+                    or not recovery.is_dir()
+                ):
+                    continue
+                # The recovery name contains only a nonce; the installation variant
+                # is identified by its recorded executable path and matching digest.
+                candidates = [path for path in expected if path.parent == release]
+                recovery_binary = recovery / "stockfish"
+                try:
+                    recovery_hash = fingerprint(recovery_binary)
+                except (EngineError, OSError):
+                    recovery_hash = None
+                matching = [
+                    path for path in candidates if recovery_hash in expected.get(path, set())
+                ]
+                valid_destination = []
+                for path in candidates:
+                    if not path.is_dir() or path.is_symlink():
+                        continue
+                    try:
+                        if fingerprint(path / "stockfish") in expected[path]:
+                            valid_destination.append(path)
+                    except (EngineError, OSError):
+                        continue
+                if valid_destination:
+                    shutil.rmtree(recovery, ignore_errors=True)
+                    continue
+                if len(matching) != 1 or recovery_hash is None:
+                    logger.warning("Leaving unrecognized Stockfish recovery directory %s", recovery)
+                    continue
+                destination = matching[0]
+                try:
+                    if destination.exists():
+                        if destination.is_symlink() or not destination.is_dir():
+                            logger.warning(
+                                "Leaving Stockfish recovery directory beside unsafe destination %s",
+                                destination,
+                            )
+                            continue
+                        managed_files = {
+                            "stockfish",
+                            "Copying.txt",
+                            "AUTHORS",
+                            "README.md",
+                            "Source.txt",
+                            "CITATION.cff",
+                            "CONTRIBUTING.md",
+                            "Top CPU Contributors.txt",
+                        }
+                        if any(
+                            entry.name not in managed_files
+                            or entry.is_symlink()
+                            or not entry.is_file()
+                            for entry in destination.iterdir()
+                        ):
+                            logger.warning(
+                                "Leaving Stockfish recovery directory beside user-managed files %s",
+                                destination,
+                            )
+                            continue
+                        shutil.rmtree(destination)
+                    recovery.rename(destination)
+                    logger.info("Recovered interrupted Stockfish installation at %s", destination)
+                except OSError:
+                    logger.exception(
+                        "Could not recover interrupted Stockfish installation %s", recovery
+                    )
 
     def invalidate(self) -> None:
         # A restored backup supplies references, never authorization to execute them.

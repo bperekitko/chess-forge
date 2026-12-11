@@ -280,7 +280,7 @@ Stage 08.9 ran the standard [quality gates](TESTING.md) and isolated Ubuntu inst
 
 ## Stage 09.2.4 Engine UI/UX
 
-**Status** — Approved visual reference implemented. Awaiting code review and user acceptance.
+**Status** — Accepted after review of `bdee09ddcc21917806c95f8f74ec60044775e0a5` and successful CI Quality #55.
 
 The primary reference is `../chess-forge-mockups/EnginePrototype.html` at SHA-256 `cf6e89f5f747cad50f0ae0b550f29fc4a2a97b934d5871e1f54938b602190e9d`. The Settings Backup and Overview prototypes and the [Dark Forge design system](DESIGN_SYSTEM.md) provide consistency references.
 
@@ -302,3 +302,18 @@ Full-page captures use the same names without the `-viewport` suffix. The protot
 ### Accessibility evidence
 
 Axe-core 4.11.1 reported zero WCAG A/AA rule violations across the four production viewports, mobile profile confirmation and expanded mobile UCI diagnostics. The [scan report](../../chess-forge-audit/09.2.4/checks.json) identifies contrast checks requiring manual review for the shared sidebar artwork, clipped table cells and dialog text. Secondary and primary text on the Engine card surface measure approximately 6.18:1 and 14.10:1. Sidebar and dialog text were visually reviewed against their surfaces. Playwright covers keyboard tabs, browser history, Escape focus restoration, structured errors, progress announcements and horizontal table scrolling. A full assistive-technology review remains open.
+
+## Stage 09.2.5 Engine Acceptance & Integration
+
+**Status** — Implementation and acceptance verification complete; awaiting code review and user acceptance. Engine Foundation is not finally accepted.
+
+The approved Engine prototype remained the visual reference. The acceptance captures use a disposable database with the real managed Stockfish 19 installation, actual benchmark history, current host measurements and real UCI diagnostics. The production sidebar is preserved. Full-page and viewport captures are stored in `../chess-forge-audit/09.2.5/`; prototype viewport captures are copied from the approved 09.2.4 comparison.
+
+| Viewport | Prototype | Production | Document width |
+| --- | --- | --- | ---: |
+| 1440 × 900 | [Prototype](../../chess-forge-audit/09.2.5/prototype-1440x900-viewport.png) | [Production](../../chess-forge-audit/09.2.5/production-1440x900-viewport.png) | 1440 px |
+| 1280 × 720 | [Prototype](../../chess-forge-audit/09.2.5/prototype-1280x720-viewport.png) | [Production](../../chess-forge-audit/09.2.5/production-1280x720-viewport.png) | 1280 px |
+| 390 × 844 | [Prototype](../../chess-forge-audit/09.2.5/prototype-390x844-viewport.png) | [Production](../../chess-forge-audit/09.2.5/production-390x844-viewport.png) | 390 px |
+| 320 × 800 | [Prototype](../../chess-forge-audit/09.2.5/prototype-320x800-viewport.png) | [Production](../../chess-forge-audit/09.2.5/production-320x800-viewport.png) | 320 px |
+
+The Chromium checks recorded a matching document and viewport width at all four sizes, the Engine tab selected, and no JavaScript page errors. A supplemental 1440 × 900 capture shows the actual bounded Stockfish variation in Advanced diagnostics. Keyboard acceptance moved focus from Game Sources to Engine with ArrowRight and verified Escape restored focus to the profile action. The 09.2.4 zero-violation axe-core result remains the latest automated WCAG scan; Stage 09.2.5 did not repeat it, and full assistive-technology review remains open. See the [checks.json evidence](../../chess-forge-audit/09.2.5/checks.json) and [technical acceptance report](ENGINE_FOUNDATION_ACCEPTANCE.md).

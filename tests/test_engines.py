@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import sys
 import tarfile
 from collections.abc import AsyncIterator
@@ -222,7 +223,7 @@ async def test_corrupt_managed_release_can_be_reinstalled_atomically(
     monkeypatch: pytest.MonkeyPatch,
     damage: str,
 ) -> None:
-    app, client, _ = app_client
+    app, client, github = app_client
     engines = app.state.engines
     root = engines.root
     sf19 = root / "sf_19/x86-64-universal/stockfish"
@@ -304,6 +305,122 @@ async def test_corrupt_managed_release_can_be_reinstalled_atomically(
     assert status["installation"]["sha256"] == repaired_item.sha256
     engines._commit(old, None)
     assert (await client.get(ROOT)).json()["selected"]["installation"]["release_tag"] == "sf_19"
+
+
+@pytest.mark.anyio
+async def test_startup_recovers_interrupted_managed_installation_before_database_commit(
+    app_client: tuple[FastAPI, AsyncClient, GitHub],
+) -> None:
+    app, client, github = app_client
+    installed = await operation(app, client, "installations", {"tag": "sf_19"})
+    assert installed["status"] == "completed"
+    with app.state.engines.store.engine.connect() as connection:
+        selected = app.state.engines.store.by_id(connection, UUID(installed["installation_id"]))
+    assert selected is not None
+    target = app.state.engines.root / selected.path
+    original = target.read_bytes()
+    recovery = target.parent.with_name(f".recovery-{uuid4().hex}")
+    target.parent.rename(recovery)
+    target.parent.mkdir()
+    target.write_bytes(b"new files published before the interrupted transaction")
+
+    engines = app.state.engines
+    restarted = type(engines)(
+        engines.store,
+        engines.root.parent,
+        engines.gate,
+        Releases(httpx.MockTransport(github.request)),
+    )
+
+    assert target.read_bytes() == original
+    assert not recovery.exists()
+    status = (await client.get(ROOT)).raise_for_status().json()["selected"]
+    assert status["status"] == "available"
+    await restarted.close()
+
+
+@pytest.mark.anyio
+async def test_startup_removes_recovery_directory_after_database_commit(
+    app_client: tuple[FastAPI, AsyncClient, GitHub],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    app, client, github = app_client
+    installed = await operation(app, client, "installations", {"tag": "sf_19"})
+    assert installed["status"] == "completed"
+    engines = app.state.engines
+    with engines.store.engine.connect() as connection:
+        old = engines.store.by_id(connection, UUID(installed["installation_id"]))
+    assert old is not None
+    target = engines.root / old.path
+    payload = tmp_path / "reinstalled-stockfish"
+    payload.mkdir()
+    executable = payload / "stockfish"
+    executable.write_bytes(ELF + b"updated-at-the-same-release-tag")
+    executable.chmod(0o700)
+    replacement_bytes = executable.read_bytes()
+    (payload / "Copying.txt").write_bytes(b"GPL-3.0-or-later")
+    (payload / "AUTHORS").write_bytes(b"Stockfish developers")
+    replacement = old.model_copy(
+        update={"sha256": hashlib.sha256(executable.read_bytes()).hexdigest()}
+    )
+    real_shutil_rmtree = shutil.rmtree
+
+    def preserve_recovery(path: str | os.PathLike[str], *args: Any, **kwargs: Any) -> None:
+        if Path(path).name.startswith(".recovery-"):
+            return
+        real_shutil_rmtree(path, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr("backend.modules.engines.service.shutil.rmtree", preserve_recovery)
+        engines._commit(replacement, payload)
+
+    recovery = next(engines.root.glob("sf_19/.recovery-*"))
+    assert target.read_bytes() == replacement_bytes
+    assert recovery.is_dir()
+    restarted = type(engines)(
+        engines.store,
+        engines.root.parent,
+        engines.gate,
+        Releases(httpx.MockTransport(github.request)),
+    )
+    assert not recovery.exists()
+    assert target.read_bytes() == replacement_bytes
+    status = (await client.get(ROOT)).raise_for_status().json()["selected"]
+    assert status["installation"]["sha256"] == replacement.sha256
+    await restarted.close()
+
+
+@pytest.mark.anyio
+async def test_startup_preserves_unrecognized_files_beside_recovery_directory(
+    app_client: tuple[FastAPI, AsyncClient, GitHub],
+) -> None:
+    app, client, github = app_client
+    installed = await operation(app, client, "installations", {"tag": "sf_19"})
+    assert installed["status"] == "completed"
+    engines = app.state.engines
+    with engines.store.engine.connect() as connection:
+        installation = engines.store.by_id(connection, UUID(installed["installation_id"]))
+    assert installation is not None
+    target = engines.root / installation.path
+    recovery = target.parent.with_name(f".recovery-{uuid4().hex}")
+    target.parent.rename(recovery)
+    target.parent.mkdir()
+    (target.parent / "stockfish").write_bytes(b"uncommitted replacement")
+    note = target.parent / "user-note.txt"
+    note.write_text("Preserve unrecognized files during recovery.")
+
+    restarted = type(engines)(
+        engines.store,
+        engines.root.parent,
+        engines.gate,
+        Releases(httpx.MockTransport(github.request)),
+    )
+
+    assert note.read_text() == "Preserve unrecognized files during recovery."
+    assert recovery.is_dir()
+    assert (await client.get(ROOT)).json()["selected"]["status"] == "invalid"
+    await restarted.close()
 
 
 @pytest.mark.parametrize(
