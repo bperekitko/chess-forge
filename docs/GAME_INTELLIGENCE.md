@@ -233,7 +233,7 @@ Read only the official Stockfish GitHub Releases repository for stable release m
 | `POST /api/engines/rollback` | Require a managed `installation_id` and `confirmed: true`. Revalidate that existing fingerprint and select it. This route also revalidates a restored managed selection. |
 | `GET /api/engines/operations/{id}` | Return the latest operation's phase, status, timestamps, actual download bytes and known total, result installation ID, or failure code and message. |
 
-Mutations return `202` with an operation ID. A concurrent mutation returns `409`, invalid inputs return `422`, and unavailable release metadata can return `503`. A missing or expired in-process operation ID returns `404`. Status reads and training work offline. Acquisition and validation run in the background. The process retains the latest operation until the next mutation or restart. Settings UI and user resource controls are assigned to later stages.
+Mutations return `202` with an operation ID. A concurrent mutation returns `409`, invalid inputs return `422`, and unavailable release metadata can return `503`. A missing or expired in-process operation ID returns `404`. Status reads and training work offline. Acquisition and validation run in the background. The process retains the latest operation until the next mutation or restart. Stage 09.2.4 uses these operations from the Engine tab in Settings.
 
 Install under the application data directory without privilege elevation. Download with a 120-second deadline and a 128 MiB compressed limit. Check an available GitHub SHA-256 digest and retain it separately from the executable fingerprint. Release assets and managed installation status explicitly report `archive_verification`: `publisher_sha256` means the archive matched the publisher-provided digest; `unavailable` means GitHub supplied no SHA-256 digest, so only a local executable fingerprint is available. The executable fingerprint is never presented as publisher verification. External installations report `not_applicable`. ZIP/database backups and full-data exports carry installation references, selections and digests. After restore, a matching file needs a fresh explicit UCI validation before the API reports it available. Use external selection again for an external path or the stored installation ID for a managed path.
 
@@ -261,7 +261,7 @@ Invalid requests and unsupported MultiPV return `422`. Analysis conflicts with a
 
 #### 09.2.3 — Resource Configuration
 
-**Status** — Approved and implemented. Awaiting code review and user acceptance. Numerical recommendation thresholds remain **Proposed**.
+**Status** — Accepted after review of `586e9555d3c1f40bdd4bd59f899ad88f9ce4cc36` and [Quality #53](https://github.com/bperekitko/chess-forge/actions/runs/48763685224). Numerical recommendation thresholds remain **Proposed**. Full manual engine acceptance is deferred to 09.2.5.
 
 | Profile | Share of effective CPU threads | Requested Hash |
 | --- | ---: | ---: |
@@ -301,6 +301,18 @@ Sensors and trip points can be absent, unreadable, delayed or coarse. Polling ca
 **Proposed** recommendation policy v2 prioritizes median elapsed time at equal depth. NPS is supporting evidence and may be lower or absent in a faster eligible profile. A profile needs usable elapsed time, CPU use and peak RSS and must fit the current resource budget. An observed thermal warning or median relative timing variation above 20% makes a profile ineligible. Relative variation is the median across positions of the median absolute deviation of repeated durations divided by their median. Start with the lowest-resource eligible profile. Upgrade only for an elapsed-time reduction greater than 5%, or 15% if CPU use increases by more than 20 percentage points, RSS by more than 256 MiB or observed temperature by more than 8 °C. In both cases the gain must also exceed the sum of the two measured relative variations. These thresholds guide comparisons and leave permanent defaults **TBD**. The report includes measured differences, per-profile exclusions, and an explicit null recommendation if no profile qualifies. The recommendation remains separate from the user's saved selection.
 
 See [manual verification and Ubuntu measurements](TESTING.md#stage-0923-resource-configuration).
+
+#### 09.2.4 — Engine UI/UX
+
+**Status** — Approved prototype implemented. Awaiting code review and user acceptance.
+
+The Engine tab lives in Settings at `/settings?tab=engine` and uses the existing shared sidebar. The approved visual reference is `../chess-forge-mockups/EnginePrototype.html`. The workspace applies the API contracts above. The other Settings sections keep their order and controls, with Engine between Game Sources and Backup & Recovery. The query string preserves the selected tab in browser history and direct links.
+
+The Chess Engine card displays the saved installation and its availability, local executable SHA-256 and separate publisher archive verification. Discovery reads local paths. Selection, revalidation, repair, rollback and installation require confirmation. Checking for a release or update fetches official metadata on request. Installation progress follows the backend operation. Training remains accessible if the engine or release service is unavailable.
+
+System Hardware uses real sampled host and effective figures. An unavailable measurement is labeled explicitly. The panel loads a sample when opened and offers Refresh. The profile form keeps requested drafts separate from saved and effective values. Confirming a draft sends the requested profile to the backend for validation. Applying a recommendation begins with a draft.
+
+Benchmark progress reports real searches, cooldown, thermal threshold source, warnings and critical stops. Cancellation awaits process cleanup. Results rank elapsed time at equal depth and show supporting measurements and timing variability. History shows methodology, measurement date, engine identity and stale reasons. Stale results never expose an applicable recommendation. Benchmark and UCI progress polling stops when Settings or the document is hidden. Advanced diagnostics are collapsible and offer an on-demand bounded standard position search at depth 6, MultiPV 1 and a 3-second UCI time limit. See [verification](TESTING.md#stage-0924-engine-uiux).
 
 ### 09.3 — Analysis Pipeline
 

@@ -191,7 +191,7 @@ test("completes setup and edits configuration offline with the real local API", 
   await expect(
     settingsTabs.getByRole("tab", { name: "Game Sources" }),
   ).toBeFocused();
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("End");
   await expect(
     settingsTabs.getByRole("tab", { name: "Backup & Recovery" }),
   ).toHaveAttribute("aria-selected", "true");

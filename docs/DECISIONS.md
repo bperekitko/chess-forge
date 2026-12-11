@@ -398,3 +398,10 @@ The user accepted 09.2.2 after review of `cd95d4077fe81c483edfbfd26c38101c67a0d9
 ### 09.2.3 Review — Thermal Guard and Elapsed Time
 
 Benchmark methodology v2 uses counterbalanced blocks, bounded cooldowns and active thermal polling. It pairs each recognized CPU temperature with the corresponding Linux trip data when available and uses a conservative application fallback otherwise. Warning and termination are distinct states. Recommendation policy v2 compares elapsed time at equal depth, uses NPS as context, and accounts for variability and resource costs. The comparison thresholds remain **Proposed**. See the [policy and API contract](GAME_INTELLIGENCE.md#0923--resource-configuration).
+
+
+## 09.2.4 — Engine Settings Workspace
+
+The user accepted Stage 09.2.3 after reviewing `586e9555d3c1f40bdd4bd59f899ad88f9ce4cc36` and [Quality #53](https://github.com/bperekitko/chess-forge/actions/runs/48763685224). Recommendation thresholds remain **Proposed**. Full manual engine acceptance is deferred to 09.2.5.
+
+**Approved** — Use `../chess-forge-mockups/EnginePrototype.html` for visual hierarchy and interaction patterns, keep the production sidebar and retain the existing API contracts. Add an Engine tab under Settings. Use a URL query parameter for Settings section history and direct links. Keep engine acquisition, selection, profile changes and benchmark startup user-confirmed. Use backend results for diagnostics and recommendations. See the [UI audit](UI_UX_AUDIT.md#stage-0924-engine-uiux).

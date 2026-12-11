@@ -42,6 +42,9 @@ Navigation uses native links and browser history. The skip link, visible keyboar
 
 Settings follows the approved D4.3 prototype with Dark Forge cards, gold section icons and weekday tiles. Profile and campaign fields use two columns on wide screens and stack on narrow screens. The weekly budget updates as the schedule changes. The sticky autosave strip announces status, validation, failure and revision conflicts beside the editing context, with retry and reload actions when needed.
 
+
+The Engine tab is directly available at `/settings?tab=engine`. It shares the Settings navigation and app sidebar. It groups Chess Engine and System Hardware side by side at desktop widths, then Performance Profile, Hardware Benchmark and collapsed Advanced Diagnostics. It stacks cards at narrower widths. Management and write confirmations, live progress, stale benchmark history and explicit missing values follow the [Engine UI contract](GAME_INTELLIGENCE.md#0924--engine-uiux).
+
 ## Dashboard — Approved
 
 - Today's training is the primary element.

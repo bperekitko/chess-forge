@@ -277,3 +277,28 @@ The primary static mockup shows all steps together for inspection. The interacti
 The user explicitly accepted the current application, including the Application Shell and D1–D4.4, and closed D5 for the v0.1.0 release. Previous code reviews, successful CI runs and the stage evidence above support the decision. The user intentionally waived the additional comprehensive automated D5 audit. The stage-specific Playwright, axe-core, keyboard and visual evidence remains scoped to the sampled states and viewports. Comprehensive screen-reader, cross-browser, real-device and artwork-contrast results were not recorded. The under-two-minute onboarding target has no recorded human timing result.
 
 Stage 08.9 ran the standard [quality gates](TESTING.md) and isolated Ubuntu installation, update, startup and recovery checks. These checks are recorded in [Pre-Release Technical Stabilization](PRE_RELEASE_STABILIZATION.md#v010-release-verification--stage-089). They are separate from D5 manual acceptance.
+
+## Stage 09.2.4 Engine UI/UX
+
+**Status** — Approved visual reference implemented. Awaiting code review and user acceptance.
+
+The primary reference is `../chess-forge-mockups/EnginePrototype.html` at SHA-256 `cf6e89f5f747cad50f0ae0b550f29fc4a2a97b934d5871e1f54938b602190e9d`. The Settings Backup and Overview prototypes and the [Dark Forge design system](DESIGN_SYSTEM.md) provide consistency references.
+
+The production view matches the two-column desktop opening, stacked narrow layout, gold section hierarchy, radio profile cards, duration-first benchmark comparison and collapsible diagnostics. It retains the production sidebar and local Inter typography. With the preview controls and simulated footer removed, the first card starts about 73 px earlier on desktop. Live data changes text lengths and heights. Production shows additional result columns for achieved depth and available RAM. At narrow widths the table scrolls within its labeled region. The 320 px layout also moves profile allocation values below the radio labels.
+
+### Screenshot evidence
+
+Chromium captured the approved default prototype and the production build at the same viewport sizes. Production used a disposable local database, an explicitly validated native Stockfish 19 executable, current Ubuntu hardware measurements and the completed native 09.2.3 benchmark record. The selected engine in these captures is external. Its publisher archive verification therefore shows not applicable. The selected Balanced profile is pending effective validation until the UCI process is used.
+
+| Viewport | Prototype | Production | Production document width |
+| --- | --- | --- | ---: |
+| 1440 × 900 | [Prototype](../../chess-forge-audit/09.2.4/prototype-1440x900-viewport.png) | [Production](../../chess-forge-audit/09.2.4/production-1440x900-viewport.png) | 1440 px |
+| 1280 × 720 | [Prototype](../../chess-forge-audit/09.2.4/prototype-1280x720-viewport.png) | [Production](../../chess-forge-audit/09.2.4/production-1280x720-viewport.png) | 1280 px |
+| 390 × 844 | [Prototype](../../chess-forge-audit/09.2.4/prototype-390x844-viewport.png) | [Production](../../chess-forge-audit/09.2.4/production-390x844-viewport.png) | 390 px |
+| 320 × 800 | [Prototype](../../chess-forge-audit/09.2.4/prototype-320x800-viewport.png) | [Production](../../chess-forge-audit/09.2.4/production-320x800-viewport.png) | 320 px |
+
+Full-page captures use the same names without the `-viewport` suffix. The prototype's default ready state overflowed horizontally on both mobile sizes. The production viewport stayed within its width on all four sizes.
+
+### Accessibility evidence
+
+Axe-core 4.11.1 reported zero WCAG A/AA rule violations across the four production viewports, mobile profile confirmation and expanded mobile UCI diagnostics. The [scan report](../../chess-forge-audit/09.2.4/checks.json) identifies contrast checks requiring manual review for the shared sidebar artwork, clipped table cells and dialog text. Secondary and primary text on the Engine card surface measure approximately 6.18:1 and 14.10:1. Sidebar and dialog text were visually reviewed against their surfaces. Playwright covers keyboard tabs, browser history, Escape focus restoration, structured errors, progress announcements and horizontal table scrolling. A full assistive-technology review remains open.

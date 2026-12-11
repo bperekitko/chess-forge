@@ -16,6 +16,9 @@ import {
   CalendarCheck,
   ChartNoAxesColumnIncreasing,
   Clock,
+  Cpu,
+  Gauge,
+  Monitor,
   Crown,
   Dumbbell,
   Flag,
@@ -66,6 +69,9 @@ const icons = {
   trophy: Trophy,
   perfect: CalendarCheck,
   clock: Clock,
+  cpu: Cpu,
+  gauge: Gauge,
+  monitor: Monitor,
 };
 
 export function Icon({ name }: { name: keyof typeof icons }) {

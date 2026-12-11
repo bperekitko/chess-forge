@@ -68,6 +68,8 @@ test("keyboard Settings, real multi-file import, duplicates, stale decisions and
     page.getByRole("tab", { name: "Backup & Recovery" }),
   ).toBeFocused();
   await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("tab", { name: "Engine" })).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
   await expect(page.getByLabel("Unique games")).toHaveText("0");
   await expect(page.getByLabel("Chess.com synchronization status")).toHaveText(
     "Not configured",

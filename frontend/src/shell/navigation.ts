@@ -8,11 +8,24 @@ export const routes = [
   { path: "/settings", key: "settings" },
 ] as const;
 
+function currentLocation(previousSettings = "/settings") {
+  const { pathname, search } = window.location;
+  return {
+    pathname,
+    search,
+    settingsHref:
+      pathname === "/settings" ? pathname + search : previousSettings,
+  };
+}
+
 export function useNavigation() {
-  const [pathname, setPathname] = useState(() => window.location.pathname);
+  const [{ pathname, search, settingsHref }, setLocation] = useState(() =>
+    currentLocation(),
+  );
 
   useEffect(() => {
-    const onPopState = () => setPathname(window.location.pathname);
+    const onPopState = () =>
+      setLocation((previous) => currentLocation(previous.settingsHref));
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
@@ -33,12 +46,11 @@ export function useNavigation() {
   }
 
   function navigate(path: string, replace = false) {
-    if (path === pathname && !window.location.search && !window.location.hash)
-      return;
+    if (path === pathname + search && !window.location.hash) return;
     if (replace) window.history.replaceState(null, "", path);
     else window.history.pushState(null, "", path);
-    setPathname(path);
+    setLocation((previous) => currentLocation(previous.settingsHref));
   }
 
-  return { pathname, followLink, navigate };
+  return { pathname, search, settingsHref, followLink, navigate };
 }

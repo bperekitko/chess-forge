@@ -16,7 +16,8 @@ import { routes, useNavigation } from "./shell/navigation";
 import { Button, Card, NavigationItem, PageHeader } from "./ui/components";
 
 export function App() {
-  const { pathname, followLink, navigate } = useNavigation();
+  const { pathname, search, settingsHref, followLink, navigate } =
+    useNavigation();
   const [saved, setSaved] = useState<SavedConfiguration | null | undefined>(
     undefined,
   );
@@ -84,9 +85,11 @@ export function App() {
             {routes.map(({ path, key }) => (
               <NavigationItem
                 key={path}
-                href={path}
+                href={key === "settings" ? settingsHref : path}
                 active={pathname === path}
-                onClick={(event) => followLink(event, path)}
+                onClick={(event) =>
+                  followLink(event, key === "settings" ? settingsHref : path)
+                }
               >
                 <Icon
                   name={
@@ -149,6 +152,14 @@ export function App() {
               saved={saved}
               onSaved={setSaved}
               visible={route?.key === "settings"}
+              section={new URLSearchParams(search).get("tab")}
+              onSection={(section) =>
+                navigate(
+                  section === "configuration"
+                    ? "/settings"
+                    : `/settings?tab=${section}`,
+                )
+              }
             />
             <Dashboard saved={saved} visible={route?.key === "overview"} />
             {route?.key === "calendar" && (

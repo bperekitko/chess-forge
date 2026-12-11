@@ -184,6 +184,7 @@ export class RequestError extends Error {
     public status: number,
     message: string,
     public retryAt?: number,
+    public code?: string,
   ) {
     super(message);
   }
@@ -232,7 +233,14 @@ async function responseError(response: Response, signal: AbortSignal) {
       "retry_at" in detail && typeof detail.retry_at === "number"
         ? detail.retry_at
         : undefined;
-    return new RequestError(response.status, detail.message, retryAt);
+    return new RequestError(
+      response.status,
+      detail.message,
+      retryAt,
+      "code" in detail && typeof detail.code === "string"
+        ? detail.code
+        : undefined,
+    );
   }
   return new RequestError(
     response.status,
