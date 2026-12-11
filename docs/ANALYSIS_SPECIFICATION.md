@@ -14,6 +14,14 @@ The rules and numerical values below are **Proposed** policy v1, pending review 
 - Retain signed deltas and expose loss as `max(0, before - played)` in mover perspective for comparable finite CP and expected scores. Negative raw deltas expose search noise. Missing, truncated PV, depth shortfalls, bounds and cancelled searches remain explicit. Bounds retain direction and may establish only a conservative interval. Require exact scores for normal classification. Record requested and attained depth, elapsed time, nodes, NPS and interruption cause.
 - Adjacent searches use different turns, horizons, root branching and WDL material context. Even identical requested depths can produce incomparable effective horizons. A root-constrained recheck forces the played move at the same Before root and searches the unrestricted reference at the same depth and resources. Both searches can still differ in extensions, pruning and effort. Keep both versions and revise the preliminary label when they disagree materially. Avoid any claim of certainty from a single PV or finite-depth search.
 
+### Evidence eligibility
+
+Use the same gate for standard, repeat, alternative and root-constrained comparisons. An engine line must reach the requested depth, carry an exact CP or mate score and native WDL with valid counts, and have a nonempty legal PV. For a forced search the PV must begin with the requested move. Read bound, score and WDL from the same scored UCI message. Keep lower/upper direction in the stored perspective, reversing it on sign inversion. When alternatives are compared at a common depth, each contributing line must independently pass the gate. Shortfall, bounds, missing WDL or invalid PV are retained for audit and excluded from reference agreement. Report the resulting denominators so exclusions cannot masquerade as agreement.
+
+For a board-proven terminal condition, keep the exact outcome independently of engine depth. Checkmate records the winning color and zero plies to mate. A draw records its terminal reason. An aborted game or a published result without a terminal board does not substitute for an engine score. Use `Board.turn` from the reconstructed legal position to choose mover perspective, including setups with Black to move.
+
+Repeated comparisons must use matched positions, the same engine and effective options, and equivalent reset conditions. Report disagreements separately within a depth and against a bounded deeper reference. Hold out entire games and players from method development. A stratified sample intentionally enriched for problems can measure agreement on sampled positions but cannot estimate production prevalence.
+
 ## Move classification
 
 | Proposed band | Expected-score loss | CP fallback candidate when WDL unavailable |

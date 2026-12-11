@@ -5,18 +5,20 @@ import json
 from pathlib import Path
 from statistics import median
 
+import chess
 
-def score_loss(before, after, ply):
-    white = ply % 2 == 0
+
+def score_loss(before, after):
+    white = chess.Board(before["fen"]).turn
     a, b = before["lines"][0], after["lines"][0]
     if a["bound"] or b["bound"] or a["expected"] is None or b["expected"] is None:
         return None
     return max(0, (a["expected"] - b["expected"]) * (1 if white else -1))
 
 
-def critical(before, after, ply, loss):
+def critical(before, after, loss):
     a, b = before["lines"][0], after["lines"][0]
-    white = ply % 2 == 0
+    white = chess.Board(before["fen"]).turn
     start, end = (a["expected"], b["expected"])
     first, second = (a["mate"] or 0, b["mate"] or 0)
     if not white:
@@ -69,7 +71,7 @@ def summary(rows, reference_depth):
                 )
             ):
                 continue
-            loss, ref_loss = score_loss(a, b, ply), score_loss(ref_a, ref_b, ply)
+            loss, ref_loss = score_loss(a, b), score_loss(ref_a, ref_b)
             if loss is not None and ref_loss is not None:
                 comparisons.append(
                     (
@@ -77,8 +79,8 @@ def summary(rows, reference_depth):
                         ref_a,
                         loss,
                         ref_loss,
-                        critical(a, b, ply, loss),
-                        critical(ref_a, ref_b, ply, ref_loss),
+                        critical(a, b, loss),
+                        critical(ref_a, ref_b, ref_loss),
                     )
                 )
         print(
@@ -123,8 +125,8 @@ def summary(rows, reference_depth):
                 repeats.append((same_move, abs(first["expected"] - alternative["expected"])))
             multipv[1].append(row)
         elif row["forced"] and after:
-            adjacent = score_loss(base, after, ply)
-            constrained = score_loss(base, row, ply)
+            adjacent = score_loss(base, after)
+            constrained = score_loss(base, row)
             if adjacent is not None and constrained is not None:
                 forced.append((game, ply, adjacent, constrained))
         elif row["multipv"] > 1:

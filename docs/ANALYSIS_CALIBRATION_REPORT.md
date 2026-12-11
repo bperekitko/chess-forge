@@ -101,3 +101,102 @@ Before promoting the numerical policy to **Approved**, run a larger and more div
 ## Local quality checks
 
 264 pytest tests (including native Stockfish), 3 standalone diagnostics tests, 28 Vitest tests and 16 Playwright tests passed. Dependency checks, Ruff lint and formatting, mypy, ESLint, Prettier, TypeScript and the production frontend build passed.
+
+## Rated Rapid extension
+
+This second experiment extends Stage 09.3.1. The original four-game run remains a historical pilot and its legacy summary is not the eligibility contract for the rated experiment.
+
+### Corpus and reproducibility
+
+Chess.com player-month archive requests returned HTTP 403. The fallback is the [Lichess open game database](https://database.lichess.org/), standard rated archives for January 2024, July 2024 and January 2025, using byte range 0–2,999,999 of each compressed PGN. A range prefix decodes to complete games followed by a truncated tail. The selection requires a valid parsed game, explicit `Rated Rapid game`, a completed result, 28–150 plies, and both observed Lichess ratings in 1800–2200. These are Lichess ratings and are not converted to Chess.com ratings.
+
+| Lichess archive | Range SHA-256 |
+| --- | --- |
+| 2024-01 | `73b847a4a90925337ddc30c822da47abcaec1b24705d23718fee5050be3619aa` |
+| 2024-07 | `24d5282aa39fe0f0be089d0a3ca342765daf69441a54809132e6f1ecd39dd334` |
+| 2025-01 | `1397996d88fc64bf65b48d27371a5a4f0aa167f05b68c0f1addeabc271110c93` |
+
+Select 12 games per monthly prefix, one per mover color in each of six strata. The sample uses the source's existing CP annotations to identify balanced, three near-threshold proxy strata, significant-loss and defensive contexts. The thresholds are applied to native WDL only in the experimental comparison. Source annotations can be wrong, missing or rounded. This intentionally enriches the sample and cannot measure natural prevalence. No player appears twice. January 2024 supplies 12 development positions. July 2024 and January 2025 supply 24 game- and player-disjoint holdout positions. Neither the split nor thresholds were changed after observing holdout outcomes. The 36 games span 31–138 plies, 31 ECO codes and ratings 1802–2198, with a median within-game rating gap of 38.5. Results include 15 White wins, 20 Black wins and one draw. Twenty-three games are 10+0 and nine are 10+5. The remaining four use other provider-labeled Rapid controls. The sample is still a small, non-random slice of rated play.
+
+The [corpus manifest](../tools/diagnostics/evidence/rated-corpus.json) retains rating, source, full legal UCI prefix, selected ply and the sampling proxy for each game. To reproduce it, download the range above for each archive, decompress to the corresponding `YYYY-MM.pgn` file (the truncated zstd tail is expected), and run:
+
+```bash
+.venv/bin/python -m tools.diagnostics.calibration_corpus /tmp/rated-corpus.json \
+  /tmp/2024-01.pgn /tmp/2024-07.pgn /tmp/2025-01.pgn
+timeout -k 5s 1530s .venv/bin/python -m tools.diagnostics.calibrate_holdout \
+  /tmp/rated-corpus.json /absolute/path/to/stockfish /tmp/rated-run.jsonl
+.venv/bin/python -m tools.diagnostics.holdout_summary \
+  /tmp/rated-corpus.json /tmp/rated-run.jsonl
+```
+
+All files used for runtime are disposable. No application data are involved. The measured configuration was Stockfish 19 with the executable SHA-256 and Balanced effective settings above. Each search begins with a new-game reset and retains mainline history. For each of 36 sampled moves run two independent passes at each depth 14, 16, 18, 20, 22 and 24, with both adjacent roots. Deterministically shuffle the depth/repetition order per game. Request depth 26 once at each root as the bounded comparison and repeat the played move at the depth-18 root under a forced-move constraint. Request MultiPV 3 and 5 for the defensive and significant strata at depth 18. Depth 26 measures agreement with a finite reference and is subject to the same eligibility gate.
+
+Each engine request has a 2-second engine limit below depth 24, 3 seconds at depths 24 and 26, and an 8-second outer guard. The complete run is bounded at 1,500 seconds, with a separate process-group timeout. Record completed rows incrementally. Sample thermals during search and cool down on warnings at 20-search checkpoints. Abort at the hardware-specific application stop temperature or loss of readable coverage.
+
+Three full-game timing probes use the upper middle game by length from each monthly cohort. Screen every root at depth 18 with adjacent reuse, including exact terminal handling, then spend up to six candidate slots on paired depth-22 unrestricted/forced searches. The trigger in this timing probe is adjacent loss ≥8 pp. Measure wall time including setup of each game, search resets, monitoring, candidate selection and verification. This bounded timing workload is a prototype of significant-loss review, not the complete proposed candidate taxonomy.
+
+### Complete-game timing with verification
+
+| Game | Plies | Standard wall s | Total wall s | Screened candidates | Verification attempted / eligible |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [9E8ejFps](https://lichess.org/9E8ejFps) | 72 | 24.82 | 36.37 | 9 | 6 / 5 |
+| [PyrstHVP](https://lichess.org/PyrstHVP) | 85 | 36.66 | 55.20 | 23 | 6 / 3 |
+| [yqGGPxoj](https://lichess.org/yqGGPxoj) | 68 | 32.09 | 52.28 | 7 | 6 / 3 |
+
+The probes produced eight provisional lost-advantage candidates. Verification changed one of 11 eligible classification bands and neither added nor removed a significant flag among those eligible checks. Seven of the 18 attempted checks were unresolved under the exactness and depth gate. The time includes those attempts. PyrstHVP ends at an exact White checkmate outcome on the board, represented by winner and zero mate plies with no UCI search at that root. Across 219 eligible adjacent move pairs in these timing probes, 26, 7, 2 and 4 pairs respectively fell within 1 pp of the 2%, 5%, 10% and 20% boundaries. These pairs were not used as independent holdout trials.
+
+At the observed median of 52.28 seconds per game, 10, 100 and 1000 comparable games would cost about 8.7 minutes, 87 minutes and 14.5 hours of sequential work. Scaling the observed range gives 6.1–9.2 minutes, 61–92 minutes and 10.1–15.3 hours, respectively. These scenarios omit production queue and storage overhead and do not estimate distribution tails or the cost of a larger verification budget.
+
+### Matched searches and repeatability
+
+The main run on 2026-12-11 completed 1,259 engine searches and one board-proven terminal row in 18 min 34 s. It retained 76 bounded scored lines with direction. Median sampled host CPU was 51.17%, peak engine RSS was 812.46 MiB, and temperature reached 96 °C without hitting the 98 °C stop. The runner preserved all completed observations in the [main JSONL archive](../tools/diagnostics/evidence/rated-searches.jsonl.gz). The summarizer reconstructs boards and independently checks turn, FEN, terminal outcomes, PV legality and eligibility from the saved evidence.
+
+| Depth | Eligible roots across both runs / 144 | Median s per root | Eligible first-pass holdout pairs / 24 | Same-depth band agreement | Same-depth best move agreement | Median absolute loss shift, pp |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 14 | 144/144 | 0.070 | 24/24 | 21/24 | 16/24 | 0.57 |
+| 16 | 143/144 | 0.154 | 24/24 | 20/24 | 22/24 | 0.38 |
+| 18 | 139/144 | 0.336 | 22/24 | 20/21 | 18/21 | 0.60 |
+| 20 | 131/144 | 0.616 | 19/24 | 14/16 | 12/16 | 0.47 |
+| 22 | 106/144 | 1.381 | 14/24 | 8/10 | 6/10 | 0.40 |
+| 24 | 104/144 | 2.110 | 14/24 | 11/12 | 11/12 | 0.43 |
+
+Each repeat denominator requires both adjacent positions eligible in both repetitions. Even at fixed depth the band and best move could change. Depth 18's first pass identified eight significant losses, two missed opportunities and one lost-advantage flag on the holdout (flags can overlap). Seven holdout pairs stayed within 5 pp of 50% expectation on both roots. Five losses lay within 1 pp of the 2% boundary and one lay within 1 pp of 10%. No loss lay within 1 pp of 5% or 20%; those two boundaries remain particularly under-sampled.
+
+Depth 18 and depth 22 agreed on 10/14 bands and 13/14 combined critical flags where both were eligible. Depth 18 flagged one position not flagged at depth 22 and missed none in that eligible comparison. Use the difference as a verification signal, not proof either depth was correct.
+
+In the 22 eligible holdout same-root comparisons at depth 18, the adjacent and forced-move results agreed on 19 loss bands. The median absolute difference was 0.20 pp and the largest was 7.15 pp. A forced root can change the label even under the same depth and resources.
+
+Across both cohorts, MultiPV 3 produced all requested eligible lines in 10/12 sampled roots. MultiPV 5 did so in 6/12. The probe found seven and five roots respectively with at least two alternatives within 3 pp. Among roots with an eligible forced counterpart it found three defensive candidates out of ten for MultiPV 3 and one out of six for MultiPV 5. The differing denominators and depths attained prevent treating those counts as a direct quality ranking. Defensive and competitive flags were probed at depth 18 only and have no corresponding deeper MultiPV validation in this run.
+
+### Deeper reference
+
+The 3-second depth-26 cap yielded only seven eligible reference pairs on the holdout, all without a combined critical flag. A higher agreement rate on this censored subset would not establish recall on harder positions. A separate thermally guarded pass tests all 24 holdout moves at depth 26 with an 8-second engine limit and a 12-second outer per-root guard, preserving the original 3-second output. Invoke it with the same corpus and executable:
+
+```bash
+timeout -k 5s 435s .venv/bin/python -m tools.diagnostics.calibrate_holdout \
+  /tmp/rated-corpus.json /absolute/path/to/stockfish /tmp/deeper-run.jsonl \
+  --reference-only --seconds 420
+.venv/bin/python -m tools.diagnostics.holdout_summary \
+  /tmp/rated-corpus.json /tmp/rated-run.jsonl /tmp/deeper-run.jsonl
+```
+
+The [longer reference archive](../tools/diagnostics/evidence/rated-deeper-reference.jsonl.gz) contains all 48 requested searches, completed in 194 seconds at a 95 °C peak. Sixteen of 24 pairs had both roots eligible. On those 16 the reference contained five significant flags, one lost-advantage flag and one missed-opportunity flag (overlapping).
+
+| Depth | Band agreement | Best move agreement | Median absolute loss difference, pp | Combined critical agreement | Critical FP / FN |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 14 | 11/16 | 12/16 | 1.75 | 15/16 | 0 / 1 |
+| 16 | 14/16 | 12/16 | 0.70 | 16/16 | 0 / 0 |
+| 18 | 13/16 | 11/16 | 0.97 | 16/16 | 0 / 0 |
+| 20 | 13/15 | 13/15 | 0.80 | 15/15 | 0 / 0 |
+| 22 | 11/12 | 8/12 | 0.42 | 11/12 | 0 / 1 |
+| 24 | 12/13 | 12/13 | 0.35 | 13/13 | 0 / 0 |
+
+Comparisons use the intersection of exact eligible pairs at the tested depth and the longer reference. FP/FN describe disagreement with that reference and are not validated mistakes. Depth 18's 16/16 combined agreement includes only five reference positives, excludes eight holdout moves without comparable reference evidence, and coexists with disagreement against depth 22. It does not establish a general error rate. Development outcomes and category counts can be reproduced with the summarizer; no threshold was fitted to the holdout.
+
+### Recommendation after the extension
+
+Retain depth 18 / MultiPV 1 as a **Proposed** screening candidate. Depth 16 was cheaper and competitive on this sample, so the extension does not establish depth 18 as the uniquely best choice. Keep the 2/5/10/20 pp bands provisional. Verify near-boundary and high-impact moves at the same root, and preserve uncertainty when depth or exactness is insufficient. Prefer MultiPV 3 before escalating to 5; the additional lines carried a substantial attainment cost under the same time limit. Do not equate best-move agreement with classification agreement.
+
+Before approving production parameters, the remaining uncertainties are threshold coverage in an independently wider holdout, deeper defensive-alternative verification, human review of disputed flags, and hardware-dependent timing tails. The reference repeat was bounded and partly censored even at 8 seconds. These results do not authorize a production pipeline or Stage 09.3.2.
+
+The full local suite passed with 264 pytest tests including native Stockfish, 6 standalone diagnostic tests, 28 Vitest and 16 Playwright. Dependency, lint, formatting, type and production build checks passed.

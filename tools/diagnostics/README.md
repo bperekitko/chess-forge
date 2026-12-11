@@ -52,3 +52,5 @@ The output directory contains `diagnostic-report.json`, `critical-positions.json
 ## Stage 09.3.1 calibration
 
 The separate calibration entry points compare bounded Stockfish depths and MultiPV, retaining raw search evidence and legal history through the archived PGNs. Use the root project environment because the script uses Engine Foundation resource validation and thermal guards. See the [calibration protocol, data sources and commands](../../docs/ANALYSIS_CALIBRATION_REPORT.md).
+
+The rated extension uses `calibration_corpus`, `calibrate_holdout` and `holdout_summary`. The summarizer replays the saved histories and checks eligibility before comparing repeated, deeper and forced searches. The [rated extension](../../docs/ANALYSIS_CALIBRATION_REPORT.md#rated-rapid-extension) gives the archive ranges, checksums and commands.
