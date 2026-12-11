@@ -2,7 +2,7 @@
 
 ## Status
 
-Implementation and the recorded acceptance checks are complete. **Awaiting code review and user acceptance.** Engine Foundation is not finally accepted. Stage 09.3 has not started.
+**Fully accepted by the user**, including manual acceptance of `f386d5ed712535b631ab8b8fbe740becacfc6dc4` after successful [CI Quality #58](https://github.com/bperekitko/chess-forge/actions/runs/48792585593).
 
 Stage 09.2.4 was accepted after review of `bdee09ddcc21917806c95f8f74ec60044775e0a5` and successful CI Quality #55. Stages 09.2.1–09.2.3 were previously accepted. This report records the Stage 09.2.5 integration pass and the remaining limitations; it does not replace user acceptance.
 
@@ -111,6 +111,4 @@ The recovery review follow-up passed 264 backend tests, including native Stockfi
 
 ## Readiness assessment for Stage 09.3
 
-The Engine Foundation interfaces, local lifecycle, bounded UCI service, resource validation, benchmark storage, cancellation, restore coordination and Settings workspace are implemented and passed the recorded verification. The remediated managed-install interruption is covered at both transaction boundaries. The technical foundation is **ready for code review as the dependency for Stage 09.3**, subject to user review and acceptance of this report. Stage 09.3 remains unstarted and requires separate authorization.
-
-Outstanding acceptance is code review and explicit user acceptance of Stage 09.2.5. Engine Foundation must not be marked finally accepted before that decision.
+The Engine Foundation interfaces passed the recorded verification. The user accepted Stage 09.2.5 and authorized Stage 09.3.1. See the [approved breakdown](ROADMAP.md#stage-093-breakdown--approved).

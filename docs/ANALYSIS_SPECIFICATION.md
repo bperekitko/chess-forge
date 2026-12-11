@@ -1,0 +1,55 @@
+# Analysis Specification
+
+## Approved scope and status
+
+Stage 09.3.1 calibrates an analytical methodology. The accepted Engine Foundation provides bounded UCI search, resource validation and thermal guards. The approved pipeline sequence is recorded in the [roadmap](ROADMAP.md). Preserve evidence and provenance, prioritize diagnostic reliability and require human verification before attributing causes or recommending training. See [Game Analyzer](GAME_ANALYZER.md) and [calibration evidence](ANALYSIS_CALIBRATION_REPORT.md).
+
+The rules and numerical values below are **Proposed** policy v1, pending review and broader validation. A lower-depth label is preliminary. All thresholds are inclusive at their lower edge unless specified.
+
+## Evaluation contract
+
+- Before is an unrestricted search at the legal root immediately before the move. After is the unrestricted search after applying the actual move with the legal history retained. Reuse After as the next Before only when the exact search identity matches. Retain the root move and full legal principal variation. For checkmate and rule draws store explicit terminal outcomes, using game history to distinguish automatic draws from claimable draws.
+- Store scores in White perspective with CP and signed mate as distinct variants. For mover-relative reporting negate CP and mate sign and swap W/L for Black. A terminal mate also carries explicit winner because signed zero cannot retain direction. Mate distance stays in the engine's declared unit. Never manufacture a CP equivalent for mate.
+- Native UCI WDL is in permille. Validate nonnegative components summing to 1000. Expected score is `(W + D/2) / 1000`. It models engine outcomes and does not predict the result of an individual human game. Keep model-derived fallback separate from native WDL. Default policy leaves expected loss unavailable when native WDL is missing, except exact terminal outcomes.
+- Retain signed deltas and expose loss as `max(0, before - played)` in mover perspective for comparable finite CP and expected scores. Negative raw deltas expose search noise. Missing, truncated PV, depth shortfalls, bounds and cancelled searches remain explicit. Bounds retain direction and may establish only a conservative interval. Require exact scores for normal classification. Record requested and attained depth, elapsed time, nodes, NPS and interruption cause.
+- Adjacent searches use different turns, horizons, root branching and WDL material context. Even identical requested depths can produce incomparable effective horizons. A root-constrained recheck forces the played move at the same Before root and searches the unrestricted reference at the same depth and resources. Both searches can still differ in extensions, pruning and effort. Keep both versions and revise the preliminary label when they disagree materially. Avoid any claim of certainty from a single PV or finite-depth search.
+
+## Move classification
+
+| Proposed band | Expected-score loss | CP fallback candidate when WDL unavailable |
+| --- | ---: | ---: |
+| Best or equivalent | < 0.02 | < 20 |
+| Good | 0.02–<0.05 | 20–49 |
+| Inaccuracy | 0.05–<0.10 | 50–99 |
+| Mistake | 0.10–<0.20 | 100–199 |
+| Blunder | ≥0.20 | ≥200 |
+
+Label Best when the searched best move was played and evidence is coherent, or Equivalent when a same-root search corroborates the smallest band. Treat CP fallback bands as review candidates only. CP can highlight WDL saturation, sign reversals and disagreement around equality. A 200 CP change in a won or lost position need not change its practical class. Record before state as winning (≥0.80), losing (≤0.20), or in contention. In already lost positions report deterioration and defensive chances without inflating the severity on CP alone. Winning-to-winning changes receive a conversion flag only where corroborated by WDL or a mate transition.
+
+Treat giving up a verified forced win, permitting a new forced loss, or reversing a mate sign as discrete events. A shorter mate within the same outcome changes urgency and can trigger review without an automatic severity change. Confirm transitions with same-root analysis and legal lines, including a terminal outcome where applicable. Insufficient evidence leaves the classification unresolved. Numerical signals alone establish no motif, cognitive cause or psychological explanation.
+
+## Critical candidates and verification
+
+| Candidate | Proposed trigger in mover perspective |
+| --- | --- |
+| Significant mistake | Expected loss ≥0.10 or new forced loss |
+| Missed opportunity | Best expectation ≥0.65 and loss ≥0.10, or forced win abandoned |
+| Lost advantage | Before ≥0.80 and played <0.70 |
+| Defensive opportunity | Before ≤0.50, and only one of up to five searched alternatives stays within 0.05 of best while played loses ≥0.10 |
+| Forced tactical sequence | Confirmed mate or a forcing PV candidate with consecutive checks/captures/promotions and a ≥0.10 gap to a verified alternative |
+| Competitive alternatives | At least two MultiPV lines within 0.03 of best at common attained depth, with comparable exact WDL |
+| Unstable | Band changes, mate sign/presence changes, expected score shifts ≥0.05, or best move changes with an unresolved alternative gap |
+
+Deduplicate flags by ply. Prioritize mate transitions and high-severity disagreements, then diversity across colors and phases, with ties by ply. Proposed initial budgets per 80 plies are 12 candidate checks (at most 4 on uncertainty alone), 4 MultiPV 3 checks, and at most 2 MultiPV 5 escalations when the candidate set is still unclear. Scale by game length with a cap of 24 candidate checks and a wall-clock budget. Always report excluded/unverified counts. Use depth 18 MultiPV 1 as a provisional screening baseline and attempt depth 22/24 for confirmation within 5 seconds per search. Deeper verification can reject or revise every flag. Treat disagreement or exhausted budget as unresolved. A finite reference comparison measures agreement only. Exact timeout and prioritization defaults are **TBD**.
+
+## Game phase and clocks
+
+Proposed phase policy v1 uses Before. Sum non-pawn material for both sides with queen 4, rook 2, bishop and knight 1. Endgame when total ≤8, or queens are absent and total ≤12. Otherwise Opening when both queens remain, each side has at least three minor pieces of its own color on its original minor-piece home squares, there have been no promotions, and at least 12 queens, rooks, bishops and knights remain in total. Middlegame otherwise. Evaluate from position and history; phases can change after promotion, and the rule is descriptive rather than strategic.
+
+Preserve each observed clock value, source, move association, units, precision and applicable time control. Derive time spent as previous same-player post-move time plus earned increment and any known stage credit minus current post-move time. Use initial time for the first move only when known. Apply the formula only where the provider's clock convention, increment and stage transition are documented. Delay, disconnects, lag, corrections, missing same-player samples or impossible negative values invalidate per-move thinking time. Preserve raw readings and the reason. Do not interpolate missing clocks. Handle rounding deviations within source resolution as an interval containing zero.
+
+## Reuse and statistical comparison
+
+Exact identity includes engine version and executable SHA-256, network/tablebase identities if enabled, effective options affecting search (including Threads/Hash), reset protocol, limits, MultiPV and any forced moves, variant, starting position and full legal move prefix, and methodology/evaluation/classification versions. Include full counters and repetition context. Identical FEN can mask repetition history and does not establish exact reuse. Only completed eligible outcomes are reusable. Search can vary even with the same identity, especially with several threads. Stored evidence reuse means reusing the measured outcome.
+
+Comparability uses compatible engine/WDL model, policy versions, attained depth bands, MultiPV and resource/search protocol. Stratify by color, phase and position state and preserve denominators and missingness. Keep time-limited searches and different engine versions separate until validated on shared positions. Statistical compatibility never grants exact reuse. Threshold validation, a rated matched cohort, phase/clock provider validation and queue/checkpoint details remain **TBD** for their respective approved stages.

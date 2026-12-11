@@ -48,3 +48,7 @@ The output directory contains `diagnostic-report.json`, `critical-positions.json
 .venv/bin/ruff check tools/diagnostics
 .venv/bin/ruff format --check tools/diagnostics
 ```
+
+## Stage 09.3.1 calibration
+
+The separate calibration entry points compare bounded Stockfish depths and MultiPV, retaining raw search evidence and legal history through the archived PGNs. Use the root project environment because the script uses Engine Foundation resource validation and thermal guards. See the [calibration protocol, data sources and commands](../../docs/ANALYSIS_CALIBRATION_REPORT.md).

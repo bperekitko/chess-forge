@@ -316,13 +316,15 @@ Benchmark progress reports real searches, cooldown, thermal threshold source, wa
 
 #### 09.2.5 — Engine Acceptance & Integration
 
-**Status** — Implementation and acceptance verification complete; [CI Quality #56](https://github.com/bperekitko/chess-forge/actions/runs/48783886881) passed for `b9af0222`. Awaiting code review and user acceptance. Engine Foundation is not finally accepted. Stage 09.3 is not started.
+**Status** — Fully accepted by the user, including manual acceptance of `f386d5ed712535b631ab8b8fbe740becacfc6dc4` after successful [CI Quality #58](https://github.com/bperekitko/chess-forge/actions/runs/48792585593).
 
 The acceptance pass used official Stockfish 19 and 18 archives, real bounded UCI searches and the complete versioned benchmark. It verified managed installation, archive digest verification, executable fingerprinting, explicit external selection, update detection, rollback, repair, all five resource profiles, a four-CPU-affinity restore, backup/export and explicit post-restore engine revalidation. A controlled 15-minute Balanced analysis run completed without hitting the hardware-specific application stop threshold. During analysis and benchmark, training, local reads and backup operations remained available; conflicting resource changes were rejected. A startup recovery reconciliation now resolves recognized `.recovery-*` directories against stored managed-engine fingerprints without executing files or changing the database schema. Ambiguous directories and directories containing unknown files are preserved and logged rather than deleted.
 
 See the [Stage 09.2.5 acceptance report](ENGINE_FOUNDATION_ACCEPTANCE.md) for requirement traceability, methods, actual measurements, completed and outstanding checks, limitations and the readiness assessment for Stage 09.3.
 
 ### 09.3 — Analysis Pipeline
+
+**Approved** — [Seven-stage breakdown](ROADMAP.md#stage-093-breakdown--approved). Only Stage 09.3.1 is authorized. The [analysis specification](ANALYSIS_SPECIFICATION.md) and [calibration report](ANALYSIS_CALIBRATION_REPORT.md) are awaiting review. Numerical analytical policies remain **Proposed**.
 
 - **Objective** — Produce recoverable, versioned move and position analysis that downstream stages can interpret and reproduce.
 - **Dependencies** — 09.1 corpus and move/clock provenance, 09.2 engine interface, and approved analytical and job-state rules.

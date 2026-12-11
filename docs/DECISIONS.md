@@ -411,3 +411,11 @@ Benchmark methodology v2 uses counterbalanced blocks, bounded cooldowns and acti
 The user accepted Stage 09.2.3 after reviewing `586e9555d3c1f40bdd4bd59f899ad88f9ce4cc36` and [Quality #53](https://github.com/bperekitko/chess-forge/actions/runs/48763685224). Recommendation thresholds remain **Proposed**. Full manual engine acceptance is deferred to 09.2.5.
 
 **Approved** — Use `../chess-forge-mockups/EnginePrototype.html` for visual hierarchy and interaction patterns, keep the production sidebar and retain the existing API contracts. Add an Engine tab under Settings. Use a URL query parameter for Settings section history and direct links. Keep engine acquisition, selection, profile changes and benchmark startup user-confirmed. Use backend results for diagnostics and recommendations. See the [UI audit](UI_UX_AUDIT.md#stage-0924-engine-uiux).
+
+## Stage 09.3.1 — Analysis Specification and Calibration
+
+**Approved** — Engine Foundation was manually accepted for `f386d5ed712535b631ab8b8fbe740becacfc6dc4` after [CI Quality #58](https://github.com/bperekitko/chess-forge/actions/runs/48792585593). The seven-stage Analysis Pipeline breakdown is approved. Authorization currently covers specification and calibration only.
+
+**Proposed** — Screen with depth 18 and MultiPV 1, pair adjacent positions under exact search identity, and use same-root played-move searches and deeper checks to verify critical candidates. Prefer native Stockfish WDL expectation loss and preserve mate, uncertainty, missing values and evidence provenance. See the [specification](ANALYSIS_SPECIFICATION.md) and [calibration report](ANALYSIS_CALIBRATION_REPORT.md).
+
+**TBD** — Production thresholds, depth and verification budgets require review and a broader rated cohort. Full-game timing, rated holdout behavior and provider clock interpretation remain open.

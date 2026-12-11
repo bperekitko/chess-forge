@@ -16,7 +16,7 @@ def evaluation(info, colour):
     return {
         "cp": score.score(),
         "mate": score.mate(),
-        "wdl": list(wdl) if wdl is not None else None,
+        "wdl": [wdl.wins, wdl.draws, wdl.losses] if wdl is not None else None,
         "expected": wdl.expectation() if wdl is not None else None,
         "pv": [move.uci() for move in info.get("pv", [])],
     }
