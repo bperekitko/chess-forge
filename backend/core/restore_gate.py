@@ -16,8 +16,11 @@ class RestoreGate:
         self.idle.set()
 
     @asynccontextmanager
-    async def enter(self, *, exclusive: bool = False) -> AsyncIterator[bool]:
-        if self.restoring:
+    async def enter(
+        self, *, exclusive: bool = False, during_drain: bool = False
+    ) -> AsyncIterator[bool]:
+        # Once the last admitted request leaves, restore owns the gate.
+        if self.restoring and (exclusive or not during_drain or self.active == 0):
             yield False
             return
         if exclusive:
@@ -50,7 +53,9 @@ class RestoreMiddleware:
         # The exact route is also used to register the endpoint. Disable redirects for API
         # requests by treating a trailing slash as exclusive before FastAPI handles it.
         exclusive = scope["path"].rstrip("/") == RESTORE_PATH and scope["method"] == "POST"
-        async with self.gate.enter(exclusive=exclusive) as granted:
+        # Cancellation only touches the in-memory search and must finish before restore.
+        cancel_analysis = scope["path"] == "/api/engines/analysis" and scope["method"] == "DELETE"
+        async with self.gate.enter(exclusive=exclusive, during_drain=cancel_analysis) as granted:
             if granted:
                 await self.app(scope, receive, send)
             else:

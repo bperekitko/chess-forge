@@ -71,6 +71,16 @@ def make_peer(
         "        while mode.read_text() == 'stall':\n"
         "            import time; time.sleep(0.01)\n"
         "        if mode.read_text() == 'crash': sys.exit(7)\n"
+        "        if mode.read_text() in ('empty', 'unscored', 'partial', 'terminal'):\n"
+        "            if mode.read_text() in ('unscored', 'partial'):\n"
+        "                print('info depth 3 multipv 1 nodes 42 pv e7e5')\n"
+        "            if mode.read_text() == 'partial':\n"
+        "                print('info multipv 2 score cp 0')\n"
+        "            if mode.read_text() == 'terminal':\n"
+        "                print('info score mate 0')\n"
+        "            print('bestmove e7e5' if mode.read_text() != 'terminal' "
+        "else 'bestmove (none)', flush=True)\n"
+        "            continue\n"
         "        print('info depth 3 seldepth 4 multipv 1 score cp 35 lowerbound nodes 42 "
         "nps 84 time 500 pv e7e5')\n"
         "        print('info depth 3 multipv 2 score mate -2 pv c7c5')\n"
@@ -175,6 +185,49 @@ async def test_reuse_scores_limits_and_fingerprint(
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("output", ["empty", "unscored"])
+@pytest.mark.parametrize("multipv", [1, 2])
+async def test_analysis_rejects_missing_evaluation(
+    app_client: tuple[FastAPI, AsyncClient, GitHub],
+    peer: tuple[Path, Path, Path],
+    output: str,
+    multipv: int,
+) -> None:
+    _, client, _ = app_client
+    _, trace, mode = peer
+    mode.write_text(output)
+    failure = await client.post(ROOT, json=REQUEST | {"multipv": multipv})
+    assert failure.status_code == 503
+    error = failure.json()["detail"]
+    assert error["code"] == "no_evaluation" and error["message"]
+    diagnostics = (await client.get(ROOT)).raise_for_status().json()
+    assert diagnostics["state"] == "failed" and diagnostics["error"] == error
+    check_dead(int(trace.read_text().splitlines()[0].split()[1]))
+    mode.write_text("normal")
+    (await client.post(ROOT, json=REQUEST)).raise_for_status()
+
+
+@pytest.mark.anyio
+async def test_analysis_preserves_scored_partial_and_terminal_results(
+    app_client: tuple[FastAPI, AsyncClient, GitHub], peer: tuple[Path, Path, Path]
+) -> None:
+    _, client, _ = app_client
+    _, _, mode = peer
+    mode.write_text("partial")
+    result = (await client.post(ROOT, json=REQUEST)).raise_for_status().json()
+    assert result["multipv"] == 2
+    (line,) = result["lines"]
+    assert line["multipv"] == 2 and line["centipawns"] == 0
+    assert line["pv"] is None and line["depth"] is None and line["mate"] is None
+    mode.write_text("terminal")
+    terminal = await client.post(
+        ROOT, json={"fen": "7k/6Q1/6K1/8/8/8/8/8 b - - 0 1", "limits": {"depth": 3}}
+    )
+    (line,) = terminal.raise_for_status().json()["lines"]
+    assert line["mate"] == 0 and line["mate_winner"] == "white" and line["pv"] is None
+
+
+@pytest.mark.anyio
 async def test_cancel_timeout_crash_restart_and_mutation(
     app_client: tuple[FastAPI, AsyncClient, GitHub],
     peer: tuple[Path, Path, Path],
@@ -213,28 +266,59 @@ async def test_cancel_timeout_crash_restart_and_mutation(
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("cancel", [False, True])
 async def test_restore_drains_search_and_requires_revalidation(
     app_client: tuple[FastAPI, AsyncClient, GitHub],
     peer: tuple[Path, Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    cancel: bool,
 ) -> None:
     app, client, _ = app_client
     _, trace, mode = peer
     backup = (await client.post("/api/backups")).raise_for_status().json()
     preview = (await client.post(f"/api/backups/{UUID(backup['id'])}/preview")).raise_for_status()
     mode.write_text("stall")
-    active = asyncio.create_task(client.post(ROOT, json=REQUEST))
+    active = asyncio.create_task(client.post(ROOT, json=REQUEST | {"limits": {"depth": 3}}))
     await wait_for_go(trace, 1)
-    pid = app.state.engines.analysis.transport.get_pid()
-    restore = asyncio.create_task(
-        client.post("/api/backups/restore", json={"token": preview.json()["token"]})
-    )
+    engine_analysis = app.state.engines.analysis
+    pid = engine_analysis.transport.get_pid()
+    replacing = asyncio.Event()
+    proceed = asyncio.Event()
+    close = engine_analysis.close
+
+    async def pause_before_replacement() -> None:
+        await close()
+        replacing.set()
+        await proceed.wait()
+
+    monkeypatch.setattr(engine_analysis, "close", pause_before_replacement)
+    restore_request = {"token": preview.json()["token"]}
+    restore = asyncio.create_task(client.post("/api/backups/restore", json=restore_request))
     async with asyncio.timeout(5):
         while not app.state.engines.gate.restoring:
             await asyncio.sleep(0.01)
     assert not restore.done()
-    mode.write_text("normal")
-    assert (await active).is_success
-    assert (await restore).status_code == 204
+    assert (await client.post(ROOT, json=REQUEST)).status_code == 503
+    assert (await client.post("/api/backups/restore", json=restore_request)).status_code == 503
+    try:
+        if cancel:
+            assert (await client.delete(ROOT)).status_code == 204
+            cancelled = await asyncio.wait_for(active, 5)
+            assert (
+                cancelled.status_code == 409 and cancelled.json()["detail"]["code"] == "cancelled"
+            )
+        else:
+            mode.write_text("normal")
+            assert (await asyncio.wait_for(active, 5)).is_success
+        await asyncio.wait_for(replacing.wait(), 5)
+        check_dead(pid)
+        assert (await client.delete(ROOT)).status_code == 503
+        assert (await client.post("/api/backups")).status_code == 503
+    finally:
+        mode.write_text("normal")
+        proceed.set()
+        await asyncio.wait_for(restore, 5)
+    assert restore.result().status_code == 204
     check_dead(pid)
     assert (await client.post(ROOT, json=REQUEST)).json()["detail"]["code"] == "unvalidated"
 

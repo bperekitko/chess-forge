@@ -170,7 +170,7 @@ Stage 09.2.1 uses the existing HTTPX and python-chess dependencies on Ubuntu Lin
 The restore gate admits the final filesystem publication and metadata commit. A restore invalidates pending activation, preserves the file system, and marks restored references for revalidation. Missing files and offline release lookups are independent of startup and training. See the [local API contracts](GAME_INTELLIGENCE.md#0921--engine-discovery--installation).
 
 
-Stage 09.2.2 adds a lazy asyncio UCI process owned by the engine service. Each single-position call verifies the selected fingerprint and has a fresh UCI game context. Analysis and engine mutations reserve mutually exclusive work in the event loop. Backup restoration drains admitted requests and closes the engine before replacing SQLite. Graceful shutdown falls back to process group termination. Analysis results stay in memory.
+Stage 09.2.2 adds a lazy asyncio UCI process owned by the engine service. Each single-position call verifies the selected fingerprint and has a fresh UCI game context. Analysis and engine mutations reserve mutually exclusive work in the event loop. Backup restoration drains admitted requests and allows the in-memory analysis cancellation endpoint to join the drain. Once all admitted requests exit, restore has exclusive access and closes the engine before replacing SQLite. Graceful shutdown falls back to process group termination. Analysis results stay in memory.
 
 ### ChatGPT
 

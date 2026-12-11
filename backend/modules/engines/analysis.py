@@ -272,6 +272,13 @@ class Analysis:
                 infos = await asyncio.shield(search)
             if protocol.returncode.done():
                 raise chess.engine.EngineTerminatedError("Engine exited after search.")
+            lines = [
+                line_from_info(index, info)
+                for index, info in enumerate(infos if isinstance(infos, list) else [infos], 1)
+                if info.get("score") is not None
+            ]
+            if not lines:
+                raise EngineError("no_evaluation", "Stockfish returned no position evaluation.")
             self.state = "ready"
             configuration = {
                 name: protocol.config.get(name, spec.default)
@@ -284,11 +291,7 @@ class Analysis:
                 limits=limits,
                 multipv=position.multipv,
                 duration_seconds=monotonic() - start,
-                lines=[
-                    line_from_info(index, info)
-                    for index, info in enumerate(infos if isinstance(infos, list) else [infos], 1)
-                    if info
-                ],
+                lines=lines,
             )
         except asyncio.CancelledError:
             await self.stop(graceful=False)
