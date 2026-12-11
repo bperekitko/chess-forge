@@ -53,9 +53,12 @@ class RestoreMiddleware:
         # The exact route is also used to register the endpoint. Disable redirects for API
         # requests by treating a trailing slash as exclusive before FastAPI handles it.
         exclusive = scope["path"].rstrip("/") == RESTORE_PATH and scope["method"] == "POST"
-        # Cancellation only touches the in-memory search and must finish before restore.
-        cancel_analysis = scope["path"] == "/api/engines/analysis" and scope["method"] == "DELETE"
-        async with self.gate.enter(exclusive=exclusive, during_drain=cancel_analysis) as granted:
+        # Cancellation only touches engine tasks and must finish before restore.
+        cancel_engine = scope["method"] == "DELETE" and scope["path"] in {
+            "/api/engines/analysis",
+            "/api/engines/benchmarks/active",
+        }
+        async with self.gate.enter(exclusive=exclusive, during_drain=cancel_engine) as granted:
             if granted:
                 await self.app(scope, receive, send)
             else:

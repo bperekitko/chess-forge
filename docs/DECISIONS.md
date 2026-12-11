@@ -384,3 +384,12 @@ The user accepted 09.2.1 after review of `f7be6025` and CI Quality #48. Full man
 ## D-056 — Bounded Single-Position UCI Service — Approved
 
 Stage 09.2.2 reuses one explicitly selected and validated engine process. Searches run serially with bounded inputs and deadlines. Each request starts a fresh UCI game context and may supply legal history for repetition. Results use White’s perspective and retain separate centipawn and mate fields. Cancellation and engine failures discard the process. Engine mutations and restore coordinate with active analysis. See the [API contract](GAME_INTELLIGENCE.md#0922--uci-engine-service).
+
+The user accepted 09.2.2 after review of `cd95d4077fe81c483edfbfd26c38101c67a0d945` and successful CI Quality #50. Full manual engine acceptance is deferred to 09.2.5.
+
+
+## 09.2.3 — Local Resource Profiles and Benchmark History
+
+**Approved** — Persist the selected resource profile and custom values locally. Resolve Threads and Hash against effective CPU and memory availability and advertised UCI limits before each search. Use a user-initiated benchmark with dedicated Stockfish processes and retain completed evidence in SQLite. Keep benchmarking, settings changes and engine operations mutually exclusive and coordinate benchmark cancellation with backup restoration. Configuration and benchmark history use existing backup and export contracts.
+
+**Proposed** — The initial recommendation policy prioritizes elapsed search time and NPS together and raises the bar for substantially greater CPU, memory or thermal cost. The thresholds are versioned for calibration. See the [policy and API contract](GAME_INTELLIGENCE.md#0923--resource-configuration).

@@ -15,6 +15,7 @@ from test_engines import app_client as shared_app_client
 
 from backend.modules.engines import analysis
 from backend.modules.engines.analysis import Position
+from backend.modules.engines.hardware import MIB, Hardware
 from backend.modules.engines.store import Installation
 
 app_client = shared_app_client
@@ -37,12 +38,35 @@ def anyio_backend() -> str:
 
 
 @pytest.fixture
+def hardware() -> Hardware:
+    return Hardware(
+        cpu_model="Fixture CPU",
+        architecture="x86_64",
+        physical_cores=4,
+        logical_threads=8,
+        affinity_threads=8,
+        effective_threads=8,
+        cpu_capacity=8,
+        ram_total_bytes=8192 * MIB,
+        ram_available_bytes=6144 * MIB,
+        effective_ram_total_bytes=8192 * MIB,
+        effective_ram_available_bytes=6144 * MIB,
+        ram_utilization_percent=25,
+        cpu_temperature_c=None,
+        fingerprint="fixture",
+    )
+
+
+@pytest.fixture
 def peer(
     app_client: tuple[FastAPI, AsyncClient, GitHub],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    hardware: Hardware,
 ) -> tuple[Path, Path, Path]:
     app, _, _ = app_client
+    monkeypatch.setattr("backend.modules.engines.service.detect_hardware", lambda: hardware)
+    monkeypatch.setattr("backend.modules.engines.benchmark.detect_hardware", lambda: hardware)
     return make_peer(app, tmp_path, monkeypatch)
 
 
@@ -65,12 +89,18 @@ def make_peer(
         "        print('id name Stockfish 19')\n"
         "        print('option name MultiPV type spin default 1 min 1 max 8')\n"
         "        print('option name Threads type spin default 1 min 1 max 16')\n"
+        "        print('option name Hash type spin default 16 min 1 max 1024')\n"
         "        print('uciok', flush=True)\n"
         "    elif command == 'isready': print('readyok', flush=True)\n"
         "    elif command.startswith('go'):\n"
         "        while mode.read_text() == 'stall':\n"
         "            import time; time.sleep(0.01)\n"
         "        if mode.read_text() == 'crash': sys.exit(7)\n"
+        "        if mode.read_text() == 'benchmark':\n"
+        "            depth = command.split()[2]\n"
+        "            print(f'info depth {depth} score cp 35 nodes 42 nps 84 time 500')\n"
+        "            print('bestmove (none)', flush=True)\n"
+        "            continue\n"
         "        if mode.read_text() in ('empty', 'unscored', 'partial', 'terminal'):\n"
         "            if mode.read_text() in ('unscored', 'partial'):\n"
         "                print('info depth 3 multipv 1 nodes 42 pv e7e5')\n"
@@ -167,7 +197,7 @@ async def test_reuse_scores_limits_and_fingerprint(
         assert second["mate_winner"] == "white"
         assert second["nodes"] is None
         assert result["limits"] == REQUEST["limits"]
-        assert result["configuration"] == {"Threads": 1, "MultiPV": 2}
+        assert result["configuration"] == {"Threads": 4, "Hash": 256, "MultiPV": 2}
         assert result["engine"]["sha256"] == hashlib.sha256(executable.read_bytes()).hexdigest()
     commands = trace.read_text().splitlines()
     assert sum(line.startswith("pid ") for line in commands) == 1

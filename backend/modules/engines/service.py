@@ -4,7 +4,6 @@ import re
 import shutil
 import tempfile
 from collections.abc import Awaitable, Callable
-from contextlib import suppress
 from pathlib import Path
 from time import time
 from typing import Literal
@@ -15,10 +14,32 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from backend.core.restore_gate import RestoreGate
 from backend.database.connection import write_transaction
-from backend.modules.engines.analysis import Analysis
+from backend.modules.engines.analysis import Analysis, Fault
+from backend.modules.engines.benchmark import (
+    METHODOLOGY,
+    POSITIONS,
+    RECOMMENDATION_POLICY,
+    REPETITIONS,
+    BenchmarkJob,
+    BenchmarkResult,
+    Recommendation,
+    fits,
+    run_benchmark,
+)
 from backend.modules.engines.binary import extract, fingerprint, validate_uci
+from backend.modules.engines.hardware import Hardware, detect_hardware
+from backend.modules.engines.io import disk
 from backend.modules.engines.platform import VARIANTS, Host, detect_host, system_paths
 from backend.modules.engines.releases import TAG, EngineError, Release, Releases, version_key
+from backend.modules.engines.resource_store import ResourceStore
+from backend.modules.engines.resources import (
+    PRESETS,
+    ResolvedResources,
+    ResourceValues,
+    Settings,
+    require_resource_headroom,
+    resolve_resources,
+)
 from backend.modules.engines.store import EngineStore, Installation
 
 logger = logging.getLogger(__name__)
@@ -59,15 +80,18 @@ class Update(BaseModel):
     update_available: bool | None
 
 
-async def disk[T](function: Callable[[], T]) -> T:
-    # Let staging or an admitted SQLite transaction finish before cancellation cleans it up.
-    worker = asyncio.create_task(asyncio.to_thread(function))
-    try:
-        return await asyncio.shield(worker)
-    except asyncio.CancelledError:
-        with suppress(Exception):
-            await worker
-        raise
+class ResourceStatus(BaseModel):
+    requested: Settings
+    saved_custom: ResourceValues | None = None
+    resolved: ResolvedResources | None = None
+    error: Fault | None = None
+
+
+class BenchmarkView(BaseModel):
+    result: BenchmarkResult
+    stale_reasons: list[str]
+    selected_profile: str
+    recommendation: Recommendation | None
 
 
 def reported_version(name: str) -> str | None:
@@ -85,6 +109,11 @@ class Engines:
         self.releases = releases
         self.host = detect_host()
         self.analysis = Analysis()
+        self.resource_store = ResourceStore(store.engine)
+        self.configuring = False
+        self.benchmark_job: BenchmarkJob | None = None
+        self.benchmark_task: asyncio.Task[None] | None = None
+        self.saving_benchmark = False
         self.epoch = 0
         self.job: Job | None = None
         self.task: asyncio.Task[None] | None = None
@@ -92,10 +121,14 @@ class Engines:
     def invalidate(self) -> None:
         # A restored backup supplies references, never authorization to execute them.
         self.epoch += 1
+        self.benchmark_job = None
         with write_transaction(self.store.engine) as connection:
             connection.execute(self.store.installations.update().values(needs_validation=True))
 
     async def close(self) -> None:
+        await self.cancel_benchmark()
+        if self.benchmark_task is not None:
+            await asyncio.gather(self.benchmark_task, return_exceptions=True)
         if self.task and not self.task.done():
             self.task.cancel()
             await asyncio.gather(self.task, return_exceptions=True)
@@ -238,12 +271,148 @@ class Engines:
             )
         return selected, Path(candidate.path)
 
+    @property
+    def operation_busy(self) -> bool:
+        return bool(
+            self.configuring
+            or (self.task is not None and not self.task.done())
+            or (self.benchmark_task is not None and not self.benchmark_task.done())
+        )
+
+    def require_idle(self) -> None:
+        if self.operation_busy or self.analysis.busy:
+            raise EngineError("busy", "Another Stockfish operation is in progress.")
+
+    def analysis_resources(self) -> tuple[Settings, Hardware]:
+        settings, _ = self.resource_store.settings()
+        return settings, detect_hardware()
+
+    async def resource_status(self) -> ResourceStatus:
+        settings, saved_custom = await disk(self.resource_store.settings)
+        hardware = await disk(detect_hardware)
+        status = ResourceStatus(requested=settings, saved_custom=saved_custom)
+        protocol = self.analysis.protocol
+        if protocol is not None and protocol.initialized and not protocol.returncode.done():
+            try:
+                status.resolved = resolve_resources(settings, hardware, protocol.options)
+            except EngineError as error:
+                status.error = Fault(code=error.code, message=str(error))
+        return status
+
+    async def configure_resources(self, settings: Settings) -> ResourceStatus:
+        self.require_idle()
+        self.configuring = True
+        try:
+            await self.analysis.stop()
+            resolved = None
+            try:
+                item, path = await disk(self.analysis_selection)
+            except EngineError:
+                if settings.profile == "custom":
+                    raise
+            else:
+                hardware = await disk(detect_hardware)
+                require_resource_headroom(hardware)
+                protocol = await self.analysis.inspect(item, path)
+                resolved = resolve_resources(settings, hardware, protocol.options)
+            saved_custom = await disk(lambda: self.resource_store.save_settings(settings))
+            return ResourceStatus(requested=settings, saved_custom=saved_custom, resolved=resolved)
+        finally:
+            self.configuring = False
+
+    def begin_benchmark(self) -> BenchmarkJob:
+        self._supported()
+        self.require_idle()
+        job = BenchmarkJob(
+            id=uuid4(), total_searches=len(PRESETS) * len(POSITIONS) * (REPETITIONS + 1)
+        )
+        self.benchmark_job = job
+        self.benchmark_task = asyncio.create_task(self._benchmark(job))
+        return job
+
+    async def _benchmark(self, job: BenchmarkJob) -> None:
+        try:
+            async with self.gate.enter() as granted:
+                if not granted:
+                    raise EngineError("restore", "Backup restoration started before the benchmark.")
+                await self.analysis.stop()
+                result = await run_benchmark(job, self.analysis_selection)
+                self.saving_benchmark = True
+                await disk(lambda: self.resource_store.save_benchmark(result))
+                job.status = "completed"
+        except asyncio.CancelledError:
+            job.status = "cancelled"
+            raise
+        except EngineError as error:
+            job.status = "failed"
+            job.error = Fault(code=error.code, message=str(error))
+        except TimeoutError:
+            job.status = "failed"
+            job.error = Fault(
+                code="benchmark_timeout", message="Stockfish benchmark exceeded its deadline."
+            )
+        except (OSError, SQLAlchemyError, RuntimeError):
+            logger.exception("Could not complete the Stockfish benchmark")
+            job.status = "failed"
+            job.error = Fault(
+                code="benchmark_failed", message="Could not complete the Stockfish benchmark."
+            )
+        finally:
+            self.saving_benchmark = False
+
+    async def cancel_benchmark(self) -> bool:
+        task = self.benchmark_task
+        if task is None or task.done() or self.saving_benchmark:
+            return False
+        job = self.benchmark_job
+        if not task.cancelling():
+            task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        if job is not None and job.status == "running":
+            job.status = "cancelled"
+        return True
+
+    def benchmark_views(self, records: list[BenchmarkResult]) -> list[BenchmarkView]:
+        if not records:
+            return []
+        hardware = detect_hardware()
+        settings, _ = self.resource_store.settings()
+        try:
+            installation, _ = self.analysis_selection()
+        except EngineError:
+            installation = None
+        views = []
+        for record in records:
+            reasons = []
+            if installation is None or (installation.sha256, installation.name) != (
+                record.engine.sha256,
+                record.engine.name,
+            ):
+                reasons.append("engine")
+            if hardware.fingerprint != record.hardware.fingerprint:
+                reasons.append("hardware")
+            if record.methodology_version != METHODOLOGY:
+                reasons.append("methodology")
+            recommendation = record.recommendation
+            if record.recommendation_policy_version != RECOMMENDATION_POLICY:
+                reasons.append("recommendation_policy")
+            if reasons or (
+                recommendation and not fits(record.profiles[recommendation.profile], hardware)
+            ):
+                recommendation = None
+            views.append(
+                BenchmarkView(
+                    result=record,
+                    stale_reasons=reasons,
+                    selected_profile=settings.profile,
+                    recommendation=recommendation,
+                )
+            )
+        return views
+
     def begin(self, operation: Operation, perform: Callable[[Job, int], Awaitable[UUID]]) -> Job:
         self._supported()
-        if self.task and not self.task.done():
-            raise EngineError("busy", "Another Stockfish operation is in progress.")
-        if self.analysis.busy:
-            raise EngineError("busy", "Cancel or finish the active Stockfish analysis first.")
+        self.require_idle()
         job = Job(id=uuid4(), operation=operation, started_at=int(time()))
         self.job = job
         self.task = asyncio.create_task(self._run(job, self.epoch, perform))

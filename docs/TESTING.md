@@ -279,3 +279,31 @@ Regression tests require a structured error for empty and unscored UCI output in
 For the real smoke test on Ubuntu, point `CHESSFORGE_TEST_STOCKFISH` to a trusted native Stockfish executable and run `.venv/bin/python -m pytest -q tests/test_uci_analysis.py`. The test selects the binary in a temporary database, searches with MultiPV and bounded depth, nodes and time, reuses the process, checks legal UCI variations and a terminal mate score, and verifies shutdown. For manual API verification, select a trusted executable through `POST /api/engines/selection`, submit a starting-position FEN with a depth limit of 6, inspect diagnostics, repeat offline, then try cancellation during a longer search.
 
 The Stage 09.2.2 smoke test passed on Ubuntu 24.04.4 LTS x86-64 using the official Stockfish 19 Universal executable. The archive matched SHA-256 `9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f`. The process was reused for consecutive analyses and reaped on application shutdown.
+
+
+## Stage 09.2.3 Resource Configuration
+
+Controlled tests cover cgroup v1 and v2 ancestry, CPU affinity, quotas, memory limits, missing thermal sensors, preset rounding and UCI option bounds. Exercise explicit confirmation, restart persistence, custom setting validation, emitted UCI options, backup restoration and revalidation on a smaller host. The benchmark peer verifies fixed searches, resets, process isolation and cleanup, cancellation during a restore drain, timeout, failure recovery, history and stale results. Recommendation fixtures test small performance differences, CPU/memory costs, unavailable temperature and thermal exclusions.
+
+### Manual verification on Ubuntu
+
+Run against a disposable data directory. Use the same loopback URL and `Origin` header for mutations, and send JSON with `Content-Type: application/json`.
+
+1. Read `GET /api/engines/hardware` and `GET /api/engines/resources`. Confirm that Balanced is requested on a new database and unavailable measurements are null.
+2. Select a trusted native Stockfish through `POST /api/engines/selection` with an absolute `path` and `confirmed: true`. Poll the returned engine operation ID until it completes.
+3. Save a safe Custom choice through `PUT /api/engines/resources`, for example `{"profile":"custom","threads":1,"hash_mib":64,"confirmed":true}`. Try an out-of-budget value and inspect the structured rejection. Run `POST /api/engines/analysis` with a legal FEN and a bounded depth and inspect its `resources` and `configuration`.
+4. Start `POST /api/engines/benchmarks` with `{"confirmed":true}` and poll `GET /api/engines/benchmarks/active`. Cancel once with `DELETE /api/engines/benchmarks/active`, then let a fresh run complete. Fetch the record from `GET /api/engines/benchmarks/{id}`. Verify the four profiles, exclusion reasons or recommendation, and that Custom remains selected.
+5. Create a backup, change the resource selection and restore the backup. Verify that the previous requested and saved custom values and completed results return. Revalidate the Stockfish selection and repeat a search. Verify the starter dashboard works offline when the engine is unavailable.
+
+### Native Stockfish benchmark
+
+On 2026-12-11 at 08:56:00 UTC the protected API completed all 48 searches on Ubuntu 24.04.4 LTS x86-64, Intel Core i9-13900H (14 physical cores, 20 effective threads) and 62.5 GiB RAM. It used the official Stockfish 19 Universal executable, SHA-256 `0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19`. The archive matched SHA-256 `9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f`. Workload version 1 used depth 16, MultiPV 1 and nine measured searches per profile. The API recorded hardware fingerprint `823b180bd3b5d40360cb03c7273c2fcd4e20f2b62fa54b95c16d741cf2aa5c21` and benchmark ID `f82f8327-4030-45f8-86f2-f19236539d8b`.
+
+| Profile | Threads | Hash MiB | Median ms | Median NPS | Median nodes | Median depth | Median engine CPU | Peak RSS MiB | Median available GiB | Observed max °C |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Eco | 5 | 128 | 119.4 | 6,579,000 | 945,706 | 16 | 24.3% | 516 | 56.3 | 89 |
+| Balanced | 10 | 256 | 96.4 | 10,094,161 | 1,241,897 | 16 | 47.7% | 811 | 56.0 | 91 |
+| Performance | 15 | 512 | 125.6 | 12,114,388 | 2,037,628 | 16 | 71.2% | 1,098 | 55.7 | 91 |
+| Maximum | 20 | 1024 | 180.0 | 13,702,109 | 2,729,845 | 16 | 93.3% | 1,913 | 55.0 | 95 |
+
+Balanced had the shortest median duration. Maximum had the highest NPS and its median search took about 87% longer than Balanced. The Proposed policy reported `thermal_limit` for all profiles and returned a null recommendation. Balanced remained selected. Multi-threaded searches can visit different numbers of nodes at the same depth. Thermal readings are sampled after searches and reflect the test machine's ambient conditions, operating load and run order. The single-machine measurement leaves threshold calibration and broader manual engine acceptance open. The memory reserve is a conservative estimate. A constrained host can return an insufficient-resource error or abort a benchmark if effective settings change between searches.

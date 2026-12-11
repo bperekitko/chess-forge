@@ -243,7 +243,7 @@ Stockfish source headers specify GPL-3.0-or-later. ChessForge acquires a copy fo
 
 #### 09.2.2 — UCI Engine Service
 
-**Status** — Approved and implemented. Awaiting code review and user acceptance.
+**Status** — Accepted after review of `cd95d4077fe81c483edfbfd26c38101c67a0d945` and successful CI Quality #50. Full manual engine acceptance is deferred to 09.2.5.
 
 The localhost API runs one bounded standard chess search at a time using the explicitly selected, validated Stockfish binary. It checks compatibility and the executable fingerprint on each admission. Startup is lazy. Consecutive requests reuse the process, check readiness and send `ucinewgame` to reset search state between requests. A missing or changed executable requires user action. A failed, cancelled or timed-out search discards the process. The next request can start a fresh process for the same selected installation.
 
@@ -257,7 +257,44 @@ The request requires a complete standard chess FEN. With history, supply the roo
 
 Results include the installation and executable SHA-256, effective UCI configuration from the engine's declared defaults and applied options, requested search limits, MultiPV and measured wall duration for the search. Each line contains its index, UCI principal variation, depth, selective depth, nodes, NPS and reported engine time in seconds. Use `centipawns` for centipawn scores and `mate` for signed UCI mate distance in moves. Both use White's perspective. Positive values favor White. A mate distance of zero uses `mate_winner` to identify the winner. `score_bound` reports a lower or upper bound from White's perspective when the engine reports one. Unavailable optional fields are null. The response includes only lines with a centipawn or mate score, including scored terminal positions without a principal variation. A search can return fewer than the requested number of scored lines.
 
-Invalid requests and unsupported MultiPV return `422`. Analysis conflicts with active analysis, selection, rollback or installation and returns `409`. A cancelled request returns `409` with code `cancelled`. Readiness or search deadlines return `504` and unavailable engines return `503`. A search with no scored lines returns `503` with code `no_evaluation`. Operational failures include a code and message under `detail`. While restore waits for admitted requests, the API still accepts analysis cancellation and waits for its cleanup as part of the drain. Once the drain finishes, restore holds exclusive access, shuts the engine down, replaces SQLite and requires revalidation of the restored reference. Ordinary backup and training calls can run alongside analysis. Search results and diagnostics are in memory. Engine options are read-only through this API.
+Invalid requests and unsupported MultiPV return `422`. Analysis conflicts with active analysis, selection, rollback or installation and returns `409`. A cancelled request returns `409` with code `cancelled`. Readiness or search deadlines return `504` and unavailable engines return `503`. A search with no scored lines returns `503` with code `no_evaluation`. Operational failures include a code and message under `detail`. While restore waits for admitted requests, the API still accepts analysis cancellation and waits for its cleanup as part of the drain. Once the drain finishes, restore holds exclusive access, shuts the engine down, replaces SQLite and requires revalidation of the restored reference. Ordinary backup and training calls can run alongside analysis. Search results and diagnostics are in memory. Stage 09.2.3 supplies Threads and Hash through the shared resource preferences and returns their resolution with each analysis. Other advertised options remain read-only.
+
+#### 09.2.3 — Resource Configuration
+
+**Status** — Approved and implemented. Awaiting code review and user acceptance. Numerical recommendation thresholds remain **Proposed**.
+
+| Profile | Share of effective CPU threads | Requested Hash |
+| --- | ---: | ---: |
+| Eco | 25% | 128 MiB |
+| Balanced | 50% | 256 MiB |
+| Performance | 75% | 512 MiB |
+| Maximum | 100% | 1024 MiB |
+| Custom | Explicit thread count | Explicit MiB |
+
+Balanced is the default until the user saves a profile. Preset threads are rounded down with a minimum of one. Effective CPU capacity uses the intersection of available affinity and cpuset IDs, bounded by the lowest applicable cgroup quota. The thread ceiling is the whole part of that capacity with a minimum of one for a positive fractional quota. Hardware diagnostics report host and effective RAM separately. The effective limits use the lowest known total limit and available headroom across the host and applicable cgroup ancestors.
+
+The resource guard reserves 128 MiB for other workloads plus an allowance of 256 MiB and 48 MiB per engine thread for Stockfish overhead. Available memory can lower the effective thread ceiling. The Hash safety ceiling is the smallest of one quarter of effective total RAM, half of effective available RAM, and the headroom after these reserves, floored to whole MiB. Threads and Hash must also fit the engine's advertised spin ranges. Presets can be adjusted within the safe intersection and report the adjustments under the selected profile. Custom values are exact and unsafe values return structured code `unsafe_custom`. When availability or bounded UCI options cannot be verified, analysis returns a structured error. Resource resolution is repeated before each search. python-chess sends Threads and Hash and waits for Stockfish's readiness acknowledgement. UCI has no independent option readback.
+
+All routes below are under `/api/engines`. They use the existing loopback Host and same-origin mutation checks.
+
+| Method and path | Contract |
+| --- | --- |
+| `GET /hardware` | CPU identity, physical and logical counts, affinity and effective threads, capacity, host and effective RAM, sampled host CPU and RAM utilization, CPU temperature and hardware fingerprint. Missing measurements are null. |
+| `GET /resources` | Return `requested` settings, `saved_custom`, and `resolved` settings when the service has the current engine options. A null `resolved` can indicate pending validation or an `error` when option and hardware limits fail. |
+| `PUT /resources` | Require an explicit lowercase `profile` and `confirmed: true`. For `custom`, also require integer `threads` (1–1024) and `hash_mib` (1–1,048,576), subject to safe limits. Custom needs a validated binary to check its options. Presets can be selected with no available binary, pending validation at search time. Preset selection preserves the last saved custom values. |
+| `POST /benchmarks` | Require `confirmed: true` to run all four presets, including Maximum. Return `202` with the job UUID and progress. |
+| `GET /benchmarks/active` | Return the current or most recent in-memory job, its profile, completed and total searches, status and structured error if present. Return `404` if no job has been started since startup or restore. |
+| `DELETE /benchmarks/active` | Cancel and wait for cleanup, then return `204`. Return `404` when idle and `409` while the finished result commits. Cancellation remains available while restore drains admitted work. |
+| `GET /benchmarks` | List completed records newest first, with optional `limit` (1–50, default 20) and nonnegative `offset` (default 0). |
+| `GET /benchmarks/{id}` | Return one completed record, stale reasons, the selected profile and the currently applicable recommendation. Return `404` for an unknown result. |
+
+Analysis returns `resources` with the profile, numeric requested and effective values, the Hash safety ceiling and adjustment names. Conflicting engine mutations, benchmark starts, settings changes and analysis calls return `409`. Operational errors use a code and message under `detail`. The usual API restore gate rejects new database work while draining and holds exclusive access for SQLite replacement. Training remains available during a benchmark. Benchmarks start only through the confirmed endpoint.
+
+The benchmark uses a versioned suite of fixed positions, one warm-up per position and three measured repetitions per position at depth 16 and MultiPV 1. Each profile starts a dedicated Stockfish process, and each search starts a fresh UCI game context. Report medians of measured searches for throughput, duration, node count, depth, CPU utilization and available memory. Use the engine process's peak resident memory and the maximum CPU temperature observed after measured searches. CPU use is the change in engine process CPU time per search divided by the effective CPU capacity and analysis wall duration. The benchmark has a 300-second overall search deadline and the existing per-search and readiness deadlines. A search that cannot reach the fixed depth fails the run. Benchmark results contain the workload version and parameters, UTC Unix-second measurement date, executable and hardware fingerprints, and effective resource allocations. Hardware fingerprints cover CPU model and architecture, topology, effective affinity and CPU capacity, and physical and effective RAM totals. A changed or unverifiable engine, hardware fingerprint, methodology or recommendation policy makes the history entry stale. A drop in available memory can suppress the active recommendation independently of staleness.
+
+**Proposed** recommendation policy v1 considers profiles with measured duration, NPS, engine CPU use and peak memory that fit the recorded resource budget. It excludes profiles at or above 85 °C when readings are available. It starts with the lowest-resource eligible profile and upgrades only when time falls by more than 5% and NPS rises by more than 5%. An increase exceeding 20 CPU utilization percentage points, 256 MiB peak RSS, or 8 °C requires over 15% improvement on both performance measures. Missing thermal readings contribute no thermal comparison. Results include the historical recommendation and per-profile exclusion reasons for resource limits, missing measurements or heat. If no profile qualifies, the recommendation is null. A recommendation carries measured latency, throughput and resource figures and remains separate from the user's saved selection. These thresholds are initial deterministic heuristics for review, with permanent defaults TBD.
+
+See [manual verification and Ubuntu measurements](TESTING.md#stage-0923-resource-configuration).
 
 ### 09.3 — Analysis Pipeline
 

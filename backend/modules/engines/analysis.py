@@ -11,7 +11,15 @@ import chess.engine
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from backend.modules.engines.binary import UCI_TIMEOUT, Probe, kill_group
+from backend.modules.engines.hardware import Hardware
+from backend.modules.engines.io import disk
 from backend.modules.engines.releases import EngineError
+from backend.modules.engines.resources import (
+    ResolvedResources,
+    Settings,
+    require_resource_headroom,
+    resolve_resources,
+)
 from backend.modules.engines.store import Installation
 
 SEARCH_TIMEOUT = 65
@@ -119,6 +127,7 @@ def line_from_info(index: int, info: chess.engine.InfoDict) -> Line:
 class Result(BaseModel):
     engine: Installation
     configuration: dict[str, int | bool | str | None]
+    resources: ResolvedResources
     limits: Limits
     multipv: int
     duration_seconds: float
@@ -203,11 +212,14 @@ class Analysis:
         await self.stop()
 
     async def run(
-        self, position: Position, selected: Callable[[], tuple[Installation, Path]]
+        self,
+        position: Position,
+        selected: Callable[[], tuple[Installation, Path]],
+        resources: Callable[[], tuple[Settings, Hardware]],
     ) -> Result:
         if self.busy:
             raise EngineError("busy", "Another Stockfish analysis is in progress.")
-        task = asyncio.create_task(self._search(position, selected))
+        task = asyncio.create_task(self._search(position, selected, resources))
         self.task = task
         try:
             return await asyncio.shield(task)
@@ -217,29 +229,60 @@ class Analysis:
                 raise
             raise EngineError("cancelled", "Stockfish analysis was cancelled.") from None
 
+    async def _prepare(self, item: Installation, path: Path) -> SearchProtocol:
+        if self.protocol is None or self.protocol.returncode.done() or self.engine != item:
+            await self.stop()
+            self.state = "starting"
+            self.transport, self.protocol = await SearchProtocol.popen(
+                str(path), setpgrp=True, cwd=path.parent
+            )
+            protocol = self.protocol
+            protocol.returncode.add_done_callback(lambda _: self._exited(protocol))
+            await protocol.initialize()
+            if protocol.id.get("name") != item.name:
+                raise EngineError("identity", "The selected Stockfish identity changed.")
+            self.engine = item
+        protocol = self.protocol
+        protocol.output_bytes = 0
+        await protocol.ping()
+        self.state = "ready"
+        return protocol
+
+    async def inspect(self, item: Installation, path: Path) -> SearchProtocol:
+        try:
+            async with asyncio.timeout(UCI_TIMEOUT):
+                return await self._prepare(item, path)
+        except BaseException as error:
+            await self.stop(graceful=False)
+            if isinstance(error, (TimeoutError, chess.engine.EngineError, OSError)):
+                raise EngineError("uci", "Could not inspect Stockfish resource options.") from None
+            raise
+
     async def _search(
-        self, position: Position, selected: Callable[[], tuple[Installation, Path]]
+        self,
+        position: Position,
+        selected: Callable[[], tuple[Installation, Path]],
+        resources: Callable[[], tuple[Settings, Hardware]],
     ) -> Result:
         self.error = None
         search: asyncio.Task[list[chess.engine.InfoDict] | chess.engine.InfoDict] | None = None
         try:
             async with asyncio.timeout(UCI_TIMEOUT):
-                item, path = await asyncio.to_thread(selected)
-                if self.protocol is None or self.protocol.returncode.done() or self.engine != item:
-                    await self.stop()
-                    self.state = "starting"
-                    self.transport, self.protocol = await SearchProtocol.popen(
-                        str(path), setpgrp=True, cwd=path.parent
-                    )
-                    protocol = self.protocol
-                    protocol.returncode.add_done_callback(lambda _: self._exited(protocol))
-                    await protocol.initialize()
-                    if protocol.id.get("name") != item.name:
-                        raise EngineError("identity", "The selected Stockfish identity changed.")
-                    self.engine = item
-                protocol = self.protocol
-                protocol.output_bytes = 0
+                item, path = await disk(selected)
+                settings, hardware = await disk(resources)
+                require_resource_headroom(hardware)
+                protocol = await self._prepare(item, path)
+                resolved = resolve_resources(settings, hardware, protocol.options)
+                values = {
+                    "Threads": resolved.effective.threads,
+                    "Hash": resolved.effective.hash_mib,
+                }
+                await protocol.configure(values)
                 await protocol.ping()
+                if any(protocol.config.get(name) != value for name, value in values.items()):
+                    raise EngineError(
+                        "resource_options", "Could not verify Stockfish resource options."
+                    )
             option = protocol.options.get("MultiPV")
             if position.multipv > 1 and (
                 option is None or option.max is None or position.multipv > option.max
@@ -288,6 +331,7 @@ class Analysis:
             return Result(
                 engine=item,
                 configuration=configuration,
+                resources=resolved,
                 limits=limits,
                 multipv=position.multipv,
                 duration_seconds=monotonic() - start,

@@ -831,7 +831,7 @@ async def test_old_schema_migration_and_full_backup_export(tmp_path: Path) -> No
     service = Lichess(Repository(GameStore(engine), profiles), APIStub().client(), RestoreGate())
     try:
         updated = backups.export(engine)
-        assert updated["schema_revision"] == "0013_local_engines"
+        assert updated["schema_revision"] == "0014_engine_resources"
         old_tables, new_tables = previous["tables"], updated["tables"]
         assert isinstance(old_tables, dict) and isinstance(new_tables, dict)
         for table, rows in old_tables.items():
