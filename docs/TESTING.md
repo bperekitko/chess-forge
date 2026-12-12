@@ -400,3 +400,26 @@ There were 37 candidates. The worker verified 26, left 10 unresolved after attem
 | Fool's Mate | 0 | 11.060 | 5/5 | 9/9 | 2/2 | 0 + 1 | 0 | 0 | 96 |
 
 Duration covers both phases. Agreement uses only moves with both a preliminary and a verified classification. Denominators of zero indicate that the window supplied no such pair. The ten initial rated windows were measured immediately before the final mate-direction and alternative-exclusion reporting refinements. The draw window and Fool's Mate used the final checks. These experimental results describe selected positions on one host. The five-ply windows reset the pre-window repetition history and cannot estimate full-game prevalence, throughput, or definitive policy accuracy.
+
+### Full-game review experiment
+
+The review measured the final search implementation in `ae25fbc` with the same Stockfish 19 binary, Eco profile and thermal guard. The ten complete games were the seven shortest rated games in the corpus, the corpus draw, Opera Game and Fool's Mate. User color alternated between jobs. The sample covers a range of openings, both winning colors, a draw, and games ending in checkmate. A disposable database ran the production queue and executor. The measurement checked the starting FEN and full legal prefix at every search, both phases' completion, recorded coverage and checkpoint integrity.
+
+All 10 jobs completed across 416 plies. Total elapsed time was 717.085 s and median job duration was 71.375 s (range 11.673–117.883 s). The worker charged 420.964 s of active critical search time in total. The largest single-game charge was 80.311 s under the 180-second ceiling. All 426 standard positions and 313 of 324 critical searches qualified as eligible. The peak observed temperature was 97 °C. No thermal pauses occurred.
+
+The worker screened 160 candidates. It confirmed 58, rejected five, and left 27 unresolved after attempted verification. The remaining 70 were budget exclusions. The candidate cap excluded 48, and the alternative-check cap excluded 22 from a decision. Among 57 same-root comparisons with both labels, 51 agreed and six changed. Six additional comparisons supplied a first classification. The 27 other unresolved outcomes comprised 18 depth disagreements, seven incomplete same-root pairs and two incomplete alternative searches.
+
+| Game | Plies | User color | Job s | Critical active s | Eligible standard | Eligible critical | Label agreement | Changed + added | Unresolved | Budget exclusions | Peak °C |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Opera Game | 33 | White | 71.970 | 49.009 | 34/34 | 31/32 | 4/6 | 2 + 1 | 2 | 4 | 97 |
+| Fool's Mate | 4 | Black | 11.673 | 8.388 | 5/5 | 9/9 | 2/2 | 0 + 1 | 0 | 0 | 96 |
+| [f6onZXFC](https://lichess.org/f6onZXFC) | 31 | White | 117.883 | 80.311 | 32/32 | 34/38 | 4/4 | 0 + 1 | 6 | 6 | 97 |
+| [kx4qqGRA](https://lichess.org/kx4qqGRA) | 38 | Black | 70.779 | 39.209 | 39/39 | 33/34 | 5/7 | 2 + 0 | 1 | 10 | 96 |
+| [0t47yGWi](https://lichess.org/0t47yGWi) | 39 | White | 77.380 | 45.763 | 40/40 | 28/30 | 6/6 | 0 + 0 | 2 | 10 | 96 |
+| [I0X5ffg2](https://lichess.org/I0X5ffg2) | 39 | Black | 64.418 | 34.922 | 40/40 | 22/22 | 4/4 | 0 + 1 | 1 | 6 | 96 |
+| [34vFSwFD](https://lichess.org/34vFSwFD) | 41 | White | 65.243 | 33.324 | 42/42 | 28/29 | 5/6 | 1 + 1 | 3 | 2 | 96 |
+| [9p4WGqXd](https://lichess.org/9p4WGqXd) | 42 | Black | 69.745 | 40.813 | 43/43 | 34/34 | 5/5 | 0 + 0 | 4 | 3 | 96 |
+| [83C3NBAR](https://lichess.org/83C3NBAR) | 43 | White | 72.708 | 45.403 | 44/44 | 31/32 | 6/7 | 1 + 1 | 2 | 4 | 96 |
+| [Izd5yBQC](https://lichess.org/Izd5yBQC) | 106 | Black | 95.286 | 43.822 | 107/107 | 63/64 | 10/10 | 0 + 0 | 6 | 25 | 97 |
+
+Label agreement counts eligible same-root decisions with both a preliminary and a verified classification, including decisions that rejected the critical flag. Job time covers both phases. Critical active time is the settled queue charge. Unresolved and budget exclusions are shown separately. The sample is experimental and favors shorter rated games. It describes one engine profile on one host. The full-game run did not exhaust the 180-second ceiling or trigger interruption. Controlled regressions cover both cases.
