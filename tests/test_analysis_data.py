@@ -46,7 +46,7 @@ from backend.modules.planner.models import TrainingPlan
 from backend.modules.profile.schema import Configuration
 from backend.modules.session.models import ExerciseCommand, ExerciseRecord, StartSession
 
-REVISION = "0017_analysis_queue"
+REVISION = "0018_queue_controls"
 PREVIOUS = "0014_engine_resources"
 CONFIG = EngineConfiguration(threads=2, hash_mib=256, options={"UCI_ShowWDL": True})
 SHA = "a" * 64

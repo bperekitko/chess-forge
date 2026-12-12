@@ -152,6 +152,7 @@ class SearchProtocol(Probe):
 
 class Analysis:
     def __init__(self) -> None:
+        self.reservation: object | None = None
         self.task: asyncio.Task[Result] | None = None
         self.transport: asyncio.SubprocessTransport | None = None
         self.protocol: SearchProtocol | None = None
@@ -180,7 +181,15 @@ class Analysis:
             self.state = "failed"
             self.error = Fault(code="engine_terminated", message="Stockfish exited unexpectedly.")
 
-    async def stop(self, *, graceful: bool = True) -> None:
+    def _check_owner(self, owner: object | None) -> None:
+        if owner is not self.reservation:
+            raise EngineError("busy", "Another Stockfish operation is in progress.")
+
+    async def stop(self, *, owner: object | None = None) -> None:
+        self._check_owner(owner)
+        await self._stop()
+
+    async def _stop(self, *, graceful: bool = True) -> None:
         transport, protocol = self.transport, self.protocol
         self.transport = self.protocol = self.engine = None
         self.state = "stopping"
@@ -198,7 +207,8 @@ class Analysis:
         self.state = "idle"
         self.error = None
 
-    async def cancel(self) -> bool:
+    async def cancel(self, *, owner: object | None = None) -> bool:
+        self._check_owner(owner)
         task = self.task
         if task is None or task.done():
             return False
@@ -216,7 +226,10 @@ class Analysis:
         position: Position,
         selected: Callable[[], tuple[Installation, Path]],
         resources: Callable[[], tuple[Settings, Hardware]],
+        *,
+        owner: object | None = None,
     ) -> Result:
+        self._check_owner(owner)
         if self.busy:
             raise EngineError("busy", "Another Stockfish analysis is in progress.")
         task = asyncio.create_task(self._search(position, selected, resources))
@@ -225,13 +238,13 @@ class Analysis:
             return await asyncio.shield(task)
         except asyncio.CancelledError:
             if not task.cancelled():
-                await self.cancel()
+                await self.cancel(owner=owner)
                 raise
             raise EngineError("cancelled", "Stockfish analysis was cancelled.") from None
 
     async def _prepare(self, item: Installation, path: Path) -> SearchProtocol:
         if self.protocol is None or self.protocol.returncode.done() or self.engine != item:
-            await self.stop()
+            await self._stop()
             self.state = "starting"
             self.transport, self.protocol = await SearchProtocol.popen(
                 str(path), setpgrp=True, cwd=path.parent
@@ -248,12 +261,17 @@ class Analysis:
         self.state = "ready"
         return protocol
 
-    async def inspect(self, item: Installation, path: Path) -> SearchProtocol:
+    async def inspect(
+        self, item: Installation, path: Path, *, owner: object | None = None
+    ) -> SearchProtocol:
+        self._check_owner(owner)
+        if self.busy:
+            raise EngineError("busy", "Another Stockfish analysis is in progress.")
         try:
             async with asyncio.timeout(UCI_TIMEOUT):
                 return await self._prepare(item, path)
         except BaseException as error:
-            await self.stop(graceful=False)
+            await self._stop(graceful=False)
             if isinstance(error, (TimeoutError, chess.engine.EngineError, OSError)):
                 raise EngineError("uci", "Could not inspect Stockfish resource options.") from None
             raise
@@ -338,7 +356,7 @@ class Analysis:
                 lines=lines,
             )
         except asyncio.CancelledError:
-            await self.stop(graceful=False)
+            await self._stop(graceful=False)
             self.error = Fault(code="cancelled", message="Stockfish analysis was cancelled.")
             raise
         except (
@@ -359,7 +377,7 @@ class Analysis:
             else:
                 fault = EngineError("uci", "Stockfish could not complete the UCI operation.")
             if fault.code != "unsupported":
-                await self.stop(graceful=False)
+                await self._stop(graceful=False)
                 self.state = "failed"
             self.error = Fault(code=fault.code, message=str(fault))
             raise fault from None

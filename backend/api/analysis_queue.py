@@ -4,11 +4,15 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import Field
 
-from backend.modules.analysis.queue import Action, Job, Priority, RequestSpec
+from backend.modules.analysis.queue import Action, Job, Priority, QueueStatus, RequestSpec
 from backend.modules.analysis.store import AnalysisError
 from backend.modules.analysis.worker import Worker
 from backend.modules.engines.releases import EngineError
 from backend.modules.games.models import GameRecord
+
+
+class QueueControl(GameRecord):
+    paused: bool
 
 
 class Change(GameRecord):
@@ -47,6 +51,25 @@ def analysis_queue_router() -> APIRouter:
             return worker(request, response).queue.enqueue(data)
         except AnalysisError as error:
             raise HTTPException(409, str(error)) from None
+
+    @router.get("/status")
+    def status(request: Request, response: Response) -> QueueStatus:
+        return worker(request, response).queue.status()
+
+    @router.patch("/status")
+    async def control(data: QueueControl, request: Request, response: Response) -> QueueStatus:
+        queue = worker(request, response).queue
+        try:
+            return await queue.store.admitted(lambda: queue.set_paused(data.paused))
+        except AnalysisError as error:
+            raise HTTPException(409, str(error)) from None
+
+    @router.get("/{run_id}")
+    def detail(run_id: UUID, request: Request, response: Response) -> Job:
+        try:
+            return worker(request, response).queue.get(run_id)
+        except AnalysisError as error:
+            raise HTTPException(404, str(error)) from None
 
     @router.patch("/{run_id}")
     async def change(

@@ -22,8 +22,8 @@ from backend.modules.games.models import GameRecord
 Status = Literal["queued", "running", "paused", "completed", "failed", "cancelled"]
 Action = Literal["pause", "resume", "cancel", "priority", "retry", "reanalyze"]
 Priority = Annotated[int, Field(ge=-100, le=100)]
-ACTIVE = ("queued", "running", "paused")
-FINAL = ("completed", "failed", "cancelled")
+ACTIVE: tuple[Status, ...] = ("queued", "running", "paused")
+FINAL: tuple[Status, ...] = ("completed", "failed", "cancelled")
 
 
 def now_ms() -> int:
@@ -46,6 +46,11 @@ class Job(GameRecord):
     updated_at_ms: int
 
 
+class QueueStatus(GameRecord):
+    paused: bool
+    counts: dict[Status, int]
+
+
 class Step(GameRecord):
     checkpoint: JsonValue
     evidence: EvidenceBatch = Field(default_factory=EvidenceBatch)
@@ -62,10 +67,34 @@ class Queue:
             sa.Column("run_id", sa.Uuid),
             sa.Column("game_id", sa.Uuid),
             sa.Column("lease", sa.Uuid),
+            sa.Column("mutation_id", sa.Uuid),
             sa.Column("checkpoint", sa.JSON(none_as_null=True)),
             autoload_with=self.engine,
             resolve_fks=False,
         )
+
+        self.controls = sa.Table("analysis_queue_control", sa.MetaData(), autoload_with=self.engine)
+
+    def _paused(self, db: sa.Connection) -> bool:
+        return bool(db.execute(sa.select(self.controls.c.paused)).scalar_one())
+
+    def _status(self, db: sa.Connection) -> QueueStatus:
+        status = self.jobs.c.status
+        counts = dict.fromkeys((*ACTIVE, *FINAL), 0)
+        for state, count in db.execute(sa.select(status, sa.func.count()).group_by(status)):
+            counts[state] = count
+        return QueueStatus(paused=self._paused(db), counts=counts)
+
+    def status(self) -> QueueStatus:
+        with self.engine.connect() as db:
+            return self._status(db)
+
+    def set_paused(self, paused: bool) -> QueueStatus:
+        with write_transaction(self.engine) as db:
+            db.execute(self.controls.update().values(paused=paused))
+            if paused:
+                self._requeue_running(db, "queue_paused")
+            return self._status(db)
 
     def _view(self, db: sa.Connection, row: sa.RowMapping) -> Job:
         run = self.store._run(db, row.run_id)
@@ -91,6 +120,11 @@ class Queue:
     def get(self, run_id: UUID) -> Job:
         with self.engine.connect() as db:
             return self._view(db, self._row(db, run_id))
+
+    def resume_candidate(self, run_id: UUID) -> tuple[Job, UUID | None]:
+        with self.engine.connect() as db:
+            row = self._row(db, run_id)
+            return self._view(db, row), row.mutation_id
 
     def list_jobs(self, after: int, limit: int) -> list[Job]:
         with self.engine.connect() as db:
@@ -142,7 +176,7 @@ class Queue:
         db.execute(
             self.jobs.update()
             .where(self.jobs.c.run_id == run_id)
-            .values(updated_at_ms=now_ms(), **values)
+            .values(updated_at_ms=now_ms(), mutation_id=uuid4(), **values)
         )
 
     def change(
@@ -151,7 +185,7 @@ class Queue:
         action: Action,
         priority: Priority | None,
         *,
-        approved: Job | None = None,
+        approved: tuple[Job, UUID | None] | None = None,
     ) -> Job:
         with write_transaction(self.engine) as db:
             row = self._row(db, run_id)
@@ -160,7 +194,11 @@ class Queue:
                 self._update(db, run_id, priority=priority)
             elif action == "pause" and row.status in ("queued", "running"):
                 self._update(db, run_id, status="paused", reason="user", lease=None)
-            elif action == "resume" and row.status == "paused" and approved == view:
+            elif (
+                action == "resume"
+                and row.status == "paused"
+                and approved == (view, row.mutation_id)
+            ):
                 self._update(db, run_id, status="queued", reason=None, lease=None)
             elif action == "cancel" and row.status in ACTIVE:
                 self._finish(db, view, "cancelled", "Cancelled by user.")
@@ -197,23 +235,29 @@ class Queue:
         )
         self._update(db, job.run.id, status=status, reason=reason, lease=None)
 
+    def _requeue_running(self, db: sa.Connection, reason: str) -> None:
+        db.execute(
+            self.jobs.update()
+            .where(self.jobs.c.status == "running")
+            .values(
+                status="queued",
+                lease=None,
+                reason=reason,
+                updated_at_ms=now_ms(),
+                mutation_id=uuid4(),
+            )
+        )
+
     def recover(self) -> None:
         with write_transaction(self.engine) as db:
-            db.execute(
-                self.jobs.update()
-                .where(self.jobs.c.status == "running")
-                .values(
-                    status="queued",
-                    lease=None,
-                    reason="interrupted",
-                    updated_at_ms=now_ms(),
-                )
-            )
+            self._requeue_running(db, "interrupted")
 
     def claim(self, lease: UUID) -> Job | None:
         with write_transaction(self.engine) as db:
             cols = self.jobs.c
-            if db.scalar(sa.select(sa.exists().where(cols.status == "running"))):
+            if self._paused(db) or db.scalar(
+                sa.select(sa.exists().where(cols.status == "running"))
+            ):
                 return None
             row = (
                 db.execute(
@@ -289,6 +333,8 @@ class Queue:
 
     def validate_snapshot(self) -> None:
         with self.engine.connect() as db:
+            if db.execute(sa.select(self.controls.c.paused)).scalar_one_or_none() is None:
+                raise AnalysisError("Stored queue controls are missing.")
             for row in db.execute(self.jobs.select()).mappings():
                 job = self._view(db, row)
                 expected = "incomplete" if job.status in ACTIVE else job.status

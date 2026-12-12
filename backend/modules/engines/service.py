@@ -3,7 +3,8 @@ import logging
 import re
 import shutil
 import tempfile
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from time import time
 from typing import Literal
@@ -109,7 +110,6 @@ class Engines:
         self.analysis = Analysis()
         self.resource_store = ResourceStore(store.engine)
         self._recover_reinstall_orphans()
-        self.queue_busy = False
         self.configuring = False
         self.benchmark_job: BenchmarkJob | None = None
         self.benchmark_task: asyncio.Task[None] | None = None
@@ -381,7 +381,7 @@ class Engines:
     def operation_busy(self) -> bool:
         return bool(
             self.configuring
-            or self.queue_busy
+            or self.analysis.reservation is not None
             or (self.task is not None and not self.task.done())
             or (self.benchmark_task is not None and not self.benchmark_task.done())
         )
@@ -389,6 +389,16 @@ class Engines:
     def require_idle(self) -> None:
         if self.operation_busy or self.analysis.busy:
             raise EngineError("busy", "Another Stockfish operation is in progress.")
+
+    @contextmanager
+    def reserve_analysis(self) -> Iterator[object]:
+        self.require_idle()
+        owner = object()
+        self.analysis.reservation = owner
+        try:
+            yield owner
+        finally:
+            self.analysis.reservation = None
 
     def analysis_resources(self) -> tuple[Settings, Hardware]:
         settings, _ = self.resource_store.settings()

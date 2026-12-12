@@ -93,7 +93,11 @@ def engine_router() -> APIRouter:
 
     @router.delete("/analysis", status_code=204)
     async def cancel_analysis(request: Request, response: Response) -> None:
-        if not await _service(request, response).analysis.cancel():
+        try:
+            cancelled = await _service(request, response).analysis.cancel()
+        except EngineError as error:
+            raise _http_error(error) from None
+        if not cancelled:
             raise HTTPException(404, "No active Stockfish analysis.")
 
     @router.get("/hardware")
