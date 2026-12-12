@@ -67,7 +67,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.0 | Scope & Specification | Accepted by the user. See [Game Intelligence](GAME_INTELLIGENCE.md#090--scope--specification). |
 | 09.1 | Game Database & Import | Complete and accepted by the user. |
 | 09.2 | Engine Foundation | Fully accepted, including manual acceptance after Quality #58. |
-| 09.3 | Analysis Pipeline | 09.3.1–09.3.3 accepted. 09.3.4 implemented and awaiting acceptance. |
+| 09.3 | Analysis Pipeline | 09.3.1–09.3.4 accepted. 09.3.5 authorized. |
 | 09.4 | Game Explorer | Awaiting implementation authorization. |
 | 09.5 | Performance & Time Analytics | Awaiting implementation authorization. |
 | 09.6 | Weakness Detection | Awaiting implementation authorization. |
@@ -103,8 +103,8 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.3.1 | Analysis Specification | Accepted after review and Quality #60. Policy v1 is an experimental baseline. See the [specification](ANALYSIS_SPECIFICATION.md) and [calibration](ANALYSIS_CALIBRATION_REPORT.md). |
 | 09.3.2 | Analysis Data Foundation | Implemented in `0015_analysis_data`, with review fixes in `0016_analysis_verification`. Accepted at `7fb2f00` with CI Quality #62. |
 | 09.3.3 | Analysis Job Queue | Accepted at `2176aef` after CI Quality #65. |
-| 09.3.4 | Standard Game Analysis | Implemented with experimental policy v1. Awaiting acceptance. |
-| 09.3.5 | Critical Position Analysis | Awaiting authorization |
+| 09.3.4 | Standard Game Analysis | Accepted at `67831b7` after [CI Quality #69](https://github.com/bperekitko/chess-forge/actions/runs/48963026097). Policy v1 remains experimental. |
+| 09.3.5 | Critical Position Analysis | Authorized. |
 | 09.3.6 | Analysis Optimization | Awaiting authorization |
 | 09.3.7 | Acceptance & Integration | Awaiting authorization |
 
