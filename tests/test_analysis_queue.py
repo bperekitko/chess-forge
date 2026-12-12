@@ -221,7 +221,7 @@ async def test_worker_exclusivity_cancellation_restore_and_thermal(
         )
         queue = app.state.analysis_worker.queue
         worker = Worker(queue, engines, executor)
-        has_queued_work = queue.has_queued_work
+        has_queued_work = worker.queue.has_queued_work
 
         def check_idle_poll() -> bool:
             assert not engines.operation_busy
