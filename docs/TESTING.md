@@ -423,3 +423,7 @@ The worker screened 160 candidates. It confirmed 58, rejected five, and left 27 
 | [Izd5yBQC](https://lichess.org/Izd5yBQC) | 106 | Black | 95.286 | 43.822 | 107/107 | 63/64 | 10/10 | 0 + 0 | 6 | 25 | 97 |
 
 Label agreement counts eligible same-root decisions with both a preliminary and a verified classification, including decisions that rejected the critical flag. Job time covers both phases. Critical active time is the settled queue charge. Unresolved and budget exclusions are shown separately. The sample is experimental and favors shorter rated games. It describes one engine profile on one host. The full-game run did not exhaust the 180-second ceiling or trigger interruption. Controlled regressions cover both cases.
+
+## Stage 09.3.6.1 Resource Optimization
+
+Controlled diagnostics tests cover missing CPU temperature readings, the production thermal stop, the diagnostic safety margin, and interpretation of mirrored hardware counters. The [resource experiment report](ANALYSIS_RESOURCE_REPORT.md) records the full-game protocol, native measurements, and evidence.
