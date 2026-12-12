@@ -206,14 +206,24 @@ class AnalysisStore:
         with write_transaction(self.engine) as connection:
             return self.create_in(connection, spec)
 
-    def create_in(self, connection: sa.Connection, spec: RunSpec) -> RunSummary:
+    def source_fingerprint(self, game_id: UUID) -> str:
+        with self.engine.connect() as connection:
+            game = self._game(connection, game_id)
+            if game.initial_fen is None:
+                raise AnalysisError("The source game has no known initial position.")
+            return content_key(game.initial_fen, game.moves)
+
+    def create_in(
+        self, connection: sa.Connection, spec: RunSpec, *, expected_source: str | None = None
+    ) -> RunSummary:
         spec = RunSpec.model_validate(spec.model_dump())
         game = self._game(connection, spec.game_id)
         source_boards(game)
         assert game.initial_fen is not None
-        run = AnalysisRun(
-            **spec.model_dump(), game_fingerprint=content_key(game.initial_fen, game.moves)
-        )
+        fingerprint = content_key(game.initial_fen, game.moves)
+        if expected_source is not None and fingerprint != expected_source:
+            raise AnalysisError("The source game changed during standard analysis preparation.")
+        run = AnalysisRun(**spec.model_dump(), game_fingerprint=fingerprint)
         connection.execute(self.runs.insert().values(**run.model_dump()))
         return self._summary(connection, run)
 

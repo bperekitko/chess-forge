@@ -8,7 +8,8 @@ import pytest
 from test_analysis_queue import setup_database
 
 from backend.core.restore_gate import RestoreGate
-from backend.modules.analysis.models import EngineConfiguration
+from backend.database.migration import migrate_database
+from backend.modules.analysis.models import EngineConfiguration, EvidenceBatch
 from backend.modules.analysis.queue import RequestSpec
 from backend.modules.analysis.standard import (
     LIMITS,
@@ -23,6 +24,7 @@ from backend.modules.analysis.standard import (
 )
 from backend.modules.analysis.store import AnalysisError
 from backend.modules.analysis.worker import Worker
+from backend.modules.backup.service import BackupService
 from backend.modules.engines.analysis import (
     Limits,
     Line,
@@ -203,7 +205,10 @@ def test_clock_derivation_requires_matched_native_samples(tmp_path: Path) -> Non
             "moves": tuple(moves),
         }
     )
-    assert clock_fields(game, 5).get("thinking_ms") is None
+    assert game.primary_source.provider == "chess_com"
+    chess_com_clock = clock_fields(game, 5)
+    assert chess_com_clock["clock_after_ms"] == 304000
+    assert chess_com_clock.get("thinking_ms") is None
     lichess = game.primary_source.model_copy(
         update={
             "provider": "lichess",
@@ -309,4 +314,61 @@ async def test_custom_black_start_adjacent_reuse_resume_and_configuration(
     unresolved = compare(game, board, 2, evidence.positions[1], incomplete)
     assert unresolved.expected_loss is None
     assert unresolved.verification_status == "unresolved"
+    engine.dispose()
+
+
+@pytest.mark.parametrize("mate_transition", [False, True])
+def test_same_root_comparisons_remain_pending(tmp_path: Path, mate_transition: bool) -> None:
+    engine, queue, game = setup_database(tmp_path / "pending.sqlite3")
+    run = queue.enqueue([request(game)])[0].run
+    board = chess.Board(game.initial_fen)
+    before = observation(board, run, 0, result(line("d2d4")))
+    board.push_uci(game.moves[0].uci)
+    score = line("e7e5")
+    if mate_transition:
+        score = score.model_copy(update={"centipawns": None, "mate": 3, "mate_winner": "white"})
+    after = observation(board, run, 1, result(score))
+    board.pop()
+    move = compare(game, board, 1, before, after)
+    assert move.verification_status == "pending"
+    assert move.preliminary_classification is None
+    assert move.unresolved_reason is None
+    engine.dispose()
+
+
+def test_upgrade_reopens_only_provisional_standard_comparisons(tmp_path: Path) -> None:
+    path = tmp_path / "verification.sqlite3"
+    engine, queue, game = setup_database(path, revision="0018_queue_controls")
+    legacy = [
+        ("equivalence_requires_same_root_evidence", "pending"),
+        ("mate_transition_requires_same_root_evidence", "pending"),
+        ("ineligible_adjacent_evidence", "unresolved"),
+    ]
+    runs = []
+    for version, (reason, _) in enumerate(legacy, 1):
+        run = queue.enqueue([request(game).model_copy(update={"engine_version": str(version)})])[
+            0
+        ].run
+        board = chess.Board(game.initial_fen)
+        before = observation(board, run, 0, result(line("d2d4")))
+        board.push_uci(game.moves[0].uci)
+        after = observation(board, run, 1, result(line("e7e5")))
+        board.pop()
+        move = compare(game, board, 1, before, after).model_copy(
+            update={"verification_status": "unresolved", "unresolved_reason": reason}
+        )
+        queue.store.append(run.id, EvidenceBatch(positions=[before, after], moves=[move]))
+        runs.append(run.id)
+
+    backups = BackupService(path)
+    try:
+        migrate_database(engine, path, before_upgrade=lambda: backups.create("pre-update"))
+    finally:
+        backups.close()
+    for run_id, (reason, expected) in zip(runs, legacy, strict=True):
+        evidence = queue.store.read(run_id)
+        assert evidence is not None
+        (move,) = evidence.moves
+        assert move.verification_status == expected
+        assert move.unresolved_reason == (reason if expected == "unresolved" else None)
     engine.dispose()

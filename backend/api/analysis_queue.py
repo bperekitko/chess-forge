@@ -8,6 +8,7 @@ from backend.modules.analysis.queue import Action, Job, Priority, QueueStatus, R
 from backend.modules.analysis.standard import prepare_request
 from backend.modules.analysis.store import AnalysisError
 from backend.modules.analysis.worker import Worker
+from backend.modules.engines.io import disk
 from backend.modules.engines.releases import EngineError
 from backend.modules.games.models import GameRecord
 
@@ -51,11 +52,20 @@ def analysis_queue_router() -> APIRouter:
     async def enqueue_standard(data: StandardRequest, request: Request, response: Response) -> Job:
         service = worker(request, response)
         try:
-            with service.engines.reserve_analysis() as owner:
-                spec = await prepare_request(data.game_id, data.priority, service.engines, owner)
-                return (await service.queue.store.admitted(lambda: service.queue.enqueue([spec])))[
-                    0
-                ]
+            async with service.engines.gate.enter() as granted:
+                if not granted:
+                    raise AnalysisError("A backup restoration is in progress.")
+                store = service.queue.store
+                source = await disk(lambda: store.source_fingerprint(data.game_id))
+                if service.engines.gate.restoring:
+                    raise AnalysisError("A backup restoration is in progress.")
+                with service.engines.reserve_analysis() as owner:
+                    spec = await prepare_request(
+                        data.game_id, data.priority, service.engines, owner
+                    )
+                    return await store.admitted(
+                        lambda: service.queue.enqueue_standard(spec, source)
+                    )
         except (AnalysisError, EngineError) as error:
             raise HTTPException(409, str(error)) from None
 

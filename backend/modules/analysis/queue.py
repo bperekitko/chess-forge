@@ -145,7 +145,15 @@ class Queue:
             ).mappings()
             return [self._view(db, row) for row in rows]
 
-    def _enqueue(self, db: sa.Connection, spec: RunSpec, priority: int, *, repeat: bool) -> Job:
+    def _enqueue(
+        self,
+        db: sa.Connection,
+        spec: RunSpec,
+        priority: int,
+        *,
+        repeat: bool,
+        expected_source: str | None = None,
+    ) -> Job:
         digest = canonical_digest(spec.model_dump(mode="json", exclude={"id", "created_at_ms"}))
         jobs = self.jobs.c
         equivalent = (jobs.game_id == spec.game_id, jobs.equivalence == digest)
@@ -153,7 +161,7 @@ class Queue:
             raise AnalysisError("An equivalent active job already exists.")
         if not repeat and db.scalar(sa.select(sa.exists().where(*equivalent))):
             raise AnalysisError("Use retry or explicit reanalysis for an existing request.")
-        run = self.store.create_in(db, spec)
+        run = self.store.create_in(db, spec, expected_source=expected_source)
         db.execute(
             self.jobs.insert().values(
                 run_id=run.id,
@@ -167,14 +175,28 @@ class Queue:
         )
         return self._view(db, self._row(db, run.id))
 
+    def enqueue_standard(self, request: RequestSpec, expected_source: str) -> Job:
+        with write_transaction(self.engine) as db:
+            return self._enqueue(
+                db,
+                self._run_spec(request),
+                request.priority,
+                repeat=False,
+                expected_source=expected_source,
+            )
+
+    @staticmethod
+    def _run_spec(request: RequestSpec) -> RunSpec:
+        return RunSpec.model_validate(
+            request.model_dump(exclude={"priority"}) | {"created_at_ms": now_ms()}
+        )
+
     def enqueue(self, requests: list[RequestSpec]) -> list[Job]:
         with write_transaction(self.engine) as db:
             return [
                 self._enqueue(
                     db,
-                    RunSpec.model_validate(
-                        item.model_dump(exclude={"priority"}) | {"created_at_ms": now_ms()}
-                    ),
+                    self._run_spec(item),
                     item.priority,
                     repeat=False,
                 )

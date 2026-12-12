@@ -35,9 +35,9 @@ def request(game: Game, **updates: object) -> RequestSpec:
     )
 
 
-def setup_database(path: Path) -> tuple[sa.Engine, Queue, Game]:
+def setup_database(path: Path, *, revision: str = "head") -> tuple[sa.Engine, Queue, Game]:
     engine = create_database_engine(path)
-    migrate_database(engine, path)
+    migrate_database(engine, path, revision=revision)
     add_profile(engine)
     games = GameStore(engine)
     game = sample_game(profile_id(engine))
@@ -115,7 +115,7 @@ def test_atomic_checkpoint_recovery_deletion_and_backup(tmp_path: Path) -> None:
     queue.recover()
     assert queue.get(run_id).checkpoint == 1
     assert queue.get(run_id).status == "queued"
-    assert service.export(engine)["schema_revision"] == "0018_queue_controls"
+    assert service.export(engine)["schema_revision"] == "0019_standard_pending"
     assert queue.store.delete_game(game.id)
     assert queue.list_jobs(0, 10) == []
     service.close()
@@ -414,3 +414,61 @@ async def test_queue_executor_can_search_and_competing_operations_are_rejected(
             )
             is result
         )
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("interruption", ["restore", "source"])
+async def test_standard_admission_rejects_stale_preparation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    interruption: str,
+) -> None:
+    from test_standard_analysis import request as standard_request
+
+    path = tmp_path / "standard-admission.sqlite3"
+    engine, _, game = setup_database(path)
+    engine.dispose()
+    app = create_app(path, analysis_executor=None)
+    preparing = asyncio.Event()
+    release = asyncio.Event()
+
+    async def prepare(*args: object) -> RequestSpec:
+        preparing.set()
+        await release.wait()
+        return standard_request(game)
+
+    monkeypatch.setattr("backend.api.analysis_queue.prepare_request", prepare)
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url=ORIGIN) as client,
+    ):
+        queue = app.state.analysis_worker.queue
+        gate = app.state.engines.gate
+
+        async def restore() -> None:
+            async with gate.enter(exclusive=True) as granted:
+                assert granted
+
+        url = "/api/analysis/jobs/standard"
+        headers = {"origin": ORIGIN}
+        pending = asyncio.create_task(
+            client.post(url, json={"game_id": str(game.id)}, headers=headers)
+        )
+        await asyncio.wait_for(preparing.wait(), 2)
+        assert gate.active >= 2
+        if interruption == "restore":
+            restoring = asyncio.create_task(restore())
+            await asyncio.sleep(0)
+            assert gate.restoring and not restoring.done()
+            assert (
+                await client.post(url, json={"game_id": str(game.id)}, headers=headers)
+            ).status_code == 503
+        else:
+            assert queue.store.delete_game(game.id)
+            queue.store.games.create(game.model_copy(update={"moves": ()}))
+        release.set()
+        response = await asyncio.wait_for(pending, 2)
+        assert response.status_code == 409
+        assert queue.list_jobs(0, 10) == []
+        if interruption == "restore":
+            await asyncio.wait_for(restoring, 2)

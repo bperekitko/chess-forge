@@ -283,16 +283,12 @@ def compare(
         else (after.terminal_outcome if after.terminal_reason == "checkmate" else None)
     )
     loss = max(0, -change)
-    reason = None
     label: Classification | None = None
-    if first_mate != last_mate:
-        reason = "mate_transition_requires_same_root_evidence"
-    elif before_line and before_line.pv[0] == game.moves[ply - 1].uci and loss < 40:
-        label = "best"
-    else:
-        label = loss_band(loss)
-        if label is None:
-            reason = "equivalence_requires_same_root_evidence"
+    if first_mate == last_mate:
+        if before_line and before_line.pv[0] == game.moves[ply - 1].uci and loss < 40:
+            label = "best"
+        else:
+            label = loss_band(loss)
     state = "winning" if start >= 1600 else "losing" if start <= 400 else "in_contention"
     return MoveEvidence.model_validate(
         fields
@@ -303,8 +299,6 @@ def compare(
             "expected_loss": loss / 2000,
             "position_state": state,
             "preliminary_classification": label,
-            "verification_status": "unresolved" if reason else "pending",
-            "unresolved_reason": reason,
         }
     )
 
@@ -316,6 +310,8 @@ async def prepare_request(
     configuration = await engines.analysis.standard_configuration(
         item, path, engines.analysis_resources, owner=owner
     )
+    if await disk(engines.analysis_selection) != (item, path):
+        raise AnalysisError("The selected engine changed during standard analysis preparation.")
     return RequestSpec(
         game_id=game_id,
         priority=priority,
