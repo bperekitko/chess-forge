@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Callable
 from pathlib import Path
 from uuid import uuid4
 
@@ -40,7 +41,7 @@ def anyio_backend() -> str:
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("interruption", ["none", "recover", "cancel"])
+@pytest.mark.parametrize("interruption", ["none", "recover", "pause", "cancel"])
 async def test_same_root_revision_and_interrupted_reservation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, interruption: str
 ) -> None:
@@ -55,7 +56,9 @@ async def test_same_root_revision_and_interrupted_reservation(
         }
     )
     queue.store.games.create(game)
-    engines = Engines(EngineStore(engine), tmp_path, RestoreGate(), Releases())
+    gate = RestoreGate()
+    queue.store.gate = gate
+    engines = Engines(EngineStore(engine), tmp_path, gate, Releases())
     worker = Worker(queue, engines, CriticalExecutor(queue.store))
     monkeypatch.setattr(engines, "analysis_selection", lambda: (ENGINE, Path("/unused")))
     monkeypatch.setattr("backend.modules.analysis.worker.thermal_channels", lambda: [])
@@ -64,9 +67,14 @@ async def test_same_root_revision_and_interrupted_reservation(
         return CONFIG
 
     searches: list[tuple[int, str | None]] = []
+    started = asyncio.Event()
 
     async def search(
-        position: Position, *args: object, root_move: str | None = None, **kwargs: object
+        position: Position,
+        *args: object,
+        root_move: str | None = None,
+        record_active_ms: Callable[[int], None] | None = None,
+        **kwargs: object,
     ) -> Result:
         assert position.root_fen == chess.STARTING_FEN
         assert kwargs["expected"] == CONFIG
@@ -78,6 +86,13 @@ async def test_same_root_revision_and_interrupted_reservation(
         assert position.limits.time_ms == 5000 and position.multipv == 1
         assert kwargs["hard_deadline"] is True
         searches.append((depth, root_move))
+        if interruption == "pause" and (depth, root_move) == (22, "e2e4") and not started.is_set():
+            assert record_active_ms is not None
+            started.set()
+            try:
+                await asyncio.Future()
+            finally:
+                record_active_ms(1400)
         score = line(root_move or "d2d4", wins=650 if root_move else 700)
         return result(score.model_copy(update={"depth": depth}))
 
@@ -87,21 +102,38 @@ async def test_same_root_revision_and_interrupted_reservation(
     for _ in range(4):
         await asyncio.wait_for(worker.tick(), 5)
     assert searches == [(22, None)]
-    if interruption != "none":
+    first_evidence = queue.store.read(job.run.id)
+    assert first_evidence is not None
+    (committed_reference,) = [
+        item for item in first_evidence.positions if item.purpose == "critical_reference"
+    ]
+    assert committed_reference.duration_ms == 500
+    if interruption == "pause":
+        tick = asyncio.create_task(worker.tick())
+        await asyncio.wait_for(started.wait(), 5)
+        queue.change(job.run.id, "pause", None)
+        await asyncio.wait_for(tick, 5)
+        paused = queue.get(job.run.id)
+        assert isinstance(paused.checkpoint, dict)
+        assert paused.checkpoint["consumed_ms"] == paused.checkpoint["reserved_ms"] == 1900
+        assert paused.checkpoint["retry"] is True
+        queue.validate_snapshot()
+        await worker.resume(job.run.id)
+    elif interruption in {"recover", "cancel"}:
         lease = uuid4()
         claimed = queue.claim(lease)
         assert claimed is not None and claimed.search_reserved
         queue.validate_snapshot()
         if interruption == "recover":
             queue.recover()
-            await asyncio.wait_for(worker.tick(), 5)
         else:
             queue.change(job.run.id, "cancel", None)
         assert searches == [(22, None)]
-    else:
+    if interruption != "cancel":
         for _ in range(3):
             await asyncio.wait_for(worker.tick(), 5)
-        assert searches == [(22, None), (22, "e2e4"), (24, None), (24, "e2e4")]
+        retries = [(22, "e2e4")] if interruption == "pause" else []
+        assert searches == [(22, None), *retries, (22, "e2e4"), (24, None), (24, "e2e4")]
     job = queue.get(job.run.id)
     assert job.status == ("cancelled" if interruption == "cancel" else "completed")
     queue.validate_snapshot()
@@ -112,16 +144,15 @@ async def test_same_root_revision_and_interrupted_reservation(
     assert move.preliminary_classification == "blunder"
     assert job.run.coverage.moves_eligible == 1
     assert isinstance(job.checkpoint, dict)
-    assert job.checkpoint["reserved_ms"] == (20_000 if interruption == "none" else 10_000)
-    if interruption == "recover":
-        assert move.verification_status == "unresolved"
-        assert move.unresolved_reason == "interrupted_search"
-        forced = next(item for item in evidence.positions if item.id == move.verification_id)
-        assert forced.incomplete_reason == "interrupted_search"
-    elif interruption == "cancel":
+    expected_ms = {"none": 2000, "recover": 7000, "pause": 3400, "cancel": 500}
+    assert job.checkpoint["consumed_ms"] == expected_ms[interruption]
+    assert committed_reference in evidence.positions
+    if interruption == "cancel":
+        assert job.checkpoint["reserved_ms"] == 5500
         assert move.verification_status == "unresolved"
         assert move.unresolved_reason == "job_cancelled"
     else:
+        assert job.checkpoint["reserved_ms"] == expected_ms[interruption]
         assert move.verification_status == "verified"
         assert move.verified_classification == "inaccuracy"
         reference = next(
@@ -142,7 +173,14 @@ async def test_same_root_revision_and_interrupted_reservation(
         )
     with engine.begin() as connection:
         connection.execute(
-            sa.update(queue.jobs).values(checkpoint=job.checkpoint | {"reserved_ms": 0})
+            sa.update(queue.jobs).values(
+                checkpoint=job.checkpoint
+                | {
+                    "consumed_ms": expected_ms[interruption] - 1,
+                    "reserved_ms": (5500 if interruption == "cancel" else expected_ms[interruption])
+                    - 1,
+                }
+            )
         )
     with pytest.raises(AnalysisError, match="disagrees"):
         queue.validate_snapshot()
@@ -199,10 +237,16 @@ def test_candidate_priority_ply_deduplication_and_block_limits(
         candidates=[1],
         preliminary_ids=[uuid4()],
         reserved_ms=GAME_MS - 5000,
+        consumed_ms=GAME_MS - 5000,
         search="alternatives",
-    ).reserve()
-    assert last is not None and last["reserved_ms"] == GAME_MS and last["multipv3"] == 1
-    assert CriticalCheckpoint.model_validate(last, strict=False).reserve() is None
+    ).for_claim(uuid4())
+    assert last.reserved_ms == GAME_MS and last.multipv3 == 1 and last.in_flight
+    recovered = last.for_claim(uuid4())
+    assert recovered.consumed_ms == GAME_MS and not recovered.in_flight
+    assert recovered.charges[-1].estimated
+    assert last.settle(450).reserved_ms == GAME_MS - 4550
+    paused = last.settle(0).for_claim(uuid4())
+    assert paused.in_flight and paused.multipv3 == 1 and paused.reserved_ms == GAME_MS
     engine.dispose()
 
 
@@ -268,3 +312,51 @@ def test_screen_retains_successful_mate() -> None:
     )
     candidate = screen(move, before, after, "d8h4")
     assert candidate is not None and candidate.flags == ("successful_mate",)
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "played", "expected"),
+    [
+        (200, 100, "d2d4", True),
+        (150, 50, "d2d4", True),
+        (100, 0, "d2d4", True),
+        (150, 150, "e2e4", True),
+        (0, 0, "e2e4", False),
+        (500, 400, "d2d4", True),
+        (501, 401, "d2d4", False),
+    ],
+)
+def test_defensive_screening_includes_already_losing_positions(
+    start: int, end: int, played: str, expected: bool
+) -> None:
+    def position(index: int, root: str, wins: int) -> PositionDraft:
+        return PositionDraft(
+            position_index=index,
+            configuration=CONFIG,
+            purpose="standard",
+            requested_depth=18,
+            attained_depth=18,
+            eligibility="eligible",
+            lines=[
+                SearchLine(
+                    rank=1,
+                    pv=[root],
+                    cp=-150,
+                    wins=wins,
+                    draws=0,
+                    losses=1000 - wins,
+                    attained_depth=18,
+                )
+            ],
+        )
+
+    before, after = position(0, "e2e4", start), position(1, "e7e5", end)
+    move = MoveEvidence(
+        ply=1,
+        mover="white",
+        before_id=before.id,
+        after_id=after.id,
+        classification_version="experimental-v1",
+    )
+    candidate = screen(move, before, after, played)
+    assert bool(candidate and "defensive_candidate" in candidate.flags) is expected

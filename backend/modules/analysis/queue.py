@@ -41,6 +41,7 @@ class RequestSpec(RunRequest):
 
 class Work(GameRecord):
     _search_reserved: bool = PrivateAttr(default=False)
+    _active_search_ms: int | None = PrivateAttr(default=None)
     sequence: int
     run: AnalysisRun
     status: Status
@@ -53,6 +54,13 @@ class Work(GameRecord):
     @property
     def search_reserved(self) -> bool:
         return self._search_reserved
+
+    def record_search_time(self, active_ms: int) -> None:
+        self._active_search_ms = active_ms
+
+    @property
+    def active_search_ms(self) -> int | None:
+        return self._active_search_ms
 
 
 class Job(Work):
@@ -353,21 +361,33 @@ class Queue:
             )
             if row is None:
                 return None
-            reserved = None
+            checkpoint = None
             if isinstance(row.checkpoint, dict):
                 run = self.store._run(db, row.run_id)
                 if run is not None and run.methodology_version == METHODOLOGY:
-                    reserved = CriticalCheckpoint.model_validate(
+                    checkpoint = CriticalCheckpoint.model_validate(
                         row.checkpoint, strict=False
-                    ).reserve()
-            updates = {"checkpoint": reserved} if reserved is not None else {}
+                    ).for_claim(lease)
+            updates = {"checkpoint": checkpoint.payload()} if checkpoint is not None else {}
             self._update(db, row.run_id, status="running", lease=lease, reason=None, **updates)
             claimed = self._work(db, self._row(db, row.run_id))
-            if reserved is not None:
-                # Only this lease can execute the reservation. Recovery sees the in-flight marker.
-                claimed = claimed.model_copy(update={"checkpoint": reserved | {"in_flight": False}})
+            if checkpoint is not None and checkpoint.in_flight:
                 claimed._search_reserved = True
             return claimed
+
+    def settle_interruption(self, run_id: UUID, lease: UUID, active_ms: int) -> None:
+        with write_transaction(self.engine) as db:
+            row = (
+                db.execute(self.jobs.select().where(self.jobs.c.run_id == run_id))
+                .mappings()
+                .one_or_none()
+            )
+            if row is None or not isinstance(row.checkpoint, dict):
+                return
+            if row.checkpoint.get("reservation_id") != str(lease):
+                return
+            checkpoint = CriticalCheckpoint.model_validate(row.checkpoint, strict=False)
+            self._update(db, run_id, checkpoint=checkpoint.settle(active_ms).payload())
 
     def owns(self, run_id: UUID, lease: UUID) -> bool:
         with self.engine.connect() as db:
@@ -459,13 +479,52 @@ class Queue:
             item.id: item for item in evidence.critical if item.verification_status == "pending"
         }
         revisions = {item.supersedes_id for item in evidence.critical if item.supersedes_id}
-        consumed = sum(item.purpose.startswith("critical_") for item in positions.values())
-        alternatives = sum(
-            item.purpose == "critical_alternatives" for item in positions.values()
-        ) + (checkpoint.in_flight and checkpoint.search == "alternatives")
+        searches = {
+            item.id: item for item in positions.values() if item.purpose.startswith("critical_")
+        }
+        charged_ids = set()
+        for charge in checkpoint.charges:
+            if charge.ply not in checkpoint.candidates:
+                raise AnalysisError("A critical charge refers to a different candidate.")
+            if charge.position_id is None:
+                if charge.estimated and charge.active_ms != SEARCH_MS:
+                    raise AnalysisError("An unmeasured interruption must retain its reservation.")
+                continue
+            item = searches.get(charge.position_id)
+            if (
+                item is None
+                or item.id in charged_ids
+                or item.purpose != f"critical_{charge.kind}"
+                or item.position_index != charge.ply - 1
+                or item.duration_ms != charge.active_ms
+                or charge.estimated
+            ):
+                raise AnalysisError("A critical charge disagrees with its search evidence.")
+            charged_ids.add(item.id)
+        consumed = (len(searches) - len(charged_ids)) * SEARCH_MS + sum(
+            charge.active_ms for charge in checkpoint.charges
+        )
+        alternative_checks = {
+            (item.position_index + 1, item.purpose)
+            for item in searches.values()
+            if item.purpose in {"critical_alternatives", "critical_deeper_alternatives"}
+        }
+        alternative_checks.update(
+            (charge.ply, f"critical_{charge.kind}")
+            for charge in checkpoint.charges
+            if charge.kind in {"alternatives", "deeper_alternatives"}
+        )
+        if (checkpoint.in_flight or checkpoint.retry) and checkpoint.search in {
+            "alternatives",
+            "deeper_alternatives",
+        }:
+            alternative_checks.add(
+                (checkpoint.candidates[checkpoint.cursor], f"critical_{checkpoint.search}")
+            )
+        alternatives = sum(purpose == "critical_alternatives" for _, purpose in alternative_checks)
         deeper_alternatives = sum(
-            item.purpose == "critical_deeper_alternatives" for item in positions.values()
-        ) + (checkpoint.in_flight and checkpoint.search == "deeper_alternatives")
+            purpose == "critical_deeper_alternatives" for _, purpose in alternative_checks
+        )
         resolved = (
             checkpoint.preliminary_ids
             if job.status in ("failed", "cancelled")
@@ -477,7 +536,7 @@ class Queue:
             or last_standard.position_index != plies
             or set(checkpoint.preliminary_ids) != set(pending)
             or set(resolved) != revisions
-            or checkpoint.reserved_ms != (consumed + checkpoint.in_flight) * SEARCH_MS
+            or checkpoint.reserved_ms != consumed + checkpoint.in_flight * SEARCH_MS
             or checkpoint.multipv3 != alternatives
             or checkpoint.multipv5 != deeper_alternatives
             or (job.status == "completed" and checkpoint.cursor != len(checkpoint.candidates))

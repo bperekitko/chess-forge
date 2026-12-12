@@ -1,5 +1,6 @@
 """The bounded critical phase of the standard analysis job."""
 
+from math import ceil
 from uuid import UUID, uuid4
 
 import chess
@@ -154,6 +155,7 @@ def finish(
         update={
             "cursor": checkpoint.cursor + 1,
             "in_flight": False,
+            "retry": False,
             "search": "reference",
             "evidence": {},
         }
@@ -201,6 +203,7 @@ class CriticalExecutor(StandardExecutor):
                 standard_position=UUID(job.checkpoint),
                 candidates=[item.move.ply for item in selected],
                 preliminary_ids=[item.id for item in pending],
+                consumed_ms=0,
             ).payload(),
             evidence=EvidenceBatch(
                 critical=pending + skipped,
@@ -254,11 +257,7 @@ class CriticalExecutor(StandardExecutor):
         move, candidate, records = await disk(lambda: self._load(job, checkpoint))
         kind = checkpoint.search
         depth = 24 if kind.startswith("deeper_") else 22
-        if (
-            not checkpoint.in_flight
-            and checkpoint.reserved_ms == GAME_MS
-            and not job.search_reserved
-        ):
+        if not job.search_reserved and checkpoint.reserved_ms + SEARCH_MS > GAME_MS:
             deeper = bool("deeper_reference" in records)
             return finish(
                 checkpoint,
@@ -268,7 +267,7 @@ class CriticalExecutor(StandardExecutor):
                 reference=records.get("deeper_reference" if deeper else "reference"),
                 forced=records.get("deeper_played" if deeper else "played"),
             )
-        if not job.search_reserved and not checkpoint.in_flight:
+        if not job.search_reserved:
             raise AnalysisError("Critical search requires a durable reservation.")
 
         assert game.initial_fen is not None
@@ -290,19 +289,6 @@ class CriticalExecutor(StandardExecutor):
             limits=Limits(depth=depth, time_ms=SEARCH_MS),
             multipv=multipv,
         )
-        if checkpoint.in_flight:
-            found = observation(job, position, kind, forced, None, "interrupted_search")
-            records[kind] = found
-            deeper = "deeper_reference" in records
-            return finish(
-                checkpoint,
-                candidate,
-                move,
-                reason="interrupted_search",
-                reference=records.get("deeper_reference" if deeper else "reference"),
-                forced=records.get("deeper_played" if deeper else "played"),
-                position=found,
-            )
         result, reason = None, "missing_score"
         try:
             result = await engines.analysis.run(
@@ -313,12 +299,24 @@ class CriticalExecutor(StandardExecutor):
                 expected=job.run.configuration,
                 root_move=forced,
                 hard_deadline=True,
+                record_active_ms=job.record_search_time,
             )
         except EngineError as error:
             if error.code not in {"search_timeout", "unsupported"}:
                 raise
             reason = error.code
         found = observation(job, position, kind, forced, result, reason)
+        active_ms = job.active_search_ms
+        if active_ms is None:
+            active_ms = (
+                min(SEARCH_MS, ceil(result.duration_seconds * 1000))
+                if result is not None
+                else SEARCH_MS
+                if reason == "search_timeout"
+                else 0
+            )
+        found = found.model_copy(update={"duration_ms": active_ms})
+        checkpoint = checkpoint.settle(active_ms, position_id=found.id)
         records[kind] = found
         return self._decide(
             checkpoint, candidate, move, board, played, records, found, len(game.moves)
@@ -397,7 +395,7 @@ class CriticalExecutor(StandardExecutor):
             or alternative_disagreement
         ):
             reason = "alternative_disagreement"
-        if next_search is not None and checkpoint.reserved_ms < GAME_MS:
+        if next_search is not None and checkpoint.reserved_ms + SEARCH_MS <= GAME_MS:
             resume = checkpoint.model_copy(
                 update={"search": next_search, "evidence": {k: v.id for k, v in records.items()}}
             )
@@ -435,7 +433,7 @@ class CriticalExecutor(StandardExecutor):
         ):
             confirmed.append("defensive_opportunity")
         if (
-            verified.best <= 1000
+            100 < verified.best <= 1000
             and verified.label in {"best", "equivalent"}
             and "one_defense_among_searched_moves" in flags
         ):

@@ -374,6 +374,8 @@ The empty queue poll performs a read-only check without reserving the engine. Th
 
 Targeted regressions cover candidate priority and deduplication, uncertainty and total limits, UCI `searchmoves` with the same legal history, preliminary and verified classification, eligible alternative coverage, interruption, cancellation and staged checkpoint validation.
 
+Review regressions exercise measured completion and timeout charges, reservation settlement on a controlled pause, conservative accounting after crash recovery, and retry of the same uncommitted search while retaining the committed search at that root. They also cover the 180-second ceiling, preservation of a MultiPV slot across retry, restored budget validation and defensive screening on both sides of the 0.20 losing boundary.
+
 ### Native Stockfish experiment
 
 The persistent worker ran with Stockfish 19 Linux x86-64 Universal, SHA-256 `0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19`, and the Eco profile (5 threads, 128 MiB Hash). Each job used a disposable application database, the production analysis executor, and the worker's thermal guard. The rated windows replay five plies from the designated corpus offset, using the FEN at that offset as the job root. The source games cover opening, middlegame and endgame, both player colors, and different screening strata. The [rated corpus](../tools/diagnostics/evidence/rated-corpus.json) identifies the source moves and offsets.

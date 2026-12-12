@@ -73,7 +73,7 @@ def screen(
         flags.append("missed_opportunity")
     if start >= 1600 and end < 1400:
         flags.append("lost_advantage")
-    if 400 < start <= 1000 and (loss >= 200 or (best_played and loss < 40)):
+    if start <= 1000 and (loss >= 200 or (start > 100 and best_played and loss < 40)):
         flags.append("defensive_candidate")
     if flags:
         priority = 0 if "mate_transition" in flags else 1 if loss >= 200 else 2

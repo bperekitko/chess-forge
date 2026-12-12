@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import os
 import sys
+from math import ceil
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -16,6 +17,7 @@ from test_engines import app_client as shared_app_client
 from backend.modules.engines import analysis
 from backend.modules.engines.analysis import Position
 from backend.modules.engines.hardware import MIB, Hardware
+from backend.modules.engines.releases import EngineError
 from backend.modules.engines.store import Installation
 
 app_client = shared_app_client
@@ -219,7 +221,7 @@ async def test_forced_search_uses_uci_searchmoves_at_the_unrestricted_root(
     app_client: tuple[FastAPI, AsyncClient, GitHub], peer: tuple[Path, Path, Path]
 ) -> None:
     app, _, _ = app_client
-    _, trace, _ = peer
+    _, trace, mode = peer
     engines = app.state.engines
     position = Position.model_validate(REQUEST | {"multipv": 1})
     with engines.reserve_analysis() as owner:
@@ -228,7 +230,8 @@ async def test_forced_search_uses_uci_searchmoves_at_the_unrestricted_root(
             item, path, engines.analysis_resources, owner=owner
         )
         for root_move in (None, "e7e5"):
-            await engines.analysis.run(
+            charges: list[int] = []
+            result = await engines.analysis.run(
                 position,
                 engines.analysis_selection,
                 engines.analysis_resources,
@@ -236,12 +239,31 @@ async def test_forced_search_uses_uci_searchmoves_at_the_unrestricted_root(
                 expected=configuration,
                 root_move=root_move,
                 hard_deadline=True,
+                record_active_ms=charges.append,
             )
+            assert charges == [ceil(result.duration_seconds * 1000)]
+            assert 0 < charges[0] <= 200
     commands = trace.read_text().splitlines()
     assert commands.count("position startpos moves e2e4") == 2
     assert commands.count("ucinewgame") == 2
     first, second = [command for command in commands if command.startswith("go ")]
     assert second == first + " searchmoves e7e5"
+    pid = engines.analysis.transport.get_pid()
+    mode.write_text("stall")
+    charges = []
+    with engines.reserve_analysis() as owner, pytest.raises(EngineError) as timeout:
+        await engines.analysis.run(
+            position,
+            engines.analysis_selection,
+            engines.analysis_resources,
+            owner=owner,
+            expected=configuration,
+            hard_deadline=True,
+            record_active_ms=charges.append,
+        )
+    assert timeout.value.code == "search_timeout"
+    assert charges == [200]
+    check_dead(pid)
 
 
 @pytest.mark.anyio

@@ -2,6 +2,7 @@ import asyncio
 import re
 from collections.abc import Callable
 from contextlib import suppress
+from math import ceil
 from pathlib import Path
 from time import monotonic
 from typing import Annotated, Literal, Self
@@ -305,6 +306,7 @@ class Analysis:
         expected: EngineConfiguration | None = None,
         root_move: str | None = None,
         hard_deadline: bool = False,
+        record_active_ms: Callable[[int], None] | None = None,
     ) -> Result:
         self._check_owner(owner)
         if self.busy:
@@ -312,7 +314,9 @@ class Analysis:
         if (root_move is not None or hard_deadline) and expected is None:
             raise EngineError("unsupported", "Critical searches require a frozen configuration.")
         task = asyncio.create_task(
-            self._search(position, selected, resources, expected, root_move, hard_deadline)
+            self._search(
+                position, selected, resources, expected, root_move, hard_deadline, record_active_ms
+            )
             if expected is not None
             else self._search(position, selected, resources)
         )
@@ -388,9 +392,12 @@ class Analysis:
         expected: EngineConfiguration | None = None,
         root_move: str | None = None,
         hard_deadline: bool = False,
+        record_active_ms: Callable[[int], None] | None = None,
     ) -> Result:
         self.error = None
         search: asyncio.Task[list[chess.engine.InfoDict] | chess.engine.InfoDict] | None = None
+        start: float | None = None
+        ended: float | None = None
         try:
             async with asyncio.timeout(UCI_TIMEOUT):
                 item, path = await disk(selected)
@@ -411,9 +418,19 @@ class Analysis:
                 raise EngineError(
                     "unsupported", "The selected engine does not support this MultiPV."
                 )
+            limits = position.limits
+            board = position.board()
+            root_moves = [board.parse_uci(root_move)] if root_move is not None else None
+            if root_moves and (not root_moves[0] or position.multipv != 1):
+                raise EngineError("unsupported", "Invalid forced root search.")
+            limit = chess.engine.Limit(
+                depth=limits.depth,
+                nodes=limits.nodes,
+                time=limits.time_ms / 1000 if limits.time_ms is not None else None,
+            )
+            multipv = position.multipv if option is not None else None
             self.state = "analyzing"
             start = monotonic()
-            limits = position.limits
             async with asyncio.timeout(
                 min(
                     SEARCH_TIMEOUT,
@@ -422,16 +439,6 @@ class Analysis:
                 if limits.time_ms is not None
                 else SEARCH_TIMEOUT
             ):
-                board = position.board()
-                root_moves = [board.parse_uci(root_move)] if root_move is not None else None
-                if root_moves and (not root_moves[0] or position.multipv != 1):
-                    raise EngineError("unsupported", "Invalid forced root search.")
-                limit = chess.engine.Limit(
-                    depth=limits.depth,
-                    nodes=limits.nodes,
-                    time=limits.time_ms / 1000 if limits.time_ms is not None else None,
-                )
-                multipv = position.multipv if option is not None else None
                 search = asyncio.create_task(
                     scored_messages(protocol, board, limit, multipv, root_moves)
                     if expected is not None
@@ -439,6 +446,7 @@ class Analysis:
                 )
                 # Keep python-chess's result future alive until the process exits.
                 infos = await asyncio.shield(search)
+            ended = monotonic()
             if protocol.returncode.done():
                 raise chess.engine.EngineTerminatedError("Engine exited after search.")
             lines = [
@@ -460,10 +468,11 @@ class Analysis:
                 resources=resolved,
                 limits=limits,
                 multipv=position.multipv,
-                duration_seconds=monotonic() - start,
+                duration_seconds=ended - start,
                 lines=lines,
             )
         except asyncio.CancelledError:
+            ended = ended or monotonic()
             await self._stop(graceful=False)
             self.error = Fault(code="cancelled", message="Stockfish analysis was cancelled.")
             raise
@@ -474,6 +483,7 @@ class Analysis:
             OSError,
             RuntimeError,
         ) as error:
+            ended = ended or monotonic()
             if isinstance(error, EngineError):
                 fault = error
             elif isinstance(error, TimeoutError):
@@ -493,5 +503,8 @@ class Analysis:
             self.error = Fault(code=fault.code, message=str(fault))
             raise fault from None
         finally:
+            if record_active_ms is not None and search is not None and start is not None:
+                elapsed = ceil(((ended or monotonic()) - start) * 1000)
+                record_active_ms(min(elapsed, position.limits.time_ms or elapsed))
             if search is not None:
                 await asyncio.gather(search, return_exceptions=True)

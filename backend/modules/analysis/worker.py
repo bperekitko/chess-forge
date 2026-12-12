@@ -127,6 +127,13 @@ class Worker:
                     pause=False,
                 )
             )
+        finally:
+            if job.search_reserved:
+                await disk(
+                    lambda: self.queue.settle_interruption(
+                        identity, lease, job.active_search_ms or 0
+                    )
+                )
 
     @staticmethod
     async def _guard(
