@@ -267,3 +267,7 @@ Stockfish score, bound, native WDL, depth and PV come from one scored UCI messag
 
 
 Revision `0019_standard_pending` restores pending verification for standard v1 comparisons that were previously marked unresolved solely because they awaited same-root mate-transition or equivalence evidence. Existing terminal unresolved reasons and accumulated search evidence are preserved.
+
+## Stage 09.3.5 Critical Position Analysis
+
+The `standard-critical-v1` run retains the final standard position UUID and tracks a separate critical cursor, ordered candidate references, search references and budget counters in the existing job checkpoint. Critical observations use `critical_*` purposes and preserve the unrestricted, forced and alternative searches independently. A completed run can include rejected, skipped and unresolved candidates without changing its standard coverage. Candidate revisions link to their preliminary rows. An existing terminal move decision remains intact when the critical flag supplies additional evidence.

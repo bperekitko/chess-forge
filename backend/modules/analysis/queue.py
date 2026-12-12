@@ -5,13 +5,16 @@ from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
-from pydantic import Field, JsonValue
+from pydantic import Field, JsonValue, PrivateAttr
 
 from backend.database.connection import write_transaction
+from backend.modules.analysis.critical_state import METHODOLOGY, SEARCH_MS, CriticalCheckpoint
 from backend.modules.analysis.models import (
     AnalysisRun,
+    CriticalEvidence,
     EvidenceBatch,
     Lifecycle,
+    MoveVerification,
     RunRequest,
     RunSpec,
     RunSummary,
@@ -37,6 +40,7 @@ class RequestSpec(RunRequest):
 
 
 class Work(GameRecord):
+    _search_reserved: bool = PrivateAttr(default=False)
     sequence: int
     run: AnalysisRun
     status: Status
@@ -45,6 +49,10 @@ class Work(GameRecord):
     checkpoint: JsonValue
     reason: str | None
     updated_at_ms: int
+
+    @property
+    def search_reserved(self) -> bool:
+        return self._search_reserved
 
 
 class Job(Work):
@@ -232,7 +240,7 @@ class Queue:
             ):
                 self._update(db, run_id, status="queued", reason=None, lease=None)
             elif action == "cancel" and row.status in ACTIVE:
-                self._finish(db, view, "cancelled", "Cancelled by user.")
+                self._finish(db, self._work(db, row), "cancelled", "Cancelled by user.")
             elif (action == "retry" and row.status == "failed") or (
                 action == "reanalyze" and row.status in FINAL
             ):
@@ -252,16 +260,49 @@ class Queue:
         status: Literal["failed", "cancelled"],
         reason: str,
     ) -> None:
+        candidates: list[CriticalEvidence] = []
+        verifications: list[MoveVerification] = []
+        if job.run.methodology_version == METHODOLOGY and isinstance(job.checkpoint, dict):
+            checkpoint = CriticalCheckpoint.model_validate(job.checkpoint, strict=False)
+            skipped = set(checkpoint.preliminary_ids[checkpoint.cursor :])
+            evidence = self.store._read_run(db, job.run)
+            moves = {move.ply: move for move in evidence.moves}
+            for candidate in evidence.critical:
+                if candidate.id not in skipped or candidate.move_ply is None:
+                    continue
+                move = moves[candidate.move_ply]
+                outcome = f"job_{status}"
+                candidates.append(
+                    CriticalEvidence.model_validate(
+                        candidate.model_dump()
+                        | {
+                            "id": uuid4(),
+                            "supersedes_id": candidate.id,
+                            "verification_status": "unresolved",
+                            "reason": outcome,
+                        }
+                    )
+                )
+                if move.verification_status == "pending":
+                    verifications.append(
+                        MoveVerification(
+                            ply=move.ply,
+                            verification_status="unresolved",
+                            unresolved_reason=outcome,
+                        )
+                    )
         self.store.apply_in(
             db,
             job.run.id,
             EvidenceBatch(
+                critical=candidates,
+                verifications=verifications,
                 lifecycle=Lifecycle(
                     status=status,
                     completed_at_ms=max(now_ms(), job.run.started_at_ms or job.run.created_at_ms),
                     failure=reason if status == "failed" else None,
                     incomplete_reason=reason,
-                )
+                ),
             ),
         )
         self._update(db, job.run.id, status=status, reason=reason, lease=None)
@@ -312,8 +353,21 @@ class Queue:
             )
             if row is None:
                 return None
-            self._update(db, row.run_id, status="running", lease=lease, reason=None)
-            return self._work(db, self._row(db, row.run_id))
+            reserved = None
+            if isinstance(row.checkpoint, dict):
+                run = self.store._run(db, row.run_id)
+                if run is not None and run.methodology_version == METHODOLOGY:
+                    reserved = CriticalCheckpoint.model_validate(
+                        row.checkpoint, strict=False
+                    ).reserve()
+            updates = {"checkpoint": reserved} if reserved is not None else {}
+            self._update(db, row.run_id, status="running", lease=lease, reason=None, **updates)
+            claimed = self._work(db, self._row(db, row.run_id))
+            if reserved is not None:
+                # Only this lease can execute the reservation. Recovery sees the in-flight marker.
+                claimed = claimed.model_copy(update={"checkpoint": reserved | {"in_flight": False}})
+                claimed._search_reserved = True
+            return claimed
 
     def owns(self, run_id: UUID, lease: UUID) -> bool:
         with self.engine.connect() as db:
@@ -382,3 +436,75 @@ class Queue:
                 )
                 if job.run.status != expected or row.equivalence != digest:
                     raise AnalysisError("Stored job does not match its analysis run.")
+                if job.run.methodology_version != METHODOLOGY:
+                    continue
+                if isinstance(job.checkpoint, dict):
+                    self._validate_critical_checkpoint(db, self._work(db, row))
+                elif (
+                    job.status == "completed"
+                    or job.committed_steps > job.run.coverage.moves_total + 1
+                    or db.scalar(
+                        sa.select(sa.exists().where(self.store.critical.c.run_id == job.run.id))
+                    )
+                ):
+                    raise AnalysisError("The stored critical phase has no checkpoint.")
+
+    def _validate_critical_checkpoint(self, db: sa.Connection, job: Work) -> None:
+        checkpoint = CriticalCheckpoint.model_validate(job.checkpoint, strict=False)
+        evidence = self.store._read_run(db, job.run)
+        plies = evidence.run.coverage.moves_total
+        positions = {item.id: item for item in evidence.positions}
+        last_standard = positions.get(checkpoint.standard_position)
+        pending = {
+            item.id: item for item in evidence.critical if item.verification_status == "pending"
+        }
+        revisions = {item.supersedes_id for item in evidence.critical if item.supersedes_id}
+        consumed = sum(item.purpose.startswith("critical_") for item in positions.values())
+        alternatives = sum(
+            item.purpose == "critical_alternatives" for item in positions.values()
+        ) + (checkpoint.in_flight and checkpoint.search == "alternatives")
+        deeper_alternatives = sum(
+            item.purpose == "critical_deeper_alternatives" for item in positions.values()
+        ) + (checkpoint.in_flight and checkpoint.search == "deeper_alternatives")
+        resolved = (
+            checkpoint.preliminary_ids
+            if job.status in ("failed", "cancelled")
+            else checkpoint.preliminary_ids[: checkpoint.cursor]
+        )
+        if (
+            last_standard is None
+            or last_standard.purpose != "standard"
+            or last_standard.position_index != plies
+            or set(checkpoint.preliminary_ids) != set(pending)
+            or set(resolved) != revisions
+            or checkpoint.reserved_ms != (consumed + checkpoint.in_flight) * SEARCH_MS
+            or checkpoint.multipv3 != alternatives
+            or checkpoint.multipv5 != deeper_alternatives
+            or (job.status == "completed" and checkpoint.cursor != len(checkpoint.candidates))
+        ):
+            raise AnalysisError("Stored critical checkpoint disagrees with analysis evidence.")
+        blocks = (plies + 79) // 80
+        if alternatives > 4 * blocks or deeper_alternatives > 2 * blocks:
+            raise AnalysisError("Stored critical checkpoint exceeds its MultiPV budget.")
+        blocks_used: dict[int, list[str]] = {}
+        for ply, identity in zip(checkpoint.candidates, checkpoint.preliminary_ids, strict=True):
+            candidate = pending[identity]
+            if candidate.move_ply != ply or not 1 <= ply <= plies:
+                raise AnalysisError("Stored critical checkpoint refers to a different source ply.")
+            blocks_used.setdefault((ply - 1) // 80, []).append(candidate.provenance)
+        if any(
+            len(flags) > 12 or sum(value.startswith("unstable") for value in flags) > 4
+            for flags in blocks_used.values()
+        ):
+            raise AnalysisError("Stored critical checkpoint exceeds its candidate budget.")
+        for kind, identity in checkpoint.evidence.items():
+            item = positions.get(identity)
+            if (
+                item is None
+                or item.purpose != f"critical_{kind}"
+                or item.position_index != checkpoint.candidates[checkpoint.cursor] - 1
+                or item.configuration != job.run.configuration
+            ):
+                raise AnalysisError(
+                    "Stored critical checkpoint refers to different search evidence."
+                )

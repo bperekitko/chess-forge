@@ -6,6 +6,7 @@ from uuid import UUID
 
 import chess
 
+from backend.modules.analysis.critical_state import METHODOLOGY
 from backend.modules.analysis.models import (
     AnalysisRun,
     Classification,
@@ -65,7 +66,9 @@ def phase(board: chess.Board) -> Phase:
     return "middlegame"
 
 
-def scored_line(board: chess.Board, line: Line) -> tuple[SearchLine, str | None]:
+def scored_line(
+    board: chess.Board, line: Line, requested_depth: int = STANDARD_DEPTH, *, rank: int = 1
+) -> tuple[SearchLine, str | None]:
     variation = board.copy(stack=False)
     pv: list[str] = []
     for uci in line.pv or []:
@@ -94,10 +97,10 @@ def scored_line(board: chess.Board, line: Line) -> tuple[SearchLine, str | None]
         reason = "score_bound"
     elif wins is None:
         reason = "missing_or_invalid_native_wdl"
-    elif line.depth is None or line.depth < STANDARD_DEPTH:
+    elif line.depth is None or line.depth < requested_depth:
         reason = "depth_shortfall"
     return SearchLine(
-        rank=1,
+        rank=rank,
         pv=pv,
         cp=cp,
         mate=mate,
@@ -320,7 +323,7 @@ async def prepare_request(
         engine_sha256=item.sha256,
         configuration=configuration,
         search=LIMITS,
-        **POLICIES,
+        **(POLICIES | {"methodology_version": METHODOLOGY}),
     )
 
 
@@ -342,8 +345,13 @@ class StandardExecutor:
     async def configuration(
         self, spec: RunSpec, engines: Engines, owner: object
     ) -> EngineConfiguration:
-        if spec.search != LIMITS or any(
-            getattr(spec, key) != value for key, value in POLICIES.items()
+        if (
+            spec.search != LIMITS
+            or spec.methodology_version not in (POLICIES["methodology_version"], METHODOLOGY)
+            or any(
+                getattr(spec, key) != POLICIES[key]
+                for key in ("evaluation_version", "classification_version")
+            )
         ):
             raise AnalysisError("The run does not use experimental standard policy v1.")
         item, path = await disk(lambda: self._selected(spec, engines))

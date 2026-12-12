@@ -348,6 +348,10 @@ The existing job and evidence APIs report processing, eligible coverage and reas
 
 Chess.com source PGN clock annotations are preserved as observations. The importer can also preserve an explicit elapsed-time annotation when provided. Standard analysis leaves derived thinking time unavailable for Chess.com because the source data used here do not establish, per ply, increment credit, clock start and stop behavior, or the absence of adjustments and lag effects. A time-control header and successive clock readings alone are insufficient. The same conservative rule applies to other sources outside the validated Lichess Swiss case.
 
+#### 09.3.5 — Critical Position Analysis
+
+New requests to the standard endpoint continue into critical verification after the standard phase. Job details expose the critical checkpoint. Run evidence includes the initial candidate signals, linked same-root searches, alternative coverage and decisions with reasons for exclusions or unresolved outcomes. Earlier runs and standard-only jobs retain their original scope. See the [policy and budget](ANALYSIS_SPECIFICATION.md#critical-candidates-and-verification).
+
 ### 09.4 — Game Explorer
 
 - **Objective** — Let users find their games and inspect move-level evidence within Analysis.

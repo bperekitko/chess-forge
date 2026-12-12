@@ -32,8 +32,8 @@ from backend.core.restore_gate import RestoreGate, RestoreMiddleware
 from backend.core.security import local_requests_only
 from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database
+from backend.modules.analysis.critical import CriticalExecutor
 from backend.modules.analysis.queue import Queue
-from backend.modules.analysis.standard import StandardExecutor
 from backend.modules.analysis.store import AnalysisStore
 from backend.modules.analysis.worker import Executor, Worker
 from backend.modules.backup.archive import APP_VERSION
@@ -151,7 +151,7 @@ def create_app(
             queue = Queue(app.state.analysis_store)
             queue.recover()
             executor = (
-                StandardExecutor(queue.store)
+                CriticalExecutor(queue.store)
                 if analysis_executor == "standard"
                 else analysis_executor
             )

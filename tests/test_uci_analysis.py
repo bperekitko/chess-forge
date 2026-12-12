@@ -215,6 +215,36 @@ async def test_reuse_scores_limits_and_fingerprint(
 
 
 @pytest.mark.anyio
+async def test_forced_search_uses_uci_searchmoves_at_the_unrestricted_root(
+    app_client: tuple[FastAPI, AsyncClient, GitHub], peer: tuple[Path, Path, Path]
+) -> None:
+    app, _, _ = app_client
+    _, trace, _ = peer
+    engines = app.state.engines
+    position = Position.model_validate(REQUEST | {"multipv": 1})
+    with engines.reserve_analysis() as owner:
+        item, path = engines.analysis_selection()
+        configuration = await engines.analysis.standard_configuration(
+            item, path, engines.analysis_resources, owner=owner
+        )
+        for root_move in (None, "e7e5"):
+            await engines.analysis.run(
+                position,
+                engines.analysis_selection,
+                engines.analysis_resources,
+                owner=owner,
+                expected=configuration,
+                root_move=root_move,
+                hard_deadline=True,
+            )
+    commands = trace.read_text().splitlines()
+    assert commands.count("position startpos moves e2e4") == 2
+    assert commands.count("ucinewgame") == 2
+    first, second = [command for command in commands if command.startswith("go ")]
+    assert second == first + " searchmoves e7e5"
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("output", ["empty", "unscored"])
 @pytest.mark.parametrize("multipv", [1, 2])
 async def test_analysis_rejects_missing_evaluation(

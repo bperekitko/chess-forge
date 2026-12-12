@@ -164,10 +164,13 @@ async def scored_messages(
     board: chess.Board,
     limits: chess.engine.Limit,
     multipv: int | None,
+    root_moves: list[chess.Move] | None = None,
 ) -> list[chess.engine.InfoDict]:
     """Keep the last scored UCI message per rank without merging partial updates."""
     scored: dict[int, chess.engine.InfoDict] = {}
-    with await protocol.analysis(board, limits, multipv=multipv, game=object()) as stream:
+    with await protocol.analysis(
+        board, limits, multipv=multipv, game=object(), root_moves=root_moves
+    ) as stream:
         try:
             async with asyncio.timeout(limits.time):
                 async for message in stream:
@@ -300,12 +303,16 @@ class Analysis:
         *,
         owner: object | None = None,
         expected: EngineConfiguration | None = None,
+        root_move: str | None = None,
+        hard_deadline: bool = False,
     ) -> Result:
         self._check_owner(owner)
         if self.busy:
             raise EngineError("busy", "Another Stockfish analysis is in progress.")
+        if (root_move is not None or hard_deadline) and expected is None:
+            raise EngineError("unsupported", "Critical searches require a frozen configuration.")
         task = asyncio.create_task(
-            self._search(position, selected, resources, expected)
+            self._search(position, selected, resources, expected, root_move, hard_deadline)
             if expected is not None
             else self._search(position, selected, resources)
         )
@@ -379,6 +386,8 @@ class Analysis:
         selected: Callable[[], tuple[Installation, Path]],
         resources: Callable[[], tuple[Settings, Hardware]],
         expected: EngineConfiguration | None = None,
+        root_move: str | None = None,
+        hard_deadline: bool = False,
     ) -> Result:
         self.error = None
         search: asyncio.Task[list[chess.engine.InfoDict] | chess.engine.InfoDict] | None = None
@@ -406,11 +415,17 @@ class Analysis:
             start = monotonic()
             limits = position.limits
             async with asyncio.timeout(
-                min(SEARCH_TIMEOUT, limits.time_ms / 1000 + (2 if expected else 5))
+                min(
+                    SEARCH_TIMEOUT,
+                    limits.time_ms / 1000 + (0 if hard_deadline else 2 if expected else 5),
+                )
                 if limits.time_ms is not None
                 else SEARCH_TIMEOUT
             ):
                 board = position.board()
+                root_moves = [board.parse_uci(root_move)] if root_move is not None else None
+                if root_moves and (not root_moves[0] or position.multipv != 1):
+                    raise EngineError("unsupported", "Invalid forced root search.")
                 limit = chess.engine.Limit(
                     depth=limits.depth,
                     nodes=limits.nodes,
@@ -418,7 +433,7 @@ class Analysis:
                 )
                 multipv = position.multipv if option is not None else None
                 search = asyncio.create_task(
-                    scored_messages(protocol, board, limit, multipv)
+                    scored_messages(protocol, board, limit, multipv, root_moves)
                     if expected is not None
                     else protocol.analyse(board, limit, multipv=multipv, game=object())
                 )

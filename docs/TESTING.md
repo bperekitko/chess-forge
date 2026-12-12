@@ -369,3 +369,32 @@ A disposable local database ran the 33-ply Opera Game through the standard HTTP 
 Review regressions exercise pending same-root comparisons and the targeted migration of stored statuses. Paused engine preparation tests verify that restore waits for admission to drain, rejects fresh requests during the drain, and prevents insertion after a restore starts or the source history changes.
 
 The empty queue poll performs a read-only check without reserving the engine. The UCI API line omits native WDL when the search yields no WDL.
+
+## Stage 09.3.5 Critical Position Analysis
+
+Targeted regressions cover candidate priority and deduplication, uncertainty and total limits, UCI `searchmoves` with the same legal history, preliminary and verified classification, eligible alternative coverage, interruption, cancellation and staged checkpoint validation.
+
+### Native Stockfish experiment
+
+The persistent worker ran with Stockfish 19 Linux x86-64 Universal, SHA-256 `0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19`, and the Eco profile (5 threads, 128 MiB Hash). Each job used a disposable application database, the production analysis executor, and the worker's thermal guard. The rated windows replay five plies from the designated corpus offset, using the FEN at that offset as the job root. The source games cover opening, middlegame and endgame, both player colors, and different screening strata. The [rated corpus](../tools/diagnostics/evidence/rated-corpus.json) identifies the source moves and offsets.
+
+Eleven rated windows and one complete four-ply Fool's Mate finished in 263.949 s in total. Median job duration was 25.894 s, with a range of 2.254–46.537 s. The jobs covered 59 plies and produced 71 eligible standard positions out of 71 and 113 eligible critical searches out of 120. Searches with recorded elapsed time totaled 169.362 s. The largest per-job reservation was 100 s and the peak observed temperature was 97 °C.
+
+There were 37 candidates. The worker verified 26, left 10 unresolved after attempted verification, and excluded one uncertainty-only candidate under the candidate cap. Of the 22 verified comparisons with a preliminary label, 17 agreed and five changed. Four verified comparisons supplied a label where screening had supplied none. The unresolved outcomes were four depth disagreements, three incomplete alternative searches, two incomplete same-root pairs and one alternative disagreement. The sampled jobs did not reach the 180-second cap.
+
+| Game | Source ply offset | Job s | Eligible standard | Eligible critical | Label agreement | Changed + added | Unresolved | Budget exclusions | Peak °C |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [muQwwwa1](https://lichess.org/muQwwwa1) | 12 | 8.151 | 6/6 | 4/4 | 0/0 | 0 + 0 | 1 | 0 | 96 |
+| [NBDMU1a9](https://lichess.org/NBDMU1a9) | 11 | 4.155 | 6/6 | 2/2 | 1/1 | 0 + 0 | 0 | 0 | 96 |
+| [7xY8Z9gg](https://lichess.org/7xY8Z9gg) | 16 | 25.727 | 6/6 | 5/6 | 1/1 | 0 + 0 | 1 | 0 | 96 |
+| [CWw4VYUY](https://lichess.org/CWw4VYUY) | 13 | 28.754 | 6/6 | 14/14 | 3/4 | 1 + 0 | 0 | 0 | 96 |
+| [70S7Qghx](https://lichess.org/70S7Qghx) | 16 | 26.061 | 6/6 | 14/14 | 3/4 | 1 + 0 | 0 | 0 | 96 |
+| [PyrstHVP](https://lichess.org/PyrstHVP) | 29 | 46.537 | 6/6 | 13/14 | 1/1 | 0 + 1 | 2 | 0 | 97 |
+| [fFtQuNNs](https://lichess.org/fFtQuNNs) | 34 | 17.327 | 6/6 | 9/9 | 2/2 | 0 + 0 | 1 | 0 | 96 |
+| [SHMT1tEw](https://lichess.org/SHMT1tEw) | 75 | 28.271 | 6/6 | 9/12 | 0/0 | 0 + 2 | 2 | 1 | 96 |
+| [DG0kLeD4](https://lichess.org/DG0kLeD4) | 64 | 27.134 | 6/6 | 15/16 | 2/4 | 2 + 0 | 1 | 0 | 96 |
+| [WRr7FfhO](https://lichess.org/WRr7FfhO) | 13 | 38.518 | 6/6 | 19/20 | 2/3 | 1 + 0 | 2 | 0 | 96 |
+| [Izd5yBQC](https://lichess.org/Izd5yBQC) | 11 | 2.254 | 6/6 | 0/0 | 0/0 | 0 + 0 | 0 | 0 | 96 |
+| Fool's Mate | 0 | 11.060 | 5/5 | 9/9 | 2/2 | 0 + 1 | 0 | 0 | 96 |
+
+Duration covers both phases. Agreement uses only moves with both a preliminary and a verified classification. Denominators of zero indicate that the window supplied no such pair. The ten initial rated windows were measured immediately before the final mate-direction and alternative-exclusion reporting refinements. The draw window and Fool's Mate used the final checks. These experimental results describe selected positions on one host. The five-ply windows reset the pre-window repetition history and cannot estimate full-game prevalence, throughput, or definitive policy accuracy.

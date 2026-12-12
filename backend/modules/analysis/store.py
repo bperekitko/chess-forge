@@ -570,6 +570,43 @@ class AnalysisStore:
                 raise AnalysisError("The checkpoint position does not exist.")
             return rows[0]
 
+    def critical_input(
+        self, run_id: UUID, ply: int, candidate_id: UUID
+    ) -> tuple[MoveEvidence, CriticalEvidence]:
+        with self.engine.connect() as connection:
+            move = (
+                connection.execute(
+                    sa.select(
+                        *(
+                            c
+                            for c in self.moves.c
+                            if c.name not in {"run_id", "game_id", "before_index"}
+                        )
+                    ).where(self.moves.c.run_id == run_id, self.moves.c.ply == ply)
+                )
+                .mappings()
+                .one_or_none()
+            )
+            candidate = (
+                connection.execute(
+                    sa.select(*(c for c in self.critical.c if c.name != "run_id")).where(
+                        self.critical.c.run_id == run_id,
+                        self.critical.c.id == candidate_id,
+                        self.critical.c.move_ply == ply,
+                        self.critical.c.verification_status == "pending",
+                    )
+                )
+                .mappings()
+                .one_or_none()
+            )
+            if move is None or candidate is None:
+                raise AnalysisError(
+                    "The critical checkpoint does not identify a pending candidate."
+                )
+            return MoveEvidence.model_validate(dict(move)), CriticalEvidence.model_validate(
+                dict(candidate)
+            )
+
     def _read_run(self, connection: sa.Connection, run: AnalysisRun) -> RunEvidence:
         movements = (
             sa.select(
