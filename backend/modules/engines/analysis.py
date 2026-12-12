@@ -94,7 +94,9 @@ class Line(BaseModel):
     nodes: int | None
     nps: int | None
     engine_time_seconds: float | None
-    native_wdl: tuple[int, int, int] | None = None
+    native_wdl: tuple[int, int, int] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 def line_from_info(index: int, info: chess.engine.InfoDict) -> Line:

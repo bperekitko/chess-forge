@@ -221,6 +221,17 @@ async def test_worker_exclusivity_cancellation_restore_and_thermal(
         )
         queue = app.state.analysis_worker.queue
         worker = Worker(queue, engines, executor)
+        has_queued_work = queue.has_queued_work
+
+        def check_idle_poll() -> bool:
+            assert not engines.operation_busy
+            return has_queued_work()
+
+        with monkeypatch.context() as patch:
+            patch.setattr(queue, "has_queued_work", check_idle_poll)
+            patch.setattr(queue, "claim", lambda _: pytest.fail("Empty queue attempted a claim"))
+            await worker.tick()
+
         job = queue.enqueue([request(game)])[0]
         engines.configuring = True
         await worker.tick()

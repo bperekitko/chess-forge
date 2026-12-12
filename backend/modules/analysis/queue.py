@@ -283,6 +283,13 @@ class Queue:
         with write_transaction(self.engine) as db:
             self._requeue_running(db, "interrupted")
 
+    def has_queued_work(self) -> bool:
+        with self.engine.connect() as db:
+            return bool(
+                not self._paused(db)
+                and db.scalar(sa.select(sa.exists().where(self.jobs.c.status == "queued")))
+            )
+
     def claim(self, lease: UUID) -> Work | None:
         with write_transaction(self.engine) as db:
             cols = self.jobs.c

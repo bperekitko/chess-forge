@@ -141,12 +141,20 @@ class Worker:
         if self.executor is None or self.engines.operation_busy or self.engines.analysis.busy:
             return
         async with self.engines.gate.enter() as granted:
-            if granted:
-                with self.engines.reserve_analysis() as owner:
-                    lease = uuid4()
-                    job = await disk(lambda: self.queue.claim(lease))
-                    if job is not None:
-                        await self._execute(job, lease, owner)
+            if not granted or not await disk(self.queue.has_queued_work):
+                return
+            # Another operation may have started while checking for queued work.
+            if (
+                self.engines.gate.restoring
+                or self.engines.operation_busy
+                or self.engines.analysis.busy
+            ):
+                return
+            with self.engines.reserve_analysis() as owner:
+                lease = uuid4()
+                job = await disk(lambda: self.queue.claim(lease))
+                if job is not None:
+                    await self._execute(job, lease, owner)
 
     async def serve(self) -> None:
         while True:
