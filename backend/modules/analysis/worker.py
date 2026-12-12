@@ -1,4 +1,4 @@
-"""Single asynchronous consumer. No production executor is installed in Stage 09.3.3."""
+"""Single asynchronous consumer for bounded analysis steps."""
 
 import asyncio
 import logging
@@ -7,7 +7,7 @@ from typing import Any, Protocol
 from uuid import UUID, uuid4
 
 from backend.modules.analysis.models import EngineConfiguration, RunSpec
-from backend.modules.analysis.queue import Job, Queue, Step
+from backend.modules.analysis.queue import Job, Queue, Step, Work
 from backend.modules.analysis.store import AnalysisError
 from backend.modules.engines.hardware import thermal_channels
 from backend.modules.engines.io import disk
@@ -27,7 +27,7 @@ class Executor(Protocol):
         """Return effective settings without running a search."""
         ...
 
-    async def step(self, job: Job, engines: Engines, owner: object) -> Step:
+    async def step(self, job: Work, engines: Engines, owner: object) -> Step:
         """Execute one bounded unit from the last committed checkpoint.
 
         Cancellation must drain any owned engine work before returning.
@@ -41,7 +41,7 @@ class Worker:
         self.engines = engines
         self.executor = executor
 
-    async def _compatible(self, job: Job, owner: object) -> None:
+    async def _compatible(self, job: Work, owner: object) -> None:
         if self.executor is None:
             raise AnalysisError("No analysis executor is installed.")
         selected, _ = await disk(self.engines.analysis_selection)
@@ -74,14 +74,12 @@ class Worker:
                     lambda: self.queue.change(run_id, "resume", None, approved=candidate)
                 )
 
-    async def _execute(self, job: Job, lease: UUID, owner: object) -> None:
+    async def _execute(self, job: Work, lease: UUID, owner: object) -> None:
         executor = self.executor
         assert executor is not None
         identity = job.run.id
 
         async def step() -> Step:
-            if self.engines.analysis.protocol is not None:
-                await self.engines.analysis.stop(owner=owner)
             await self._compatible(job, owner)
             return await executor.step(job, self.engines, owner)
 

@@ -15,7 +15,7 @@ from backend.app import create_app
 from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database
 from backend.modules.analysis.models import EngineConfiguration, EvidenceBatch, RunSpec
-from backend.modules.analysis.queue import Job, Queue, RequestSpec, Step
+from backend.modules.analysis.queue import Queue, RequestSpec, Step, Work
 from backend.modules.analysis.store import AnalysisError, AnalysisStore
 from backend.modules.analysis.worker import Worker
 from backend.modules.backup.service import BackupService
@@ -133,7 +133,7 @@ async def test_local_api_and_additive_migration(tmp_path: Path) -> None:
     games.create(game)
     independent = AnalysisStore(games).create_run(spec(game))
     engine.dispose()
-    app = create_app(path)
+    app = create_app(path, analysis_executor=None)
     url = "/api/analysis/jobs"
     async with (
         app.router.lifespan_context(app),
@@ -185,7 +185,7 @@ class DeterministicExecutor:
             )
         )
 
-    async def step(self, job: Job, engines: Engines, owner: object) -> Step:
+    async def step(self, job: Work, engines: Engines, owner: object) -> Step:
         self.started.set()
         await self.release.wait()
         return Step(checkpoint=job.committed_steps + 1, completed=True)
@@ -199,7 +199,7 @@ async def test_worker_exclusivity_cancellation_restore_and_thermal(
     path = tmp_path / "live.sqlite3"
     engine, queue, game = setup_database(path)
     engine.dispose()
-    app = create_app(path)
+    app = create_app(path, analysis_executor=None)
     executor = DeterministicExecutor()
     sensor = tmp_path / "temp"
     sensor.write_text("40000")
@@ -301,7 +301,7 @@ async def test_resume_rejects_restore_and_same_timestamp_mutations(
     path = tmp_path / "resume.sqlite3"
     engine, queue, game = setup_database(path)
     engine.dispose()
-    app = create_app(path)
+    app = create_app(path, analysis_executor=None)
     async with app.router.lifespan_context(app):
         engines = app.state.engines
         queue = app.state.analysis_worker.queue
@@ -313,7 +313,7 @@ async def test_resume_rejects_restore_and_same_timestamp_mutations(
         validating = asyncio.Event()
         validated = asyncio.Event()
 
-        async def compatible(job: Job, owner: object) -> None:
+        async def compatible(job: Work, owner: object) -> None:
             validating.set()
             await validated.wait()
 
@@ -355,7 +355,7 @@ async def test_queue_executor_can_search_and_competing_operations_are_rejected(
     path = tmp_path / "owner.sqlite3"
     engine, queue, game = setup_database(path)
     engine.dispose()
-    app = create_app(path)
+    app = create_app(path, analysis_executor=None)
     position = Position(fen=STARTING_FEN, limits=Limits(depth=1))
     result = Result.model_construct()
     searching = asyncio.Event()
@@ -367,7 +367,7 @@ async def test_queue_executor_can_search_and_competing_operations_are_rejected(
         return result
 
     class SearchExecutor(DeterministicExecutor):
-        async def step(self, job: Job, engines: Engines, owner: object) -> Step:
+        async def step(self, job: Work, engines: Engines, owner: object) -> Step:
             assert (
                 await engines.analysis.run(
                     position, engines.analysis_selection, engines.analysis_resources, owner=owner

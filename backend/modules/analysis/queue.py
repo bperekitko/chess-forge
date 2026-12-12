@@ -9,6 +9,7 @@ from pydantic import Field, JsonValue
 
 from backend.database.connection import write_transaction
 from backend.modules.analysis.models import (
+    AnalysisRun,
     EvidenceBatch,
     Lifecycle,
     RunRequest,
@@ -35,15 +36,19 @@ class RequestSpec(RunRequest):
     priority: Priority = 0
 
 
-class Job(GameRecord):
+class Work(GameRecord):
     sequence: int
-    run: RunSummary
+    run: AnalysisRun
     status: Status
     priority: Priority
     committed_steps: int
     checkpoint: JsonValue
     reason: str | None
     updated_at_ms: int
+
+
+class Job(Work):
+    run: RunSummary
 
 
 class QueueStatus(GameRecord):
@@ -97,13 +102,17 @@ class Queue:
             return self._status(db)
 
     def _view(self, db: sa.Connection, row: sa.RowMapping) -> Job:
+        work = self._work(db, row)
+        return Job.model_validate(work.model_dump() | {"run": self.store._summary(db, work.run)})
+
+    def _work(self, db: sa.Connection, row: sa.RowMapping) -> Work:
         run = self.store._run(db, row.run_id)
         if run is None:
             raise AnalysisError("The job run is missing.")
-        return Job.model_validate(
+        return Work.model_validate(
             {
-                **{key: row[key] for key in Job.model_fields if key != "run"},
-                "run": self.store._summary(db, run),
+                **{key: row[key] for key in Work.model_fields if key != "run"},
+                "run": run,
             }
         )
 
@@ -217,11 +226,11 @@ class Queue:
     def _finish(
         self,
         db: sa.Connection,
-        job: Job,
+        job: Work,
         status: Literal["failed", "cancelled"],
         reason: str,
     ) -> None:
-        self.store.append_in(
+        self.store.apply_in(
             db,
             job.run.id,
             EvidenceBatch(
@@ -252,7 +261,7 @@ class Queue:
         with write_transaction(self.engine) as db:
             self._requeue_running(db, "interrupted")
 
-    def claim(self, lease: UUID) -> Job | None:
+    def claim(self, lease: UUID) -> Work | None:
         with write_transaction(self.engine) as db:
             cols = self.jobs.c
             if self._paused(db) or db.scalar(
@@ -275,7 +284,7 @@ class Queue:
             if row is None:
                 return None
             self._update(db, row.run_id, status="running", lease=lease, reason=None)
-            return self._view(db, self._row(db, row.run_id))
+            return self._work(db, self._row(db, row.run_id))
 
     def owns(self, run_id: UUID, lease: UUID) -> bool:
         with self.engine.connect() as db:
@@ -300,7 +309,7 @@ class Queue:
                 return
             if step.evidence.lifecycle is not None:
                 raise AnalysisError("The queue owns the run lifecycle.")
-            job = self._view(db, row)
+            job = self._work(db, row)
             started = job.run.started_at_ms or max(now_ms(), job.run.created_at_ms)
             lifecycle = Lifecycle(started_at_ms=started)
             if step.completed:
@@ -309,7 +318,7 @@ class Queue:
                     started_at_ms=started,
                     completed_at_ms=max(now_ms(), started),
                 )
-            self.store.append_in(
+            self.store.apply_in(
                 db, run_id, step.evidence.model_copy(update={"lifecycle": lifecycle})
             )
             self._update(
@@ -329,7 +338,7 @@ class Queue:
             if pause:
                 self._update(db, run_id, status="paused", reason=reason, lease=None)
             else:
-                self._finish(db, self._view(db, row), "failed", reason)
+                self._finish(db, self._work(db, row), "failed", reason)
 
     def validate_snapshot(self) -> None:
         with self.engine.connect() as db:

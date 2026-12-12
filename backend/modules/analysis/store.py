@@ -479,6 +479,11 @@ class AnalysisStore:
     def append_in(
         self, connection: sa.Connection, run_id: UUID, batch: EvidenceBatch
     ) -> RunSummary:
+        return self._summary(connection, self.apply_in(connection, run_id, batch))
+
+    def apply_in(
+        self, connection: sa.Connection, run_id: UUID, batch: EvidenceBatch
+    ) -> AnalysisRun:
         batch = EvidenceBatch.model_validate(batch.model_dump())
         if any(record.legacy_claims is not None for record in batch.moves) or any(
             record.legacy_claims is not None for record in batch.critical
@@ -516,7 +521,7 @@ class AnalysisStore:
                 values["started_at_ms"] = run.started_at_ms
             run = AnalysisRun.model_validate(run.model_dump() | values)
             connection.execute(self.runs.update().where(self.runs.c.id == run.id).values(**values))
-        return self._summary(connection, run)
+        return run
 
     def update_lifecycle(self, run_id: UUID, lifecycle: Lifecycle) -> RunSummary:
         return self.append(run_id, EvidenceBatch(lifecycle=lifecycle))
@@ -544,6 +549,16 @@ class AnalysisStore:
         return [
             PositionEvidence.model_validate(dict(row) | {"lines": lines[row["id"]]}) for row in rows
         ]
+
+    def position(self, run_id: UUID, position_id: UUID) -> PositionEvidence:
+        with self.engine.connect() as connection:
+            rows = self._read_positions(
+                connection,
+                (self.positions.c.run_id == run_id) & (self.positions.c.id == position_id),
+            )
+            if not rows:
+                raise AnalysisError("The checkpoint position does not exist.")
+            return rows[0]
 
     def _read_run(self, connection: sa.Connection, run: AnalysisRun) -> RunEvidence:
         movements = (

@@ -3,6 +3,7 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Literal
 from uuid import uuid4
 
 from anyio import to_thread
@@ -32,6 +33,7 @@ from backend.core.security import local_requests_only
 from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database
 from backend.modules.analysis.queue import Queue
+from backend.modules.analysis.standard import StandardExecutor
 from backend.modules.analysis.store import AnalysisStore
 from backend.modules.analysis.worker import Executor, Worker
 from backend.modules.backup.archive import APP_VERSION
@@ -114,7 +116,7 @@ def create_app(
     port: int = DEFAULT_PORT,
     frontend: Path | None = None,
     *,
-    analysis_executor: Executor | None = None,
+    analysis_executor: Executor | Literal["standard"] | None = "standard",
 ) -> FastAPI:
     engine = create_database_engine(database)
     gate = RestoreGate()
@@ -148,7 +150,12 @@ def create_app(
             app.state.engines = engines
             queue = Queue(app.state.analysis_store)
             queue.recover()
-            worker = Worker(queue, engines, analysis_executor)
+            executor = (
+                StandardExecutor(queue.store)
+                if analysis_executor == "standard"
+                else analysis_executor
+            )
+            worker = Worker(queue, engines, executor)
             app.state.analysis_worker = worker
             chess_com = ChessCom(ChessComRepository(games, profiles), ChessComClient(), gate)
             app.state.chess_com = chess_com

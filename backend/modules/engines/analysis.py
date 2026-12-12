@@ -10,6 +10,7 @@ import chess
 import chess.engine
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from backend.modules.analysis.models import EngineConfiguration
 from backend.modules.engines.binary import UCI_TIMEOUT, Probe, kill_group
 from backend.modules.engines.hardware import Hardware
 from backend.modules.engines.io import disk
@@ -93,6 +94,7 @@ class Line(BaseModel):
     nodes: int | None
     nps: int | None
     engine_time_seconds: float | None
+    native_wdl: tuple[int, int, int] | None = None
 
 
 def line_from_info(index: int, info: chess.engine.InfoDict) -> Line:
@@ -105,6 +107,8 @@ def line_from_info(index: int, info: chess.engine.InfoDict) -> Line:
     white = score.white() if score is not None else None
     pv = info.get("pv")
     mate = white.mate() if white is not None else None
+    wdl = info.get("wdl")
+    white_wdl = wdl.white() if wdl is not None else None
     return Line(
         multipv=info.get("multipv", index),
         centipawns=white.score() if white is not None else None,
@@ -121,6 +125,9 @@ def line_from_info(index: int, info: chess.engine.InfoDict) -> Line:
         nodes=info.get("nodes"),
         nps=info.get("nps"),
         engine_time_seconds=info.get("time"),
+        native_wdl=(
+            (white_wdl.wins, white_wdl.draws, white_wdl.losses) if white_wdl is not None else None
+        ),
     )
 
 
@@ -148,6 +155,68 @@ class Diagnostics(BaseModel):
 
 class SearchProtocol(Probe):
     output_limit = 16 * 1024**2
+
+
+async def scored_messages(
+    protocol: SearchProtocol,
+    board: chess.Board,
+    limits: chess.engine.Limit,
+    multipv: int | None,
+) -> list[chess.engine.InfoDict]:
+    """Keep the last scored UCI message per rank without merging partial updates."""
+    scored: dict[int, chess.engine.InfoDict] = {}
+    with await protocol.analysis(board, limits, multipv=multipv, game=object()) as stream:
+        try:
+            async with asyncio.timeout(limits.time):
+                async for message in stream:
+                    if "score" in message:
+                        scored[message.get("multipv", 1)] = message
+        except TimeoutError:
+            stream.stop()
+            async for message in stream:
+                if "score" in message:
+                    scored[message.get("multipv", 1)] = message
+    return [scored[rank] for rank in sorted(scored)]
+
+
+async def configure_search(
+    protocol: SearchProtocol, resolved: ResolvedResources, path: Path, *, native_wdl: bool
+) -> EngineConfiguration:
+    values: dict[str, int | bool | str] = {
+        "Threads": resolved.effective.threads,
+        "Hash": resolved.effective.hash_mib,
+    }
+    if native_wdl:
+        if "UCI_ShowWDL" in protocol.options:
+            values["UCI_ShowWDL"] = True
+        if "SyzygyPath" in protocol.options:
+            values["SyzygyPath"] = "<empty>"
+        for name in ("EvalFile", "EvalFileSmall"):
+            if name in protocol.options:
+                default = protocol.options[name].default
+                if isinstance(default, str):
+                    if await disk((path.parent / default).is_file):
+                        raise EngineError(
+                            "external_network",
+                            "Standard analysis requires the executable's embedded NNUE networks.",
+                        )
+                    values[name] = default
+    await protocol.configure(values)
+    await protocol.ping()
+    if any(protocol.config.get(name) != value for name, value in values.items()):
+        raise EngineError("resource_options", "Could not verify Stockfish resource options.")
+    options = {
+        name: protocol.config.get(name, spec.default)
+        for name, spec in protocol.options.items()
+        if spec.type != "button"
+    }
+    if native_wdl:
+        for name, value in (("MultiPV", 1), ("Ponder", False), ("UCI_AnalyseMode", True)):
+            if name in protocol.options:
+                options[name] = value
+    return EngineConfiguration(
+        threads=resolved.effective.threads, hash_mib=resolved.effective.hash_mib, options=options
+    )
 
 
 class Analysis:
@@ -228,11 +297,16 @@ class Analysis:
         resources: Callable[[], tuple[Settings, Hardware]],
         *,
         owner: object | None = None,
+        expected: EngineConfiguration | None = None,
     ) -> Result:
         self._check_owner(owner)
         if self.busy:
             raise EngineError("busy", "Another Stockfish analysis is in progress.")
-        task = asyncio.create_task(self._search(position, selected, resources))
+        task = asyncio.create_task(
+            self._search(position, selected, resources, expected)
+            if expected is not None
+            else self._search(position, selected, resources)
+        )
         self.task = task
         try:
             return await asyncio.shield(task)
@@ -276,11 +350,33 @@ class Analysis:
                 raise EngineError("uci", "Could not inspect Stockfish resource options.") from None
             raise
 
+    async def standard_configuration(
+        self,
+        item: Installation,
+        path: Path,
+        resources: Callable[[], tuple[Settings, Hardware]],
+        *,
+        owner: object,
+    ) -> EngineConfiguration:
+        settings, hardware = await disk(resources)
+        require_resource_headroom(hardware)
+        protocol = await self.inspect(item, path, owner=owner)
+        try:
+            async with asyncio.timeout(UCI_TIMEOUT):
+                resolved = resolve_resources(settings, hardware, protocol.options)
+                return await configure_search(protocol, resolved, path, native_wdl=True)
+        except BaseException as error:
+            await self.stop(owner=owner)
+            if isinstance(error, (TimeoutError, chess.engine.EngineError, OSError)):
+                raise EngineError("uci", "Could not configure Stockfish for analysis.") from None
+            raise
+
     async def _search(
         self,
         position: Position,
         selected: Callable[[], tuple[Installation, Path]],
         resources: Callable[[], tuple[Settings, Hardware]],
+        expected: EngineConfiguration | None = None,
     ) -> Result:
         self.error = None
         search: asyncio.Task[list[chess.engine.InfoDict] | chess.engine.InfoDict] | None = None
@@ -291,16 +387,11 @@ class Analysis:
                 require_resource_headroom(hardware)
                 protocol = await self._prepare(item, path)
                 resolved = resolve_resources(settings, hardware, protocol.options)
-                values = {
-                    "Threads": resolved.effective.threads,
-                    "Hash": resolved.effective.hash_mib,
-                }
-                await protocol.configure(values)
-                await protocol.ping()
-                if any(protocol.config.get(name) != value for name, value in values.items()):
-                    raise EngineError(
-                        "resource_options", "Could not verify Stockfish resource options."
-                    )
+                configuration = await configure_search(
+                    protocol, resolved, path, native_wdl=expected is not None
+                )
+                if expected is not None and configuration != expected:
+                    raise EngineError("configuration_changed", "Effective engine settings changed.")
             option = protocol.options.get("MultiPV")
             if position.multipv > 1 and (
                 option is None or option.max is None or position.multipv > option.max
@@ -313,21 +404,21 @@ class Analysis:
             start = monotonic()
             limits = position.limits
             async with asyncio.timeout(
-                min(SEARCH_TIMEOUT, limits.time_ms / 1000 + 5)
+                min(SEARCH_TIMEOUT, limits.time_ms / 1000 + (2 if expected else 5))
                 if limits.time_ms is not None
                 else SEARCH_TIMEOUT
             ):
+                board = position.board()
+                limit = chess.engine.Limit(
+                    depth=limits.depth,
+                    nodes=limits.nodes,
+                    time=limits.time_ms / 1000 if limits.time_ms is not None else None,
+                )
+                multipv = position.multipv if option is not None else None
                 search = asyncio.create_task(
-                    protocol.analyse(
-                        position.board(),
-                        chess.engine.Limit(
-                            depth=limits.depth,
-                            nodes=limits.nodes,
-                            time=limits.time_ms / 1000 if limits.time_ms is not None else None,
-                        ),
-                        multipv=position.multipv if option is not None else None,
-                        game=object(),
-                    )
+                    scored_messages(protocol, board, limit, multipv)
+                    if expected is not None
+                    else protocol.analyse(board, limit, multipv=multipv, game=object())
                 )
                 # Keep python-chess's result future alive until the process exits.
                 infos = await asyncio.shield(search)
@@ -338,17 +429,17 @@ class Analysis:
                 for index, info in enumerate(infos if isinstance(infos, list) else [infos], 1)
                 if info.get("score") is not None
             ]
-            if not lines:
+            if not lines and expected is None:
                 raise EngineError("no_evaluation", "Stockfish returned no position evaluation.")
             self.state = "ready"
-            configuration = {
+            options = {
                 name: protocol.config.get(name, spec.default)
                 for name, spec in protocol.options.items()
                 if spec.type != "button"
             }
             return Result(
                 engine=item,
-                configuration=configuration,
+                configuration=options,
                 resources=resolved,
                 limits=limits,
                 multipv=position.multipv,
@@ -370,7 +461,10 @@ class Analysis:
                 fault = error
             elif isinstance(error, TimeoutError):
                 fault = EngineError(
-                    "uci_timeout", "Stockfish exceeded its analysis or readiness deadline."
+                    "search_timeout"
+                    if expected is not None and search is not None
+                    else "uci_timeout",
+                    "Stockfish exceeded its analysis or readiness deadline.",
                 )
             elif isinstance(error, chess.engine.EngineTerminatedError):
                 fault = EngineError("engine_terminated", "Stockfish exited unexpectedly.")

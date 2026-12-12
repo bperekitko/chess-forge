@@ -5,10 +5,16 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import Field
 
 from backend.modules.analysis.queue import Action, Job, Priority, QueueStatus, RequestSpec
+from backend.modules.analysis.standard import prepare_request
 from backend.modules.analysis.store import AnalysisError
 from backend.modules.analysis.worker import Worker
 from backend.modules.engines.releases import EngineError
 from backend.modules.games.models import GameRecord
+
+
+class StandardRequest(GameRecord):
+    game_id: Annotated[UUID, Field(strict=False)]
+    priority: Priority = 0
 
 
 class QueueControl(GameRecord):
@@ -40,6 +46,18 @@ def analysis_queue_router() -> APIRouter:
     @router.post("", status_code=201)
     def enqueue(data: RequestSpec, request: Request, response: Response) -> Job:
         return enqueue_batch([data], request, response)[0]
+
+    @router.post("/standard", status_code=201)
+    async def enqueue_standard(data: StandardRequest, request: Request, response: Response) -> Job:
+        service = worker(request, response)
+        try:
+            with service.engines.reserve_analysis() as owner:
+                spec = await prepare_request(data.game_id, data.priority, service.engines, owner)
+                return (await service.queue.store.admitted(lambda: service.queue.enqueue([spec])))[
+                    0
+                ]
+        except (AnalysisError, EngineError) as error:
+            raise HTTPException(409, str(error)) from None
 
     @router.post("/batch", status_code=201)
     def enqueue_batch(

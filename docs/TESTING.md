@@ -358,3 +358,10 @@ Final review verification passed locally with 303 pytest tests including native 
 ## Stage 09.3.3 Analysis Job Queue
 
 Targeted SQLite and local API tests cover migration from `0016`, persisted global pause and independent job pauses, aggregate status and job detail, atomic batch admission, priority and FIFO, duplicate prevention, lifecycle transitions, checkpoint rollback, stale claims, cancellation, restore admission during resume validation, same-timestamp stale resume, owner-authorized search and competing engine exclusion, incompatible settings, thermal resumption, backup/export and game deletion. Deterministic executors exercise the worker and the analysis service with a mocked search. Separate repository fixtures exercise transaction rollback with evidence.
+
+
+## Stage 09.3.4 Standard Game Analysis
+
+Targeted regressions cover a Black-to-move custom root, both mover perspectives, shared adjacent observations, inclusive classification boundaries, native WDL and score bounds, missing or invalid lines, automatic terminal outcomes with repetition history, clock eligibility, checkpoint recovery and configuration compatibility.
+
+A disposable local database ran the 33-ply Opera Game through the standard HTTP admission and persistent worker. Stockfish 19 Linux x86-64 Universal used the Eco profile (5 threads, 128 MiB Hash) with native WDL. The run issued 33 UCI searches and 33 resets in one process with zero restarts. End-to-end time was 124.479 s and peak observed temperature was 97 °C. All 34 positions and 33 move comparisons were recorded and eligible. The final checkmate required no search. A second disposable run, Fool's Mate, issued four searches and resets in one process with zero restarts. It took 25.661 s, peaked at 95 °C and recorded five eligible positions and four eligible adjacent comparisons. These measurements describe two games on one host.
