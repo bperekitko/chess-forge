@@ -426,4 +426,4 @@ Label agreement counts eligible same-root decisions with both a preliminary and 
 
 ## Stage 09.3.6.1 Resource Optimization
 
-Controlled diagnostics tests cover missing CPU temperature readings, the production thermal stop, the diagnostic safety margin, and interpretation of mirrored hardware counters. The [resource experiment report](ANALYSIS_RESOURCE_REPORT.md) records the full-game protocol, native measurements, and evidence.
+Controlled diagnostics tests cover missing CPU temperature readings, the production thermal stop, the diagnostic safety margin, mirrored throttle counters, and package energy counter wraparound and loss. The [resource experiment report](ANALYSIS_RESOURCE_REPORT.md) records the full-game protocol, native measurements, and evidence.

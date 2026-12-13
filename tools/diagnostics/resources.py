@@ -47,6 +47,41 @@ START_MAX_C = 70
 NEAR_STOP_C = 2
 NEAR_STOP_LIMIT = 10
 THROTTLE = Path("/sys/devices/system/cpu")
+RAPL_PACKAGE = Path("/sys/class/powercap/intel-rapl:0")
+
+
+class PackageEnergy:
+    def __init__(self, fd: int | None = None) -> None:
+        self.fd = fd
+        self.previous: int | None = None
+        self.total_uj = 0
+        self.maximum_uj: int | None = None
+        try:
+            if (RAPL_PACKAGE / "name").read_text().strip() == "package-0":
+                maximum = int((RAPL_PACKAGE / "max_energy_range_uj").read_text())
+                if maximum > 0:
+                    self.maximum_uj = maximum
+        except (OSError, ValueError):
+            pass
+
+    def sample(self) -> None:
+        if self.maximum_uj is None:
+            return
+        try:
+            current = int(
+                (RAPL_PACKAGE / "energy_uj").read_text()
+                if self.fd is None
+                else os.pread(self.fd, 32, 0)
+            )
+        except (OSError, ValueError):
+            self.maximum_uj = None
+            return
+        if not 0 <= current < self.maximum_uj:
+            self.maximum_uj = None
+            return
+        if self.previous is not None:
+            self.total_uj += (current - self.previous) % self.maximum_uj
+        self.previous = current
 
 
 def throttle_counts() -> dict[Path, int]:
@@ -188,8 +223,10 @@ async def probe(
     engines: Engines,
     latency: list[float],
     usage: list[tuple[int, float, float]],
+    energy: PackageEnergy,
 ) -> None:
     while True:
+        energy.sample()
         start = monotonic()
         response = await client.get("/api/health")
         response.raise_for_status()
@@ -259,6 +296,8 @@ async def trial(
     ids: tuple[str, ...],
     threads: int,
     cooling: bool,
+    minimum_seconds: int = 0,
+    package_energy_fd: int | None = None,
 ) -> dict[str, object]:
     path = work / "trial.sqlite3"
     db = create_database_engine(path)
@@ -268,6 +307,7 @@ async def trial(
     engines = Engines(EngineStore(db), work, gate, Releases())
     store = AnalysisStore(GameStore(db), gate)
     monitor = TrialThermal()
+    energy = PackageEnergy(package_energy_fd)
     worker = TrialWorker(Queue(store), engines, monitor, cooling)
     latency: list[float] = []
     idle_latency: list[float] = []
@@ -303,14 +343,19 @@ async def trial(
             result["baseline_c"] = await baseline(TrialThermal())
             before = throttle_counts()
             start = monotonic()
-            sampler = asyncio.create_task(probe(client, engines, latency, usage))
+            energy.sample()
+            sampler = asyncio.create_task(probe(client, engines, latency, usage, energy))
             try:
-                for game_id, game in zip(ids, games, strict=True):
-                    row = await run_game(worker, game, game_id, threads)
-                    rows.append(row)
-                    if row["status"] != "completed":
-                        stopped = row["reason"] or row["status"]
+                while True:
+                    for game_id, game in zip(ids, games, strict=True):
+                        row = await run_game(worker, game, game_id, threads)
+                        rows.append(row)
+                        if row["status"] != "completed":
+                            stopped = row["reason"] or row["status"]
+                            break
+                    if stopped is not None or monotonic() - start >= minimum_seconds:
                         break
+                    games = add_games(store, ids, profile)
             finally:
                 sampler.cancel()
                 await asyncio.gather(sampler, return_exceptions=True)
@@ -320,6 +365,8 @@ async def trial(
         stopped = error.code if isinstance(error, EngineError) else "diagnostic_timeout"
     finally:
         elapsed = monotonic() - start if start is not None else None
+        if elapsed is not None:
+            energy.sample()
         after = throttle_counts() if start is not None else {}
         await engines.close()
         db.dispose()
@@ -339,6 +386,9 @@ async def trial(
         cooling_intervals=worker.cooling_intervals,
         stopped=stopped,
         eligible_per_s=eligible / elapsed if elapsed else None,
+        mean_package_power_w=energy.total_uj / 1_000_000 / elapsed
+        if elapsed and energy.maximum_uj is not None
+        else None,
         engine_cpu_percent_one_core=100 * sum(cpu_s_by_pid.values()) / elapsed
         if elapsed and usage
         else None,
@@ -377,6 +427,7 @@ async def main(args: argparse.Namespace) -> None:
             order=args.threads,
             games=ids,
             bounded_cooling=args.cooling,
+            minimum_seconds=args.minimum_seconds,
             started=datetime.now(UTC).isoformat(),
             engine=identity,
             sha256=installation.sha256,
@@ -386,7 +437,15 @@ async def main(args: argparse.Namespace) -> None:
         print(json.dumps(metadata), file=output, flush=True)
         for threads in args.threads:
             with TemporaryDirectory(prefix="chess-forge-resource-") as work:
-                row = await trial(Path(work), installation, ids, threads, args.cooling)
+                row = await trial(
+                    Path(work),
+                    installation,
+                    ids,
+                    threads,
+                    args.cooling,
+                    args.minimum_seconds,
+                    args.package_energy_fd,
+                )
             print(json.dumps(row), file=output, flush=True)
             print(json.dumps(row), flush=True)
             if row["stopped"] in {"thermal_critical", "diagnostic_sensor_unavailable"}:
@@ -398,6 +457,8 @@ if __name__ == "__main__":
     parser.add_argument("binary", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("phase", choices=("pilot", "sustained"))
-    parser.add_argument("threads", nargs="+", type=int, choices=(1, 2, 3, 5))
+    parser.add_argument("threads", nargs="+", type=int, choices=(1, 2, 3, 5, 10))
     parser.add_argument("--cooling", action="store_true")
+    parser.add_argument("--minimum-seconds", type=int, default=0)
+    parser.add_argument("--package-energy-fd", type=int)
     asyncio.run(main(parser.parse_args()))

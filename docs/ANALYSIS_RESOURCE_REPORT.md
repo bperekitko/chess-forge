@@ -65,3 +65,68 @@ stockfish_binary=/path/to/stockfish
 ```
 
 Saved evidence is available for the [forward pilot](../tools/diagnostics/evidence/stage-09.3.6.1/pilot-forward.jsonl), [reverse pilot](../tools/diagnostics/evidence/stage-09.3.6.1/pilot-reverse.jsonl), [cooled pilot](../tools/diagnostics/evidence/stage-09.3.6.1/pilot-cooled.jsonl) and [sustained cooled trial](../tools/diagnostics/evidence/stage-09.3.6.1/sustained-cooled.jsonl). Each JSONL file contains the workload and engine metadata followed by per-arm and per-game measurements.
+
+## CPU power extension
+
+The follow-up used the same AC-powered MSI Katana 15 B13VGK with an i9-13900H, Stockfish binary, corpus, analysis policy and 128 MiB Hash. Screening used the `kx4qqGRA` pilot and bounded warning-triggered cooling for each arm. The diagnostic applies the same baseline, thermal stop and repeated near-stop margin as above. Throughput means eligible standard and critical evidence records per second, including cooldown. Use completed games for throughput comparisons and retain partial coverage for stopped arms.
+
+### Host readings
+
+| Measurement | Observation before screening |
+| --- | --- |
+| Background CPU | 1.48% aggregate busy over about five seconds from `/proc/stat`. Load averages were 0.39, 0.51 and 0.31. |
+| Temperature | CPU package 50–54 °C and readable core channels 50–61 °C across two background snapshots. |
+| Frequency | One snapshot across 20 policies ranged from approximately 400 to 3,911 MHz. Advertised CPU range was 400–5,400 MHz. |
+| Frequency policy | Active `intel_pstate`, `powersave` governor and `performance` energy preference on all 20 policies. Turbo was enabled (`no_turbo=0`). The driver performance bounds were 8–100%. |
+| RAPL package limits | Both package interfaces were enabled. The MSR and MMIO long-term controls read 200 W and 85 W respectively, with a reported 45 W long-term maximum and approximately 56 s window on each. Both interfaces reported 200 W for short-term and peak controls. The short-term window was 2.44 ms. The peak window and usable short-term and peak maximums were unavailable. These are control readbacks. |
+| Package energy | Both RAPL `energy_uj` counters required privileged access. The unprivileged perf event request was denied. |
+| Fan speed | No fan RPM channels were available through hwmon. The thermal cooling-device list exposed processor and power-clamp entries. |
+| Throttling | Core and package throttle counters were readable. Use maximum deltas across CPU entries to account for mirrored counters. |
+
+### Screening results
+
+| Arm | Elapsed s | Mean package W | Peak °C | Core / package throttle Δ | Eligible standard | Eligible critical | Eligible records/s | Health p95 / max ms | Result |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| [Reference, 1 thread](../tools/diagnostics/evidence/stage-09.3.6.1/cpu-power/reference-1.jsonl) | 37.45 | Unavailable | 97 | 2,259 / 2,259 | 39/39 | 4/4 | — | 1.37 / 3.25 | Diagnostic thermal stop |
+| [Turbo off, 1 thread](../tools/diagnostics/evidence/stage-09.3.6.1/cpu-power/turbo-off-1.jsonl) | 134.70 | 12.87 | 55 | 0 / 0 | 39/39 | 31/34 | 0.520 | 2.24 / 4.76 | Completed |
+| [Turbo off, 3 threads](../tools/diagnostics/evidence/stage-09.3.6.1/cpu-power/turbo-off-3.jsonl) | 117.74 | 17.74 | 59 | 0 / 0 | 39/39 | 33/34 | 0.612 | 2.43 / 4.37 | Completed |
+| [Turbo off, 5 threads](../tools/diagnostics/evidence/stage-09.3.6.1/cpu-power/turbo-off-5.jsonl) | 112.53 | 23.61 | 63 | 0 / 0 | 39/39 | 29/32 | 0.604 | 2.76 / 4.78 | Completed |
+| [25 W, 3 threads](../tools/diagnostics/evidence/stage-09.3.6.1/cpu-power/rapl-25-3.jsonl) | 26.96 | 41.89 | 96 | 611 / 695 | 35/39 | 0/0 | — | 1.60 / 3.09 | Diagnostic thermal stop and changed readback |
+| 25 W, 5 threads | — | — | — | — | — | — | — | — | Skipped |
+| 35 W, 3 and 5 threads | — | — | — | — | — | — | — | — | Skipped |
+| 45 W, 5 and 10 threads | — | — | — | — | — | — | — | — | Skipped |
+
+Both stopped arms reached ten near-stop readings. The reference stayed at 97 °C or below with 60 warnings. The 25 W arm recorded 49 warnings. Its MSR and MMIO limits both read 25 W at the start. At the end, MSR still read 25 W and MMIO read 85 W. The 41.89 W average describes that partial run. The short-term and peak settings were still 200 W, and the long-term window was approximately 56 s. The lost MMIO setting and thermal stop excluded the remaining package-limit trials. The supervisor verified restoration to the snapshot after each tested arm.
+
+All three Turbo-off arms completed with zero warning readings and zero throttle-counter deltas. Three threads delivered the highest eligible evidence rate in this screening, with higher critical coverage and lower package power than five threads. The one-thread reference failed screening under the observed conditions and was excluded from sustained testing. Its earlier completed six-minute batch remains the historical reference.
+
+A frequency snapshot during the subsequent Turbo-off load ranged from 400 to 2,600 MHz across the 20 policies. The policy maximums were 1,900 MHz for eight logical CPUs and 2,600 MHz for twelve.
+
+### Sustained results
+
+The [three-thread Turbo-off run](../tools/diagnostics/evidence/stage-09.3.6.1/cpu-power/sustained-turbo-off-3.jsonl) completed four consecutive passes of the same three-game sustained workload in 2,004.55 s (33 min 25 s). All 12 jobs completed with 704 plies covered. The run produced 715/716 eligible standard positions and 492/561 eligible recorded critical searches, for 0.602 eligible records/s.
+
+| Metric | Sustained result |
+| --- | ---: |
+| Mean package power | 17.37 W |
+| Peak CPU temperature | 62 °C |
+| Thermal samples / warnings / near-stop readings | 20,945 / 0 / 0 |
+| Minimum margin to the application stop | 36 °C |
+| Core / package throttle-counter delta | 0 / 0 |
+| Warning-triggered cooling intervals | 0 |
+| Idle health median | 1.51 ms |
+| Loaded health p95 / max over 7,918 requests | 2.66 / 44.82 ms |
+
+The [control log](../tools/diagnostics/evidence/stage-09.3.6.1/cpu-power/control-readbacks.txt) records each snapshot and the readbacks at the start and end of each arm. The final host check confirmed Turbo enabled and the original long-term limits of 200 W for MSR and 85 W for MMIO.
+
+### Hardware-specific recommendation — Proposed
+
+For long Stockfish batches on this MSI Katana 15 B13VGK, use **Turbo off, 3 threads and 128 MiB Hash**, retaining the existing thermal stop and bounded warning-triggered cooling. Three threads gave the highest eligible record rate in this screening. The sustained run completed without throttle-counter increases or any cooling intervals, while the current one-thread Turbo-enabled reference hit the diagnostic margin during screening.
+
+The experiment established a longer verified operating window with Turbo off. The observed sustained record rate of 0.602/s was about 29% below the earlier 0.854/s one-thread result from a six-minute batch. The current Turbo-enabled reference yielded no completed same-session throughput measurement, and the historical data cover a shorter duration. The comparison therefore leaves a 30-minute throughput advantage **TBD**. The slowest health request took 44.82 ms in the long run. The health probe excludes browser and network overhead. Fan RPM and reference-arm package power were unavailable. Results apply to this host, workload and observed conditions.
+
+### Extended runner
+
+The existing diagnostic accepts `--minimum-seconds 1800` for sustained measurements. It repeats the same three-game workload in one arm and finishes the current pass before reporting. The safety checks still apply to every pass. RAPL power is the mean package draw over the measured elapsed time, using energy-counter deltas and wraparound handling. A lost or inaccessible reading yields an unavailable power result. The diagnostic can also read a supervised, inherited package energy descriptor through `--package-energy-fd`.
+
+The planned package arms target the long-term limit on both package interfaces. Their short-term and peak settings and their time windows stay at the original values. Read both long-term controls back before starting an arm and after it ends. The short-term controls and the long-term averaging windows can allow brief draws above the long-term setting. Compare the measured package draw along with peak temperatures, throttle deltas, coverage and health latency.

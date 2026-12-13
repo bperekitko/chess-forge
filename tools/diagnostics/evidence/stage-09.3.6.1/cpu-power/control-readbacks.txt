@@ -1,0 +1,58 @@
+SKIPPED repeat reference-1 after diagnostic thermal margin in initial screening
+ARM turbo-off-1
+SNAPSHOT /sys/devices/system/cpu/intel_pstate/no_turbo 0
+SNAPSHOT /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw 200000000
+SNAPSHOT /sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw 85000000
+READBACK /sys/devices/system/cpu/intel_pstate/no_turbo 1
+READBACK /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw 200000000
+READBACK /sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw 85000000
+END READBACK /sys/devices/system/cpu/intel_pstate/no_turbo 1
+END READBACK /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw 200000000
+END READBACK /sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw 85000000
+RESTORE VERIFIED
+ARM turbo-off-3
+SNAPSHOT /sys/devices/system/cpu/intel_pstate/no_turbo 0
+SNAPSHOT /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw 200000000
+SNAPSHOT /sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw 85000000
+READBACK /sys/devices/system/cpu/intel_pstate/no_turbo 1
+READBACK /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw 200000000
+READBACK /sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw 85000000
+END READBACK /sys/devices/system/cpu/intel_pstate/no_turbo 1
+END READBACK /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw 200000000
+END READBACK /sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw 85000000
+RESTORE VERIFIED
+ARM turbo-off-5
+SNAPSHOT /sys/devices/system/cpu/intel_pstate/no_turbo 0
+SNAPSHOT /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw 200000000
+SNAPSHOT /sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw 85000000
+READBACK /sys/devices/system/cpu/intel_pstate/no_turbo 1
+READBACK /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw 200000000
+READBACK /sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw 85000000
+END READBACK /sys/devices/system/cpu/intel_pstate/no_turbo 1
+END READBACK /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw 200000000
+END READBACK /sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw 85000000
+RESTORE VERIFIED
+ARM rapl-25-3
+SNAPSHOT /sys/devices/system/cpu/intel_pstate/no_turbo 0
+SNAPSHOT /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw 200000000
+SNAPSHOT /sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw 85000000
+READBACK /sys/devices/system/cpu/intel_pstate/no_turbo 0
+READBACK /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw 25000000
+READBACK /sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw 25000000
+END READBACK /sys/devices/system/cpu/intel_pstate/no_turbo 0
+END READBACK /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw 25000000
+END READBACK /sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw 85000000
+RESTORE VERIFIED
+EXPERIMENT EXIT 4
+ARM sustained-turbo-off-3
+SNAPSHOT /sys/devices/system/cpu/intel_pstate/no_turbo 0
+SNAPSHOT /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw 200000000
+SNAPSHOT /sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw 85000000
+READBACK /sys/devices/system/cpu/intel_pstate/no_turbo 1
+READBACK /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw 200000000
+READBACK /sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw 85000000
+END READBACK /sys/devices/system/cpu/intel_pstate/no_turbo 1
+END READBACK /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw 200000000
+END READBACK /sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw 85000000
+RESTORE VERIFIED
+EXPERIMENT EXIT 0
