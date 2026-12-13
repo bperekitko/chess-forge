@@ -5,13 +5,14 @@ import asyncio
 import json
 import os
 from collections import Counter
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
 from statistics import median, quantiles
 from tempfile import TemporaryDirectory
 from time import monotonic
-from typing import TypedDict
+from typing import Any, TypedDict
 from uuid import UUID, uuid4
 
 import chess.pgn
@@ -188,6 +189,14 @@ async def baseline(monitor: TrialThermal) -> list[float]:
         monitor.peak_c = None
         await asyncio.sleep(1)
     raise EngineError("diagnostic_baseline", "CPU did not reach the initial temperature range.")
+
+
+def boards_for(game: dict[str, Any]) -> Iterator[chess.Board]:
+    board = chess.Board(game["headers"].get("FEN", chess.STARTING_FEN))
+    yield board.copy()
+    for move in game["moves"]:
+        board.push_uci(move)
+        yield board.copy()
 
 
 def add_games(store: AnalysisStore, ids: tuple[str, ...], profile: UUID) -> list[Game]:

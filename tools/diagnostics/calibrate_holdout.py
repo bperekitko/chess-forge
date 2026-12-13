@@ -21,6 +21,7 @@ from backend.modules.engines.resources import Settings, resolve_resources
 from backend.modules.engines.thermal import ThermalMonitor
 from tools.diagnostics.analysis import evaluation
 from tools.diagnostics.calibrate import DEPTHS
+from tools.diagnostics.resources import boards_for as boards_for
 
 
 def validate_line(info, board, depth, forced):
@@ -69,14 +70,6 @@ def expectation(record, mover):
 def loss(before, played):
     a, b = (expectation(row, before["turn"]) for row in (before, played))
     return max(0, a - b) if a is not None and b is not None else None
-
-
-def boards_for(game):
-    board = chess.Board(game["headers"].get("FEN", chess.STARTING_FEN))
-    yield board.copy()
-    for move in game["moves"]:
-        board.push_uci(move)
-        yield board.copy()
 
 
 async def run(args):

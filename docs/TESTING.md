@@ -427,3 +427,7 @@ Label agreement counts eligible same-root decisions with both a preliminary and 
 ## Stage 09.3.6.1 Resource Optimization
 
 Controlled diagnostics tests cover missing CPU temperature readings, the production thermal stop, the diagnostic safety margin, mirrored throttle counters, and package energy counter wraparound and loss. The [resource experiment report](ANALYSIS_RESOURCE_REPORT.md) records the full-game protocol, native measurements, and evidence.
+
+## Stage 09.3.6.2 Analysis Policy Optimization
+
+The policy diagnostic tests cover game and player separation, candidate caps, selective alternative scheduling, and the distinction between an unresolved detection and an ineligible reference. The [policy experiment report](ANALYSIS_POLICY_REPORT.md) records the paired native measurements and reproduction commands.
