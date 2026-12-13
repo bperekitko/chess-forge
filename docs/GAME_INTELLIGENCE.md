@@ -352,6 +352,12 @@ Chess.com source PGN clock annotations are preserved as observations. The import
 
 New requests to the standard endpoint continue into critical verification after the standard phase. Job details expose the critical checkpoint. Run evidence includes the initial candidate signals, linked same-root searches, alternative coverage and decisions with reasons for exclusions or unresolved outcomes. Earlier runs and standard-only jobs retain their original scope. See the [policy and budget](ANALYSIS_SPECIFICATION.md#critical-candidates-and-verification).
 
+#### 09.3.6.3 — Evidence Reuse
+
+The standard endpoint accepts optional `fresh: true` to bypass reuse. A standard request may follow a finalized job with the same settings. Equivalent active jobs still conflict. The existing `reanalyze` action always requests a fresh run, and retry preserves a failed job's fresh setting.
+
+Job responses include `fresh` and `reuse` metrics for committed observations. `hits` equals `avoided_searches`, and `misses` counts lookups that used the ordinary search path. `avoided_search_ms` sums original measured durations. Subtracting `lookup_ms` gives `net_search_ms`, the net search-time estimate independent of queue and persistence overhead. Complete-game wall-clock measurements appear in the [reuse report](ANALYSIS_REUSE_REPORT.md).
+
 ### 09.4 — Game Explorer
 
 - **Objective** — Let users find their games and inspect move-level evidence within Analysis.

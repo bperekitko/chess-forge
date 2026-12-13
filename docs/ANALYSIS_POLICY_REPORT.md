@@ -59,9 +59,9 @@ The eligible reference again covered 22 of 24 pairs, with two depth shortfalls. 
 
 Both arms scheduled exactly the same nine MultiPV 3 checks. One was eligible, and the nine took 42.31 s. Neither scheduled MultiPV 5. All candidate outcomes and search costs matched. This holdout showed no marginal time saving from suppressing uncertainty-only checks. The study also lacks an eligible, paired MultiPV 5 escalation from which to estimate its marginal benefit.
 
-## Recommendation — Proposed
+## Decision — Approved
 
-Retain experimental policy v1. The development depth reductions saved time but lost the same two audited labels on one position. The flexible budget and diagnostic-order arms did not provide a stronger quality–time trade-off in development. Selective MultiPV reduced work in development with fewer alternative confirmations, and its time saving did not carry to holdout. This study supports no policy change. Mate-transition recall and the value of MultiPV 5 remain **TBD**.
+Accepted at `644c670` after CI Quality #76. Retain experimental policy v1. The development depth reductions saved time but lost the same two audited labels on one position. The flexible budget and diagnostic-order arms did not provide a stronger quality–time trade-off in development. Selective MultiPV reduced work in development with fewer alternative confirmations, and its time saving did not carry to holdout. This study supports no policy change. Mate-transition recall and the value of MultiPV 5 remain **TBD**.
 
 The reference excluded four of 48 pairs across the two cohorts. Depth 26 can still revise its evaluation, and one independent pair per sampled move limits assessment of search variance. The sample has few positive cases, and only the nominated variant was run on holdout. The report's search timings measure the analysis workload on this host. End-to-end queue and persistence latency remain outside this experiment.
 

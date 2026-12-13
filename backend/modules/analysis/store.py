@@ -4,7 +4,7 @@ import asyncio
 import logging
 from collections import defaultdict
 from collections.abc import Callable
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import chess
 import sqlalchemy as sa
@@ -23,6 +23,7 @@ from backend.modules.analysis.models import (
     MoveVerification,
     PositionDraft,
     PositionEvidence,
+    ReuseOrigin,
     RunEvidence,
     RunSpec,
     RunSummary,
@@ -54,6 +55,51 @@ def source_boards(game: Game) -> list[chess.Board]:
     return boards
 
 
+def history_identity(root_fen: str, moves: list[str]) -> str:
+    return canonical_digest(
+        [
+            "standard-history-v1",
+            root_fen,
+            [move for move in moves],
+        ]
+    )
+
+
+def search_identity(run: AnalysisRun, history: str, fen: str, draft: PositionDraft) -> str:
+    return canonical_digest(
+        {
+            "identity": "analysis-search-v2" if draft.search_protocol else "analysis-search-v1",
+            "history": history,
+            "fen": fen,
+            "engine": [run.engine_name, run.engine_version, run.engine_sha256],
+            "configuration": draft.configuration.model_dump(mode="json"),
+            "limits": {
+                "depth": draft.requested_depth,
+                "time_ms": draft.time_ms,
+                "nodes": draft.node_limit,
+                "multipv": draft.multipv,
+            },
+            **(
+                {
+                    "variant": "standard",
+                    "protocol": draft.search_protocol,
+                    "networks": "embedded-executable",
+                    "tablebases": "disabled",
+                }
+                if draft.search_protocol
+                else {"purpose": draft.purpose}
+            ),
+            "root_move": draft.root_move,
+            "policies": [
+                run.methodology_version,
+                run.evaluation_version,
+                run.classification_version,
+            ],
+            "terminal": [draft.terminal_outcome, draft.terminal_reason],
+        }
+    )
+
+
 def position_record(
     run: AnalysisRun, game: Game, boards: list[chess.Board], draft: PositionDraft
 ) -> PositionEvidence:
@@ -62,13 +108,6 @@ def position_record(
         raise AnalysisError("Position index is outside the source main line.")
     board = boards[index]
     fen = board.fen(en_passant="fen")
-    history = canonical_digest(
-        [
-            "standard-history-v1",
-            boards[0].fen(en_passant="fen"),
-            [m.uci for m in game.moves[:index]],
-        ]
-    )
     if draft.terminal_outcome is not None:
         replay = boards[0].copy()
         for move in game.moves[:index]:
@@ -101,29 +140,10 @@ def position_record(
         expected = expected_lines(board, draft.multipv, draft.root_move)
         if not expected or len(first_moves) != len(draft.lines) or len(first_moves) != expected:
             raise AnalysisError("Eligible MultiPV requires every expected distinct legal line.")
-    identity = canonical_digest(
-        {
-            "identity": "analysis-search-v1",
-            "history": history,
-            "fen": fen,
-            "engine": [run.engine_name, run.engine_version, run.engine_sha256],
-            "configuration": draft.configuration.model_dump(mode="json"),
-            "limits": {
-                "depth": draft.requested_depth,
-                "time_ms": draft.time_ms,
-                "nodes": draft.node_limit,
-                "multipv": draft.multipv,
-            },
-            "purpose": draft.purpose,
-            "root_move": draft.root_move,
-            "policies": [
-                run.methodology_version,
-                run.evaluation_version,
-                run.classification_version,
-            ],
-            "terminal": [draft.terminal_outcome, draft.terminal_reason],
-        }
-    )
+    history = history_identity(boards[0].fen(en_passant="fen"), [m.uci for m in game.moves[:index]])
+    identity = search_identity(run, history, fen, draft)
+    if draft.reuse_origin is not None and draft.reuse_origin.run_id == run.id:
+        raise AnalysisError("Reused evidence must originate in another run.")
     return PositionEvidence(
         **draft.model_dump(exclude={"run_id", "fen", "history_identity", "search_identity"}),
         run_id=run.id,
@@ -157,6 +177,8 @@ class AnalysisStore:
 
         self.runs = table("analysis_run", "id", "game_id")
         self.positions = table("analysis_position", "id", "run_id")
+        if "reuse_origin" in self.positions.c:
+            self.positions.c.reuse_origin.type = sa.JSON(none_as_null=True)
         self.lines = table("analysis_line", "position_id")
         self.moves = table(
             "analysis_move",
@@ -260,7 +282,13 @@ class AnalysisStore:
         return row
 
     def _insert_position(self, connection: sa.Connection, position: PositionEvidence) -> None:
-        connection.execute(self.positions.insert().values(**position.model_dump(exclude={"lines"})))
+        values = position.model_dump(exclude={"lines"})
+        if position.reuse_origin is not None:
+            values["reuse_origin"] = position.reuse_origin.model_dump(mode="json")
+        for name in ("search_protocol", "reuse_lookup_us", "reuse_origin"):
+            if name not in self.positions.c and values[name] is None:
+                del values[name]
+        connection.execute(self.positions.insert().values(**values))
         if position.lines:
             connection.execute(
                 self.lines.insert(),
@@ -557,7 +585,18 @@ class AnalysisStore:
             values = dict(row)
             lines[values.pop("position_id")].append(SearchLine.model_validate(values))
         return [
-            PositionEvidence.model_validate(dict(row) | {"lines": lines[row["id"]]}) for row in rows
+            PositionEvidence.model_validate(
+                dict(row)
+                | {
+                    "lines": lines[row["id"]],
+                    "reuse_origin": (
+                        ReuseOrigin.model_validate(row["reuse_origin"], strict=False)
+                        if row.get("reuse_origin") is not None
+                        else None
+                    ),
+                }
+            )
+            for row in rows
         ]
 
     def position(self, run_id: UUID, position_id: UUID) -> PositionEvidence:
@@ -649,6 +688,54 @@ class AnalysisStore:
                 self._summary(connection, AnalysisRun.model_validate(dict(row))) for row in rows
             ]
 
+    def reusable_search(
+        self, run: AnalysisRun, board: chess.Board, draft: PositionDraft
+    ) -> PositionDraft | None:
+        if draft.search_protocol is None:
+            raise AnalysisError("Reuse requires an explicit search protocol.")
+        identity = search_identity(
+            run,
+            history_identity(
+                board.root().fen(en_passant="fen"), [move.uci() for move in board.move_stack]
+            ),
+            board.fen(en_passant="fen"),
+            draft,
+        )
+        with self.engine.begin() as connection:
+            positions, runs = self.positions.c, self.runs.c
+            selected = (
+                sa.select(positions.id, runs.game_id)
+                .join(self.runs, positions.run_id == runs.id)
+                .where(
+                    positions.search_identity == identity,
+                    positions.eligibility == "eligible",
+                    positions.duration_ms.is_not(None),
+                    runs.status == "completed",
+                    runs.id != run.id,
+                )
+                .order_by(runs.created_at_ms, positions.id)
+                .limit(1)
+            )
+            source = connection.execute(selected).one_or_none()
+            if source is None:
+                return None
+            (record,) = self._read_positions(connection, positions.id == source.id)
+        origin = record.reuse_origin or ReuseOrigin(
+            game_id=source.game_id,
+            run_id=record.run_id,
+            position_id=record.id,
+            purpose=record.purpose,
+        )
+        return PositionDraft.model_validate(
+            record.model_dump(include=set(PositionDraft.model_fields))
+            | {
+                "id": uuid4(),
+                "purpose": draft.purpose,
+                "reuse_origin": origin,
+                "reuse_lookup_us": 0,
+            }
+        )
+
     def find_search(self, identity: str) -> list[PositionEvidence]:
         with self.engine.begin() as connection:
             return self._read_positions(connection, self.positions.c.search_identity == identity)
@@ -656,6 +743,29 @@ class AnalysisStore:
     def delete_game(self, game_id: UUID) -> bool:
         with write_transaction(self.engine) as connection:
             return self.games.remove_game(connection, game_id)
+
+    def _validate_reuse_origin(self, connection: sa.Connection, position: PositionEvidence) -> None:
+        origin = position.reuse_origin
+        if origin is None:
+            return
+        run = self._run(connection, origin.run_id)
+        if run is None:
+            return  # The receiving run owns a complete copy after source deletion.
+        cols = self.positions.c
+        records = self._read_positions(
+            connection, (cols.run_id == run.id) & (cols.id == origin.position_id)
+        )
+        local_fields = {"id", "run_id", "purpose", "reuse_origin", "reuse_lookup_us"}
+        if (
+            run.status != "completed"
+            or run.game_id != origin.game_id
+            or len(records) != 1
+            or records[0].purpose != origin.purpose
+            or records[0].reuse_origin is not None
+            or records[0].model_dump(exclude=local_fields)
+            != position.model_dump(exclude=local_fields)
+        ):
+            raise AnalysisError("Reused evidence disagrees with its recorded origin.")
 
     def validate_snapshot(self) -> None:
         """Validate chess semantics on a disposable, structurally checked restore candidate."""
@@ -674,6 +784,7 @@ class AnalysisStore:
                         raise AnalysisError(
                             "Stored position identity disagrees with legal evidence."
                         )
+                    self._validate_reuse_origin(connection, position)
                 for move in evidence.moves:
                     self._check_move(connection, run, game, boards, move)
                 parents = {item.id: item.supersedes_id for item in evidence.critical}

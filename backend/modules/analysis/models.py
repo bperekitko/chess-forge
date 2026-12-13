@@ -136,6 +136,16 @@ class SearchLine(GameRecord):
         return self
 
 
+class ReuseOrigin(GameRecord):
+    game_id: UUID
+    run_id: UUID
+    position_id: UUID
+    purpose: Label
+
+
+SearchProtocolVersion = Literal["uci-newgame-standard-v1", "uci-newgame-critical-v1"]
+
+
 class PositionDraft(SearchLimits):
     id: UUID = Field(default_factory=uuid4)
     position_index: NonNegativeInt
@@ -151,9 +161,23 @@ class PositionDraft(SearchLimits):
     eligibility: Literal["eligible", "ineligible", "incomplete"]
     incomplete_reason: Label | None = None
     lines: list[SearchLine] = Field(default_factory=list)
+    search_protocol: SearchProtocolVersion | None = None
+    reuse_lookup_us: NonNegativeInt | None = None
+    reuse_origin: ReuseOrigin | None = None
 
     @model_validator(mode="after")
     def check_evidence(self) -> Self:
+        if self.search_protocol is None and self.reuse_lookup_us is not None:
+            raise ValueError("A reuse lookup requires an explicit search protocol.")
+        if self.reuse_origin is not None and (
+            self.reuse_lookup_us is None
+            or self.eligibility != "eligible"
+            or self.duration_ms is None
+            or self.reuse_origin.position_id == self.id
+        ):
+            raise ValueError("Reused evidence requires an eligible measured search and origin.")
+        if self.terminal_outcome is not None and self.search_protocol is not None:
+            raise ValueError("Terminal evidence has no engine search protocol.")
         if (self.eligibility == "eligible") != (self.incomplete_reason is None):
             raise ValueError("Ineligible or incomplete position evidence requires a reason.")
         if (self.terminal_outcome is None) != (self.terminal_reason is None):

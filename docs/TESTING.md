@@ -431,3 +431,7 @@ Controlled diagnostics tests cover missing CPU temperature readings, the product
 ## Stage 09.3.6.2 Analysis Policy Optimization
 
 The policy diagnostic tests cover game and player separation, candidate caps, selective alternative scheduling, and the distinction between an unresolved detection and an ineligible reference. The [policy experiment report](ANALYSIS_POLICY_REPORT.md) records the paired native measurements and reproduction commands.
+
+## Stage 09.3.6.3 Evidence Reuse
+
+`tests/test_analysis_reuse.py` covers exact matches, policy and engine configuration differences, limits and root constraints, equal FEN with distinct repetition histories, incomplete outcomes, both analysis phases, fresh reanalysis, source game/run deletion, and backup and restore with surviving reused evidence. The [reuse report](ANALYSIS_REUSE_REPORT.md) records the matched full-game protocol and native results.

@@ -16,6 +16,7 @@ from backend.modules.games.models import GameRecord
 class StandardRequest(GameRecord):
     game_id: Annotated[UUID, Field(strict=False)]
     priority: Priority = 0
+    fresh: bool = False
 
 
 class QueueControl(GameRecord):
@@ -64,7 +65,7 @@ def analysis_queue_router() -> APIRouter:
                         data.game_id, data.priority, service.engines, owner
                     )
                     return await store.admitted(
-                        lambda: service.queue.enqueue_standard(spec, source)
+                        lambda: service.queue.enqueue_standard(spec, source, fresh=data.fresh)
                     )
         except (AnalysisError, EngineError) as error:
             raise HTTPException(409, str(error)) from None

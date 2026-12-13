@@ -115,7 +115,7 @@ def test_atomic_checkpoint_recovery_deletion_and_backup(tmp_path: Path) -> None:
     queue.recover()
     assert queue.get(run_id).checkpoint == 1
     assert queue.get(run_id).status == "queued"
-    assert service.export(engine)["schema_revision"] == "0019_standard_pending"
+    assert service.export(engine)["schema_revision"] == "0020_evidence_reuse"
     assert queue.store.delete_game(game.id)
     assert queue.list_jobs(0, 10) == []
     service.close()

@@ -30,6 +30,7 @@ from backend.modules.analysis.models import (
     MoveVerification,
     PositionDraft,
     SearchLine,
+    SearchProtocolVersion,
 )
 from backend.modules.analysis.queue import Step, Work
 from backend.modules.analysis.standard import StandardExecutor, scored_line
@@ -289,33 +290,47 @@ class CriticalExecutor(StandardExecutor):
             limits=Limits(depth=depth, time_ms=SEARCH_MS),
             multipv=multipv,
         )
-        result, reason = None, "missing_score"
-        try:
-            result = await engines.analysis.run(
-                position,
-                lambda: self._selected(job.run, engines),
-                engines.analysis_resources,
-                owner=owner,
-                expected=job.run.configuration,
-                root_move=forced,
-                hard_deadline=True,
-                record_active_ms=job.record_search_time,
+        protocol: SearchProtocolVersion = "uci-newgame-critical-v1"
+        request = observation(job, position, kind, forced, None, "missing_score")
+        found, lookup_us = await self.lookup(job, board, request, protocol)
+        if found is not None:
+            # Retain the original charge so reuse cannot expand policy v1's search budget.
+            active_ms = found.duration_ms
+            assert active_ms is not None
+        else:
+            result, reason = None, "missing_score"
+            try:
+                result = await engines.analysis.run(
+                    position,
+                    lambda: self._selected(job.run, engines),
+                    engines.analysis_resources,
+                    owner=owner,
+                    expected=job.run.configuration,
+                    root_move=forced,
+                    hard_deadline=True,
+                    record_active_ms=job.record_search_time,
+                )
+            except EngineError as error:
+                if error.code not in {"search_timeout", "unsupported"}:
+                    raise
+                reason = error.code
+            found = observation(job, position, kind, forced, result, reason)
+            active_ms = job.active_search_ms
+            if active_ms is None:
+                active_ms = (
+                    min(SEARCH_MS, ceil(result.duration_seconds * 1000))
+                    if result is not None
+                    else SEARCH_MS
+                    if reason == "search_timeout"
+                    else 0
+                )
+            found = found.model_copy(
+                update={
+                    "duration_ms": active_ms,
+                    "search_protocol": protocol,
+                    "reuse_lookup_us": lookup_us,
+                }
             )
-        except EngineError as error:
-            if error.code not in {"search_timeout", "unsupported"}:
-                raise
-            reason = error.code
-        found = observation(job, position, kind, forced, result, reason)
-        active_ms = job.active_search_ms
-        if active_ms is None:
-            active_ms = (
-                min(SEARCH_MS, ceil(result.duration_seconds * 1000))
-                if result is not None
-                else SEARCH_MS
-                if reason == "search_timeout"
-                else 0
-            )
-        found = found.model_copy(update={"duration_ms": active_ms})
         checkpoint = checkpoint.settle(active_ms, position_id=found.id)
         records[kind] = found
         return self._decide(

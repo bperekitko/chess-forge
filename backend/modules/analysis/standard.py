@@ -1,6 +1,7 @@
 """Experimental policy v1 for one unrestricted observation per legal game position."""
 
 from pathlib import Path
+from time import monotonic_ns
 from typing import Literal
 from uuid import UUID
 
@@ -17,6 +18,7 @@ from backend.modules.analysis.models import (
     RunSpec,
     SearchLimits,
     SearchLine,
+    SearchProtocolVersion,
 )
 from backend.modules.analysis.queue import Priority, RequestSpec, Step, Work
 from backend.modules.analysis.store import AnalysisError, AnalysisStore
@@ -392,30 +394,51 @@ class StandardExecutor:
             board.push_uci(move.uci)
         return game, board, before
 
+    async def lookup(
+        self, job: Work, board: chess.Board, draft: PositionDraft, protocol: SearchProtocolVersion
+    ) -> tuple[PositionDraft | None, int | None]:
+        if job.fresh:
+            return None, None
+        start = monotonic_ns()
+        request = draft.model_copy(update={"search_protocol": protocol})
+        hit = await disk(lambda: self.store.reusable_search(job.run, board, request))
+        lookup_us = (monotonic_ns() - start) // 1000
+        if hit is not None:
+            hit = hit.model_copy(update={"reuse_lookup_us": lookup_us})
+        return hit, lookup_us
+
     async def step(self, job: Work, engines: Engines, owner: object) -> Step:
         game, board, before = await disk(lambda: self._input(job))
         index, run = job.committed_steps, job.run
-        result, reason = None, "missing_score"
-        if board.outcome(claim_draw=False) is None:
-            position = Position(
-                fen=board.fen(en_passant="fen"),
-                root_fen=game.initial_fen,
-                moves=[move.uci for move in game.moves[:index]],
-                limits=Limits(depth=STANDARD_DEPTH, time_ms=STANDARD_TIME_MS),
-            )
-            try:
-                result = await engines.analysis.run(
-                    position,
-                    lambda: self._selected(run, engines),
-                    engines.analysis_resources,
-                    owner=owner,
-                    expected=run.configuration,
+        after = observation(board, run, index, None)
+        if after.terminal_outcome is None:
+            protocol: SearchProtocolVersion = "uci-newgame-standard-v1"
+            hit, lookup_us = await self.lookup(job, board, after, protocol)
+            if hit is not None:
+                after = hit
+            else:
+                position = Position(
+                    fen=board.fen(en_passant="fen"),
+                    root_fen=game.initial_fen,
+                    moves=[move.uci for move in game.moves[:index]],
+                    limits=Limits(depth=STANDARD_DEPTH, time_ms=STANDARD_TIME_MS),
                 )
-            except EngineError as error:
-                if error.code != "search_timeout":
-                    raise
-                reason = "search_timeout"
-        after = observation(board, run, index, result, reason=reason)
+                result, reason = None, "missing_score"
+                try:
+                    result = await engines.analysis.run(
+                        position,
+                        lambda: self._selected(run, engines),
+                        engines.analysis_resources,
+                        owner=owner,
+                        expected=run.configuration,
+                    )
+                except EngineError as error:
+                    if error.code != "search_timeout":
+                        raise
+                    reason = "search_timeout"
+                after = observation(board, run, index, result, reason=reason).model_copy(
+                    update={"search_protocol": protocol, "reuse_lookup_us": lookup_us}
+                )
         moves = []
         if before is not None:
             board.pop()

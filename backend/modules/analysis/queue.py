@@ -46,6 +46,7 @@ class Work(GameRecord):
     run: AnalysisRun
     status: Status
     priority: Priority
+    fresh: bool = False
     committed_steps: int
     checkpoint: JsonValue
     reason: str | None
@@ -63,8 +64,18 @@ class Work(GameRecord):
         return self._active_search_ms
 
 
+class ReuseMetrics(GameRecord):
+    hits: int
+    misses: int
+    avoided_searches: int
+    avoided_search_ms: int
+    lookup_ms: float
+    net_search_ms: float
+
+
 class Job(Work):
     run: RunSummary
+    reuse: ReuseMetrics
 
 
 class QueueStatus(GameRecord):
@@ -119,7 +130,30 @@ class Queue:
 
     def _view(self, db: sa.Connection, row: sa.RowMapping) -> Job:
         work = self._work(db, row)
-        return Job.model_validate(work.model_dump() | {"run": self.store._summary(db, work.run)})
+        p = self.store.positions.c
+        hits, misses, avoided_ms, lookup_us = 0, 0, 0, 0
+        if "reuse_origin" in p:
+            looked_up = p.reuse_lookup_us.is_not(None)
+            hit = p.reuse_origin.is_not(None)
+            hits, misses, avoided_ms, lookup_us = db.execute(
+                sa.select(
+                    sa.func.count().filter(hit),
+                    sa.func.count().filter(looked_up & ~hit),
+                    sa.func.coalesce(sa.func.sum(p.duration_ms).filter(hit), 0),
+                    sa.func.coalesce(sa.func.sum(p.reuse_lookup_us), 0),
+                ).where(p.run_id == work.run.id)
+            ).one()
+        metrics = ReuseMetrics(
+            hits=hits,
+            misses=misses,
+            avoided_searches=hits,
+            avoided_search_ms=avoided_ms,
+            lookup_ms=lookup_us / 1000,
+            net_search_ms=(avoided_ms * 1000 - lookup_us) / 1000,
+        )
+        return Job.model_validate(
+            work.model_dump() | {"run": self.store._summary(db, work.run), "reuse": metrics}
+        )
 
     def _work(self, db: sa.Connection, row: sa.RowMapping) -> Work:
         run = self.store._run(db, row.run_id)
@@ -127,7 +161,7 @@ class Queue:
             raise AnalysisError("The job run is missing.")
         return Work.model_validate(
             {
-                **{key: row[key] for key in Work.model_fields if key != "run"},
+                **{key: row[key] for key in Work.model_fields if key in row},
                 "run": run,
             }
         )
@@ -168,6 +202,7 @@ class Queue:
         priority: int,
         *,
         repeat: bool,
+        fresh: bool = False,
         expected_source: str | None = None,
     ) -> Job:
         digest = canonical_digest(spec.model_dump(mode="json", exclude={"id", "created_at_ms"}))
@@ -185,19 +220,23 @@ class Queue:
                 equivalence=digest,
                 status="queued",
                 priority=priority,
+                **({"fresh": fresh} if fresh or "fresh" in jobs else {}),
                 committed_steps=0,
                 updated_at_ms=now_ms(),
             )
         )
         return self._view(db, self._row(db, run.id))
 
-    def enqueue_standard(self, request: RequestSpec, expected_source: str) -> Job:
+    def enqueue_standard(
+        self, request: RequestSpec, expected_source: str, *, fresh: bool = False
+    ) -> Job:
         with write_transaction(self.engine) as db:
             return self._enqueue(
                 db,
                 self._run_spec(request),
                 request.priority,
-                repeat=False,
+                repeat=True,
+                fresh=fresh,
                 expected_source=expected_source,
             )
 
@@ -256,7 +295,9 @@ class Queue:
                     view.run.model_dump(include=set(RunSpec.model_fields))
                     | {"id": uuid4(), "created_at_ms": now_ms()}
                 )
-                return self._enqueue(db, spec, row.priority, repeat=True)
+                return self._enqueue(
+                    db, spec, row.priority, repeat=True, fresh=action == "reanalyze" or view.fresh
+                )
             else:
                 raise AnalysisError("This operation is unavailable in the current job state.")
             return self._view(db, self._row(db, run_id))
@@ -456,6 +497,13 @@ class Queue:
                 )
                 if job.run.status != expected or row.equivalence != digest:
                     raise AnalysisError("Stored job does not match its analysis run.")
+                p = self.store.positions.c
+                if job.fresh and db.scalar(
+                    sa.select(
+                        sa.exists().where(p.run_id == job.run.id, p.reuse_lookup_us.is_not(None))
+                    )
+                ):
+                    raise AnalysisError("A fresh job contains evidence reuse lookups.")
                 if job.run.methodology_version != METHODOLOGY:
                     continue
                 if isinstance(job.checkpoint, dict):
