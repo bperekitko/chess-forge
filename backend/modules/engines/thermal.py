@@ -1,4 +1,4 @@
-"""Application guard for a local benchmark workload."""
+"""Application thermal guard for local engine workloads."""
 
 import asyncio
 from collections.abc import Callable, Coroutine
@@ -16,6 +16,7 @@ MIN_COOLDOWN_SECONDS = 1.0
 MAX_COOLDOWN_SECONDS = 5.0
 CRITICAL_MARGIN_C = 2.0
 WARNING_MARGIN_C = 8.0
+COOLDOWN_HYSTERESIS_C = 3.0
 FALLBACK_STOP_C = 90.0
 FALLBACK_WARNING_C = 80.0
 ThermalLevel = Literal["unavailable", "normal", "warning", "critical"]
@@ -67,7 +68,8 @@ def read_thermal(channels: list[ThermalChannel]) -> tuple[ThermalStatus, float |
         candidates,
         key=lambda sample: (
             priority[sample.level],
-            (sample.temperature_c or 0) - (sample.stop_c or 0),
+            (sample.temperature_c or 0)
+            - ((sample.warning_c if sample.level == "normal" else sample.stop_c) or 0),
         ),
     )
     peak = max(sample.temperature_c for sample in candidates if sample.temperature_c is not None)
@@ -128,3 +130,25 @@ class ThermalMonitor:
             if remaining <= 0:
                 break
             await asyncio.sleep(min(SAMPLE_SECONDS, remaining))
+
+    @staticmethod
+    def needs_cooling(status: ThermalStatus, warm: bool) -> bool:
+        if status.level == "warning":
+            return True
+        return (
+            warm
+            and status.temperature_c is not None
+            and status.warning_c is not None
+            and status.temperature_c > status.warning_c - COOLDOWN_HYSTERESIS_C
+        )
+
+    async def queue_cooldown(self) -> bool:
+        """Cool once per dispatch. A warm CPU is sampled again during the guarded step."""
+        deadline = monotonic() + MAX_COOLDOWN_SECONDS
+        await asyncio.sleep(MIN_COOLDOWN_SECONDS)
+        while self.needs_cooling(await self.sample(), warm=True):
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                return True
+            await asyncio.sleep(min(SAMPLE_SECONDS, remaining))
+        return False

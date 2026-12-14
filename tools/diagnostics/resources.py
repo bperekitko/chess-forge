@@ -26,7 +26,7 @@ from backend.core.restore_gate import RestoreGate
 from backend.database.connection import create_database_engine, write_transaction
 from backend.database.migration import migrate_database
 from backend.modules.analysis.critical import CriticalExecutor
-from backend.modules.analysis.queue import Queue
+from backend.modules.analysis.queue import Queue, Work
 from backend.modules.analysis.standard import prepare_request
 from backend.modules.analysis.store import AnalysisStore
 from backend.modules.analysis.worker import Worker
@@ -157,6 +157,10 @@ class TrialWorker(Worker):
 
     async def _thermal(self) -> ThermalMonitor:
         return self.monitor
+
+    async def _cool(self, monitor: ThermalMonitor, job: Work) -> None:
+        # Resource trials select their cooling mode in tick().
+        return
 
     async def tick(self) -> None:
         status = self.monitor.last

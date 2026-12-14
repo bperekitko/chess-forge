@@ -36,7 +36,6 @@ from backend.modules.analysis.queue import Step, Work
 from backend.modules.analysis.standard import StandardExecutor, scored_line
 from backend.modules.analysis.store import AnalysisError
 from backend.modules.engines.analysis import Limits, Position, Result
-from backend.modules.engines.io import disk
 from backend.modules.engines.releases import EngineError
 from backend.modules.engines.service import Engines
 from backend.modules.games.models import Game
@@ -246,16 +245,16 @@ class CriticalExecutor(StandardExecutor):
             return await super().step(job, engines, owner)
         if isinstance(job.checkpoint, dict):
             return await self._verify(job, engines, owner)
-        game = await disk(lambda: self._game(job))
+        game = await job.read_database(lambda: self._game(job))
         if job.committed_steps == len(game.moves) + 1:
-            return await disk(lambda: self._start(job, game))
+            return await job.read_database(lambda: self._start(job, game))
         standard = await super().step(job, engines, owner)
         return standard.model_copy(update={"completed": False})
 
     async def _verify(self, job: Work, engines: Engines, owner: object) -> Step:
         checkpoint = CriticalCheckpoint.model_validate(job.checkpoint, strict=False)
-        game = await disk(lambda: self._game(job))
-        move, candidate, records = await disk(lambda: self._load(job, checkpoint))
+        game = await job.read_database(lambda: self._game(job))
+        move, candidate, records = await job.read_database(lambda: self._load(job, checkpoint))
         kind = checkpoint.search
         depth = 24 if kind.startswith("deeper_") else 22
         if not job.search_reserved and checkpoint.reserved_ms + SEARCH_MS > GAME_MS:
@@ -309,6 +308,7 @@ class CriticalExecutor(StandardExecutor):
                     root_move=forced,
                     hard_deadline=True,
                     record_active_ms=job.record_search_time,
+                    record_wall_ms=job.record_search_wall_time,
                 )
             except EngineError as error:
                 if error.code not in {"search_timeout", "unsupported"}:

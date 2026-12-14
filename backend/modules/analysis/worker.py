@@ -3,10 +3,12 @@
 import asyncio
 import logging
 from collections.abc import Callable, Coroutine
+from time import monotonic_ns
 from typing import Any, Protocol
 from uuid import UUID, uuid4
 
 from backend.modules.analysis.models import EngineConfiguration, RunSpec
+from backend.modules.analysis.performance import POLL_SECONDS
 from backend.modules.analysis.queue import Job, Queue, Step, Work
 from backend.modules.analysis.store import AnalysisError
 from backend.modules.engines.hardware import thermal_channels
@@ -16,7 +18,6 @@ from backend.modules.engines.service import Engines
 from backend.modules.engines.thermal import ThermalMonitor
 
 logger = logging.getLogger(__name__)
-POLL_SECONDS = 0.1
 StepOperation = Callable[[], Coroutine[Any, Any, Step]]
 
 
@@ -40,6 +41,7 @@ class Worker:
         self.queue = queue
         self.engines = engines
         self.executor = executor
+        self._warm = False
 
     async def _compatible(self, job: Work, owner: object) -> None:
         if self.executor is None:
@@ -74,12 +76,25 @@ class Worker:
                     lambda: self.queue.change(run_id, "resume", None, approved=candidate)
                 )
 
-    async def _execute(self, job: Work, lease: UUID, owner: object) -> None:
+    async def _cool(self, monitor: ThermalMonitor, job: Work) -> None:
+        sample = await monitor.sample()
+        self._warm = monitor.needs_cooling(sample, self._warm)
+        if self._warm:
+            start = monotonic_ns()
+            job.timing.cooling_intervals += 1
+            try:
+                self._warm = await monitor.queue_cooldown()
+            finally:
+                job.timing.cooling_ms += (monotonic_ns() - start) / 1e6
+
+    async def _execute(self, job: Work, lease: UUID, owner: object, started: int) -> None:
         executor = self.executor
         assert executor is not None
         identity = job.run.id
+        published = False
 
         async def step() -> Step:
+            await self._cool(monitor, job)
             await self._compatible(job, owner)
             return await executor.step(job, self.engines, owner)
 
@@ -94,6 +109,7 @@ class Worker:
                     ):
                         work.cancel()
                         break
+            self._warm |= monitor.warning_observed
             if work.cancelled():
                 if self.engines.gate.restoring:
                     await disk(self.queue.recover)
@@ -102,7 +118,8 @@ class Worker:
             if step_error is not None:
                 raise step_error
             assert result is not None
-            await disk(lambda: self.queue.publish(identity, lease, result))
+            self._finish_timing(job, started)
+            published = await disk(lambda: self.queue.publish(identity, lease, result, job.timing))
         except EngineError as error:
             thermal = error.code == "thermal_critical"
             reason = error.code if thermal else str(error)
@@ -128,12 +145,17 @@ class Worker:
                 )
             )
         finally:
-            if job.search_reserved:
-                await disk(
-                    lambda: self.queue.settle_interruption(
-                        identity, lease, job.active_search_ms or 0
-                    )
-                )
+            if not published:
+                self._finish_timing(job, started)
+                await disk(lambda: self.queue.settle_interruption(job, lease))
+
+    @staticmethod
+    def _finish_timing(job: Work, started: int) -> None:
+        timing = job.timing
+        elapsed = (monotonic_ns() - started) / 1e6 - timing.cooling_ms
+        timing.processing_ms = max(
+            0, elapsed - timing.search_ms - timing.database_ms - timing.reuse_ms
+        )
 
     @staticmethod
     async def _guard(
@@ -159,9 +181,11 @@ class Worker:
                 return
             with self.engines.reserve_analysis() as owner:
                 lease = uuid4()
+                started = monotonic_ns()
                 job = await disk(lambda: self.queue.claim(lease))
                 if job is not None:
-                    await self._execute(job, lease, owner)
+                    job.timing.database_ms += (monotonic_ns() - started) / 1e6
+                    await self._execute(job, lease, owner, started)
 
     async def serve(self) -> None:
         while True:

@@ -67,7 +67,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.0 | Scope & Specification | Accepted by the user. See [Game Intelligence](GAME_INTELLIGENCE.md#090--scope--specification). |
 | 09.1 | Game Database & Import | Complete and accepted by the user. |
 | 09.2 | Engine Foundation | Fully accepted, including manual acceptance after Quality #58. |
-| 09.3 | Analysis Pipeline | 09.3.1–09.3.6.2 accepted. 09.3.6.3 implemented and awaiting review. |
+| 09.3 | Analysis Pipeline | 09.3.1–09.3.6.3 accepted. 09.3.6.4 implemented and awaiting review. |
 | 09.4 | Game Explorer | Awaiting implementation authorization. |
 | 09.5 | Performance & Time Analytics | Awaiting implementation authorization. |
 | 09.6 | Weakness Detection | Awaiting implementation authorization. |
@@ -114,8 +114,8 @@ The basic library, streaks, and structured plan import are part of the released 
 | --- | --- | --- |
 | 09.3.6.1 | Resource Optimization | Accepted at `543b630` after CI Quality #75. See the [experiment report](ANALYSIS_RESOURCE_REPORT.md). |
 | 09.3.6.2 | Analysis Policy Optimization | Accepted at `644c670` after CI Quality #76. Retain experimental policy v1. See the [experiment report](ANALYSIS_POLICY_REPORT.md). |
-| 09.3.6.3 | Evidence Reuse | Implemented and awaiting review. See the [measurement report](ANALYSIS_REUSE_REPORT.md). |
-| 09.3.6.4 | ETA & Performance Integration | Awaiting authorization |
+| 09.3.6.3 | Evidence Reuse | **Approved**. Accepted at `c875cac` after CI #77 passed. See the [measurement report](ANALYSIS_REUSE_REPORT.md). |
+| 09.3.6.4 | ETA & Performance Integration | Implemented and awaiting review. See the [measurement report](ANALYSIS_PERFORMANCE_REPORT.md). |
 
 ## Remaining Proposed and TBD Decisions
 

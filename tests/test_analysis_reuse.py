@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Callable
 from pathlib import Path
 from uuid import uuid4
 
@@ -143,10 +144,16 @@ async def test_worker_reuses_both_phases_and_preserves_origin_after_deletion(
         return CONFIG
 
     async def search(
-        position: Position, *args: object, root_move: str | None = None, **kwargs: object
+        position: Position,
+        *args: object,
+        root_move: str | None = None,
+        record_wall_ms: Callable[[float], None] | None = None,
+        **kwargs: object,
     ) -> Result:
         depth = position.limits.depth
         calls.append((depth, root_move))
+        assert record_wall_ms is not None
+        record_wall_ms(500)
         if position.moves:
             score = line("e7e5", wins=450)
         else:
@@ -167,6 +174,11 @@ async def test_worker_reuses_both_phases_and_preserves_origin_after_deletion(
     await complete()
     original = queue.get(original.run.id)
     assert original.status == "completed" and original.reuse.misses == len(calls) == 6
+    assert original.performance.standard.search_ms == 1000
+    assert original.performance.critical.search_ms == 2000
+    assert original.progress.standard.completed == original.progress.standard.total == 2
+    assert original.progress.critical is not None
+    assert original.progress.critical.completed == original.progress.critical.total == 1
     original_evidence = store.read(original.run.id)
     assert original_evidence is not None
 
@@ -178,6 +190,12 @@ async def test_worker_reuses_both_phases_and_preserves_origin_after_deletion(
     assert reused.reuse.hits == reused.reuse.avoided_searches == len(calls) == 6
     assert reused.reuse.avoided_search_ms == 3000
     assert reused.reuse.net_search_ms == pytest.approx(3000 - reused.reuse.lookup_ms)
+    assert reused.performance.standard.search_ms == reused.performance.critical.search_ms == 0
+    assert reused.performance.standard.hits == 2
+    assert reused.performance.critical.hits == 4
+    assert reused.performance.standard.reuse_ms + reused.performance.critical.reuse_ms == (
+        pytest.approx(reused.reuse.lookup_ms)
+    )
     evidence = store.read(reused.run.id)
     assert evidence is not None and evidence.moves[0].verified_classification == "inaccuracy"
     assert all(
@@ -204,6 +222,7 @@ async def test_worker_reuses_both_phases_and_preserves_origin_after_deletion(
     finally:
         backup.close()
     assert store.read(reused.run.id) == evidence
+    assert queue.get(reused.run.id).performance == reused.performance
 
     again = queue.enqueue_standard(spec, store.source_fingerprint(target.id))
     await complete()

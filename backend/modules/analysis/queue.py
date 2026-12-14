@@ -1,6 +1,7 @@
 """Persistent scheduling and atomic publication of analysis steps."""
 
-from time import time_ns
+from collections.abc import Callable
+from time import monotonic_ns, time_ns
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
@@ -20,7 +21,22 @@ from backend.modules.analysis.models import (
     RunSummary,
     canonical_digest,
 )
+from backend.modules.analysis.performance import (
+    HISTORY_LIMIT,
+    ZERO,
+    Estimate,
+    Performance,
+    PhaseProgress,
+    PhaseTiming,
+    Profile,
+    Progress,
+    TimeRange,
+    Timing,
+    performance_key,
+    remaining,
+)
 from backend.modules.analysis.store import AnalysisError, AnalysisStore
+from backend.modules.engines.io import disk
 from backend.modules.games.models import GameRecord
 
 Status = Literal["queued", "running", "paused", "completed", "failed", "cancelled"]
@@ -42,7 +58,9 @@ class RequestSpec(RunRequest):
 class Work(GameRecord):
     _search_reserved: bool = PrivateAttr(default=False)
     _active_search_ms: int | None = PrivateAttr(default=None)
+    _timing: Timing = PrivateAttr(default_factory=Timing)
     sequence: int
+    standard_total: int | None = Field(default=None, exclude=True)
     run: AnalysisRun
     status: Status
     priority: Priority
@@ -51,6 +69,20 @@ class Work(GameRecord):
     checkpoint: JsonValue
     reason: str | None
     updated_at_ms: int
+
+    @property
+    def timing(self) -> Timing:
+        return self._timing
+
+    def record_search_wall_time(self, elapsed_ms: float) -> None:
+        self.timing.search_ms += elapsed_ms
+
+    async def read_database[T](self, read: Callable[[], T]) -> T:
+        start = monotonic_ns()
+        try:
+            return await disk(read)
+        finally:
+            self.timing.database_ms += (monotonic_ns() - start) / 1e6
 
     @property
     def search_reserved(self) -> bool:
@@ -76,11 +108,15 @@ class ReuseMetrics(GameRecord):
 class Job(Work):
     run: RunSummary
     reuse: ReuseMetrics
+    progress: Progress
+    performance: Performance
+    eta: Estimate = Field(default_factory=Estimate)
 
 
 class QueueStatus(GameRecord):
     paused: bool
     counts: dict[Status, int]
+    eta: Estimate = Field(default_factory=Estimate)
 
 
 class Step(GameRecord):
@@ -115,7 +151,9 @@ class Queue:
         counts = dict.fromkeys((*ACTIVE, *FINAL), 0)
         for state, count in db.execute(sa.select(status, sa.func.count()).group_by(status)):
             counts[state] = count
-        return QueueStatus(paused=self._paused(db), counts=counts)
+        paused = self._paused(db)
+        _, estimate = self._scheduled(db, paused)
+        return QueueStatus(paused=paused, counts=counts, eta=estimate)
 
     def status(self) -> QueueStatus:
         with self.engine.connect() as db:
@@ -128,7 +166,114 @@ class Queue:
                 self._requeue_running(db, "queue_paused")
             return self._status(db)
 
-    def _view(self, db: sa.Connection, row: sa.RowMapping) -> Job:
+    @staticmethod
+    def _performance(row: sa.RowMapping) -> Performance:
+        return Performance.model_validate(row.get("performance") or {})
+
+    @staticmethod
+    def _progress(job: Work, total: int | None) -> Progress:
+        checkpoint = job.checkpoint
+        critical = None
+        if job.run.methodology_version == METHODOLOGY:
+            critical = PhaseProgress()
+            if isinstance(checkpoint, dict):
+                state = CriticalCheckpoint.model_validate(checkpoint, strict=False)
+                critical = PhaseProgress(completed=state.cursor, total=len(state.candidates))
+        done = min(job.committed_steps, total) if total is not None else job.committed_steps
+        if job.status == "completed" and total is not None:
+            done = total
+        return Progress(
+            phase=(
+                "finished"
+                if job.status in FINAL
+                else "critical"
+                if critical is not None and done == total
+                else "standard"
+            ),
+            standard=PhaseProgress(completed=done, total=total),
+            critical=critical,
+        )
+
+    def _profiles(self, db: sa.Connection, key: str) -> list[Profile]:
+        jobs = self.jobs.c
+        rows = db.execute(
+            sa.select(jobs.standard_total, jobs.checkpoint, jobs.performance, jobs.committed_steps)
+            .where(jobs.performance_key == key, jobs.status == "completed")
+            .order_by(jobs.sequence.desc())
+            .limit(HISTORY_LIMIT)
+        ).mappings()
+        profiles = []
+        for row in rows:
+            timing = self._performance(row)
+            if (
+                timing.standard.steps != row.standard_total
+                or timing.standard.steps + timing.critical.steps != row.committed_steps
+            ):
+                continue
+            profiles.append(
+                Profile(
+                    standard_total=row.standard_total,
+                    candidates=len(row.checkpoint.get("candidates", ()))
+                    if isinstance(row.checkpoint, dict)
+                    and row.checkpoint.get("phase") == "critical"
+                    else 0,
+                    timing=timing,
+                )
+            )
+        return profiles
+
+    def _own_estimate(
+        self,
+        db: sa.Connection,
+        row: sa.RowMapping,
+        work: Work,
+        history: dict[str, list[Profile]],
+        *,
+        scheduled: bool,
+    ) -> Estimate:
+        if "performance_key" not in row:
+            return Estimate()
+        key = row.performance_key or performance_key(work.run, work.fresh)
+        if key not in history:
+            history[key] = self._profiles(db, key)
+        return remaining(
+            self._progress(work, work.standard_total),
+            self._performance(row),
+            history[key],
+            scheduled=scheduled,
+        )
+
+    def _scheduled(self, db: sa.Connection, paused: bool) -> tuple[dict[UUID, Estimate], Estimate]:
+        jobs = self.jobs.c
+        rows = db.execute(
+            self.jobs.select()
+            .where(jobs.status.in_(("queued", "running")))
+            .order_by(jobs.priority.desc(), jobs.sequence)
+        ).mappings()
+        history: dict[str, list[Profile]] = {}
+        estimates: dict[UUID, Estimate] = {}
+        active: TimeRange | None = ZERO
+        elapsed = None if paused else ZERO
+        for row in rows:
+            estimate = self._own_estimate(
+                db, row, self._work(db, row), history, scheduled=not paused
+            )
+            active = (
+                active + estimate.active
+                if active is not None and estimate.active is not None
+                else None
+            )
+            elapsed = (
+                elapsed + estimate.elapsed
+                if elapsed is not None and estimate.elapsed is not None
+                else None
+            )
+            estimates[row.run_id] = Estimate(active=estimate.active, elapsed=elapsed)
+        return estimates, Estimate(active=active, elapsed=elapsed)
+
+    def _view(
+        self, db: sa.Connection, row: sa.RowMapping, estimates: dict[UUID, Estimate] | None = None
+    ) -> Job:
         work = self._work(db, row)
         p = self.store.positions.c
         hits, misses, avoided_ms, lookup_us = 0, 0, 0, 0
@@ -151,8 +296,22 @@ class Queue:
             lookup_ms=lookup_us / 1000,
             net_search_ms=(avoided_ms * 1000 - lookup_us) / 1000,
         )
+        run = self.store._summary(db, work.run)
+        if work.status in FINAL:
+            eta = Estimate(active=ZERO, elapsed=ZERO) if work.status == "completed" else Estimate()
+        elif estimates is not None and work.run.id in estimates:
+            eta = estimates[work.run.id]
+        else:
+            eta = self._own_estimate(db, row, work, {}, scheduled=False)
         return Job.model_validate(
-            work.model_dump() | {"run": self.store._summary(db, work.run), "reuse": metrics}
+            work.model_dump()
+            | {
+                "run": run,
+                "reuse": metrics,
+                "progress": self._progress(work, run.coverage.moves_total + 1),
+                "performance": self._performance(row),
+                "eta": eta,
+            }
         )
 
     def _work(self, db: sa.Connection, row: sa.RowMapping) -> Work:
@@ -178,7 +337,11 @@ class Queue:
 
     def get(self, run_id: UUID) -> Job:
         with self.engine.connect() as db:
-            return self._view(db, self._row(db, run_id))
+            row = self._row(db, run_id)
+            if row.status not in ("queued", "running"):
+                return self._view(db, row)
+            estimates, _ = self._scheduled(db, self._paused(db))
+            return self._view(db, row, estimates)
 
     def resume_candidate(self, run_id: UUID) -> tuple[Job, UUID | None]:
         with self.engine.connect() as db:
@@ -193,7 +356,8 @@ class Queue:
                 .order_by(self.jobs.c.sequence)
                 .limit(limit)
             ).mappings()
-            return [self._view(db, row) for row in rows]
+            estimates, _ = self._scheduled(db, self._paused(db))
+            return [self._view(db, row, estimates) for row in rows]
 
     def _enqueue(
         self,
@@ -213,6 +377,14 @@ class Queue:
         if not repeat and db.scalar(sa.select(sa.exists().where(*equivalent))):
             raise AnalysisError("Use retry or explicit reanalysis for an existing request.")
         run = self.store.create_in(db, spec, expected_source=expected_source)
+        created = now_ms()
+        performance = {}
+        if "performance" in jobs:
+            performance = {
+                "performance_key": performance_key(spec, fresh),
+                "standard_total": run.coverage.moves_total + 1,
+                "ready_at_ms": created,
+            }
         db.execute(
             self.jobs.insert().values(
                 run_id=run.id,
@@ -222,7 +394,8 @@ class Queue:
                 priority=priority,
                 **({"fresh": fresh} if fresh or "fresh" in jobs else {}),
                 committed_steps=0,
-                updated_at_ms=now_ms(),
+                updated_at_ms=created,
+                **performance,
             )
         )
         return self._view(db, self._row(db, run.id))
@@ -258,7 +431,16 @@ class Queue:
                 for item in requests
             ]
 
+    def _close_waiting(self, row: sa.RowMapping) -> dict[str, object]:
+        if (ready := row.get("ready_at_ms")) is None:
+            return {}
+        timing = self._performance(row)
+        timing.waiting_ms += max(0, now_ms() - ready)
+        return {"ready_at_ms": None, "performance": timing.model_dump(mode="json")}
+
     def _update(self, db: sa.Connection, run_id: UUID, **values: object) -> None:
+        if values.get("status") == "queued" and "ready_at_ms" in self.jobs.c:
+            values["ready_at_ms"] = now_ms()
         db.execute(
             self.jobs.update()
             .where(self.jobs.c.run_id == run_id)
@@ -279,15 +461,30 @@ class Queue:
             if action == "priority" and row.status in ACTIVE and priority is not None:
                 self._update(db, run_id, priority=priority)
             elif action == "pause" and row.status in ("queued", "running"):
-                self._update(db, run_id, status="paused", reason="user", lease=None)
+                self._update(
+                    db,
+                    run_id,
+                    status="paused",
+                    reason="user",
+                    lease=None,
+                    **self._close_waiting(row),
+                )
             elif (
                 action == "resume"
                 and row.status == "paused"
-                and approved == (view, row.mutation_id)
+                and approved is not None
+                and approved[0].run.id == run_id
+                and approved[1] == row.mutation_id
             ):
                 self._update(db, run_id, status="queued", reason=None, lease=None)
             elif action == "cancel" and row.status in ACTIVE:
-                self._finish(db, self._work(db, row), "cancelled", "Cancelled by user.")
+                self._finish(
+                    db,
+                    self._work(db, row),
+                    "cancelled",
+                    "Cancelled by user.",
+                    **self._close_waiting(row),
+                )
             elif (action == "retry" and row.status == "failed") or (
                 action == "reanalyze" and row.status in FINAL
             ):
@@ -308,6 +505,7 @@ class Queue:
         job: Work,
         status: Literal["failed", "cancelled"],
         reason: str,
+        **waiting: object,
     ) -> None:
         candidates: list[CriticalEvidence] = []
         verifications: list[MoveVerification] = []
@@ -354,7 +552,7 @@ class Queue:
                 ),
             ),
         )
-        self._update(db, job.run.id, status=status, reason=reason, lease=None)
+        self._update(db, job.run.id, status=status, reason=reason, lease=None, **waiting)
 
     def _requeue_running(self, db: sa.Connection, reason: str) -> None:
         db.execute(
@@ -366,6 +564,7 @@ class Queue:
                 reason=reason,
                 updated_at_ms=now_ms(),
                 mutation_id=uuid4(),
+                **({"ready_at_ms": now_ms()} if "ready_at_ms" in self.jobs.c else {}),
             )
         )
 
@@ -409,26 +608,42 @@ class Queue:
                     checkpoint = CriticalCheckpoint.model_validate(
                         row.checkpoint, strict=False
                     ).for_claim(lease)
-            updates = {"checkpoint": checkpoint.payload()} if checkpoint is not None else {}
+            updates: dict[str, object] = (
+                {"checkpoint": checkpoint.payload()} if checkpoint is not None else {}
+            )
+            updates.update(self._close_waiting(row))
             self._update(db, row.run_id, status="running", lease=lease, reason=None, **updates)
             claimed = self._work(db, self._row(db, row.run_id))
             if checkpoint is not None and checkpoint.in_flight:
                 claimed._search_reserved = True
             return claimed
 
-    def settle_interruption(self, run_id: UUID, lease: UUID, active_ms: int) -> None:
+    def settle_interruption(self, job: Work, lease: UUID) -> None:
+        run_id = job.run.id
         with write_transaction(self.engine) as db:
             row = (
                 db.execute(self.jobs.select().where(self.jobs.c.run_id == run_id))
                 .mappings()
                 .one_or_none()
             )
-            if row is None or not isinstance(row.checkpoint, dict):
+            if row is None:
                 return
-            if row.checkpoint.get("reservation_id") != str(lease):
-                return
-            checkpoint = CriticalCheckpoint.model_validate(row.checkpoint, strict=False)
-            self._update(db, run_id, checkpoint=checkpoint.settle(active_ms).payload())
+            updates: dict[str, object] = {}
+            if isinstance(row.checkpoint, dict) and row.checkpoint.get("reservation_id") == str(
+                lease
+            ):
+                checkpoint = CriticalCheckpoint.model_validate(row.checkpoint, strict=False)
+                updates["checkpoint"] = checkpoint.settle(job.active_search_ms or 0).payload()
+            if (
+                "performance" in self.jobs.c
+                and row.lease in (None, lease)
+                and row.committed_steps == job.committed_steps
+            ):
+                performance = self._performance(row)
+                self._phase_timing(job, performance).interrupt(job.timing)
+                updates["performance"] = performance.model_dump(mode="json")
+            if updates:
+                self._update(db, run_id, **updates)
 
     def owns(self, run_id: UUID, lease: UUID) -> bool:
         with self.engine.connect() as db:
@@ -446,11 +661,22 @@ class Queue:
             .one_or_none()
         )
 
-    def publish(self, run_id: UUID, lease: UUID, step: Step) -> None:
+    @staticmethod
+    def _phase_timing(job: Work, performance: Performance) -> PhaseTiming:
+        if (
+            job.run.methodology_version == METHODOLOGY
+            and job.standard_total is not None
+            and job.committed_steps >= job.standard_total
+        ):
+            return performance.critical
+        return performance.standard
+
+    def publish(self, run_id: UUID, lease: UUID, step: Step, timing: Timing | None = None) -> bool:
+        start = monotonic_ns()
         with write_transaction(self.engine) as db:
             row = self._owned(db, run_id, lease)
             if row is None:
-                return
+                return False
             if step.evidence.lifecycle is not None:
                 raise AnalysisError("The queue owns the run lifecycle.")
             job = self._work(db, row)
@@ -465,6 +691,19 @@ class Queue:
             self.store.apply_in(
                 db, run_id, step.evidence.model_copy(update={"lifecycle": lifecycle})
             )
+            updates: dict[str, object] = {}
+            if timing is not None and "performance" in self.jobs.c:
+                timing.database_ms += (monotonic_ns() - start) / 1e6
+                performance = self._performance(row)
+                positions = step.evidence.positions
+                self._phase_timing(job, performance).add(
+                    timing,
+                    hits=sum(position.reuse_origin is not None for position in positions),
+                    lookups=sum(position.reuse_lookup_us is not None for position in positions),
+                )
+                updates["performance"] = performance.model_dump(mode="json")
+                if row.performance_key is None:
+                    updates["performance_key"] = performance_key(job.run, job.fresh)
             self._update(
                 db,
                 run_id,
@@ -472,7 +711,9 @@ class Queue:
                 lease=None,
                 committed_steps=row.committed_steps + 1,
                 checkpoint=step.checkpoint,
+                **updates,
             )
+            return True
 
     def stop_claim(self, run_id: UUID, lease: UUID, reason: str, *, pause: bool) -> None:
         with write_transaction(self.engine) as db:
@@ -489,7 +730,18 @@ class Queue:
             if db.execute(sa.select(self.controls.c.paused)).scalar_one_or_none() is None:
                 raise AnalysisError("Stored queue controls are missing.")
             for row in db.execute(self.jobs.select()).mappings():
-                job = self._view(db, row)
+                job = self._view(db, row, {row.run_id: Estimate()})
+                if "performance" in row:
+                    if row.standard_total != job.progress.standard.total or (
+                        row.performance_key is not None
+                        and row.performance_key != performance_key(job.run, job.fresh)
+                    ):
+                        raise AnalysisError("Stored performance settings do not match the job.")
+                    if (
+                        job.performance.standard.steps + job.performance.critical.steps
+                        > job.committed_steps
+                    ):
+                        raise AnalysisError("Stored performance exceeds committed work.")
                 expected = "incomplete" if job.status in ACTIVE else job.status
                 spec = RunSpec.model_validate(job.run.model_dump(include=set(RunSpec.model_fields)))
                 digest = canonical_digest(

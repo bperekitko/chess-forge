@@ -307,6 +307,7 @@ class Analysis:
         root_move: str | None = None,
         hard_deadline: bool = False,
         record_active_ms: Callable[[int], None] | None = None,
+        record_wall_ms: Callable[[float], None] | None = None,
     ) -> Result:
         self._check_owner(owner)
         if self.busy:
@@ -315,7 +316,14 @@ class Analysis:
             raise EngineError("unsupported", "Critical searches require a frozen configuration.")
         task = asyncio.create_task(
             self._search(
-                position, selected, resources, expected, root_move, hard_deadline, record_active_ms
+                position,
+                selected,
+                resources,
+                expected,
+                root_move,
+                hard_deadline,
+                record_active_ms,
+                record_wall_ms,
             )
             if expected is not None
             else self._search(position, selected, resources)
@@ -393,6 +401,7 @@ class Analysis:
         root_move: str | None = None,
         hard_deadline: bool = False,
         record_active_ms: Callable[[int], None] | None = None,
+        record_wall_ms: Callable[[float], None] | None = None,
     ) -> Result:
         self.error = None
         search: asyncio.Task[list[chess.engine.InfoDict] | chess.engine.InfoDict] | None = None
@@ -503,8 +512,12 @@ class Analysis:
             self.error = Fault(code=fault.code, message=str(fault))
             raise fault from None
         finally:
-            if record_active_ms is not None and search is not None and start is not None:
-                elapsed = ceil(((ended or monotonic()) - start) * 1000)
-                record_active_ms(min(elapsed, position.limits.time_ms or elapsed))
+            if search is not None and start is not None:
+                elapsed = ((ended or monotonic()) - start) * 1000
+                if record_wall_ms is not None:
+                    record_wall_ms(elapsed)
+                if record_active_ms is not None:
+                    rounded = ceil(elapsed)
+                    record_active_ms(min(rounded, position.limits.time_ms or rounded))
             if search is not None:
                 await asyncio.gather(search, return_exceptions=True)

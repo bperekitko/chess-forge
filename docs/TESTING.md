@@ -435,3 +435,7 @@ The policy diagnostic tests cover game and player separation, candidate caps, se
 ## Stage 09.3.6.3 Evidence Reuse
 
 `tests/test_analysis_reuse.py` covers exact matches, policy and engine configuration differences, limits and root constraints, equal FEN with distinct repetition histories, incomplete outcomes, both analysis phases, fresh reanalysis, source game/run deletion, and backup and restore with surviving reused evidence. The [reuse report](ANALYSIS_REUSE_REPORT.md) records the matched full-game protocol and native results.
+
+## Stage 09.3.6.4 Analysis Performance
+
+Use controlled executor and sensor fixtures to cover ETA availability, priority order, configuration isolation, candidate progress, reuse, cancellation during cooling, and persisted measurements after recovery. Keep the existing atomic publication, backup, thermal stop and explicit resume regressions. Use the [matched full-game diagnostic](ANALYSIS_PERFORMANCE_REPORT.md) for empirical error, interval coverage and processing overhead with a real engine.

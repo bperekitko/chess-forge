@@ -358,6 +358,12 @@ The standard endpoint accepts optional `fresh: true` to bypass reuse. A standard
 
 Job responses include `fresh` and `reuse` metrics for committed observations. `hits` equals `avoided_searches`, and `misses` counts lookups that used the ordinary search path. `avoided_search_ms` sums original measured durations. Subtracting `lookup_ms` gives `net_search_ms`, the net search-time estimate independent of queue and persistence overhead. Complete-game wall-clock measurements appear in the [reuse report](ANALYSIS_REUSE_REPORT.md).
 
+#### 09.3.6.4 — ETA and Performance Integration
+
+Job reads expose `progress.standard` in positions and `progress.critical` in resolved candidates. The critical total becomes available when candidate selection is committed. `performance` records per-phase engine search, reuse lookup, database processing, other processing and cooling, plus cumulative queue waiting. Interrupted steps retain separate measurements when the worker can drain them.
+
+Job and queue status reads expose `eta.active` and `eta.elapsed` as relative ranges with integer millisecond bounds. A null range means the estimate is unknown. A job's elapsed range includes runnable jobs ahead of it in priority and sequence order at the next checkpoint. Individually paused jobs are outside the runnable queue. Paused jobs and a globally paused queue expose no elapsed ETA. Queue changes, interruptions, external engine reservations and future thermal conditions can change these forecasts.
+
 ### 09.4 — Game Explorer
 
 - **Objective** — Let users find their games and inspect move-level evidence within Analysis.

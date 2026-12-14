@@ -15,6 +15,7 @@ from backend.app import create_app
 from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database
 from backend.modules.analysis.models import EngineConfiguration, EvidenceBatch, RunSpec
+from backend.modules.analysis.performance import Timing
 from backend.modules.analysis.queue import Queue, RequestSpec, Step, Work
 from backend.modules.analysis.store import AnalysisError, AnalysisStore
 from backend.modules.analysis.worker import Worker
@@ -95,8 +96,10 @@ def test_atomic_checkpoint_recovery_deletion_and_backup(tmp_path: Path) -> None:
                 checkpoint=99,
                 evidence=EvidenceBatch(positions=[first, position(999, "e2e4")]),
             ),
+            Timing(search_ms=10),
         )
     assert queue.get(run_id).committed_steps == 0
+    assert queue.get(run_id).performance.standard.search_ms == 0
     assert queue.get(run_id).run.coverage.positions_recorded == 0
     queue.publish(run_id, old_lease, Step(checkpoint=1, evidence=EvidenceBatch(positions=[first])))
     queue.claim(old_lease)
@@ -115,7 +118,7 @@ def test_atomic_checkpoint_recovery_deletion_and_backup(tmp_path: Path) -> None:
     queue.recover()
     assert queue.get(run_id).checkpoint == 1
     assert queue.get(run_id).status == "queued"
-    assert service.export(engine)["schema_revision"] == "0020_evidence_reuse"
+    assert service.export(engine)["schema_revision"] == "0021_analysis_performance"
     assert queue.store.delete_game(game.id)
     assert queue.list_jobs(0, 10) == []
     service.close()
@@ -154,6 +157,7 @@ async def test_local_api_and_additive_migration(tmp_path: Path) -> None:
         assert (await client.patch(status_url, json={"paused": True})).status_code == 403
         response = await client.patch(status_url, json={"paused": True}, headers=headers)
         assert response.json() == {
+            "eta": {"active": None, "elapsed": None},
             "paused": True,
             "counts": dict(queued=1, running=0, paused=0, completed=0, failed=0, cancelled=0),
         }

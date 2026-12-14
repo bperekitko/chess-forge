@@ -455,3 +455,7 @@ The existing checkpoint stores both settled consumption and consumption plus any
 ## Stage 09.3.6.3 — Evidence Reuse Ownership
 
 **Approved** — Reuse complete eligible Stockfish observations through the SQLite search identity index. Copy the original observation into the receiving run and retain its original game, run and position identifiers. This allows source deletion while preserving every receiving run's analytical evidence and traceability. Keep original critical search charges for v1 policy decisions and account for reuse savings independently. See the [specification](ANALYSIS_SPECIFICATION.md#reuse-and-statistical-comparison).
+
+## Stage 09.3.6.4 — Analysis Performance Aggregation
+
+Keep analysis timing aggregates with their durable job checkpoints. Use committed measurements from up to 12 recent completed jobs with an identical engine, effective configuration, search settings, analysis policy and fresh-run flag. Keep interrupted measurements available for diagnostics and exclude them from rate estimation. This gives bounded history reads, avoids per-sample database rows and keeps offline backups self-contained.

@@ -401,14 +401,17 @@ class StandardExecutor:
             return None, None
         start = monotonic_ns()
         request = draft.model_copy(update={"search_protocol": protocol})
-        hit = await disk(lambda: self.store.reusable_search(job.run, board, request))
-        lookup_us = (monotonic_ns() - start) // 1000
+        try:
+            hit = await disk(lambda: self.store.reusable_search(job.run, board, request))
+        finally:
+            lookup_us = (monotonic_ns() - start) // 1000
+            job.timing.reuse_ms += lookup_us / 1000
         if hit is not None:
             hit = hit.model_copy(update={"reuse_lookup_us": lookup_us})
         return hit, lookup_us
 
     async def step(self, job: Work, engines: Engines, owner: object) -> Step:
-        game, board, before = await disk(lambda: self._input(job))
+        game, board, before = await job.read_database(lambda: self._input(job))
         index, run = job.committed_steps, job.run
         after = observation(board, run, index, None)
         if after.terminal_outcome is None:
@@ -431,6 +434,7 @@ class StandardExecutor:
                         engines.analysis_resources,
                         owner=owner,
                         expected=run.configuration,
+                        record_wall_ms=job.record_search_wall_time,
                     )
                 except EngineError as error:
                     if error.code != "search_timeout":
