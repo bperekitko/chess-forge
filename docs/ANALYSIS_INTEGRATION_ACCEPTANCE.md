@@ -1,6 +1,6 @@
 # Stage 09.3.7 Analysis Pipeline Integration
 
-Stage 09.3.6.4 is **Approved** at `b25a55e` with CI #78 passed. This completes Analysis Optimization. Stage 09.3.7 is implemented and awaiting review and acceptance.
+Stage 09.3.6.4 is **Approved** at `b25a55e` with CI #78 passed. This completes Analysis Optimization. Stage 09.3.7 and the full Stage 09.3 are **Approved** by the user.
 
 ## Integration checks
 
@@ -52,17 +52,20 @@ Each column represents one run. Cooling differed, and targeted check startup sha
 
 | HTTP route | Contract |
 | --- | --- |
+| `GET /api/analysis/overview` | Corpus totals, distinct provider counts, mutually exclusive coverage counts, diagnostic exclusion count and a preview of up to five recent games. Preview order is descending game date and start time with UUID as a stable tiebreaker. Preview entries give the primary provider and whether the game has any queue history. |
 | `GET /api/games/summary` | Imported total, per-provider counts and an opaque revision. A multi-source game may contribute to several provider counts. Re-read after import or restore. |
 | `GET /api/games/{game_id}` | Full local `Game` record with initial FEN, source/provenance and ordered played moves. Returns 404 for a missing game. |
 | `GET /api/games/{game_id}/analysis` | `RunSummary[]` in descending creation time and UUID order, including incomplete and independent runs. An empty list means no run is available under that game ID. Use game detail to distinguish imported-only from missing. |
 | `GET /api/analysis/runs/{run_id}` | One snapshot of `RunEvidence` containing the summary, positions with ranked lines, moves and critical flag history. Returns 404 for a missing run. A saved run can be read independently of its job or the current engine. |
-| `GET /api/analysis/jobs` | `Job[]` in ascending sequence. Use the last returned `sequence` as the exclusive `after` cursor. Defaults are 0 and 25, with `limit` from 1 to 100 and `after` within SQLite's nonnegative signed 64-bit range. Refresh after restore. |
+| `GET /api/analysis/jobs` | `Job[]` in ascending sequence. Use the last returned `sequence` as the exclusive `after` cursor. Defaults are 0 and 25, with `limit` from 1 to 100 and `after` within SQLite's nonnegative signed 64-bit range. Optional `active_only=true` filters to queued, running and paused jobs. Each row adds `game` with nullable player names and played date. Refresh after restore. |
 | `GET /api/analysis/jobs/status` | Global pause flag, all six job counts and aggregate ETA. Counts include finalized jobs and are distinct from game counts. |
 | `GET /api/analysis/jobs/{run_id}` | One job by run UUID or 404. Exposes lifecycle, reason, committed progress, coverage, reuse, performance and ETA. Treat the checkpoint as internal data. |
 | `POST /api/analysis/jobs/standard` | Accepts `game_id`, optional `priority` (−100 to 100, default 0) and optional `fresh` (default false). Returns 201 with the new job. Pending equivalent requests conflict. |
 | `PATCH /api/analysis/jobs/{run_id}` and `PATCH /api/analysis/jobs/status` | Job actions and queue-wide pause controls use the existing request shapes. Retry of a failed job creates a new run and preserves its fresh setting. Reanalysis of a final job creates a fresh run. Use the GET routes for queue-relative elapsed ETA after a mutation. |
 
 Use game UUID, run UUID and position UUID as evidence references. Move ply starts at 1 and position index starts at 0. A move joins its before and after positions through `before_id` and `after_id`. Verification references distinguish the unrestricted reference from the played-move constrained search. Multiple searches or candidate revisions can exist at the same index, with `purpose`, `root_move` and `supersedes_id` identifying their roles. Game deletion cascades to its runs and jobs. Historical `reuse_origin` IDs can survive deletion of their referents.
+
+Corpus counts are based on distinct local game IDs. `eligible` requires at least one completed run with fully comparable standard coverage. This requires every distinct standard position and every adjacent played-move comparison, with compatible settings and eligible evidence. Exact terminal board results qualify as eligible evidence. `partial` includes games with a recorded position or move observation and no run meeting the full criterion. `without_analysis` covers games without recorded position or move evidence, including queued or failed jobs that committed none. Evidence is evaluated per run and the strongest category wins across runs. A newer failed or partial run preserves the value of previously eligible evidence. Diagnostic exclusion leaves games in the corpus. Provider counts overlap for linked sources.
 
 Present lifecycle and `coverage` independently. Read `verified_classification` with `verification_status` and retain the preliminary value and available reasons. Treat signed CP, signed mate, native WDL and terminal outcomes as separate representations. Scores are White-centric, WDL uses permille and stored deltas and losses are mover-relative. Preserve nulls for unavailable evidence. See [eligibility and analytical interpretation](ANALYSIS_SPECIFICATION.md#evaluation-contract).
 
@@ -71,5 +74,5 @@ Progress counts committed standard positions and resolved critical candidates. C
 ## Remaining decisions and limitations
 
 - **Approved** — Policy v1 remains experimental. Precise ETA depends on compatible timing samples, evidence reuse, dispatch and thermal conditions. The native smoke validates wiring on one host. The full-game overhead percentage remains specific to the earlier experiment.
-- **TBD** — Explorer corpus listing and filters, distinct analyzed-game aggregation, run selection defaults, evidence-link navigation and UI behavior belong to Stage 09.4 review. Existing read routes are enough to load a known game and its evidence. History and evidence return whole per-game and per-run snapshots.
+- **TBD** — Full corpus listing and filters, run selection defaults and evidence-link navigation belong to subsequent Explorer stages. Existing read routes are enough to load a known game and its evidence. History and evidence return whole per-game and per-run snapshots.
 - **TBD** — Broader policy calibration, ETA precision across hosts and workloads, and any change to dispatch cadence or hardware settings.

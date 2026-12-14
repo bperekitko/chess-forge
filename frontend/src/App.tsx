@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AnalysisOverview } from "./analysis/AnalysisOverview";
 import { Calendar } from "./calendar/Calendar";
 import { Library } from "./library/Library";
 import { Dashboard } from "./dashboard/Dashboard";
@@ -139,7 +140,7 @@ export function App() {
           <>
             {route?.key !== "calendar" && (
               <PageHeader
-                title={title}
+                title={route?.key === "analysis" ? "Analysis overview" : title}
                 description={
                   route?.key === "overview"
                     ? saved.profile.display_name
@@ -166,6 +167,11 @@ export function App() {
               <Calendar
                 headingRef={heading}
                 description={messages.pages.calendar.description}
+              />
+            )}
+            {route?.key === "analysis" && (
+              <AnalysisOverview
+                openSettings={(section) => navigate(`/settings?tab=${section}`)}
               />
             )}
             {route?.key === "library" && <Library />}

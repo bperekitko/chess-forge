@@ -4,7 +4,14 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import Field
 
-from backend.modules.analysis.queue import Action, Job, Priority, QueueStatus, RequestSpec
+from backend.modules.analysis.queue import (
+    Action,
+    Job,
+    ListedJob,
+    Priority,
+    QueueStatus,
+    RequestSpec,
+)
 from backend.modules.analysis.standard import prepare_request
 from backend.modules.analysis.store import AnalysisError
 from backend.modules.analysis.worker import Worker
@@ -42,8 +49,9 @@ def analysis_queue_router() -> APIRouter:
         response: Response,
         after: Annotated[int, Query(ge=0, le=2**63 - 1)] = 0,
         limit: Annotated[int, Query(ge=1, le=100)] = 25,
-    ) -> list[Job]:
-        return worker(request, response).queue.list_jobs(after, limit)
+        active_only: bool = False,
+    ) -> list[ListedJob]:
+        return worker(request, response).queue.list_jobs(after, limit, active_only=active_only)
 
     @router.post("", status_code=201)
     def enqueue(data: RequestSpec, request: Request, response: Response) -> Job:

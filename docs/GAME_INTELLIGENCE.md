@@ -30,7 +30,7 @@ Preserve single-user loopback access, local SQLite and incremental migrations in
 
 [Game Analyzer Design](GAME_ANALYZER.md) and [GA-01–GA-11](REQUIREMENTS.md#game-analyzer-requirements--approved) define the approved functional and analytical behavior. Their end-to-end extraction and practice design spans releases as specified above. The existing [Skill Tree](SKILL_TREE.md) and [Training Planner](TRAINING_PLANNER.md) describe future integration concepts. Diagnostic export may support the existing user-mediated ChatGPT workflow. Reports and positions do not alter plans, schedule practice, or bypass the existing plan approval process.
 
-Use the Analysis navigation entry and its Overview, Games, Performance, Weaknesses and Reports areas specified in [UX/UI Design](UX_UI.md#analysis-workspace--approved). Keep existing training workspaces available, hide unavailable modules and metrics, and follow [Dark Forge](DESIGN_SYSTEM.md) and its WCAG 2.2 AA requirements. Inspect approved mockups before any UI implementation stage. Routes, placement alongside the delivered Calendar entry, detailed layouts, and mockup approval are TBD.
+Use the Analysis navigation entry and its Overview, Games, Performance, Weaknesses and Reports areas specified in [UX/UI Design](UX_UI.md#analysis-workspace--approved). Keep existing training workspaces available, hide unavailable modules and metrics, and follow [Dark Forge](DESIGN_SYSTEM.md) and its WCAG 2.2 AA requirements. Inspect approved mockups before any UI implementation stage. The Game Explorer v3 prototype is **Approved**. The first Analysis route is `/analysis`.
 
 ## Implementation stages
 
@@ -375,6 +375,10 @@ The pipeline audit exercised import, the persistent worker, analytical integrity
 - **Proposed deliverables** — Analysis Overview and Games views with imported/analyzed counts, queue progress and engine profile, filters for time control, rating, color, period, result and source, and per-game diagnostic exclusion. Provide a keyboard-accessible board and move list, analysis details, and stable references used by downstream evidence links.
 - **Exclusions** — A practice or puzzle-solving board, other new primary workspaces, and redesign of existing training workspaces.
 - **Proposed acceptance** — Users can filter games, replay moves, switch between relevant analysis states, and return from a shared evidence reference to the correct game and position. Verify empty, imported-only, queued, failed, and analyzed states as well as offline browsing, keyboard operation and responsive layouts.
+
+#### 09.4.2 — Analysis Overview
+
+The approved Overview is available at `/analysis` and awaits user acceptance. It displays the latest five imported games and supports initial analysis from that preview. The queue presents committed progress, estimate ranges and existing pause reasons. Engine Settings remain the entry point for installation and resource changes. The engine's thermal information comes from benchmark status when available and from persisted job pause reasons. See the [read and mutation contracts](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-explorer-backend-contract).
 
 ### 09.5 — Performance & Time Analytics
 

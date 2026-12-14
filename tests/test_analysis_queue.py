@@ -156,6 +156,11 @@ async def test_local_api_and_additive_migration(tmp_path: Path) -> None:
         assert response.status_code == 201, response.text
         job = response.json()
         assert job["run"]["id"] != str(independent.id)
+        overview = await client.get("/api/analysis/overview")
+        assert overview.headers["cache-control"] == "no-store"
+        assert overview.json()["without_analysis"] == 1
+        assert overview.json()["recent"][0]["id"] == str(game.id)
+        assert overview.json()["recent"][0]["has_job"] is True
         game_url = f"/api/games/{game.id}"
         assert (await client.get(game_url)).json()["moves"][0]["uci"] == "e2e4"
         history = await client.get(f"{game_url}/analysis")
@@ -184,6 +189,7 @@ async def test_local_api_and_additive_migration(tmp_path: Path) -> None:
             response = await client.patch(detail, json={"action": action}, headers=headers)
             assert response.json()["status"] == state
         assert (await client.get(url)).json()[0]["committed_steps"] == 0
+        assert (await client.get(url, params={"active_only": "true"})).json() == []
         assert (await client.get(status_url)).json()["counts"]["cancelled"] == 1
         response = await client.patch(status_url, json={"paused": False}, headers=headers)
         assert response.json()["paused"] is False

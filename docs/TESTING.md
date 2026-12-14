@@ -443,3 +443,7 @@ Use controlled executor and sensor fixtures to cover ETA availability, priority 
 ## Stage 09.3.7 Analysis Pipeline Integration
 
 The [integration report](ANALYSIS_INTEGRATION_ACCEPTANCE.md) maps the targeted fixtures to the audit, records a native PGN-to-evidence and restore smoke, and describes the controlled 100, 1,000 and 5,000 job benchmark. Queue and performance regressions cover partial reads, priority-dependent ETA availability, cursor bounds and staged restore of a populated pre-telemetry archive.
+
+## Stage 09.4.2 Analysis Overview
+
+The targeted corpus fixtures check distinct game counts across overlapping sources and multiple runs, historical eligibility after a newer failure, partial evidence and jobs that committed no evidence. Queue fixtures cover player identity and the active-only cursor. The browser suite uses controlled API fixtures for imported-only and empty states, mutations, phase progress, unknown estimates, restore and backend errors, the missing engine, pagination, keyboard operation, narrow layout and polling cleanup on navigation. CI runs the complete quality suite.

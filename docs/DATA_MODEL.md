@@ -283,3 +283,7 @@ Each reused position and its lines belong to the receiving run. Origin UUIDs are
 ## Stage 09.3.6.4 Analysis Performance
 
 Revision `0021_analysis_performance` adds a fixed-size performance aggregate, a compatibility key, a queued-since timestamp and the standard position total to each analysis job. The migration backfills progress and waiting metadata for existing jobs. Historical timings begin with measured execution. The aggregate updates in the existing claim, checkpoint publication and interruption transactions. Analysis backup and restore carry the timings with their jobs, and deleting the job removes its sample. Snapshot validation checks the frozen job settings and committed step count against stored performance metadata.
+
+## Stage 09.4.2 Analysis Overview
+
+The Overview derives coverage from existing run, position and move records in SQLite. No schema migration or stored corpus counter is required. The database groups evidence per run and selects the strongest coverage per game. Corpus and preview queries run in a single read transaction. See the [coverage semantics and queue read contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-explorer-backend-contract).

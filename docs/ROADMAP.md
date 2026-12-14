@@ -67,8 +67,8 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.0 | Scope & Specification | Accepted by the user. See [Game Intelligence](GAME_INTELLIGENCE.md#090--scope--specification). |
 | 09.1 | Game Database & Import | Complete and accepted by the user. |
 | 09.2 | Engine Foundation | Fully accepted, including manual acceptance after Quality #58. |
-| 09.3 | Analysis Pipeline | 09.3.1–09.3.6 accepted. 09.3.7 implemented and awaiting review. |
-| 09.4 | Game Explorer | Awaiting implementation authorization. |
+| 09.3 | Analysis Pipeline | Accepted, including 09.3.7. |
+| 09.4 | Game Explorer | 09.4.1 accepted. 09.4.2 implemented and awaiting user acceptance. |
 | 09.5 | Performance & Time Analytics | Awaiting implementation authorization. |
 | 09.6 | Weakness Detection | Awaiting implementation authorization. |
 | 09.7 | Training Position Extraction | Awaiting implementation authorization. |
@@ -106,7 +106,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.3.4 | Standard Game Analysis | Accepted at `67831b7` after [CI Quality #69](https://github.com/bperekitko/chess-forge/actions/runs/48963026097). Policy v1 remains experimental. |
 | 09.3.5 | Critical Position Analysis | Accepted at `ca6b914` after CI Quality #73. Implemented with experimental policy v1. See [targeted checks and native measurements](TESTING.md#stage-0935-critical-position-analysis). |
 | 09.3.6 | Analysis Optimization | Complete. All four substages accepted. |
-| 09.3.7 | Acceptance & Integration | Implemented and awaiting review and acceptance. See the [integration acceptance report](ANALYSIS_INTEGRATION_ACCEPTANCE.md). |
+| 09.3.7 | Acceptance & Integration | Accepted by the user. See the [integration acceptance report](ANALYSIS_INTEGRATION_ACCEPTANCE.md). |
 
 ### Stage 09.3.6 Breakdown — Approved
 
@@ -116,6 +116,13 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.3.6.2 | Analysis Policy Optimization | Accepted at `644c670` after CI Quality #76. Retain experimental policy v1. See the [experiment report](ANALYSIS_POLICY_REPORT.md). |
 | 09.3.6.3 | Evidence Reuse | **Approved**. Accepted at `c875cac` after CI #77 passed. See the [measurement report](ANALYSIS_REUSE_REPORT.md). |
 | 09.3.6.4 | ETA & Performance Integration | **Approved**. Accepted at `b25a55e` after CI #78 passed. See the [measurement report](ANALYSIS_PERFORMANCE_REPORT.md). |
+
+### Stage 09.4 Breakdown — Approved
+
+| Stage | Scope | Status |
+| --- | --- | --- |
+| 09.4.1 | UX Design & Interactive Mockup | **Approved** by the user. `GameExplorerPrototype_v3.html` in the sibling mockups repository governs the Explorer layout. Chessnut by Alexis Luengas (Apache 2.0) is approved for the subsequent board. |
+| 09.4.2 | Analysis Overview | Implemented and awaiting user acceptance. Includes corpus coverage, paginated persistent queue controls, phase progress, forecast ranges and engine status. See the [API contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-explorer-backend-contract) and [verification](TESTING.md#stage-0942-analysis-overview). |
 
 ## Remaining Proposed and TBD Decisions
 

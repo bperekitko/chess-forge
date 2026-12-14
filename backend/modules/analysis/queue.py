@@ -21,6 +21,7 @@ from backend.modules.analysis.models import (
     RunSummary,
     canonical_digest,
 )
+from backend.modules.analysis.overview import GameIdentity
 from backend.modules.analysis.performance import (
     HISTORY_LIMIT,
     ZERO,
@@ -113,6 +114,10 @@ class Job(Work):
     progress: Progress
     performance: Performance
     eta: Estimate = Field(default_factory=Estimate)
+
+
+class ListedJob(Job):
+    game: GameIdentity
 
 
 class QueueStatus(GameRecord):
@@ -400,20 +405,32 @@ class Queue:
             row = self._row(db, run_id)
             return self._view(db, row), row.mutation_id
 
-    def list_jobs(self, after: int, limit: int) -> list[Job]:
+    def list_jobs(self, after: int, limit: int, *, active_only: bool = False) -> list[ListedJob]:
+        jobs = self.jobs.c
+        game = self.store.games.games.c
+        query = (
+            sa.select(self.jobs, game.white_name, game.black_name, game.played_on)
+            .join_from(self.jobs, self.store.games.games, jobs.game_id == game.id)
+            .where(jobs.sequence > after)
+            .order_by(jobs.sequence)
+            .limit(limit)
+        )
+        if active_only:
+            query = query.where(jobs.status.in_(ACTIVE))
         with self.engine.connect() as db:
-            rows = (
-                db.execute(
-                    self.jobs.select()
-                    .where(self.jobs.c.sequence > after)
-                    .order_by(self.jobs.c.sequence)
-                    .limit(limit)
-                )
-                .mappings()
-                .all()
-            )
+            rows = db.execute(query).mappings().all()
             estimates, _ = self._scheduled(db, self._paused(db), list(rows))
-            return [self._view(db, row, estimates) for row in rows]
+            return [
+                ListedJob(
+                    **self._view(db, row, estimates).model_dump(),
+                    game=GameIdentity(
+                        white_name=row.white_name,
+                        black_name=row.black_name,
+                        played_on=row.played_on.isoformat() if row.played_on else None,
+                    ),
+                )
+                for row in rows
+            ]
 
     def _enqueue(
         self,

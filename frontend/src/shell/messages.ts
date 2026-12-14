@@ -26,6 +26,10 @@ export const messages = {
       title: "Library",
       description: "Find and manage your chess training resources.",
     },
+    analysis: {
+      title: "Analysis",
+      description: "Your games, preserved evidence and analysis workload.",
+    },
     settings: {
       title: "Settings",
       description:

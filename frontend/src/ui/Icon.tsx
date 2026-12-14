@@ -56,6 +56,7 @@ const icons = {
   flag: Flag,
   rating: ChartNoAxesColumnIncreasing,
   activity: Grid3X3,
+  analysis: ChartNoAxesColumnIncreasing,
   star: Star,
   overview: House,
   training: Play,

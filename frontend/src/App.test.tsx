@@ -85,7 +85,7 @@ test.each([
   },
 );
 
-test("starts on a direct route and exposes only the current MVP workspaces", async () => {
+test("starts on a direct route and exposes the delivered workspaces", async () => {
   window.history.replaceState(null, "", "/library");
   withHealth(() => new Promise(() => {}));
   render(<App />);
@@ -97,6 +97,7 @@ test("starts on a direct route and exposes only the current MVP workspaces", asy
     "Training",
     "Calendar",
     "Library",
+    "Analysis",
     "Settings",
   ]);
   expect(

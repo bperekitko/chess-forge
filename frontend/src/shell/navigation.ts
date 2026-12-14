@@ -5,6 +5,7 @@ export const routes = [
   { path: "/training", key: "training" },
   { path: "/calendar", key: "calendar" },
   { path: "/library", key: "library" },
+  { path: "/analysis", key: "analysis" },
   { path: "/settings", key: "settings" },
 ] as const;
 
