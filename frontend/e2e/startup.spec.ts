@@ -54,10 +54,11 @@ test("supports direct routes, refresh and browser history", async ({
   const assetUrl = artwork.match(/url\("([^"]+)"\)/)?.[1];
   expect(assetUrl).toBeTruthy();
   expect((await page.request.get(assetUrl!)).ok()).toBe(true);
-  for (const [path, title] of [
+  for (const [path, title, navLabel = title] of [
     ["/training", "Training"],
     ["/calendar", "Calendar"],
-    ["/library", "Library"],
+    ["/library", "Training Library", "Library"],
+    ["/analysis", "Analysis overview", "Analysis"],
     ["/settings", "Settings"],
   ]) {
     expect((await page.goto(path))?.status()).toBe(200);
@@ -75,16 +76,12 @@ test("supports direct routes, refresh and browser history", async ({
     ).toBe(390);
     await page.setViewportSize({ width: 1280, height: 1200 });
     await expect(sidebar.locator(".brand")).toHaveCSS("flex-direction", "row");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      title === "Library" ? "Training Library" : title,
-    );
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
     await expect(
-      page.getByRole("link", { name: title, exact: true }),
+      page.getByRole("link", { name: navLabel, exact: true }),
     ).toHaveAttribute("aria-current", "page");
     expect((await page.reload())?.status()).toBe(200);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      title === "Library" ? "Training Library" : title,
-    );
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   }
 
   await page.getByRole("link", { name: "Overview" }).click();
@@ -107,10 +104,9 @@ test("offers keyboard navigation and fits a narrow desktop window", async ({
   await page.setViewportSize({ width: 720, height: 600 });
   await page.goto("/");
   const nav = page.getByRole("navigation");
-  await expect(nav.getByRole("link")).toHaveCount(5);
-  await expect(nav.getByRole("link", { name: /analysis|skills/i })).toHaveCount(
-    0,
-  );
+  await expect(nav.getByRole("link")).toHaveCount(6);
+  await expect(nav.getByRole("link", { name: "Analysis" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Skills" })).toHaveCount(0);
 
   await page.keyboard.press("Tab");
   await expect(
