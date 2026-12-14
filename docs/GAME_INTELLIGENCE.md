@@ -386,7 +386,11 @@ The pipeline audit exercised import, the persistent worker, analytical integrity
 
 #### 09.4.4 — Game Viewer
 
-Implemented and awaiting user acceptance. Open a game from Games or Analysis Overview to replay the recorded main line, navigate significant errors and compare positions within a selected run. The viewer uses bundled Chessnut pieces and the read-only local replay endpoint. See [routing and evaluation](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation).
+**Approved** by the user subject to the 09.4.5 refinements. Open a game from Games or Analysis Overview to replay the recorded main line, navigate significant errors and compare positions within a selected run. The viewer uses bundled Chessnut pieces and the read-only local replay endpoint. See [routing and evaluation](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation).
+
+#### 09.4.5 — Evidence Inspector & Viewer Refinement
+
+**Approved** product direction. ChessForge diagnoses weaknesses and guides training. The Viewer inspects saved games and evidence. Live analysis, variation editing, free play, speculative explanations and new analytical methodology are outside this stage. Implementation awaits user acceptance. See the [viewer contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation).
 
 ### 09.5 — Performance & Time Analytics
 

@@ -68,7 +68,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.1 | Game Database & Import | Complete and accepted by the user. |
 | 09.2 | Engine Foundation | Fully accepted, including manual acceptance after Quality #58. |
 | 09.3 | Analysis Pipeline | Accepted, including 09.3.7. |
-| 09.4 | Game Explorer | 09.4.1–09.4.3 accepted. 09.4.4 implemented and awaiting user acceptance. |
+| 09.4 | Game Explorer | 09.4.1–09.4.4 accepted. 09.4.5 implemented and awaiting user acceptance. |
 | 09.5 | Performance & Time Analytics | Awaiting implementation authorization. |
 | 09.6 | Weakness Detection | Awaiting implementation authorization. |
 | 09.7 | Training Position Extraction | Awaiting implementation authorization. |
@@ -124,7 +124,8 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.4.1 | UX Design & Interactive Mockup | **Approved** by the user. `GameExplorerPrototype_v3.html` in the sibling mockups repository governs the Explorer layout. Chessnut by Alexis Luengas (Apache 2.0) is approved for the subsequent board. |
 | 09.4.2 | Analysis Overview | **Approved** by the user. Includes corpus coverage, paginated persistent queue controls, phase progress, forecast ranges and engine status. See the [API contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-explorer-backend-contract) and [verification](TESTING.md#stage-0942-analysis-overview). |
 | 09.4.3 | Game Library | **Approved** by the user. See the [API contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-explorer-backend-contract) and [verification](TESTING.md#stage-0943-game-library). |
-| 09.4.4 | Game Viewer | Implemented and awaiting user acceptance. See [routing and evaluation](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation) and [verification](TESTING.md#stage-0944-game-viewer). |
+| 09.4.4 | Game Viewer | **Approved** subject to 09.4.5 refinements. See [routing and evaluation](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation) and [verification](TESTING.md#stage-0944-game-viewer). |
+| 09.4.5 | Evidence Inspector & Viewer Refinement | Implemented and awaiting user acceptance. See [viewer contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation) and [verification](TESTING.md#stage-0945-evidence-inspector-and-viewer-refinement). |
 
 ## Remaining Proposed and TBD Decisions
 

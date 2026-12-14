@@ -500,7 +500,7 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
     rated: null,
     time_class: null,
     notes: null,
-    initial_clock_ms: null,
+    initial_clock_ms: 60_000,
     moves: [
       { san: "d5", uci: "d7d5", clock_remaining_ms: 42000, elapsed_ms: null },
       { san: "exd6", uci: "e5d6", clock_remaining_ms: null, elapsed_ms: null },
@@ -544,6 +544,7 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
     mate: number | null = null,
   ) {
     return {
+      id: `standard-${position_index}`,
       position_index,
       purpose: "standard",
       root_move: null,
@@ -552,6 +553,7 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
       lines: [
         {
           rank: 1,
+          pv: position_index === 0 ? ["d7d5"] : [],
           cp,
           mate,
           mate_winner: mate === null ? null : "black",
@@ -560,34 +562,52 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
       ],
     };
   }
-  await page.route(`**${api}`, (route) => route.fulfill({ json: detail }));
+  let gameFails = true;
+  let replayFails = true;
+  let historyFails = true;
+  let evidenceFails = true;
+  const unavailable = { status: 503, json: { detail: "Read failed." } };
+  await page.route(`**${api}`, (route) =>
+    route.fulfill(gameFails ? unavailable : { json: detail }),
+  );
   await page.route(`**${api}/analysis`, (route) =>
-    route.fulfill({ json: runs }),
+    route.fulfill(historyFails ? unavailable : { json: runs }),
   );
   await page.route(`**${api}/replay`, (route) =>
-    route.fulfill({
-      json: [
-        ["4k3/P2p4/8/4P3/8/8/8/4K3", "black", 23],
-        ["4k3/P7/8/3pP3/8/8/8/4K3", "white", 24],
-        ["4k3/P7/3P4/8/8/8/8/4K3", "black", 24],
-        ["8/P4k2/3P4/8/8/8/8/4K3", "white", 25],
-        ["Q7/5k2/3P4/8/8/8/8/4K3", "black", 25],
-      ].map(([placement, turn, fullmove]) => ({
-        placement,
-        turn,
-        fullmove,
-        check_square: null,
-        mate: false,
-      })),
-    }),
+    route.fulfill(
+      replayFails
+        ? unavailable
+        : {
+            json: [
+              ["4k3/P2p4/8/4P3/8/8/8/4K3", "black", 23],
+              ["4k3/P7/8/3pP3/8/8/8/4K3", "white", 24],
+              ["4k3/P7/3P4/8/8/8/8/4K3", "black", 24],
+              ["8/P4k2/3P4/8/8/8/8/4K3", "white", 25],
+              ["Q7/5k2/3P4/8/8/8/8/4K3", "black", 25],
+            ].map(([placement, turn, fullmove]) => ({
+              placement,
+              turn,
+              fullmove,
+              check_square: null,
+              mate: false,
+            })),
+          },
+    ),
   );
   await page.route("**/api/analysis/runs/*", (route) => {
     const id = route.request().url().split("/").at(-1);
     const run = runs.find((entry) => entry.id === id);
+    if (evidenceFails) return route.fulfill(unavailable);
     reads.push(id ?? "");
     return route.fulfill({
       json: {
         run,
+        principal_variations: {
+          "standard-0": ["d5"],
+          reference: ["Kf7", "a8=Q"],
+          forced: ["d5"],
+        },
+        comparable_plies: run === complete ? [1] : [],
         positions:
           run === complete
             ? [
@@ -599,7 +619,25 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
                   terminal_outcome: "white",
                   terminal_reason: "checkmate",
                 },
-                { ...observation(2, 900), purpose: "critical_reference" },
+                {
+                  ...observation(2, 900),
+                  id: "other-root",
+                  purpose: "critical_reference",
+                },
+                {
+                  ...observation(0, 85),
+                  id: "reference",
+                  purpose: "critical_reference",
+                  lines: [
+                    { ...observation(0, 85).lines[0], pv: ["e8f7", "a7a8q"] },
+                  ],
+                },
+                {
+                  ...observation(0, 30),
+                  id: "forced",
+                  purpose: "critical_played",
+                  root_move: "d7d5",
+                },
               ]
             : [observation(0, -26)],
         moves:
@@ -607,13 +645,31 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
             ? [
                 {
                   ply: 1,
+                  before_id: "standard-0",
+                  after_id: "standard-1",
+                  verification_reference_id: "reference",
+                  verification_id: "forced",
                   verification_status: "verified",
                   verified_classification: "mistake",
                   preliminary_classification: "blunder",
                   unresolved_reason: null,
                 },
               ]
-            : [],
+            : run === failed
+              ? [
+                  {
+                    ply: 1,
+                    before_id: "standard-0",
+                    after_id: "missing",
+                    verification_reference_id: "missing",
+                    verification_id: null,
+                    verification_status: "unresolved",
+                    preliminary_classification: "inaccuracy",
+                    verified_classification: null,
+                    unresolved_reason: "active_search_budget",
+                  },
+                ]
+              : [],
         critical: [],
       },
     });
@@ -638,9 +694,24 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${path}?ply=1`);
   const evaluation = page.locator(".viewer-value");
+  await expect(page.getByText("Read failed.").first()).toBeVisible();
+  gameFails = false;
+  await page.getByRole("button", { name: "Retry game request" }).click();
+  await expect(
+    page.getByRole("button", { name: "Retry run history" }),
+  ).toBeVisible();
+  replayFails = false;
+  await page.getByRole("button", { name: "Retry game request" }).click();
+  historyFails = false;
+  await page.getByRole("button", { name: "Retry run history" }).click();
+  await expect(
+    page.getByRole("button", { name: "Retry evidence request" }),
+  ).toBeVisible();
+  evidenceFails = false;
+  await page.getByRole("button", { name: "Retry evidence request" }).click();
   await expect(evaluation).toHaveText("+12.34");
   await expect(
-    page.getByRole("button", { name: "23… d5, Verified mistake" }),
+    page.getByRole("button", { name: "23… d5, Mistake" }),
   ).toHaveAttribute("aria-current", "step");
   await expect(page.locator(".viewer-square").first()).toHaveAttribute(
     "data-square",
@@ -651,6 +722,35 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
     "true",
   );
   await expect(page.getByLabel("black recorded clock")).toHaveText("0:42");
+  await expect(page.getByLabel("white recorded clock")).toHaveText("1:00");
+  await expect(page.getByText("Kf7 a8=Q", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(/Same-position comparison · Best \+0.85 · Played \+0.30/),
+  ).toBeVisible();
+  await expect(page.getByText(/Engine SHA-256/)).toBeHidden();
+  await page.getByText("Evidence details", { exact: true }).click();
+  await expect(page.getByText(/Engine SHA-256/)).toBeVisible();
+  await page.getByText("Evidence details", { exact: true }).click();
+  await page.getByRole("button", { name: "Preview best move" }).click();
+  await expect(
+    page.getByRole("group", { name: /Board at ply 0/ }),
+  ).toBeVisible();
+  await expect(page.getByLabel("black recorded clock")).toHaveText("1:00");
+  const arrow = page.getByRole("img", {
+    name: "Best move arrow from e8 to f7",
+  });
+  await expect(arrow.locator("line")).toHaveAttribute("x1", "3.5");
+  await expect(arrow.locator("line")).toHaveAttribute("y1", "7.5");
+  await page.getByRole("button", { name: "Flip board" }).click();
+  await expect(arrow.locator("line")).toHaveAttribute("x1", "4.5");
+  await expect(arrow.locator("line")).toHaveAttribute("y1", "0.5");
+  await page.getByRole("button", { name: "Flip board" }).click();
+  await page.getByRole("button", { name: "Return to played position" }).click();
+  await expect(arrow).toHaveCount(0);
+  await expect(page).toHaveURL(`${path}?ply=1`);
+  await expect(
+    page.getByRole("button", { name: "23… d5, Mistake" }),
+  ).toHaveAttribute("aria-current", "step");
   await expect
     .poll(() =>
       page
@@ -674,6 +774,24 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
+  let previousBoardWidth = 0;
+  for (const [width, height] of [
+    [390, 844],
+    [1920, 1080],
+    [2560, 1440],
+    [3840, 2160],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const board = (await page.locator(".viewer-board").boundingBox())!;
+    expect(board.width).toBeGreaterThan(previousBoardWidth + 250);
+    expect(board.width).toBeLessThanOrEqual(height);
+    expect(Math.abs(board.width - board.height)).toBeLessThan(1);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    previousBoardWidth = board.width;
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Flip board" }).click();
   await expect(page.locator(".viewer-square").first()).toHaveAttribute(
     "data-square",
@@ -700,9 +818,31 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
 
   await page.getByLabel("Analysis run").selectOption(failedId);
   await expect(evaluation).toHaveText("Unavailable");
+  await expect(page.getByText(/Search interrupted/)).toBeHidden();
+  await page.getByText("Evidence details", { exact: true }).click();
   await expect(page.getByText(/Search interrupted/)).toBeVisible();
+  await page.getByText("Evidence details", { exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "23… d5, Suspected Inaccuracy" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("d5 (preliminary)", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "The run used its search time before verification could finish.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText("active_search_budget", { exact: true }),
+  ).toBeHidden();
+  await expect(page.getByText(/Partial evidence/)).toBeVisible();
+  await page.getByRole("button", { name: "Preview best move" }).click();
   await page.goBack();
   await expect(evaluation).toHaveText("+12.34");
+  await expect(
+    page.getByRole("button", { name: "Preview best move" }),
+  ).toBeVisible();
   expect(reads).toEqual([completeId, failedId]);
   await page.goForward();
   await page.reload();
@@ -739,6 +879,8 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   await page.getByRole("link", { name: "Player vs Opponent" }).click();
   await expect(page.getByLabel("Analysis run")).toHaveValue("");
   await expect(evaluation).toHaveText("Unavailable");
+  await expect(page.getByText("Analysis unavailable.")).toBeVisible();
+  await expect(page.getByLabel("white recorded clock")).toHaveText("1:00");
   await page.getByRole("link", { name: "← Analysis overview" }).click();
   await expect(page).toHaveURL("/analysis");
 });

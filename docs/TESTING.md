@@ -467,3 +467,8 @@ The initial 1,000-game measurement was 584.61 ms for Overview. SQLite's query pl
 ## Stage 09.4.4 Game Viewer
 
 `tests/test_game_viewer.py` checks local replay with the engine disabled, including custom FEN numbering, en passant, promotion, castling, checkmate and missing game references. The Analysis Playwright suite checks deep links, refresh, history, both entry points, run selection, graph gaps, exact and terminal evaluations, clock display, keyboard, replay and polling cleanup, local Chessnut assets and narrow layout.
+
+
+## Stage 09.4.5 Evidence Inspector and Viewer Refinement
+
+The Analysis Playwright suite checks board sizing at 390×844, 1920×1080, 2560×1440 and 3840×2160 CSS pixels, request retries, initial clocks, classifications, preliminary fallback, partial and unavailable evidence, arrow orientation, preview restoration and historical runs. The backend Viewer tests check persisted same-root compatibility, legal SAN and rejection of an invalid PV using the local read path. Fixtures keep engine execution disabled.

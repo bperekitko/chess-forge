@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   type MouseEvent,
@@ -9,10 +10,12 @@ import {
 import { providerName, type Color } from "../game-sources/api";
 import { useDocumentVisible } from "../engines/queries";
 import { Button, Card } from "../ui/components";
+import { MoveInspector } from "./MoveInspector";
 import { players } from "./JobRow";
 import {
   classification,
   evaluations,
+  inspectMove,
   runLabel,
   significantPlies,
   useViewerData,
@@ -37,13 +40,16 @@ function Board({
   position,
   flipped,
   lastMove,
+  arrow,
   ply,
 }: {
   position: ReplayPosition;
   flipped: boolean;
   lastMove?: string;
+  arrow?: string;
   ply: number;
 }) {
+  const marker = useId();
   const squares = position.placement
     .replaceAll("/", "")
     .replace(/[1-8]/g, (count) => " ".repeat(Number(count)));
@@ -91,7 +97,61 @@ function Board({
           </div>
         );
       })}
+      {arrow && <BestMoveArrow uci={arrow} flipped={flipped} marker={marker} />}
     </div>
+  );
+}
+
+function BestMoveArrow({
+  uci,
+  flipped,
+  marker,
+}: {
+  uci: string;
+  flipped: boolean;
+  marker: string;
+}) {
+  function center(square: string) {
+    const file = files.indexOf(square[0]);
+    const rank = ranks.indexOf(square[1]);
+    return [
+      flipped ? 7.5 - file : file + 0.5,
+      flipped ? 7.5 - rank : rank + 0.5,
+    ];
+  }
+  const [x1, y1] = center(uci.slice(0, 2));
+  const [x2, y2] = center(uci.slice(2, 4));
+  return (
+    <svg
+      className="viewer-arrow"
+      viewBox="0 0 8 8"
+      role="img"
+      aria-label={`Best move arrow from ${uci.slice(0, 2)} to ${uci.slice(2, 4)}`}
+    >
+      <defs>
+        <marker
+          id={marker}
+          viewBox="0 0 1 1"
+          refX="0.9"
+          refY="0.5"
+          markerWidth="0.55"
+          markerHeight="0.55"
+          markerUnits="userSpaceOnUse"
+          orient="auto"
+        >
+          <path d="M 0 0 L 1 0.5 L 0 1 Z" fill="currentColor" />
+        </marker>
+      </defs>
+      <line
+        x1={x1}
+        y1={y1}
+        x2={x2}
+        y2={y2}
+        stroke="currentColor"
+        strokeWidth="0.16"
+        markerEnd={`url(#${marker})`}
+      />
+    </svg>
   );
 }
 
@@ -125,7 +185,9 @@ function PlayerClock({
 }) {
   let index = ply - 1;
   if (index >= 0 && positions[index].turn !== color) index--;
-  const recorded = clock(game.moves[index]?.clock_remaining_ms);
+  const recorded = clock(
+    index < 0 ? game.initial_clock_ms : game.moves[index]?.clock_remaining_ms,
+  );
   return (
     <div className="analysis-row viewer-player">
       <strong>{player(game, color)}</strong>
@@ -298,6 +360,7 @@ export function GameViewer({
     params.getAll("run").length > 1 ||
     (requestedRun !== null &&
       (!uuid.test(requestedRun) || (runs && !selected)));
+  const [previewKey, setPreviewKey] = useState<string>();
   const [flip, setFlip] = useState(false);
   const [play, setPlay] = useState(false);
   const playing = play && visible && validPly && ply < length && !!positions;
@@ -315,6 +378,23 @@ export function GameViewer({
     activeEvidence?.moves.map((move) => [move.ply, move]),
   );
   const selectedMove = moveEvidence.get(ply);
+  const lastMove = detail?.moves[ply - 1];
+  const inspection = inspectMove(activeEvidence, selectedMove, lastMove?.uci);
+  const selectionKey = `${selected?.id}/${ply}/${inspection.best?.uci}`;
+  const preview = !!inspection.best && previewKey === selectionKey;
+  const boardPly = preview ? ply - 1 : ply;
+  const boardPosition = positions?.[boardPly];
+  const loadError = data.runError || data.evidenceError;
+  const loadingEvidence =
+    !runError && !loadError && (!runs || (selected && !activeEvidence));
+  const hasEvidence =
+    !!activeEvidence &&
+    (activeEvidence.positions.length > 0 || activeEvidence.moves.length > 0);
+  const partial =
+    hasEvidence &&
+    (selected?.status !== "completed" ||
+      selected.coverage.eligibility !== "eligible" ||
+      !selected.coverage.comparable);
   const flipped = (detail?.user_color === "black") !== flip;
   const moveRows = new Map<number, Partial<Record<Color, number>>>();
   for (const [index, before] of (positions ?? []).slice(0, length).entries()) {
@@ -335,6 +415,7 @@ export function GameViewer({
   const seek = useCallback(
     (next: number) => {
       setPlay(false);
+      setPreviewKey(undefined);
       update(href(Math.min(length, Math.max(0, next)), requestedRun), validPly);
     },
     [href, length, requestedRun, update, validPly],
@@ -343,6 +424,7 @@ export function GameViewer({
   useEffect(() => {
     function stop() {
       setPlay(false);
+      setPreviewKey(undefined);
     }
     window.addEventListener("popstate", stop);
     return () => window.removeEventListener("popstate", stop);
@@ -399,7 +481,6 @@ export function GameViewer({
         row.top - viewport.top - (list.clientHeight - row.height) / 2;
   }, [ply, positions]);
 
-  const lastMove = detail?.moves[ply - 1];
   return (
     <section className="game-viewer">
       <a href={backHref} onClick={goBack}>
@@ -431,7 +512,12 @@ export function GameViewer({
         )}
       </header>
       {!validGame && <p role="alert">Invalid game reference.</p>}
-      {data.gameError && <p role="alert">{data.gameError}</p>}
+      {data.gameError && (
+        <p role="alert">
+          {data.gameError}{" "}
+          <Button onClick={data.retryGame}>Retry game request</Button>
+        </p>
+      )}
       {validGame && !detail && !data.gameError && (
         <p role="status">Loading game…</p>
       )}
@@ -450,7 +536,18 @@ export function GameViewer({
       {runError && (
         <p role="alert">Invalid analysis run reference for this game.</p>
       )}
-      {data.runError && <p role="alert">{data.runError}</p>}
+      {data.runError && (
+        <p role="alert">
+          {data.runError}{" "}
+          <Button onClick={data.retryHistory}>Retry run history</Button>
+        </p>
+      )}
+      {data.evidenceError && !runError && (
+        <p role="alert">
+          {data.evidenceError}{" "}
+          <Button onClick={data.retryEvidence}>Retry evidence request</Button>
+        </p>
+      )}
       {detail && (
         <>
           <div className="viewer-run">
@@ -460,6 +557,7 @@ export function GameViewer({
               value={requestedRun ?? ""}
               onChange={(event) => {
                 setPlay(false);
+                setPreviewKey(undefined);
                 update(href(validPly ? ply : 0, event.target.value || null));
               }}
             >
@@ -479,35 +577,29 @@ export function GameViewer({
                 </option>
               ))}
             </select>
-            {!runError && selected && (
-              <small title={`Engine SHA-256: ${selected.engine_sha256}`}>
-                {runLabel(selected)}
-                {selected.failure || selected.incomplete_reason
-                  ? ` · ${selected.failure ?? selected.incomplete_reason}`
-                  : ""}
-              </small>
-            )}
+            {!runError && selected && <small>{runLabel(selected)}</small>}
           </div>
-          {position && positions ? (
+          {position && boardPosition && positions ? (
             <div className="viewer-grid">
               <Card className="viewer-board-panel">
                 <PlayerClock
                   game={detail}
                   positions={positions}
                   color={flipped ? "white" : "black"}
-                  ply={ply}
+                  ply={boardPly}
                 />
                 <Board
-                  position={position}
+                  position={boardPosition}
                   flipped={flipped}
-                  lastMove={lastMove?.uci}
-                  ply={ply}
+                  lastMove={detail.moves[boardPly - 1]?.uci}
+                  arrow={preview ? inspection.best?.uci : undefined}
+                  ply={boardPly}
                 />
                 <PlayerClock
                   game={detail}
                   positions={positions}
                   color={flipped ? "black" : "white"}
-                  ply={ply}
+                  ply={boardPly}
                 />
                 <div className="analysis-actions viewer-controls">
                   <Button
@@ -527,7 +619,10 @@ export function GameViewer({
                   <Button
                     aria-label={playing ? "Pause replay" : "Play replay"}
                     disabled={ply === length}
-                    onClick={() => setPlay(!playing)}
+                    onClick={() => {
+                      setPreviewKey(undefined);
+                      setPlay(!playing);
+                    }}
                   >
                     {playing ? "Ⅱ" : "▶"}
                   </Button>
@@ -554,13 +649,15 @@ export function GameViewer({
                   </Button>
                 </div>
                 <p>
-                  Position {ply} / {length}
-                  {position.mate
+                  {preview
+                    ? "Preview · position before the played move"
+                    : `Position ${ply} / ${length}`}
+                  {boardPosition.mate
                     ? " · Checkmate"
-                    : position.check_square
+                    : boardPosition.check_square
                       ? " · Check"
                       : ""}
-                  {lastMove?.elapsed_ms != null
+                  {!preview && lastMove?.elapsed_ms != null
                     ? ` · Move time ${clock(lastMove.elapsed_ms)}`
                     : ""}
                 </p>
@@ -623,32 +720,37 @@ export function GameViewer({
                   ))}
                 </div>
               </Card>
-              <Card className="viewer-evaluation">
-                <h2>Evaluation</h2>
-                <output className="viewer-value">
-                  {values[ply]?.label ??
-                    (selected && !activeEvidence && !runError && !data.runError
-                      ? "Loading evidence…"
-                      : "Unavailable")}
-                </output>
-                {values[ply]?.kind === "cp" && (
-                  <small>White-centric · pawns</small>
-                )}
-                {selectedMove && (
-                  <p>
-                    {classification(selectedMove)}
-                    {selectedMove.unresolved_reason
-                      ? ` · ${selectedMove.unresolved_reason.replaceAll("_", " ")}`
-                      : ""}
-                  </p>
-                )}
-              </Card>
+              <MoveInspector
+                evidence={activeEvidence}
+                move={selectedMove}
+                played={lastMove?.san}
+                inspection={inspection}
+                current={
+                  values[ply]?.label ??
+                  (loadingEvidence ? "Loading evidence…" : "Unavailable")
+                }
+                preview={preview}
+                togglePreview={() => {
+                  setPlay(false);
+                  setPreviewKey(preview ? undefined : selectionKey);
+                }}
+              />
               <Timeline values={values} ply={ply} seek={seek} />
               <Card className="viewer-errors">
                 <h2>Significant errors</h2>
-                {errors.length === 0 ? (
-                  <p>No significant errors recorded.</p>
-                ) : (
+                {loadingEvidence && <p>Loading evidence…</p>}
+                {!loadingEvidence && !hasEvidence && (
+                  <p>Analysis unavailable.</p>
+                )}
+                {partial && (
+                  <p>
+                    Partial evidence. Some significant errors may be missing.
+                  </p>
+                )}
+                {hasEvidence && !partial && errors.length === 0 && (
+                  <p>No significant errors identified.</p>
+                )}
+                {errors.length > 0 && (
                   <ul>
                     {errors.map((index) => {
                       const before = positions[index - 1];

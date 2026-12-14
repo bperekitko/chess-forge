@@ -61,7 +61,11 @@ interface Run {
   };
 }
 
-interface Observation {
+export interface Observation {
+  id: string;
+  attained_depth: number | null;
+  requested_depth: number | null;
+  incomplete_reason: string | null;
   position_index: number;
   purpose: string;
   root_move: string | null;
@@ -70,6 +74,10 @@ interface Observation {
   terminal_reason: string | null;
   lines: {
     rank: number;
+    pv: string[];
+    wins: number | null;
+    draws: number | null;
+    losses: number | null;
     cp: number | null;
     mate: number | null;
     mate_winner: Color | null;
@@ -77,7 +85,11 @@ interface Observation {
   }[];
 }
 
-interface MoveEvidence {
+export interface MoveEvidence {
+  before_id: string;
+  after_id: string;
+  verification_id: string | null;
+  verification_reference_id: string | null;
   ply: number;
   verification_status: "verified" | "pending" | "unresolved";
   verified_classification: string | null;
@@ -85,8 +97,10 @@ interface MoveEvidence {
   unresolved_reason: string | null;
 }
 
-interface Evidence {
-  run: Pick<Run, "id" | "game_id" | "status">;
+export interface Evidence {
+  run: Run;
+  principal_variations?: Record<string, string[]>;
+  comparable_plies?: number[];
   positions: Observation[];
   moves: MoveEvidence[];
   critical: {
@@ -94,6 +108,7 @@ interface Evidence {
     supersedes_id: string | null;
     move_ply: number | null;
     flag: string;
+    reason: string | null;
     provenance: string;
     verification_status: string;
   }[];
@@ -118,7 +133,7 @@ export function defaultRun(runs: Run[]) {
 export function runLabel(run: Run) {
   const status =
     run.status === "incomplete" ? (run.job_status ?? run.status) : run.status;
-  return `${new Date(run.created_at_ms).toLocaleString()} · ${run.engine_name} ${run.engine_version} · ${status} · ${run.coverage.eligibility} (${run.coverage.positions_eligible}/${run.coverage.positions_total})`;
+  return `${new Date(run.created_at_ms).toLocaleString()} · ${status} · ${run.coverage.eligibility} (${run.coverage.positions_eligible}/${run.coverage.positions_total})`;
 }
 
 type Evaluation =
@@ -137,54 +152,124 @@ export function evaluations(evidence: Evidence | undefined, length: number) {
       observation.eligibility !== "eligible"
     )
       continue;
-    const outcome = observation.terminal_outcome;
-    if (outcome) {
-      const reason = observation.terminal_reason?.replaceAll("_", " ");
-      const label =
-        outcome === "draw"
-          ? "Draw"
-          : outcome === "white"
-            ? "White wins"
-            : "Black wins";
-      result[index] = {
-        kind: "terminal",
-        outcome,
-        label: reason ? `${label} · ${reason}` : label,
-      };
-      continue;
-    }
-    const line = observation.lines.find(
-      ({ rank, bound }) => rank === 1 && bound === null,
-    );
-    if (line?.mate != null && line.mate_winner) {
-      result[index] = {
-        kind: "mate",
-        outcome: line.mate_winner,
-        label: `${line.mate_winner === "white" ? "White" : "Black"} mates in ${Math.abs(line.mate)}`,
-      };
-    } else if (line?.cp != null) {
-      result[index] = {
-        kind: "cp",
-        cp: line.cp,
-        label: `${line.cp > 0 ? "+" : ""}${(line.cp / 100).toFixed(2)}`,
-      };
-    }
+    result[index] = evaluation(observation);
   }
   return result;
 }
 
+export function evaluation(observation?: Observation): Evaluation | undefined {
+  if (observation?.eligibility !== "eligible") return;
+  const outcome = observation.terminal_outcome;
+  if (outcome) {
+    const reason = observation.terminal_reason?.replaceAll("_", " ");
+    const label =
+      outcome === "draw"
+        ? "Draw"
+        : outcome === "white"
+          ? "White wins"
+          : "Black wins";
+    return {
+      kind: "terminal",
+      outcome,
+      label: reason ? `${label} · ${reason}` : label,
+    };
+  }
+  const line = observation.lines.find(
+    ({ rank, bound }) => rank === 1 && bound === null,
+  );
+  if (line?.mate != null && line.mate_winner) {
+    return {
+      kind: "mate",
+      outcome: line.mate_winner,
+      label: `${line.mate_winner === "white" ? "White" : "Black"} mates in ${Math.abs(line.mate)}`,
+    };
+  }
+  if (line?.cp != null) {
+    return {
+      kind: "cp",
+      cp: line.cp,
+      label: `${line.cp > 0 ? "+" : ""}${(line.cp / 100).toFixed(2)}`,
+    };
+  }
+}
+
+const labels: Record<string, string> = {
+  best: "Best",
+  equivalent: "Equivalent",
+  good: "Good",
+  inaccuracy: "Inaccuracy",
+  mistake: "Mistake",
+  blunder: "Blunder",
+};
+
 export function classification(move: MoveEvidence | undefined) {
   if (!move) return "";
   if (move.verification_status === "verified")
-    return move.verified_classification
-      ? `Verified ${move.verified_classification}`
-      : "Verified";
-  const preliminary = move.preliminary_classification
-    ? `Preliminary ${move.preliminary_classification}`
-    : "";
-  return move.verification_status === "unresolved"
-    ? [preliminary, "Unresolved"].filter(Boolean).join(" · ")
-    : preliminary;
+    return labels[move.verified_classification ?? ""] ?? "";
+  const preliminary = move.preliminary_classification;
+  return preliminary === "inaccuracy" ||
+    preliminary === "mistake" ||
+    preliminary === "blunder"
+    ? `Suspected ${labels[preliminary]}`
+    : (labels[preliminary ?? ""] ?? "");
+}
+
+export function inspectMove(
+  evidence: Evidence | undefined,
+  move: MoveEvidence | undefined,
+  playedUci?: string,
+) {
+  const positions = new Map(
+    evidence?.positions.map((position) => [position.id, position]),
+  );
+  function at(
+    id: string | null | undefined,
+    index: number,
+    root: string | null,
+  ) {
+    const position = id && positions.get(id);
+    return position &&
+      position.position_index === index &&
+      position.root_move === root
+      ? position
+      : undefined;
+  }
+  const index = (move?.ply ?? 0) - 1;
+  const standardBefore = at(move?.before_id, index, null);
+  const standardAfter = at(move?.after_id, index + 1, null);
+  const before =
+    standardBefore?.purpose === "standard" ? standardBefore : undefined;
+  const after =
+    standardAfter?.purpose === "standard" ? standardAfter : undefined;
+  const reference = at(move?.verification_reference_id, index, null);
+  const forced = playedUci
+    ? at(move?.verification_id, index, playedUci)
+    : undefined;
+  function pv(position?: Observation) {
+    if (position?.eligibility !== "eligible") return;
+    const san = evidence?.principal_variations?.[position.id];
+    const uci = position.lines.find(
+      ({ rank, bound }) => rank === 1 && bound === null,
+    )?.pv?.[0];
+    return san?.length && uci ? { san, uci } : undefined;
+  }
+  const referencePV = pv(reference);
+  const best = referencePV ?? pv(before);
+  const comparable = !!(
+    referencePV &&
+    forced &&
+    move &&
+    evidence?.comparable_plies?.includes(move.ply)
+  );
+  return {
+    before,
+    after,
+    reference,
+    forced,
+    best,
+    preliminary: !!best && !referencePV,
+    comparable,
+  };
 }
 
 export function significantPlies(evidence: Evidence | undefined) {
@@ -219,6 +304,9 @@ export function useViewerData(
   valid: boolean,
   visible: boolean,
 ) {
+  const [gameRetry, setGameRetry] = useState(0);
+  const [historyRetry, setHistoryRetry] = useState(0);
+  const [evidenceRetry, setEvidenceRetry] = useState(0);
   const [detail, setDetail] = useState<GameDetail>();
   const [positions, setPositions] = useState<ReplayPosition[]>();
   const [gameError, setGameError] = useState("");
@@ -264,10 +352,11 @@ export function useViewerData(
           );
       });
     return () => controller.abort();
-  }, [gameId, valid]);
+  }, [gameId, valid, gameRetry]);
 
+  const detailId = detail?.id;
   useEffect(() => {
-    if (!detail || !visible) return;
+    if (!detailId || !visible) return;
     const controller = new AbortController();
     const signal = controller.signal;
     let timer: ReturnType<typeof setTimeout>;
@@ -300,7 +389,7 @@ export function useViewerData(
       controller.abort();
       clearTimeout(timer);
     };
-  }, [detail, gameId, visible]);
+  }, [detailId, gameId, visible, historyRetry]);
 
   useEffect(() => {
     if (!selectedId || !visible || finalized) return;
@@ -319,7 +408,7 @@ export function useViewerData(
           throw new Error("Analysis run does not belong to this game.");
         active = active && snapshot.run.status === "incomplete";
         setSnapshots((previous) => ({ ...previous, [id]: snapshot }));
-        setEvidenceError(undefined);
+        setEvidenceError((error) => (error?.id === id ? undefined : error));
       } catch (error) {
         if (!signal.aborted)
           setEvidenceError({
@@ -339,7 +428,15 @@ export function useViewerData(
       controller.abort();
       clearTimeout(timer);
     };
-  }, [activeJob, finalized, gameId, selectedId, status, visible]);
+  }, [
+    activeJob,
+    finalized,
+    gameId,
+    selectedId,
+    status,
+    visible,
+    evidenceRetry,
+  ]);
 
   return {
     detail,
@@ -348,8 +445,20 @@ export function useViewerData(
     runs,
     selected,
     evidence,
-    runError:
-      runError ||
-      (evidenceError?.id === selectedId ? evidenceError?.message : undefined),
+    runError,
+    evidenceError:
+      evidenceError?.id === selectedId ? evidenceError?.message : undefined,
+    retryGame() {
+      setGameError("");
+      setGameRetry((value) => value + 1);
+    },
+    retryHistory() {
+      setRunError("");
+      setHistoryRetry((value) => value + 1);
+    },
+    retryEvidence() {
+      setEvidenceError(undefined);
+      setEvidenceRetry((value) => value + 1);
+    },
   };
 }

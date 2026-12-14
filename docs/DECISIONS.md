@@ -471,3 +471,8 @@ Game Library admission is atomic per batch, with active-job and completed-run ch
 **Approved** — Stage 09.4.3 Game Library was accepted by the user.
 
 Replay uses the existing python-chess history reconstruction on the local backend. The browser renders derived board placements and combines them with recorded SAN, clocks and the selected run. This introduces no database migration or engine dependency for viewing games. See the [Game Viewer contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation).
+
+
+## Stage 09.4.5 — Evidence Inspector & Viewer Refinement
+
+**Approved** — The user accepted 09.4.4 subject to the 09.4.5 refinements and approved the [diagnostic product boundary](GAME_INTELLIGENCE.md#0945--evidence-inspector--viewer-refinement). The read API derives legal SAN and same-root comparability from stored evidence without changing the evidence store or analytical policy.

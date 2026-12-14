@@ -21,15 +21,16 @@
 
 .viewer-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(10rem, 0.65fr) minmax(
-      12rem,
-      0.8fr
-    );
+  --board-column: max(20rem, calc(100dvh - 15rem));
+  grid-template-columns:
+    minmax(0, var(--board-column)) minmax(12rem, 1fr)
+    minmax(15rem, 1fr);
   gap: 1rem;
   align-items: start;
 }
 
 .viewer-board {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   grid-template-rows: repeat(8, minmax(0, 1fr));
@@ -103,7 +104,7 @@
 }
 
 .viewer-moves {
-  max-height: 33rem;
+  max-height: max(20rem, calc(100dvh - 19rem));
   overflow: auto;
   display: grid;
   gap: 0.25rem;
@@ -191,7 +192,7 @@
 
 @media (max-width: 1180px) {
   .viewer-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(10rem, 0.65fr);
+    grid-template-columns: minmax(0, var(--board-column)) minmax(12rem, 1fr);
   }
 }
 
@@ -207,4 +208,38 @@
   .viewer-moves {
     max-height: 11rem;
   }
+}
+
+.workspace:has(.game-viewer) {
+  width: 100%;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.viewer-arrow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: #ffe189;
+  filter: drop-shadow(0 1px 2px #302010);
+  pointer-events: none;
+}
+
+.viewer-inspector-values {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.35rem 0.75rem;
+}
+
+.viewer-inspector-values dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.viewer-evaluation details {
+  margin-top: 1rem;
+}
+
+.viewer-evaluation summary {
+  cursor: pointer;
 }
