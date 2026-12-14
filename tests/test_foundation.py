@@ -224,7 +224,16 @@ async def test_frontend_fallback_is_limited_to_public_workspace_routes(tmp_path:
         app.router.lifespan_context(app),
         AsyncClient(transport=ASGITransport(app=app), base_url=ORIGIN) as client,
     ):
-        for path in ("/", "/training", "/library", "/analysis", "/analysis/games", "/settings"):
+        for path in (
+            "/",
+            "/training",
+            "/library",
+            "/analysis",
+            "/analysis/games",
+            "/analysis/games/00000000-0000-4000-8000-000000000001?ply=1",
+            "/analysis/games/malformed",
+            "/settings",
+        ):
             response = await client.get(path)
             assert response.status_code == 200
             assert "ChessForge shell" in response.text
@@ -237,7 +246,7 @@ async def test_frontend_fallback_is_limited_to_public_workspace_routes(tmp_path:
             "/docs",
             "/openapi.json",
             "/assets/missing.js",
-            "/analysis/games/missing",
+            "/analysis/games/00000000-0000-4000-8000-000000000001/missing",
             "/skills",
             "/missing",
             "/index.html",
