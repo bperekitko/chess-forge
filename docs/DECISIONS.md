@@ -459,3 +459,9 @@ The existing checkpoint stores both settled consumption and consumption plus any
 ## Stage 09.3.6.4 — Analysis Performance Aggregation
 
 Keep analysis timing aggregates with their durable job checkpoints. Use committed measurements from up to 12 recent completed jobs with an identical engine, effective configuration, search settings, analysis policy and fresh-run flag. Keep interrupted measurements available for diagnostics and exclude them from rate estimation. This gives bounded history reads, avoids per-sample database rows and keeps offline backups self-contained.
+
+## Stage 09.4.3 — Game Library
+
+**Approved** — Stage 09.4.2 Analysis Overview was accepted by the user. Use [Chessnut](https://github.com/lichess-org/lila/tree/master/public/piece/chessnut) by Alexis Luengas for subsequent board implementation. The pieces are licensed under [Apache 2.0](https://github.com/lichess-org/lila/blob/master/COPYING.md).
+
+Game Library admission is atomic per batch, with active-job and completed-run checks inside the existing queue transaction. The library stores diagnostic inclusion through the existing game flag and derives coverage at read time.

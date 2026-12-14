@@ -13,11 +13,19 @@ Coverage = Literal["without_analysis", "partial", "eligible"]
 # Match AnalysisStore._summary: compatible standard observations (or exact terminal
 # positions), distinct indexes, and eligible adjacent pairs covering the entire game.
 # Compare JSON options by key and atom so object key order is immaterial.
+# Materialize compatible observations once for both the position count and adjacent
+# pairs. Start with the requested game IDs so paginated reads use the run indexes.
+COVERAGE_LABELS: tuple[Coverage, ...] = ("without_analysis", "partial", "eligible")
+
 GAME_COVERAGE = """
-WITH eligible_positions AS (
+scoped_runs AS MATERIALIZED (
+    SELECT r.id, r.game_id, r.status, r.search, r.configuration,
+           (SELECT count(*) FROM game_move WHERE game_id = r.game_id) AS plies
+    FROM coverage_scope s CROSS JOIN analysis_run r ON r.game_id = s.id
+), eligible_positions AS MATERIALIZED (
     SELECT p.id, p.run_id, p.position_index, p.terminal_outcome,
            p.requested_depth, p.attained_depth
-    FROM analysis_position p JOIN analysis_run r ON r.id = p.run_id
+    FROM scoped_runs r CROSS JOIN analysis_position p ON p.run_id = r.id
     WHERE r.status = 'completed' AND p.eligibility = 'eligible'
       AND p.root_move IS NULL
       AND (p.terminal_outcome IS NOT NULL OR (
@@ -44,13 +52,15 @@ WITH eligible_positions AS (
     FROM eligible_positions GROUP BY run_id
 ), pairs AS (
     SELECT m.run_id, count(*) AS n
-    FROM analysis_move m
-    JOIN eligible_positions b ON b.run_id = m.run_id AND b.id = m.before_id
-    JOIN eligible_positions a ON a.run_id = m.run_id AND a.id = m.after_id
-    WHERE b.terminal_outcome IS NOT NULL OR a.terminal_outcome IS NOT NULL
-       OR b.requested_depth IS NOT NULL OR b.attained_depth IS a.attained_depth
+    FROM scoped_runs r CROSS JOIN analysis_move m ON m.run_id = r.id
+    CROSS JOIN eligible_positions b ON b.run_id = m.run_id AND b.id = m.before_id
+    CROSS JOIN eligible_positions a ON a.run_id = m.run_id AND a.id = m.after_id
+    WHERE r.status = 'completed' AND (
+        b.terminal_outcome IS NOT NULL OR a.terminal_outcome IS NOT NULL
+        OR b.requested_depth IS NOT NULL OR b.attained_depth IS a.attained_depth
+    )
     GROUP BY m.run_id
-), game_evidence AS (
+), game_evidence AS MATERIALIZED (
     SELECT r.game_id,
            max(CASE
                WHEN r.status = 'completed' AND p.n = r.plies + 1
@@ -58,11 +68,7 @@ WITH eligible_positions AS (
                WHEN EXISTS (SELECT 1 FROM analysis_position WHERE run_id = r.id)
                    OR EXISTS (SELECT 1 FROM analysis_move WHERE run_id = r.id) THEN 1
                ELSE 0 END) AS level
-    FROM (
-        SELECT analysis_run.*,
-               (SELECT count(*) FROM game_move WHERE game_id = analysis_run.game_id) AS plies
-        FROM analysis_run
-    ) r
+    FROM scoped_runs r
     LEFT JOIN positions p ON p.run_id = r.id
     LEFT JOIN pairs m ON m.run_id = r.id
     GROUP BY r.game_id
@@ -101,7 +107,6 @@ class Corpus(GameRecord):
 def read_corpus(store: AnalysisStore) -> Corpus:
     source = store.games.sources.c
     providers: dict[Provider, int] = dict.fromkeys(get_args(Provider), 0)
-    coverage: tuple[Coverage, ...] = ("without_analysis", "partial", "eligible")
     # Keep provider totals and the corpus snapshot on the same SQLite read transaction.
     with store.engine.begin() as db:
         for provider, count in db.execute(
@@ -113,7 +118,8 @@ def read_corpus(store: AnalysisStore) -> Corpus:
         rows = (
             db.execute(
                 sa.text(
-                    GAME_COVERAGE
+                    "WITH coverage_scope AS (SELECT id FROM game), "
+                    + GAME_COVERAGE
                     + """
             , totals AS (
                 SELECT count(*) AS total,
@@ -158,7 +164,7 @@ def read_corpus(store: AnalysisStore) -> Corpus:
                     if key not in {"id", "coverage", "has_job"}
                 },
                 id=UUID(row.id),
-                coverage=coverage[row.level],
+                coverage=COVERAGE_LABELS[row.level],
                 has_job=bool(row.has_job),
             )
             for row in rows

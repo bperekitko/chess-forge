@@ -80,6 +80,8 @@ Within the existing Analysis sidebar entry, use Overview, Games, Performance, We
 
 Analysis runs in the background without blocking training. Hide unavailable statistics. Initial diagnostic recommendations require user verification/approval; skill diagnostics remain outside onboarding.
 
+The implemented Analysis views are Overview at `/analysis` and Games at `/analysis/games`. Games uses a bounded table with keyboard-accessible horizontal scrolling on narrow screens. Filters and sorting apply together through the filter form. Selection is page-local and clears when applying or resetting filters or changing pages. The batch action requires confirmation for a fresh run of any previously completed game. Per-game diagnostic inclusion is independent of evidence and processing status.
+
 ## Skills Workspace — Approved
 
 Within the existing Skills sidebar entry, provide **Skills Overview**, **Competency Details**, and **Review Queue**, as specified in [Skill Tree Design](SKILL_TREE.md#skill-tree-ui--approved).

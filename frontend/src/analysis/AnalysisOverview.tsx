@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEventHandler } from "react";
 import { useDocumentVisible } from "../engines/queries";
 import { providerName, RequestError } from "../game-sources/api";
 import { Button, Card } from "../ui/components";
@@ -7,18 +7,13 @@ import {
   PAGE_SIZE,
   readOverview,
   type Command,
-  type Coverage,
+  coverageLabels,
   type RecentGame,
 } from "./api";
 import { EngineCard, readEngineOverview } from "./EngineCard";
 import { estimate, JobRow, players } from "./JobRow";
 import "./analysis.css";
 
-const coverageLabels: Record<Coverage, string> = {
-  without_analysis: "Without analysis",
-  partial: "Partial evidence",
-  eligible: "Fully analyzed",
-};
 const number = (value: number | undefined) => value?.toLocaleString() ?? "—";
 const failure = (error: unknown) =>
   error instanceof RequestError && error.status === 503
@@ -32,17 +27,24 @@ function RecentGames({
   canAnalyze,
   change,
   openSources,
+  openGames,
 }: {
   games: RecentGame[];
   canAnalyze: boolean;
   change: (command: Command) => void;
   openSources: () => void;
+  openGames: MouseEventHandler<HTMLAnchorElement>;
 }) {
   return (
     <Card className="analysis-recent">
       <div className="analysis-row">
         <h2>Recent games</h2>
-        <Button onClick={openSources}>Game Sources</Button>
+        <div className="analysis-actions">
+          <Button onClick={openSources}>Game Sources</Button>
+          <a className="button" href="/analysis/games" onClick={openGames}>
+            View all games
+          </a>
+        </div>
       </div>
       {games.length === 0 ? (
         <p>
@@ -110,7 +112,9 @@ function RecentGames({
 
 export function AnalysisOverview({
   openSettings,
+  openGames,
 }: {
+  openGames: MouseEventHandler<HTMLAnchorElement>;
   openSettings: (section: "engine" | "game-sources") => void;
 }) {
   const visible = useDocumentVisible();
@@ -393,10 +397,10 @@ export function AnalysisOverview({
           canAnalyze={
             !disabled &&
             !engineError &&
-            engine?.[0].selected?.status === "available" &&
-            Boolean(engine[1].resolved)
+            engine?.[0].selected?.status === "available"
           }
           change={(command) => void change(command)}
+          openGames={openGames}
           openSources={() => openSettings("game-sources")}
         />
       )}

@@ -5,6 +5,7 @@ from test_analysis_data import move, position, spec
 from test_analysis_queue import request, setup_database
 from test_games import local_source
 
+from backend.modules.analysis.library import LibraryFilters, read_library
 from backend.modules.analysis.models import EvidenceBatch, Lifecycle
 from backend.modules.analysis.overview import read_corpus
 
@@ -61,6 +62,11 @@ def test_corpus_counts_distinct_games_and_preserves_best_historical_coverage(
         game.id: "eligible",
         imported.id: "partial",
     }
+    for coverage in ("eligible", "partial"):
+        rows = read_library(store, LibraryFilters(coverage=coverage)).games
+        assert len(rows) == 1
+        assert rows[0].id == (game.id if coverage == "eligible" else imported.id)
+        assert rows[0].active_job is None
     engine.dispose()
 
 

@@ -489,6 +489,40 @@ class Queue:
                 expected_source=expected_source,
             )
 
+    def admit_standard_batch(self, requests: list[tuple[RequestSpec, str, bool]]) -> list[Job]:
+        jobs = self.jobs.c
+        runs = self.store.runs.c
+        admitted = []
+        with write_transaction(self.engine) as db:
+            for request, source, fresh in requests:
+                game_id = request.game_id
+                try:
+                    if db.scalar(
+                        sa.select(
+                            sa.exists().where(jobs.game_id == game_id, jobs.status.in_(ACTIVE))
+                        )
+                    ):
+                        raise AnalysisError("An active job already exists.")
+                    if not fresh and db.scalar(
+                        sa.select(
+                            sa.exists().where(runs.game_id == game_id, runs.status == "completed")
+                        )
+                    ):
+                        raise AnalysisError("Confirm fresh reanalysis for a completed game.")
+                    admitted.append(
+                        self._enqueue(
+                            db,
+                            self._run_spec(request),
+                            request.priority,
+                            repeat=True,
+                            fresh=fresh,
+                            expected_source=source,
+                        )
+                    )
+                except AnalysisError as error:
+                    raise AnalysisError(f"Game {game_id}: {error}") from None
+        return admitted
+
     @staticmethod
     def _run_spec(request: RequestSpec) -> RunSpec:
         return RunSpec.model_validate(

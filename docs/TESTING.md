@@ -447,3 +447,19 @@ The [integration report](ANALYSIS_INTEGRATION_ACCEPTANCE.md) maps the targeted f
 ## Stage 09.4.2 Analysis Overview
 
 The targeted corpus fixtures check distinct game counts across overlapping sources and multiple runs, historical eligibility after a newer failure, partial evidence and jobs that committed no evidence. Queue fixtures cover player identity and the active-only cursor. The browser suite uses controlled API fixtures for imported-only and empty states, mutations, phase progress, unknown estimates, restore and backend errors, the missing engine, pagination, keyboard operation, narrow layout and polling cleanup on navigation. CI runs the complete quality suite.
+
+## Stage 09.4.3 Game Library
+
+`tests/test_game_library.py` exercises combined filters, deterministic ordering, page bounds and totals, nullable metadata, linked providers, atomic standard admission, active-job conflicts, fresh reanalysis, diagnostic exclusion and restore unavailability. `tests/test_analysis_overview.py` checks the same historical coverage through both views. The Analysis Playwright suite covers direct navigation, refresh, browser history, keyboard selection, page-local selection, filter submission, missing engine, reanalysis confirmation, conflict feedback, diagnostic updates, restore recovery and narrow layout. CI runs the complete quality suite.
+
+Run `PYTHONPATH=.:tests .venv/bin/python tests/benchmark_game_library.py` for the controlled query benchmark at 100, 1,000 and 5,000 games.
+
+The benchmark uses a disposable SQLite 3.45.1 database with games of up to 60 plies and completed comparable evidence for roughly a third of the games. Each value is the median of seven warm repository reads in milliseconds on an Intel Core i9-13900H. The combined query applies source, time control, color, rating, diagnostic inclusion and eligible coverage filters, then sorts by rating. The coverage-only query selects eligible games across the full corpus. Both return at most 25 rows by default. The fixture runs without engine searches or concurrent queue writes.
+
+| Games | Fully analyzed | Default library page | Combined filters | Coverage only | Overview |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 34 | 7.27 | 9.75 | 25.87 | 25.48 |
+| 1,000 | 328 | 6.24 | 164.48 | 249.09 | 251.83 |
+| 5,000 | 1,638 | 9.15 | 1,604.87 | 1,308.81 | 1,320.90 |
+
+The initial 1,000-game measurement was 584.61 ms for Overview. SQLite's query plan evaluated compatible positions separately for position counts and both sides of adjacent pairs. Materializing those observations and the per-game result shares the work within each read. Broad coverage filters and Overview still evaluate historical evidence across the matching corpus.

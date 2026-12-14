@@ -40,7 +40,7 @@ export function estimate(range: TimeRange | null) {
 }
 
 function recordedActiveTime(job: Job) {
-  const elapsed = Object.values(job.performance).reduce(
+  const elapsed = [job.performance.standard, job.performance.critical].reduce(
     (total, phase) =>
       total +
       [phase, phase.interrupted].reduce(

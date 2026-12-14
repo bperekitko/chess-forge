@@ -76,7 +76,7 @@ export interface Job {
   performance: Record<
     "standard" | "critical",
     PhaseTiming & { interrupted: PhaseTiming }
-  >;
+  > & { waiting_ms: number };
   eta: Estimate;
 }
 
@@ -120,4 +120,43 @@ export function applyCommand(command: Command, signal: AbortSignal) {
   }
   const { runId, ...body } = command;
   return request(`${jobsPath}/${runId}`, { method: "PATCH", body, signal });
+}
+
+export const coverageLabels: Record<Coverage, string> = {
+  without_analysis: "Without analysis",
+  partial: "Partial evidence",
+  eligible: "Fully analyzed",
+};
+
+export interface LibraryGame extends Omit<RecentGame, "has_job"> {
+  providers: RecentGame["provider"][];
+  active_job: "queued" | "running" | "paused" | null;
+  has_completed_run: boolean;
+  included_in_diagnostics: boolean;
+}
+
+export interface LibraryPage {
+  games: LibraryGame[];
+  total: number;
+}
+
+export function readLibrary(query: string, signal: AbortSignal) {
+  return request<LibraryPage>(`/api/games?${query}`, { signal });
+}
+
+export function analyzeGames(games: LibraryGame[]) {
+  return request<Job[]>(jobsPath + "/standard/batch", {
+    method: "POST",
+    body: games.map((game) => ({
+      game_id: game.id,
+      fresh: game.has_completed_run,
+    })),
+  });
+}
+
+export function setDiagnosticInclusion(game: LibraryGame) {
+  return request<void>(`/api/games/${game.id}/diagnostics`, {
+    method: "PATCH",
+    body: { included: !game.included_in_diagnostics },
+  });
 }

@@ -227,7 +227,15 @@ def create_app(
             return FileResponse(frontend / "index.html", headers={"Cache-Control": "no-cache"})
 
         # A frontend route must be explicit. Other paths keep their normal HTTP responses.
-        for path in ("/", "/training", "/calendar", "/library", "/analysis", "/settings"):
+        for path in (
+            "/",
+            "/training",
+            "/calendar",
+            "/library",
+            "/analysis",
+            "/analysis/games",
+            "/settings",
+        ):
             app.add_api_route(path, app_shell, methods=["GET", "HEAD"], include_in_schema=False)
         app.mount("/assets", StaticFiles(directory=frontend / "assets"), name="frontend-assets")
     return app

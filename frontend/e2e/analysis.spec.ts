@@ -1,5 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { Corpus, Job, QueueStatus } from "../src/analysis/api";
+import type {
+  Corpus,
+  Job,
+  LibraryGame,
+  QueueStatus,
+} from "../src/analysis/api";
 
 const overview = "/api/analysis/overview";
 const queue = "/api/analysis/jobs";
@@ -63,6 +68,7 @@ async function setup(page: Page) {
       critical: { completed: 0, total: null },
     },
     performance: {
+      waiting_ms: 5_000,
       standard: { ...timing, interrupted: timing },
       critical: { ...timing, interrupted: timing },
     },
@@ -125,9 +131,7 @@ async function setup(page: Page) {
       json: {
         requested: { profile: "eco" },
         error: null,
-        resolved: state.engineAvailable
-          ? { profile: "eco", effective: { threads: 2, hash_mib: 128 } }
-          : null,
+        resolved: null,
       },
     }),
   );
@@ -195,7 +199,7 @@ test("overview handles import-only, queue commands, independent progress and ETA
     page.getByRole("heading", { name: "Analysis overview" }),
   ).toBeVisible();
   await expect(page.getByText("Queue is empty.")).toBeVisible();
-  await expect(page.getByText("2 / 128 MiB")).toBeVisible();
+  await expect(page.getByText("Stockfish", { exact: true })).toBeVisible();
 
   await page
     .getByRole("button", { name: "Analyze Player vs Opponent" })
@@ -207,6 +211,7 @@ test("overview handles import-only, queue commands, independent progress and ETA
     page.getByText("Critical candidates · 0 processed, total unknown"),
   ).toBeVisible();
   await expect(page.getByText("Active time remaining · 1–3 min")).toBeVisible();
+  await expect(page.getByText(/Recorded active processing/)).toBeVisible();
   await expect(
     page.getByText("Queue-relative ETA · Unavailable").first(),
   ).toBeVisible();
@@ -289,6 +294,11 @@ test("narrow viewport, keyboard navigation, pagination, errors and polling clean
     .getByRole("button", { name: "Retry" })
     .click();
   await expect.poll(() => state.commands.at(-1)).toEqual({ action: "retry" });
+  await expect(
+    page
+      .getByRole("group", { name: /job 1$/ })
+      .getByRole("button", { name: "Pause", exact: true }),
+  ).toBeEnabled();
   state.code = 500;
   await page.clock.fastForward(12_100);
   await expect(page.getByText("Backend error.")).toBeVisible();
@@ -298,4 +308,173 @@ test("narrow viewport, keyboard navigation, pagination, errors and polling clean
   const stopped = state.reads;
   await page.clock.fastForward(30_000);
   expect(state.reads).toBe(stopped);
+});
+
+test("Games navigation, page selection, confirmation and diagnostic controls", async ({
+  page,
+}) => {
+  const { corpus, state } = await setup(page);
+  const recent = corpus.recent[0];
+  const games: LibraryGame[] = [
+    {
+      ...recent,
+      id: "fresh-game",
+      providers: ["pgn", "lichess"],
+      active_job: null,
+      has_completed_run: false,
+      included_in_diagnostics: true,
+    },
+    {
+      ...recent,
+      id: "completed-game",
+      black_name: "Historical opponent",
+      coverage: "eligible",
+      providers: ["pgn"],
+      active_job: null,
+      has_completed_run: true,
+      included_in_diagnostics: true,
+    },
+  ];
+  let query = new URLSearchParams();
+  let restore = false;
+  let conflict = true;
+  const batches: unknown[] = [];
+  await page.route("**/api/games?*", (route) => {
+    query = new URL(route.request().url()).searchParams;
+    if (restore)
+      return route.fulfill({
+        status: 503,
+        json: { detail: "Restoring a backup." },
+      });
+    const filtered = query.get("q") === "missing";
+    return route.fulfill({
+      json: {
+        games: filtered
+          ? []
+          : Number(query.get("page")) === 1
+            ? games
+            : games.slice(1),
+        total: filtered ? 0 : 26,
+      },
+    });
+  });
+  await page.route("**/api/analysis/jobs/standard/batch", (route) => {
+    batches.push(route.request().postDataJSON());
+    if (conflict)
+      return route.fulfill({
+        status: 409,
+        json: { detail: "An active job already exists." },
+      });
+    games[1].active_job = "queued";
+    return route.fulfill({ status: 201, json: [] });
+  });
+  await page.route("**/api/games/fresh-game/diagnostics", (route) => {
+    games[0].included_in_diagnostics = route.request().postDataJSON().included;
+    return route.fulfill({ status: 204 });
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/analysis");
+  await page.getByRole("link", { name: "View all games" }).click();
+  await expect(page).toHaveURL(/\/analysis\/games$/);
+  await expect(
+    page.getByRole("heading", { name: "Game library" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { name: "Analysis overview" }),
+  ).toBeVisible();
+  await page.goForward();
+  await page.reload();
+  const results = page.getByRole("region", { name: "Game library results" });
+  await expect(results.getByText("Lichess", { exact: true })).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+
+  const all = page.getByRole("checkbox", {
+    name: "Select all games on this page",
+  });
+  await all.focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByText("26 games · 2 selected")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Analyze / reanalyze selected" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Engine Settings" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Page 2 of 2")).toBeVisible();
+  await expect(page.getByText("26 games · 0 selected")).toBeVisible();
+
+  state.engineAvailable = true;
+  await page.reload();
+  await expect(page.getByText("Page 1 of 2")).toBeVisible();
+  await page.getByRole("textbox", { name: "Time control" }).fill("600+5");
+  await page
+    .getByRole("combobox", { name: "Color", exact: true })
+    .selectOption("white");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect
+    .poll(() => [query.get("time_control"), query.get("color")])
+    .toEqual(["600+5", "white"]);
+  await page
+    .getByRole("button", {
+      name: "Exclude Player vs Opponent from diagnostics",
+    })
+    .click();
+  await expect(
+    page.getByRole("button", {
+      name: "Include Player vs Opponent in diagnostics",
+    }),
+  ).toBeVisible();
+
+  await all.check();
+  const analyze = page.getByRole("button", {
+    name: "Analyze / reanalyze selected",
+  });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await analyze.click();
+  expect(batches).toEqual([]);
+  page.once("dialog", (dialog) => dialog.accept());
+  await analyze.click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "An active job already exists.",
+  );
+  conflict = false;
+  page.once("dialog", (dialog) => dialog.accept());
+  await analyze.click();
+  expect(batches.at(-1)).toEqual([
+    { game_id: "fresh-game", fresh: false },
+    { game_id: "completed-game", fresh: true },
+  ]);
+  await expect(page.getByText("queued", { exact: true })).toBeVisible();
+  await expect(
+    results.getByText("Fully analyzed", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("checkbox", { name: /Select Player vs Historical opponent/ })
+    .check();
+  await expect(analyze).toBeDisabled();
+  await expect(
+    page.getByText("Deselect games with active jobs before starting analysis."),
+  ).toBeVisible();
+
+  restore = true;
+  await page.getByRole("searchbox", { name: "Search players" }).fill("missing");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Restoring a backup.");
+  restore = false;
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText("No matching games.")).toBeVisible();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(
+    page.getByRole("columnheader", { name: "Diagnostics" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(1440);
 });

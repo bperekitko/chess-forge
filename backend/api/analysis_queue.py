@@ -59,22 +59,51 @@ def analysis_queue_router() -> APIRouter:
 
     @router.post("/standard", status_code=201)
     async def enqueue_standard(data: StandardRequest, request: Request, response: Response) -> Job:
+        return (await enqueue_standard_batch([data], request, response))[0]
+
+    @router.post("/standard/batch", status_code=201)
+    async def enqueue_standard_batch(
+        data: Annotated[list[StandardRequest], Field(min_length=1, max_length=100)],
+        request: Request,
+        response: Response,
+    ) -> list[Job]:
         service = worker(request, response)
+        if len({item.game_id for item in data}) != len(data):
+            raise HTTPException(422, "Each game may appear only once in a batch.")
         try:
             async with service.engines.gate.enter() as granted:
                 if not granted:
                     raise AnalysisError("A backup restoration is in progress.")
                 store = service.queue.store
-                source = await disk(lambda: store.source_fingerprint(data.game_id))
+
+                def fingerprints() -> list[str]:
+                    sources = []
+                    for item in data:
+                        try:
+                            sources.append(store.source_fingerprint(item.game_id))
+                        except AnalysisError as error:
+                            raise AnalysisError(f"Game {item.game_id}: {error}") from None
+                    return sources
+
+                sources = await disk(fingerprints)
                 if service.engines.gate.restoring:
                     raise AnalysisError("A backup restoration is in progress.")
                 with service.engines.reserve_analysis() as owner:
+                    first = data[0]
                     spec = await prepare_request(
-                        data.game_id, data.priority, service.engines, owner
+                        first.game_id, first.priority, service.engines, owner
                     )
-                    return await store.admitted(
-                        lambda: service.queue.enqueue_standard(spec, source, fresh=data.fresh)
-                    )
+                    batch = [
+                        (
+                            spec.model_copy(
+                                update={"game_id": item.game_id, "priority": item.priority}
+                            ),
+                            source,
+                            item.fresh,
+                        )
+                        for item, source in zip(data, sources, strict=True)
+                    ]
+                    return await store.admitted(lambda: service.queue.admit_standard_batch(batch))
         except (AnalysisError, EngineError) as error:
             raise HTTPException(409, str(error)) from None
 

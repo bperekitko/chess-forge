@@ -287,3 +287,7 @@ Revision `0021_analysis_performance` adds a fixed-size performance aggregate, a 
 ## Stage 09.4.2 Analysis Overview
 
 The Overview derives coverage from existing run, position and move records in SQLite. No schema migration or stored corpus counter is required. The database groups evidence per run and selects the strongest coverage per game. Corpus and preview queries run in a single read transaction. See the [coverage semantics and queue read contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-explorer-backend-contract).
+
+## Stage 09.4.3 Game Library
+
+Games and Overview share the distinct-game evidence aggregation. Library queries scope coverage to the visible page when no coverage filter is active. With a coverage filter they evaluate the games matching the metadata filters before paging. The metadata projection preserves nullable fields and summarizes linked providers without reading full games or run evidence. Diagnostic inclusion writes the existing `game.included_in_diagnostics` flag under restore admission. Standard batch admission freezes one engine configuration and creates all jobs in a single queue write transaction. No database migration or archive change is required.

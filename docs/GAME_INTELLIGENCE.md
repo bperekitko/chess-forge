@@ -378,7 +378,11 @@ The pipeline audit exercised import, the persistent worker, analytical integrity
 
 #### 09.4.2 — Analysis Overview
 
-The approved Overview is available at `/analysis` and awaits user acceptance. It displays the latest five imported games and supports initial analysis from that preview. The queue presents committed progress, estimate ranges and existing pause reasons. Engine Settings remain the entry point for installation and resource changes. The engine's thermal information comes from benchmark status when available and from persisted job pause reasons. See the [read and mutation contracts](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-explorer-backend-contract).
+**Approved** by the user. The Overview is available at `/analysis`. It displays the latest five imported games and supports initial analysis from that preview. The queue presents committed progress, estimate ranges and existing pause reasons. Engine Settings remain the entry point for installation and resource changes. The engine's thermal information comes from benchmark status when available and from persisted job pause reasons. See the [read and mutation contracts](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-explorer-backend-contract).
+
+#### 09.4.3 — Game Library
+
+Implemented and awaiting user acceptance. The Games view at `/analysis/games` provides server-side filtering, sorting and pagination, atomic standard analysis admission for selected games, and per-game diagnostic inclusion. The shared corpus coverage rule preserves the strongest historical evidence independently of active jobs. See the [Game Explorer backend contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-explorer-backend-contract).
 
 ### 09.5 — Performance & Time Analytics
 

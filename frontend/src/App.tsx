@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { GameLibrary } from "./analysis/GameLibrary";
 import { AnalysisOverview } from "./analysis/AnalysisOverview";
 import { Calendar } from "./calendar/Calendar";
 import { Library } from "./library/Library";
@@ -24,10 +25,14 @@ export function App() {
   );
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const route = routes.find(({ path }) => path === pathname);
+  const games = pathname === "/analysis/games";
+  const route = routes.find(
+    ({ path }) => path === (games ? "/analysis" : pathname),
+  );
   const page = route ? messages.pages[route.key] : undefined;
-  const title =
-    route?.key === "library"
+  const title = games
+    ? "Game library"
+    : route?.key === "library"
       ? "Training Library"
       : (page?.title ?? messages.missingTitle);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -87,7 +92,7 @@ export function App() {
               <NavigationItem
                 key={path}
                 href={key === "settings" ? settingsHref : path}
-                active={pathname === path}
+                active={route?.path === path}
                 onClick={(event) =>
                   followLink(event, key === "settings" ? settingsHref : path)
                 }
@@ -138,13 +143,37 @@ export function App() {
         )}
         {saved && (
           <>
+            {route?.key === "analysis" && (
+              <nav className="analysis-navigation" aria-label="Analysis">
+                <NavigationItem
+                  href="/analysis"
+                  active={!games}
+                  onClick={(event) => followLink(event, "/analysis")}
+                >
+                  Overview
+                </NavigationItem>
+                <NavigationItem
+                  href="/analysis/games"
+                  active={games}
+                  onClick={(event) => followLink(event, "/analysis/games")}
+                >
+                  Games
+                </NavigationItem>
+              </nav>
+            )}
             {route?.key !== "calendar" && (
               <PageHeader
-                title={route?.key === "analysis" ? "Analysis overview" : title}
+                title={
+                  route?.key === "analysis" && !games
+                    ? "Analysis overview"
+                    : title
+                }
                 description={
-                  route?.key === "overview"
-                    ? saved.profile.display_name
-                    : (page?.description ?? messages.missingDescription)
+                  games
+                    ? "Find, organize and analyze your imported games."
+                    : route?.key === "overview"
+                      ? saved.profile.display_name
+                      : (page?.description ?? messages.missingDescription)
                 }
                 headingRef={heading}
               />
@@ -169,8 +198,14 @@ export function App() {
                 description={messages.pages.calendar.description}
               />
             )}
-            {route?.key === "analysis" && (
+            {games && (
+              <GameLibrary
+                openEngine={() => navigate("/settings?tab=engine")}
+              />
+            )}
+            {route?.key === "analysis" && !games && (
               <AnalysisOverview
+                openGames={(event) => followLink(event, "/analysis/games")}
                 openSettings={(section) => navigate(`/settings?tab=${section}`)}
               />
             )}
