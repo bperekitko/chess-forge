@@ -364,6 +364,10 @@ Job reads expose `progress.standard` in positions and `progress.critical` in res
 
 Job and queue status reads expose `eta.active` and `eta.elapsed` as relative ranges with integer millisecond bounds. A null range means the estimate is unknown. A job's elapsed range includes runnable jobs ahead of it in priority and sequence order at the next checkpoint. Individually paused jobs are outside the runnable queue. Paused jobs and a globally paused queue expose no elapsed ETA. Queue changes, interruptions, external engine reservations and future thermal conditions can change these forecasts.
 
+#### 09.3.7 — Acceptance and Integration
+
+The pipeline audit exercised import, the persistent worker, analytical integrity, recovery, reuse, thermal behavior, restore and queue forecasts. Game and run evidence reads provide stable UUID references for Game Explorer. See the [audit and backend contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-explorer-backend-contract).
+
 ### 09.4 — Game Explorer
 
 - **Objective** — Let users find their games and inspect move-level evidence within Analysis.

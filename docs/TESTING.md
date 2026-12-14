@@ -439,3 +439,7 @@ The policy diagnostic tests cover game and player separation, candidate caps, se
 ## Stage 09.3.6.4 Analysis Performance
 
 Use controlled executor and sensor fixtures to cover ETA availability, priority order, configuration isolation, candidate progress, reuse, cancellation during cooling, and persisted measurements after recovery. Keep the existing atomic publication, backup, thermal stop and explicit resume regressions. Use the [matched full-game diagnostic](ANALYSIS_PERFORMANCE_REPORT.md) for empirical error, interval coverage and processing overhead with a real engine.
+
+## Stage 09.3.7 Analysis Pipeline Integration
+
+The [integration report](ANALYSIS_INTEGRATION_ACCEPTANCE.md) maps the targeted fixtures to the audit, records a native PGN-to-evidence and restore smoke, and describes the controlled 100, 1,000 and 5,000 job benchmark. Queue and performance regressions cover partial reads, priority-dependent ETA availability, cursor bounds and staged restore of a populated pre-telemetry archive.

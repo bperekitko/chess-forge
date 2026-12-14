@@ -39,6 +39,8 @@ from backend.modules.analysis.store import AnalysisError, AnalysisStore
 from backend.modules.engines.io import disk
 from backend.modules.games.models import GameRecord
 
+RUNNABLE = ("queued", "running")
+
 Status = Literal["queued", "running", "paused", "completed", "failed", "cancelled"]
 Action = Literal["pause", "resume", "cancel", "priority", "retry", "reanalyze"]
 Priority = Annotated[int, Field(ge=-100, le=100)]
@@ -171,21 +173,21 @@ class Queue:
         return Performance.model_validate(row.get("performance") or {})
 
     @staticmethod
-    def _progress(job: Work, total: int | None) -> Progress:
-        checkpoint = job.checkpoint
+    def _progress(row: sa.RowMapping, methodology: str, total: int | None) -> Progress:
+        checkpoint = row.checkpoint
         critical = None
-        if job.run.methodology_version == METHODOLOGY:
+        if methodology == METHODOLOGY:
             critical = PhaseProgress()
             if isinstance(checkpoint, dict):
                 state = CriticalCheckpoint.model_validate(checkpoint, strict=False)
                 critical = PhaseProgress(completed=state.cursor, total=len(state.candidates))
-        done = min(job.committed_steps, total) if total is not None else job.committed_steps
-        if job.status == "completed" and total is not None:
+        done = min(row.committed_steps, total) if total is not None else row.committed_steps
+        if row.status == "completed" and total is not None:
             done = total
         return Progress(
             phase=(
                 "finished"
-                if job.status in FINAL
+                if row.status in FINAL
                 else "critical"
                 if critical is not None and done == total
                 else "standard"
@@ -226,49 +228,97 @@ class Queue:
         self,
         db: sa.Connection,
         row: sa.RowMapping,
-        work: Work,
+        methodology: str,
         history: dict[str, list[Profile]],
         *,
         scheduled: bool,
     ) -> Estimate:
         if "performance_key" not in row:
             return Estimate()
-        key = row.performance_key or performance_key(work.run, work.fresh)
+        key = row.performance_key
+        if key is None:
+            work = self._work(db, self._row(db, row.run_id))
+            key = performance_key(work.run, work.fresh)
         if key not in history:
             history[key] = self._profiles(db, key)
         return remaining(
-            self._progress(work, work.standard_total),
+            self._progress(row, methodology, row.standard_total),
             self._performance(row),
             history[key],
             scheduled=scheduled,
         )
 
-    def _scheduled(self, db: sa.Connection, paused: bool) -> tuple[dict[UUID, Estimate], Estimate]:
+    def _scheduled(
+        self, db: sa.Connection, paused: bool, targets: list[sa.RowMapping] | None = None
+    ) -> tuple[dict[UUID, Estimate], Estimate]:
         jobs = self.jobs.c
-        rows = db.execute(
-            self.jobs.select()
-            .where(jobs.status.in_(("queued", "running")))
+        columns = self.store.runs.c
+        query = (
+            sa.select(
+                self.jobs.c.run_id,
+                jobs.status,
+                jobs.checkpoint,
+                jobs.committed_steps,
+                columns.methodology_version,
+                *(
+                    jobs[name]
+                    for name in ("standard_total", "performance", "performance_key")
+                    if name in jobs
+                ),
+            )
+            .join(self.store.runs, columns.id == jobs.run_id)
+            .where(jobs.status.in_(RUNNABLE))
             .order_by(jobs.priority.desc(), jobs.sequence)
-        ).mappings()
+        )
+        requested: set[UUID] = set()
+        if targets is not None:
+            runnable = [row for row in targets if row.status in RUNNABLE]
+            if paused or not runnable:
+                return {}, Estimate()
+            requested = {row.run_id for row in runnable}
+            last = max(runnable, key=lambda row: (-row.priority, row.sequence))
+            query = query.where(
+                (jobs.priority > last.priority)
+                | ((jobs.priority == last.priority) & (jobs.sequence <= last.sequence))
+            )
+
         history: dict[str, list[Profile]] = {}
+        unstarted: dict[tuple[str, str, int], Estimate] = {}
         estimates: dict[UUID, Estimate] = {}
         active: TimeRange | None = ZERO
         elapsed = None if paused else ZERO
-        for row in rows:
-            estimate = self._own_estimate(
-                db, row, self._work(db, row), history, scheduled=not paused
-            )
-            active = (
-                active + estimate.active
-                if active is not None and estimate.active is not None
-                else None
-            )
-            elapsed = (
-                elapsed + estimate.elapsed
-                if elapsed is not None and estimate.elapsed is not None
-                else None
-            )
-            estimates[row.run_id] = Estimate(active=estimate.active, elapsed=elapsed)
+        with db.execute(query) as result:
+            for row in result.mappings():
+                key = None
+                if (
+                    row.get("performance_key")
+                    and not row.committed_steps
+                    and row.checkpoint is None
+                    and row.get("performance") is None
+                ):
+                    key = (row.performance_key, row.methodology_version, row.standard_total)
+                estimate = unstarted.get(key) if key is not None else None
+                if estimate is None:
+                    estimate = self._own_estimate(
+                        db, row, row.methodology_version, history, scheduled=not paused
+                    )
+                    if key is not None:
+                        unstarted[key] = estimate
+                active = (
+                    active + estimate.active
+                    if active is not None and estimate.active is not None
+                    else None
+                )
+                elapsed = (
+                    elapsed + estimate.elapsed
+                    if elapsed is not None and estimate.elapsed is not None
+                    else None
+                )
+                if row.run_id in requested:
+                    estimates[row.run_id] = Estimate(active=estimate.active, elapsed=elapsed)
+                # Once the prefix is unknown, remaining target rows only need their own ETA.
+                if elapsed is None and (targets is not None or active is None):
+                    break
         return estimates, Estimate(active=active, elapsed=elapsed)
 
     def _view(
@@ -302,13 +352,15 @@ class Queue:
         elif estimates is not None and work.run.id in estimates:
             eta = estimates[work.run.id]
         else:
-            eta = self._own_estimate(db, row, work, {}, scheduled=False)
+            eta = self._own_estimate(db, row, work.run.methodology_version, {}, scheduled=False)
         return Job.model_validate(
             work.model_dump()
             | {
                 "run": run,
                 "reuse": metrics,
-                "progress": self._progress(work, run.coverage.moves_total + 1),
+                "progress": self._progress(
+                    row, run.methodology_version, run.coverage.moves_total + 1
+                ),
                 "performance": self._performance(row),
                 "eta": eta,
             }
@@ -338,9 +390,9 @@ class Queue:
     def get(self, run_id: UUID) -> Job:
         with self.engine.connect() as db:
             row = self._row(db, run_id)
-            if row.status not in ("queued", "running"):
+            if row.status not in RUNNABLE:
                 return self._view(db, row)
-            estimates, _ = self._scheduled(db, self._paused(db))
+            estimates, _ = self._scheduled(db, self._paused(db), [row])
             return self._view(db, row, estimates)
 
     def resume_candidate(self, run_id: UUID) -> tuple[Job, UUID | None]:
@@ -350,13 +402,17 @@ class Queue:
 
     def list_jobs(self, after: int, limit: int) -> list[Job]:
         with self.engine.connect() as db:
-            rows = db.execute(
-                self.jobs.select()
-                .where(self.jobs.c.sequence > after)
-                .order_by(self.jobs.c.sequence)
-                .limit(limit)
-            ).mappings()
-            estimates, _ = self._scheduled(db, self._paused(db))
+            rows = (
+                db.execute(
+                    self.jobs.select()
+                    .where(self.jobs.c.sequence > after)
+                    .order_by(self.jobs.c.sequence)
+                    .limit(limit)
+                )
+                .mappings()
+                .all()
+            )
+            estimates, _ = self._scheduled(db, self._paused(db), list(rows))
             return [self._view(db, row, estimates) for row in rows]
 
     def _enqueue(
@@ -374,8 +430,11 @@ class Queue:
         equivalent = (jobs.game_id == spec.game_id, jobs.equivalence == digest)
         if db.scalar(sa.select(sa.exists().where(*equivalent, jobs.status.in_(ACTIVE)))):
             raise AnalysisError("An equivalent active job already exists.")
-        if not repeat and db.scalar(sa.select(sa.exists().where(*equivalent))):
-            raise AnalysisError("Use retry or explicit reanalysis for an existing request.")
+        if not repeat:
+            runs = self.store.runs.c
+            game_runs = sa.select(runs.id).where(runs.game_id == spec.game_id)
+            if db.scalar(sa.select(sa.exists().where(*equivalent, jobs.run_id.in_(game_runs)))):
+                raise AnalysisError("Use retry or explicit reanalysis for an existing request.")
         run = self.store.create_in(db, spec, expected_source=expected_source)
         created = now_ms()
         performance = {}

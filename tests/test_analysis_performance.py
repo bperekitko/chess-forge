@@ -18,6 +18,7 @@ from backend.modules.analysis.performance import (
 )
 from backend.modules.analysis.queue import Queue, Step
 from backend.modules.analysis.worker import Worker
+from backend.modules.backup.service import BackupService
 from backend.modules.engines.hardware import ThermalChannel
 from backend.modules.engines.thermal import ThermalMonitor, ThermalStatus
 
@@ -54,6 +55,9 @@ def test_history_recovery_configuration_priority_and_pause(tmp_path: Path) -> No
     assert initial.progress.standard.completed == 0
     queue.change(later.run.id, "priority", 10)
     assert queue.get(first.run.id).eta.elapsed is None
+    page = queue.list_jobs(first.sequence - 1, 1)
+    assert len(page) == 1 and page[0].eta == queue.get(first.run.id).eta
+    assert page[0].eta.active == initial.eta.active
     queue.change(later.run.id, "pause", None)
     assert queue.get(first.run.id).eta.elapsed == initial.eta.elapsed
     lease = uuid4()
@@ -199,7 +203,12 @@ def test_existing_job_gains_progress_metadata_without_fabricated_measurements(
     lease = uuid4()
     assert previous.claim(lease)
     assert previous.publish(job.run.id, lease, Step(checkpoint=1))
+    backup = BackupService(path)
+    archive = backup.create("manual")
     migrate_database(db, path, protect=False)
+    staged = backup.prepare(backup.listed(archive.id), lambda _: None)
+    backup.restore(staged.token, db)
+    backup.close()
 
     queue = Queue(previous.store)
     restored = queue.get(job.run.id)

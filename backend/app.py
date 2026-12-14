@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
+from backend.api.analysis_evidence import analysis_evidence_router
 from backend.api.analysis_queue import analysis_queue_router
 from backend.api.backup import backup_router
 from backend.api.calendar import calendar_router
@@ -219,6 +220,7 @@ def create_app(
     app.include_router(game_sources_router())
     app.include_router(engine_router())
     app.include_router(analysis_queue_router())
+    app.include_router(analysis_evidence_router())
     if frontend is not None:
 
         async def app_shell() -> FileResponse:

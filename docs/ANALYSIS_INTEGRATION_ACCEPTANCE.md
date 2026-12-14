@@ -1,0 +1,75 @@
+# Stage 09.3.7 Analysis Pipeline Integration
+
+Stage 09.3.6.4 is **Approved** at `b25a55e` with CI #78 passed. This completes Analysis Optimization. Stage 09.3.7 is implemented and awaiting review and acceptance.
+
+## Integration checks
+
+| Area | Verification |
+| --- | --- |
+| Import and admission | Native PGN preview and confirmation, standard HTTP admission and persistent worker. Controlled tests cover equivalent-job conflicts, atomic batch rollback, missing or changed source history and restore admission. |
+| Evidence integrity | Standard and critical fixtures cover legal prefixes, mover perspective, eligible exact WDL and PV, terminal results, missing evidence and same-root verification. Evidence keeps the engine digest, effective options, methodology, evaluation and classification versions and reuse origin. |
+| Lifecycle | Fixtures cover individual and global pause, cancellation, stale leases, restart from a committed checkpoint, interrupted critical budget settlement and fresh reanalysis with a new run ID. |
+| Reuse and deletion | Controlled searches cover both phases, matching inputs, incompatible settings, disabled reuse and survival of copied evidence after deletion of the origin run or game. |
+| Migration and restore | A populated revision `0020` archive restores through `0021`. Recovered work keeps its checkpoint, and archived jobs without timings gain progress metadata. Current archives preserve the queue, controls, evidence and telemetry. A native completed run round-tripped through the HTTP backup and restore flow. |
+| Thermal and progress | Controlled sensors exercise critical stop and explicit resume after a normal reading, bounded cooldown, hysteresis and cancellation during cooling. Fixtures cover phase totals, paused and unknown forecasts, priority, pagination and incompatible profiles. |
+| HTTP | Local tests check read contracts, missing and malformed references, mutation origin checks, restore admission and invalid cursor bounds. |
+
+The targeted backend run passed 150 tests. Local Python 3.12.3 stalled while waiting for executor notifications, including at the baseline revision. The local test runner used a periodic event-loop wakeup so the executor and application could finish normally. CI runs the standard complete suite. Ruff and mypy passed on the changed Python files.
+
+## Controlled queue measurements
+
+A disposable SQLite database held distinct legal three-ply games with compatible settings and two completed timing fixtures. All queue work used synthetic timing and zero native searches. Admission measures the final atomic batch of 100 jobs. Status, a 25-row page from the middle, first and last runnable job detail, and ETA alone are medians of seven repository calls. The benchmark excludes HTTP serialization and uses a warm local process. Values are milliseconds before → after.
+
+| Queued jobs | Admit 100 | Status | Middle page | First job | Last job | ETA alone |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 208.87 → 218.47 | 12.30 → 1.02 | 26.27 → 15.23 | 12.79 → 1.13 | 12.71 → 1.71 | 12.08 → 0.90 |
+| 1,000 | 217.86 → 221.39 | 121.80 → 6.52 | 135.74 → 18.44 | 121.30 → 1.18 | 120.92 → 7.33 | 120.65 → 6.34 |
+| 5,000 | 276.41 → 267.77 | 618.57 → 30.69 | 633.12 → 30.61 | 625.24 → 1.19 | 621.23 → 31.36 | 622.08 → 29.92 |
+
+Detail and page requests read only the scheduling prefix relevant to their runnable targets. ETA uses a narrow joined projection and reuses equivalent unstarted estimates within the read transaction. A prefix with unknown elapsed time needs only the target's active estimate. Aggregate status and known forecasts near the tail still scale with the relevant job count. The admission history check uses indexed per-game run IDs. Admission showed little change in this sample, which measures one batch per size. The benchmark uses the [controlled fixture](../tests/benchmark_analysis_queue.py).
+
+```bash
+PYTHONPATH=.:tests .venv/bin/python tests/benchmark_analysis_queue.py
+```
+
+## Native smoke and processing overhead
+
+The Stage 09.3.6.4 measurement defined overhead as wall time minus live search and cooling. Of the 153.13 s reported, 61.34 s was time spent queued, 4.39 s was database processing, 0.301 s was reuse lookup and 87.37 s remained in other processing and observation. The production loop intentionally waits 100 ms between bounded steps, so waiting recurs even on an otherwise idle queue. This definition also includes the diagnostic's reads between steps. See the [original experiment](ANALYSIS_PERFORMANCE_REPORT.md#matched-full-game-experiment).
+
+The local smoke imported Fool's Mate from PGN and ran the two-phase executor against Stockfish 19 Universal with one thread, 128 MiB Hash and native WDL in a disposable configuration. It recorded five eligible standard positions, four eligible move comparisons and three processed critical candidates. At least one move was verified. HTTP backup and restore preserved the run evidence and job telemetry. Instrumentation isolated repeated executable SHA-256 validation during compatibility checks. The worker now passes its already-validated selection to the configuration check and a live UCI search still revalidates the frozen identity and options before execution.
+
+| Fool's Mate measurement | Before | After |
+| --- | ---: | ---: |
+| Executable fingerprint calls, including admission | 51 | 34 |
+| Total time in fingerprint calls, s | 2.43 | 1.63 |
+| Other worker processing, s | 17.84 | 15.45 |
+| Cooling, s | 2.01 | 0.00 |
+| Wall time after admission, s | 43.54 | 39.21 |
+
+Each column represents one run. Cooling differed, and targeted check startup shared the host during part of the second run. The call count isolates 17 removed validations across 17 committed steps. The wall-time difference includes host and thermal variation and does not establish a general speedup or a revised full-game overhead percentage.
+
+## Game Explorer backend contract
+
+| HTTP route | Contract |
+| --- | --- |
+| `GET /api/games/summary` | Imported total, per-provider counts and an opaque revision. A multi-source game may contribute to several provider counts. Re-read after import or restore. |
+| `GET /api/games/{game_id}` | Full local `Game` record with initial FEN, source/provenance and ordered played moves. Returns 404 for a missing game. |
+| `GET /api/games/{game_id}/analysis` | `RunSummary[]` in descending creation time and UUID order, including incomplete and independent runs. An empty list means no run is available under that game ID. Use game detail to distinguish imported-only from missing. |
+| `GET /api/analysis/runs/{run_id}` | One snapshot of `RunEvidence` containing the summary, positions with ranked lines, moves and critical flag history. Returns 404 for a missing run. A saved run can be read independently of its job or the current engine. |
+| `GET /api/analysis/jobs` | `Job[]` in ascending sequence. Use the last returned `sequence` as the exclusive `after` cursor. Defaults are 0 and 25, with `limit` from 1 to 100 and `after` within SQLite's nonnegative signed 64-bit range. Refresh after restore. |
+| `GET /api/analysis/jobs/status` | Global pause flag, all six job counts and aggregate ETA. Counts include finalized jobs and are distinct from game counts. |
+| `GET /api/analysis/jobs/{run_id}` | One job by run UUID or 404. Exposes lifecycle, reason, committed progress, coverage, reuse, performance and ETA. Treat the checkpoint as internal data. |
+| `POST /api/analysis/jobs/standard` | Accepts `game_id`, optional `priority` (−100 to 100, default 0) and optional `fresh` (default false). Returns 201 with the new job. Pending equivalent requests conflict. |
+| `PATCH /api/analysis/jobs/{run_id}` and `PATCH /api/analysis/jobs/status` | Job actions and queue-wide pause controls use the existing request shapes. Retry of a failed job creates a new run and preserves its fresh setting. Reanalysis of a final job creates a fresh run. Use the GET routes for queue-relative elapsed ETA after a mutation. |
+
+Use game UUID, run UUID and position UUID as evidence references. Move ply starts at 1 and position index starts at 0. A move joins its before and after positions through `before_id` and `after_id`. Verification references distinguish the unrestricted reference from the played-move constrained search. Multiple searches or candidate revisions can exist at the same index, with `purpose`, `root_move` and `supersedes_id` identifying their roles. Game deletion cascades to its runs and jobs. Historical `reuse_origin` IDs can survive deletion of their referents.
+
+Present lifecycle and `coverage` independently. Read `verified_classification` with `verification_status` and retain the preliminary value and available reasons. Treat signed CP, signed mate, native WDL and terminal outcomes as separate representations. Scores are White-centric, WDL uses permille and stored deltas and losses are mover-relative. Preserve nulls for unavailable evidence. See [eligibility and analytical interpretation](ANALYSIS_SPECIFICATION.md#evaluation-contract).
+
+Progress counts committed standard positions and resolved critical candidates. Critical totals can be null before selection. ETA is relative and expressed as `{low_ms, high_ms}` or null. Active work excludes queue and cooling time. Elapsed includes the runnable prefix and has no bound for an indefinite pause or unknown estimate. Successful reads use `Cache-Control: no-store`. Invalid inputs return 422, disallowed mutation origins return 403, unavailable mutations return 409 and restore temporarily blocks API requests with 503. Expected HTTP errors carry `detail`, which is structured for request validation and otherwise generally a human-readable string.
+
+## Remaining decisions and limitations
+
+- **Approved** — Policy v1 remains experimental. Precise ETA depends on compatible timing samples, evidence reuse, dispatch and thermal conditions. The native smoke validates wiring on one host. The full-game overhead percentage remains specific to the earlier experiment.
+- **TBD** — Explorer corpus listing and filters, distinct analyzed-game aggregation, run selection defaults, evidence-link navigation and UI behavior belong to Stage 09.4 review. Existing read routes are enough to load a known game and its evidence. History and evidence return whole per-game and per-run snapshots.
+- **TBD** — Broader policy calibration, ETA precision across hosts and workloads, and any change to dispatch cadence or hardware settings.

@@ -334,8 +334,10 @@ class StandardExecutor:
         self.store = store
 
     @staticmethod
-    def _selected(spec: RunSpec, engines: Engines) -> tuple[Installation, Path]:
-        item, path = engines.analysis_selection()
+    def _verify_selection(
+        spec: RunSpec, selection: tuple[Installation, Path]
+    ) -> tuple[Installation, Path]:
+        item, path = selection
         if (item.name, version(item), item.sha256) != (
             spec.engine_name,
             spec.engine_version,
@@ -344,8 +346,11 @@ class StandardExecutor:
             raise AnalysisError("The selected engine differs from the frozen run identity.")
         return item, path
 
+    def _selected(self, spec: RunSpec, engines: Engines) -> tuple[Installation, Path]:
+        return self._verify_selection(spec, engines.analysis_selection())
+
     async def configuration(
-        self, spec: RunSpec, engines: Engines, owner: object
+        self, spec: RunSpec, engines: Engines, owner: object, selection: tuple[Installation, Path]
     ) -> EngineConfiguration:
         if (
             spec.search != LIMITS
@@ -356,7 +361,7 @@ class StandardExecutor:
             )
         ):
             raise AnalysisError("The run does not use experimental standard policy v1.")
-        item, path = await disk(lambda: self._selected(spec, engines))
+        item, path = self._verify_selection(spec, selection)
         return await engines.analysis.standard_configuration(
             item, path, engines.analysis_resources, owner=owner
         )

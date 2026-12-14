@@ -24,6 +24,7 @@ from backend.modules.engines.analysis import Limits, Position, Result
 from backend.modules.engines.hardware import ThermalChannel
 from backend.modules.engines.releases import EngineError
 from backend.modules.engines.service import Engines
+from backend.modules.engines.store import Installation
 from backend.modules.games.models import Game
 from backend.modules.games.store import GameStore
 
@@ -101,7 +102,12 @@ def test_atomic_checkpoint_recovery_deletion_and_backup(tmp_path: Path) -> None:
     assert queue.get(run_id).committed_steps == 0
     assert queue.get(run_id).performance.standard.search_ms == 0
     assert queue.get(run_id).run.coverage.positions_recorded == 0
-    queue.publish(run_id, old_lease, Step(checkpoint=1, evidence=EvidenceBatch(positions=[first])))
+    queue.publish(
+        run_id,
+        old_lease,
+        Step(checkpoint=1, evidence=EvidenceBatch(positions=[first])),
+        Timing(search_ms=10),
+    )
     queue.claim(old_lease)
     service = BackupService(path)
     archive = service.create("manual")
@@ -118,6 +124,7 @@ def test_atomic_checkpoint_recovery_deletion_and_backup(tmp_path: Path) -> None:
     queue.recover()
     assert queue.get(run_id).checkpoint == 1
     assert queue.get(run_id).status == "queued"
+    assert queue.get(run_id).performance.standard.search_ms == 10
     assert service.export(engine)["schema_revision"] == "0021_analysis_performance"
     assert queue.store.delete_game(game.id)
     assert queue.list_jobs(0, 10) == []
@@ -149,6 +156,18 @@ async def test_local_api_and_additive_migration(tmp_path: Path) -> None:
         assert response.status_code == 201, response.text
         job = response.json()
         assert job["run"]["id"] != str(independent.id)
+        game_url = f"/api/games/{game.id}"
+        assert (await client.get(game_url)).json()["moves"][0]["uci"] == "e2e4"
+        history = await client.get(f"{game_url}/analysis")
+        assert history.headers["cache-control"] == "no-store"
+        assert [run["id"] for run in history.json()] == [job["run"]["id"], str(independent.id)]
+        proof = await client.get(f"/api/analysis/runs/{independent.id}")
+        assert proof.json()["run"]["game_id"] == str(game.id)
+        assert proof.json()["positions"] == []
+        assert (await client.get(f"/api/analysis/runs/{uuid4()}")).status_code == 404
+        assert (await client.get(f"/api/games/{uuid4()}")).status_code == 404
+        assert (await client.get("/api/analysis/runs/invalid")).status_code == 422
+        assert (await client.get(url, params={"after": 2**63})).status_code == 422
         assert (await client.post(url + "/batch", json=[data], headers=headers)).status_code == 409
         detail = f"{url}/{job['run']['id']}"
         status_url = f"{url}/status"
@@ -178,7 +197,7 @@ class DeterministicExecutor:
         self.configuration_matches = True
 
     async def configuration(
-        self, spec: RunSpec, engines: Engines, owner: object
+        self, spec: RunSpec, engines: Engines, owner: object, selection: tuple[Installation, Path]
     ) -> EngineConfiguration:
         return (
             spec.configuration

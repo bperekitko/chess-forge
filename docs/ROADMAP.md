@@ -67,7 +67,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.0 | Scope & Specification | Accepted by the user. See [Game Intelligence](GAME_INTELLIGENCE.md#090--scope--specification). |
 | 09.1 | Game Database & Import | Complete and accepted by the user. |
 | 09.2 | Engine Foundation | Fully accepted, including manual acceptance after Quality #58. |
-| 09.3 | Analysis Pipeline | 09.3.1–09.3.6.3 accepted. 09.3.6.4 implemented and awaiting review. |
+| 09.3 | Analysis Pipeline | 09.3.1–09.3.6 accepted. 09.3.7 implemented and awaiting review. |
 | 09.4 | Game Explorer | Awaiting implementation authorization. |
 | 09.5 | Performance & Time Analytics | Awaiting implementation authorization. |
 | 09.6 | Weakness Detection | Awaiting implementation authorization. |
@@ -105,8 +105,8 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.3.3 | Analysis Job Queue | Accepted at `2176aef` after CI Quality #65. |
 | 09.3.4 | Standard Game Analysis | Accepted at `67831b7` after [CI Quality #69](https://github.com/bperekitko/chess-forge/actions/runs/48963026097). Policy v1 remains experimental. |
 | 09.3.5 | Critical Position Analysis | Accepted at `ca6b914` after CI Quality #73. Implemented with experimental policy v1. See [targeted checks and native measurements](TESTING.md#stage-0935-critical-position-analysis). |
-| 09.3.6 | Analysis Optimization | Approved sequence below. |
-| 09.3.7 | Acceptance & Integration | Awaiting authorization |
+| 09.3.6 | Analysis Optimization | Complete. All four substages accepted. |
+| 09.3.7 | Acceptance & Integration | Implemented and awaiting review and acceptance. See the [integration acceptance report](ANALYSIS_INTEGRATION_ACCEPTANCE.md). |
 
 ### Stage 09.3.6 Breakdown — Approved
 
@@ -115,7 +115,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.3.6.1 | Resource Optimization | Accepted at `543b630` after CI Quality #75. See the [experiment report](ANALYSIS_RESOURCE_REPORT.md). |
 | 09.3.6.2 | Analysis Policy Optimization | Accepted at `644c670` after CI Quality #76. Retain experimental policy v1. See the [experiment report](ANALYSIS_POLICY_REPORT.md). |
 | 09.3.6.3 | Evidence Reuse | **Approved**. Accepted at `c875cac` after CI #77 passed. See the [measurement report](ANALYSIS_REUSE_REPORT.md). |
-| 09.3.6.4 | ETA & Performance Integration | Implemented and awaiting review. See the [measurement report](ANALYSIS_PERFORMANCE_REPORT.md). |
+| 09.3.6.4 | ETA & Performance Integration | **Approved**. Accepted at `b25a55e` after CI #78 passed. See the [measurement report](ANALYSIS_PERFORMANCE_REPORT.md). |
 
 ## Remaining Proposed and TBD Decisions
 

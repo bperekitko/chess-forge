@@ -40,7 +40,7 @@ def analysis_queue_router() -> APIRouter:
     def list_jobs(
         request: Request,
         response: Response,
-        after: Annotated[int, Query(ge=0)] = 0,
+        after: Annotated[int, Query(ge=0, le=2**63 - 1)] = 0,
         limit: Annotated[int, Query(ge=1, le=100)] = 25,
     ) -> list[Job]:
         return worker(request, response).queue.list_jobs(after, limit)

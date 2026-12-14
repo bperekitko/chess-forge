@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from collections.abc import Callable, Coroutine
+from pathlib import Path
 from time import monotonic_ns
 from typing import Any, Protocol
 from uuid import UUID, uuid4
@@ -15,6 +16,7 @@ from backend.modules.engines.hardware import thermal_channels
 from backend.modules.engines.io import disk
 from backend.modules.engines.releases import EngineError
 from backend.modules.engines.service import Engines
+from backend.modules.engines.store import Installation
 from backend.modules.engines.thermal import ThermalMonitor
 
 logger = logging.getLogger(__name__)
@@ -23,7 +25,7 @@ StepOperation = Callable[[], Coroutine[Any, Any, Step]]
 
 class Executor(Protocol):
     async def configuration(
-        self, spec: RunSpec, engines: Engines, owner: object
+        self, spec: RunSpec, engines: Engines, owner: object, selection: tuple[Installation, Path]
     ) -> EngineConfiguration:
         """Return effective settings without running a search."""
         ...
@@ -46,10 +48,11 @@ class Worker:
     async def _compatible(self, job: Work, owner: object) -> None:
         if self.executor is None:
             raise AnalysisError("No analysis executor is installed.")
-        selected, _ = await disk(self.engines.analysis_selection)
-        if selected.sha256 != job.run.engine_sha256:
+        selection = await disk(self.engines.analysis_selection)
+        if selection[0].sha256 != job.run.engine_sha256:
             raise AnalysisError("The selected engine differs from the requested engine.")
-        if await self.executor.configuration(job.run, self.engines, owner) != job.run.configuration:
+        effective = await self.executor.configuration(job.run, self.engines, owner, selection)
+        if effective != job.run.configuration:
             raise AnalysisError("Effective engine settings differ from the requested settings.")
 
     async def _thermal(self) -> ThermalMonitor:
