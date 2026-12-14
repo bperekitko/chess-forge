@@ -160,3 +160,7 @@ export function setDiagnosticInclusion(game: LibraryGame) {
     body: { included: !game.included_in_diagnostics },
   });
 }
+
+export function gameHref(gameId: string) {
+  return `/analysis/games/${encodeURIComponent(gameId)}`;
+}

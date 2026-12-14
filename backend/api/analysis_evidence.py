@@ -1,17 +1,31 @@
 from typing import Annotated
 from uuid import UUID
 
+import chess
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 
 from backend.modules.analysis.library import LibraryFilters, LibraryPage, read_library
 from backend.modules.analysis.models import RunEvidence, RunSummary
 from backend.modules.analysis.overview import Corpus, read_corpus
-from backend.modules.analysis.store import AnalysisError, AnalysisStore
-from backend.modules.games.models import Game, GameRecord
+from backend.modules.analysis.queue import Status
+from backend.modules.analysis.store import AnalysisError, AnalysisStore, source_boards
+from backend.modules.games.models import Color, Game, GameRecord
 
 
 class DiagnosticInclusion(GameRecord):
     included: bool
+
+
+class ExplorerRun(RunSummary):
+    job_status: Status | None
+
+
+class ReplayPosition(GameRecord):
+    placement: str
+    turn: Color
+    fullmove: int
+    check_square: str | None
+    mate: bool
 
 
 def analysis_evidence_router() -> APIRouter:
@@ -51,11 +65,35 @@ def analysis_evidence_router() -> APIRouter:
             raise HTTPException(404, "Game does not exist.")
         return record
 
+    @router.get("/api/games/{game_id}/replay")
+    def replay(game_id: UUID, request: Request, response: Response) -> list[ReplayPosition]:
+        record = game(game_id, request, response)
+        try:
+            boards = source_boards(record)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        return [
+            ReplayPosition(
+                placement=board.board_fen(),
+                turn="white" if board.turn else "black",
+                fullmove=board.fullmove_number,
+                check_square=chess.square_name(king)
+                if board.is_check() and (king := board.king(board.turn)) is not None
+                else None,
+                mate=board.is_checkmate(),
+            )
+            for board in boards
+        ]
+
     @router.get("/api/games/{game_id}/analysis")
-    def history(game_id: UUID, request: Request, response: Response) -> list[RunSummary]:
+    def history(game_id: UUID, request: Request, response: Response) -> list[ExplorerRun]:
         response.headers["Cache-Control"] = "no-store"
         store: AnalysisStore = request.app.state.analysis_store
-        return store.history(game_id)
+        active = request.app.state.analysis_worker.queue.active_game_jobs(game_id)
+        return [
+            ExplorerRun(**run.model_dump(), job_status=active.get(run.id))
+            for run in store.history(game_id)
+        ]
 
     @router.get("/api/analysis/runs/{run_id}")
     def evidence(run_id: UUID, request: Request, response: Response) -> RunEvidence:

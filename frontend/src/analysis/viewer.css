@@ -1,0 +1,210 @@
+.game-viewer {
+  display: grid;
+  gap: 1rem;
+}
+
+.viewer-header h1,
+.viewer-header p {
+  margin: 0;
+}
+
+.viewer-run {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.viewer-run select {
+  max-width: 100%;
+  width: fit-content;
+}
+
+.viewer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(10rem, 0.65fr) minmax(
+      12rem,
+      0.8fr
+    );
+  gap: 1rem;
+  align-items: start;
+}
+
+.viewer-board {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 0.375rem;
+  user-select: none;
+}
+
+.viewer-square {
+  position: relative;
+}
+
+.viewer-square.light {
+  background: #d7c6a5;
+  color: #594632;
+}
+
+.viewer-square.dark {
+  background: #78634b;
+  color: #fff3da;
+}
+
+.viewer-square[data-last] {
+  box-shadow: inset 0 0 0 100px #d4b14e65;
+}
+
+.viewer-square[data-check] {
+  background-image: radial-gradient(circle, #c44a46 0%, transparent 76%);
+}
+
+.viewer-square img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.viewer-rank,
+.viewer-file {
+  position: absolute;
+  font-size: clamp(0.55rem, 1.3vw, 0.72rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.viewer-rank {
+  inset: 0.15rem auto auto 0.15rem;
+}
+
+.viewer-file {
+  inset: auto 0.15rem 0.15rem auto;
+}
+
+.viewer-player {
+  padding-block: 0.4rem;
+}
+
+.viewer-player span {
+  font-variant-numeric: tabular-nums;
+}
+
+.viewer-controls {
+  margin-top: 0.5rem;
+}
+
+.viewer-controls button {
+  min-width: 2rem;
+  padding-inline: 0.4rem;
+}
+
+.viewer-moves {
+  max-height: 33rem;
+  overflow: auto;
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.25rem;
+}
+
+.viewer-move-row {
+  display: grid;
+  grid-template-columns: 2rem repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.3rem;
+}
+
+.viewer-move {
+  display: grid;
+  text-align: left;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.viewer-move small {
+  color: var(--text-secondary);
+}
+
+.viewer-move[aria-current],
+.viewer-errors button[aria-current] {
+  background: #3a3021;
+  border-color: #806638;
+  color: #f3d9ac;
+}
+
+.viewer-errors ul {
+  display: grid;
+  gap: 0.35rem;
+  max-height: 16rem;
+  overflow: auto;
+  list-style: none;
+  padding: 0.25rem;
+}
+
+.viewer-errors button {
+  width: 100%;
+  text-align: left;
+}
+
+.viewer-value {
+  display: block;
+  font-size: clamp(1.25rem, 3vw, 2.35rem);
+  font-weight: 600;
+}
+
+.viewer-graph {
+  grid-column: span 2;
+}
+
+.viewer-graph svg {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+}
+
+.viewer-graph text {
+  fill: currentColor;
+  font-size: 13px;
+}
+
+.viewer-gridline {
+  stroke: currentColor;
+  opacity: 0.22;
+}
+
+.viewer-cursor {
+  stroke: currentColor;
+  stroke-dasharray: 4 3;
+}
+
+.viewer-score {
+  stroke: #c5a059;
+  stroke-width: 2;
+}
+
+.viewer-point {
+  fill: #c5a059;
+}
+
+@media (max-width: 1180px) {
+  .viewer-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(10rem, 0.65fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .viewer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .viewer-graph {
+    grid-column: 1;
+  }
+
+  .viewer-moves {
+    max-height: 11rem;
+  }
+}

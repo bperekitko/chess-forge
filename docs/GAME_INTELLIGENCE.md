@@ -382,7 +382,11 @@ The pipeline audit exercised import, the persistent worker, analytical integrity
 
 #### 09.4.3 — Game Library
 
-Implemented and awaiting user acceptance. The Games view at `/analysis/games` provides server-side filtering, sorting and pagination, atomic standard analysis admission for selected games, and per-game diagnostic inclusion. The shared corpus coverage rule preserves the strongest historical evidence independently of active jobs. See the [Game Explorer backend contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-explorer-backend-contract).
+**Approved** by the user. The Games view at `/analysis/games` provides server-side filtering, sorting and pagination, atomic standard analysis admission for selected games, and per-game diagnostic inclusion. The shared corpus coverage rule preserves the strongest historical evidence independently of active jobs. See the [Game Explorer backend contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-explorer-backend-contract).
+
+#### 09.4.4 — Game Viewer
+
+Implemented and awaiting user acceptance. Open a game from Games or Analysis Overview to replay the recorded main line, navigate significant errors and compare positions within a selected run. The viewer uses bundled Chessnut pieces and the read-only local replay endpoint. See [routing and evaluation](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation).
 
 ### 09.5 — Performance & Time Analytics
 

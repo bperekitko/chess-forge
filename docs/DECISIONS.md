@@ -465,3 +465,9 @@ Keep analysis timing aggregates with their durable job checkpoints. Use committe
 **Approved** — Stage 09.4.2 Analysis Overview was accepted by the user. Use [Chessnut](https://github.com/lichess-org/lila/tree/master/public/piece/chessnut) by Alexis Luengas for subsequent board implementation. The pieces are licensed under [Apache 2.0](https://github.com/lichess-org/lila/blob/master/COPYING.md).
 
 Game Library admission is atomic per batch, with active-job and completed-run checks inside the existing queue transaction. The library stores diagnostic inclusion through the existing game flag and derives coverage at read time.
+
+## Stage 09.4.4 — Game Viewer
+
+**Approved** — Stage 09.4.3 Game Library was accepted by the user.
+
+Replay uses the existing python-chess history reconstruction on the local backend. The browser renders derived board placements and combines them with recorded SAN, clocks and the selected run. This introduces no database migration or engine dependency for viewing games. See the [Game Viewer contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation).

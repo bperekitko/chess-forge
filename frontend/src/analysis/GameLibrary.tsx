@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type MouseEvent } from "react";
 import {
   readEngine,
   useDocumentVisible,
@@ -9,6 +9,7 @@ import { Button, Card } from "../ui/components";
 import {
   analyzeGames,
   coverageLabels,
+  gameHref,
   readLibrary,
   setDiagnosticInclusion,
   type LibraryGame,
@@ -125,12 +126,14 @@ function GamesTable({
   select,
   busy,
   toggleDiagnostics,
+  openGame,
 }: {
   games: LibraryGame[];
   selected: string[];
   select: (ids: string[]) => void;
   busy: boolean;
   toggleDiagnostics: (game: LibraryGame) => void;
+  openGame: OpenGame;
 }) {
   const all = games.every((game) => selected.includes(game.id));
   return (
@@ -190,14 +193,19 @@ function GamesTable({
                   />
                 </td>
                 <th scope="row">
-                  <strong>
-                    {game.white_name ?? "Unknown White"} (
-                    {game.white_rating ?? "—"})
-                  </strong>
-                  <strong>
-                    {game.black_name ?? "Unknown Black"} (
-                    {game.black_rating ?? "—"})
-                  </strong>
+                  <a
+                    href={gameHref(game.id)}
+                    onClick={(event) => openGame(event, gameHref(game.id))}
+                  >
+                    <strong>
+                      {game.white_name ?? "Unknown White"} (
+                      {game.white_rating ?? "—"})
+                    </strong>
+                    <strong>
+                      {game.black_name ?? "Unknown Black"} (
+                      {game.black_rating ?? "—"})
+                    </strong>
+                  </a>
                   <small>{game.played_on ?? "Date unavailable"}</small>
                 </th>
                 <td className="analysis-status">{game.user_color}</td>
@@ -245,8 +253,19 @@ function GamesTable({
   );
 }
 
-export function GameLibrary({ openEngine }: { openEngine: () => void }) {
-  const visible = useDocumentVisible();
+type OpenGame = (event: MouseEvent<HTMLAnchorElement>, path: string) => void;
+
+export function GameLibrary({
+  active: workspaceActive,
+  openEngine,
+  openGame,
+}: {
+  active: boolean;
+  openEngine: () => void;
+  openGame: OpenGame;
+}) {
+  const documentVisible = useDocumentVisible();
+  const visible = workspaceActive && documentVisible;
   const engine = useEngineQuery(readEngine, visible);
   const [query, setQuery] = useState({ filters: "", page: 1 });
   const [revision, refresh] = useState(0);
@@ -403,6 +422,7 @@ export function GameLibrary({ openEngine }: { openEngine: () => void }) {
         {data && games.length === 0 && <p>No matching games.</p>}
         {games.length > 0 && (
           <GamesTable
+            openGame={openGame}
             games={games}
             selected={selected}
             select={select}

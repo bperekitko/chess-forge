@@ -478,3 +478,267 @@ test("Games navigation, page selection, confirmation and diagnostic controls", a
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(1440);
 });
+
+test("replays deep links, synchronizes evidence and preserves run history", async ({
+  page,
+}) => {
+  const { corpus } = await setup(page);
+  const gameId = "00000000-0000-4000-8000-000000000001";
+  const completeId = "00000000-0000-4000-8000-000000000002";
+  const failedId = "00000000-0000-4000-8000-000000000003";
+  const runningId = "00000000-0000-4000-8000-000000000004";
+  const path = `/analysis/games/${gameId}`;
+  const api = `/api/games/${gameId}`;
+  corpus.recent[0].id = gameId;
+  const detail = {
+    ...corpus.recent[0],
+    user_color: "black",
+    primary_source: { provider: "pgn", pgn_filename: "custom.pgn" },
+    opening: null,
+    eco: null,
+    termination: null,
+    rated: null,
+    time_class: null,
+    notes: null,
+    initial_clock_ms: null,
+    moves: [
+      { san: "d5", uci: "d7d5", clock_remaining_ms: 42000, elapsed_ms: null },
+      { san: "exd6", uci: "e5d6", clock_remaining_ms: null, elapsed_ms: null },
+      { san: "Kf7", uci: "e8f7", clock_remaining_ms: null, elapsed_ms: null },
+      { san: "a8=Q", uci: "a7a8q", clock_remaining_ms: null, elapsed_ms: null },
+    ],
+  };
+  const makeRun = (
+    id: string,
+    status: string,
+    eligibility: string,
+    created_at_ms: number,
+  ) => ({
+    id,
+    game_id: gameId,
+    status,
+    created_at_ms,
+    engine_name: "TestFish",
+    engine_version: "1",
+    engine_sha256: "a".repeat(64),
+    failure: status === "failed" ? "Search interrupted" : null,
+    incomplete_reason: null,
+    job_status: status === "incomplete" ? "running" : null,
+    coverage: {
+      eligibility,
+      comparable: eligibility === "eligible",
+      positions_total: 5,
+      positions_recorded: 3,
+      positions_eligible: 3,
+      moves_recorded: 2,
+    },
+  });
+  const complete = makeRun(completeId, "completed", "eligible", 1);
+  const failed = makeRun(failedId, "failed", "partial", 2);
+  const active = makeRun(runningId, "incomplete", "partial", 3);
+  const reads: string[] = [];
+  let runs = [active, failed, complete];
+  function observation(
+    position_index: number,
+    cp: number | null,
+    mate: number | null = null,
+  ) {
+    return {
+      position_index,
+      purpose: "standard",
+      root_move: null,
+      eligibility: "eligible",
+      terminal_outcome: null,
+      lines: [
+        {
+          rank: 1,
+          cp,
+          mate,
+          mate_winner: mate === null ? null : "black",
+          bound: null,
+        },
+      ],
+    };
+  }
+  await page.route(`**${api}`, (route) => route.fulfill({ json: detail }));
+  await page.route(`**${api}/analysis`, (route) =>
+    route.fulfill({ json: runs }),
+  );
+  await page.route(`**${api}/replay`, (route) =>
+    route.fulfill({
+      json: [
+        ["4k3/P2p4/8/4P3/8/8/8/4K3", "black", 23],
+        ["4k3/P7/8/3pP3/8/8/8/4K3", "white", 24],
+        ["4k3/P7/3P4/8/8/8/8/4K3", "black", 24],
+        ["8/P4k2/3P4/8/8/8/8/4K3", "white", 25],
+        ["Q7/5k2/3P4/8/8/8/8/4K3", "black", 25],
+      ].map(([placement, turn, fullmove]) => ({
+        placement,
+        turn,
+        fullmove,
+        check_square: null,
+        mate: false,
+      })),
+    }),
+  );
+  await page.route("**/api/analysis/runs/*", (route) => {
+    const id = route.request().url().split("/").at(-1);
+    const run = runs.find((entry) => entry.id === id);
+    reads.push(id ?? "");
+    return route.fulfill({
+      json: {
+        run,
+        positions:
+          run === complete
+            ? [
+                observation(0, 23),
+                observation(1, 1234),
+                observation(3, null, -2),
+                {
+                  ...observation(4, null),
+                  terminal_outcome: "white",
+                  terminal_reason: "checkmate",
+                },
+                { ...observation(2, 900), purpose: "critical_reference" },
+              ]
+            : [observation(0, -26)],
+        moves:
+          run === complete
+            ? [
+                {
+                  ply: 1,
+                  verification_status: "verified",
+                  verified_classification: "mistake",
+                  preliminary_classification: "blunder",
+                  unresolved_reason: null,
+                },
+              ]
+            : [],
+        critical: [],
+      },
+    });
+  });
+  await page.route("**/api/games?*", (route) =>
+    route.fulfill({
+      json: {
+        games: [
+          {
+            ...detail,
+            providers: ["pgn"],
+            active_job: null,
+            has_completed_run: true,
+            included_in_diagnostics: true,
+          },
+        ],
+        total: 1,
+      },
+    }),
+  );
+  await page.route(/https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${path}?ply=1`);
+  const evaluation = page.locator(".viewer-value");
+  await expect(evaluation).toHaveText("+12.34");
+  await expect(
+    page.getByRole("button", { name: "23… d5, Verified mistake" }),
+  ).toHaveAttribute("aria-current", "step");
+  await expect(page.locator(".viewer-square").first()).toHaveAttribute(
+    "data-square",
+    "h1",
+  );
+  await expect(page.locator("[data-square=d5]")).toHaveAttribute(
+    "data-last",
+    "true",
+  );
+  await expect(page.getByLabel("black recorded clock")).toHaveText("0:42");
+  await expect
+    .poll(() =>
+      page
+        .locator(".viewer-board img")
+        .evaluateAll((pieces) =>
+          pieces.every(
+            (piece) =>
+              piece instanceof HTMLImageElement &&
+              piece.complete &&
+              piece.naturalWidth > 0,
+          ),
+        ),
+    )
+    .toBe(true);
+  for (const color of ["w", "b"]) {
+    for (const piece of "KQRBNP")
+      expect(
+        (await page.request.get(`/assets/chessnut/${color}${piece}.svg`)).ok(),
+      ).toBe(true);
+  }
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await page.getByRole("button", { name: "Flip board" }).click();
+  await expect(page.locator(".viewer-square").first()).toHaveAttribute(
+    "data-square",
+    "a8",
+  );
+  await page.keyboard.press("ArrowRight");
+  await expect(evaluation).toHaveText("Unavailable");
+  await expect(
+    page.getByRole("img", { name: "White pawn on d6" }),
+  ).toBeVisible();
+  expect(await page.locator(".viewer-score").count()).toBe(1);
+  const timeline = page.getByRole("img", {
+    name: "White-centric evaluation timeline",
+  });
+  const box = (await timeline.boundingBox())!;
+  await timeline.click({
+    position: { x: (box.width * 476) / 640, y: box.height / 2 },
+  });
+  await expect(evaluation).toHaveText("Black mates in 2");
+  await page.keyboard.press("End");
+  await expect(evaluation).toHaveText("White wins · checkmate");
+  await page.getByRole("button", { name: "Previous error" }).click();
+  await expect(evaluation).toHaveText("+12.34");
+
+  await page.getByLabel("Analysis run").selectOption(failedId);
+  await expect(evaluation).toHaveText("Unavailable");
+  await expect(page.getByText(/Search interrupted/)).toBeVisible();
+  await page.goBack();
+  await expect(evaluation).toHaveText("+12.34");
+  expect(reads).toEqual([completeId, failedId]);
+  await page.goForward();
+  await page.reload();
+  await expect(page.getByLabel("Analysis run")).toHaveValue(failedId);
+  await page.keyboard.press("Home");
+  await expect(evaluation).toHaveText("-0.26");
+  await page.getByRole("button", { name: "Play replay" }).click();
+  await expect(page).toHaveURL(/ply=1$/);
+  await page.getByRole("button", { name: "Pause replay" }).click();
+  await page.waitForTimeout(1000);
+  await expect(page).toHaveURL(/ply=1$/);
+
+  await page.goto(`${path}?run=00000000-0000-4000-8000-000000000099&ply=999`);
+  await expect(page.getByText(/Invalid ply reference/)).toBeVisible();
+  await expect(page.getByText(/Invalid analysis run reference/)).toBeVisible();
+  await page.getByRole("button", { name: "Go to first position" }).click();
+  await expect(
+    page.getByRole("group", { name: /Board at ply 0/ }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "← Game library" }).click();
+  await page.getByRole("link", { name: /Player.*Opponent/ }).click();
+  await expect(page).toHaveURL(path);
+  await page.getByLabel("Analysis run").selectOption(runningId);
+  await expect(evaluation).toHaveText("-0.26");
+  await page.getByRole("button", { name: "Play replay" }).click();
+  await page.getByRole("link", { name: "← Game library" }).click();
+  const lastRead = reads.length;
+  await page.waitForTimeout(4300);
+  await expect(page).toHaveURL("/analysis/games");
+  expect(reads).toHaveLength(lastRead);
+
+  runs = [];
+  await page.goto("/analysis");
+  await page.getByRole("link", { name: "Player vs Opponent" }).click();
+  await expect(page.getByLabel("Analysis run")).toHaveValue("");
+  await expect(evaluation).toHaveText("Unavailable");
+  await page.getByRole("link", { name: "← Analysis overview" }).click();
+  await expect(page).toHaveURL("/analysis");
+});

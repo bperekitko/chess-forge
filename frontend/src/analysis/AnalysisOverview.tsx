@@ -8,6 +8,7 @@ import {
   readOverview,
   type Command,
   coverageLabels,
+  gameHref,
   type RecentGame,
 } from "./api";
 import { EngineCard, readEngineOverview } from "./EngineCard";
@@ -28,12 +29,17 @@ function RecentGames({
   change,
   openSources,
   openGames,
+  openGame,
 }: {
   games: RecentGame[];
   canAnalyze: boolean;
   change: (command: Command) => void;
   openSources: () => void;
   openGames: MouseEventHandler<HTMLAnchorElement>;
+  openGame: (
+    event: Parameters<MouseEventHandler<HTMLAnchorElement>>[0],
+    path: string,
+  ) => void;
 }) {
   return (
     <Card className="analysis-recent">
@@ -74,7 +80,12 @@ function RecentGames({
               {games.map((game) => (
                 <tr key={game.id}>
                   <th scope="row">
-                    <strong>{players(game)}</strong>
+                    <a
+                      href={gameHref(game.id)}
+                      onClick={(event) => openGame(event, gameHref(game.id))}
+                    >
+                      <strong>{players(game)}</strong>
+                    </a>
                     <small>{game.played_on ?? "Date unavailable"}</small>
                   </th>
                   <td>
@@ -113,8 +124,13 @@ function RecentGames({
 export function AnalysisOverview({
   openSettings,
   openGames,
+  openGame,
 }: {
   openGames: MouseEventHandler<HTMLAnchorElement>;
+  openGame: (
+    event: Parameters<MouseEventHandler<HTMLAnchorElement>>[0],
+    path: string,
+  ) => void;
   openSettings: (section: "engine" | "game-sources") => void;
 }) {
   const visible = useDocumentVisible();
@@ -401,6 +417,7 @@ export function AnalysisOverview({
           }
           change={(command) => void change(command)}
           openGames={openGames}
+          openGame={openGame}
           openSources={() => openSettings("game-sources")}
         />
       )}

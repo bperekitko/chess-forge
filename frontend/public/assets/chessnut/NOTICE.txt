@@ -1,0 +1,6 @@
+Chessnut chess pieces by Alexis Luengas
+Copyright 2015 Alexis Luengas.
+Licensed under the Apache License, Version 2.0.
+License text: ../licenses/chessnut.txt
+Source: https://github.com/lichess-org/lila/tree/master/public/piece/chessnut
+The twelve SVG files are redistributed unmodified.

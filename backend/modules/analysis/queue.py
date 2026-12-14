@@ -392,6 +392,16 @@ class Queue:
             raise AnalysisError("Analysis job does not exist.")
         return row
 
+    def active_game_jobs(self, game_id: UUID) -> dict[UUID, Status]:
+        jobs = self.jobs.c
+        with self.engine.connect() as db:
+            rows = db.execute(
+                sa.select(jobs.run_id, jobs.status).where(
+                    jobs.game_id == game_id, jobs.status.in_(ACTIVE)
+                )
+            )
+            return {row.run_id: row.status for row in rows}
+
     def get(self, run_id: UUID) -> Job:
         with self.engine.connect() as db:
             row = self._row(db, run_id)

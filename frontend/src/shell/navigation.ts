@@ -14,15 +14,15 @@ function currentLocation(previousSettings = "/settings") {
   return {
     pathname,
     search,
+    viewerOrigin: window.history.state?.viewerOrigin as string | undefined,
     settingsHref:
       pathname === "/settings" ? pathname + search : previousSettings,
   };
 }
 
 export function useNavigation() {
-  const [{ pathname, search, settingsHref }, setLocation] = useState(() =>
-    currentLocation(),
-  );
+  const [{ pathname, search, settingsHref, viewerOrigin }, setLocation] =
+    useState(() => currentLocation());
 
   useEffect(() => {
     const onPopState = () =>
@@ -43,15 +43,22 @@ export function useNavigation() {
       return;
     }
     event.preventDefault();
-    navigate(path);
+    navigate(
+      path,
+      false,
+      path.startsWith("/analysis/games/") ? pathname + search : undefined,
+    );
   }
 
-  function navigate(path: string, replace = false) {
+  function navigate(path: string, replace = false, origin?: string) {
     if (path === pathname + search && !window.location.hash) return;
-    if (replace) window.history.replaceState(null, "", path);
-    else window.history.pushState(null, "", path);
+    const state = path.startsWith("/analysis/games/")
+      ? { viewerOrigin: origin ?? viewerOrigin }
+      : null;
+    if (replace) window.history.replaceState(state, "", path);
+    else window.history.pushState(state, "", path);
     setLocation((previous) => currentLocation(previous.settingsHref));
   }
 
-  return { pathname, search, settingsHref, followLink, navigate };
+  return { pathname, search, settingsHref, viewerOrigin, followLink, navigate };
 }

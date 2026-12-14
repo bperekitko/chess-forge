@@ -57,7 +57,8 @@ Each column represents one run. Cooling differed, and targeted check startup sha
 | `GET /api/games` | Returns `{games, total}` with metadata, primary and distinct linked providers, coverage, active job status, historical completion and diagnostic inclusion. The default page size is 25 with a range of 1–100. Pages start at 1. |
 | `PATCH /api/games/{game_id}/diagnostics` | Accepts `{included: boolean}`. Returns 204, 404 for a missing game or 503 during restore. Updates the existing backed-up inclusion flag. |
 | `GET /api/games/{game_id}` | Full local `Game` record with initial FEN, source/provenance and ordered played moves. Returns 404 for a missing game. |
-| `GET /api/games/{game_id}/analysis` | `RunSummary[]` in descending creation time and UUID order, including incomplete and independent runs. An empty list means no run is available under that game ID. Use game detail to distinguish imported-only from missing. |
+| `GET /api/games/{game_id}/replay` | Board placements derived from the validated main line, including ply zero. Each entry gives the side to move, fullmove number, checked king square and checkmate state. Returns 404 for a missing game and 422 for an unavailable or inconsistent recorded position. |
+| `GET /api/games/{game_id}/analysis` | `RunSummary[]` with nullable active `job_status`, in descending creation time and UUID order, including incomplete and independent runs. An empty list means no run is available under that game ID. Use game detail to distinguish imported-only from missing. |
 | `GET /api/analysis/runs/{run_id}` | One snapshot of `RunEvidence` containing the summary, positions with ranked lines, moves and critical flag history. Returns 404 for a missing run. A saved run can be read independently of its job or the current engine. |
 | `GET /api/analysis/jobs` | `Job[]` in ascending sequence. Use the last returned `sequence` as the exclusive `after` cursor. Defaults are 0 and 25, with `limit` from 1 to 100 and `after` within SQLite's nonnegative signed 64-bit range. Optional `active_only=true` filters to queued, running and paused jobs. Each row adds `game` with nullable player names and played date. Refresh after restore. |
 | `GET /api/analysis/jobs/status` | Global pause flag, all six job counts and aggregate ETA. Counts include finalized jobs and are distinct from game counts. |
@@ -79,5 +80,14 @@ Progress counts committed standard positions and resolved critical candidates. C
 ## Remaining decisions and limitations
 
 - **Approved** — Policy v1 remains experimental. Precise ETA depends on compatible timing samples, evidence reuse, dispatch and thermal conditions. The native smoke validates wiring on one host. The full-game overhead percentage remains specific to the earlier experiment.
-- **TBD** — Full corpus listing and filters, run selection defaults and evidence-link navigation belong to subsequent Explorer stages. Existing read routes are enough to load a known game and its evidence. History and evidence return whole per-game and per-run snapshots.
+- **TBD** — Detailed evidence inspection belongs to stage 09.4.5.
 - **TBD** — Broader policy calibration, ETA precision across hosts and workloads, and any change to dispatch cadence or hardware settings.
+
+
+## Game Viewer routing and evaluation
+
+The Game Viewer is served at `/analysis/games/{game_id}?run={run_id}&ply={ply}`. Both IDs are UUIDs. The optional ply defaults to zero and counts recorded half-moves from the initial FEN through the end of the game. A selected run must belong to the game. Missing games, invalid run references and out-of-range plies are reported explicitly. Replay changes replace the current URL and explicit run choices create history entries. The return link uses the originating Analysis workspace when available and otherwise opens the Game Library.
+
+Automatic selection uses the newest comparable and fully eligible completed run, then the newest run containing observations, then the newest run. Lifecycle and coverage appear independently. History and selected evidence refresh at four-second intervals while the associated jobs are active and the viewer is visible. Finalized evidence is cached for the viewer visit.
+
+The graph and selected-position indicator use eligible unrestricted standard observations in a single run. Exact rank-one CP values are White-centric and displayed in pawns. The graph clamps only the drawn coordinates at ±10 pawns. Missing observations split the line. Mate and terminal outcomes have distinct markers and labels. Move assessments prefer stored verified classifications and identify preliminary and unresolved evidence. Significant error navigation uses stored mistake and blunder classifications and current significant-mistake flags. Ply coordinates are independent of board orientation and of the FEN fullmove number.

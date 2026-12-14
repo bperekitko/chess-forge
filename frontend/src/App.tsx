@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { GameViewer } from "./analysis/GameViewer";
 import { GameLibrary } from "./analysis/GameLibrary";
 import { AnalysisOverview } from "./analysis/AnalysisOverview";
 import { Calendar } from "./calendar/Calendar";
@@ -18,23 +19,30 @@ import { routes, useNavigation } from "./shell/navigation";
 import { Button, Card, NavigationItem, PageHeader } from "./ui/components";
 
 export function App() {
-  const { pathname, search, settingsHref, followLink, navigate } =
+  const { pathname, search, settingsHref, viewerOrigin, followLink, navigate } =
     useNavigation();
   const [saved, setSaved] = useState<SavedConfiguration | null | undefined>(
     undefined,
   );
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const gameId = /^\/analysis\/games\/([^/]+)$/.exec(pathname)?.[1];
+  const viewer = gameId !== undefined;
   const games = pathname === "/analysis/games";
+  const gamesSection = games || viewer;
+  const backHref =
+    viewerOrigin === "/analysis" ? "/analysis" : "/analysis/games";
   const route = routes.find(
-    ({ path }) => path === (games ? "/analysis" : pathname),
+    ({ path }) => path === (gamesSection ? "/analysis" : pathname),
   );
   const page = route ? messages.pages[route.key] : undefined;
-  const title = games
-    ? "Game library"
-    : route?.key === "library"
-      ? "Training Library"
-      : (page?.title ?? messages.missingTitle);
+  const title = viewer
+    ? "Game viewer"
+    : games
+      ? "Game library"
+      : route?.key === "library"
+        ? "Training Library"
+        : (page?.title ?? messages.missingTitle);
   const heading = useRef<HTMLHeadingElement>(null);
   const previousPath = useRef(pathname);
   const previousSetup = useRef(false);
@@ -147,21 +155,21 @@ export function App() {
               <nav className="analysis-navigation" aria-label="Analysis">
                 <NavigationItem
                   href="/analysis"
-                  active={!games}
+                  active={!gamesSection}
                   onClick={(event) => followLink(event, "/analysis")}
                 >
                   Overview
                 </NavigationItem>
                 <NavigationItem
                   href="/analysis/games"
-                  active={games}
+                  active={gamesSection}
                   onClick={(event) => followLink(event, "/analysis/games")}
                 >
                   Games
                 </NavigationItem>
               </nav>
             )}
-            {route?.key !== "calendar" && (
+            {route?.key !== "calendar" && !viewer && (
               <PageHeader
                 title={
                   route?.key === "analysis" && !games
@@ -198,13 +206,29 @@ export function App() {
                 description={messages.pages.calendar.description}
               />
             )}
-            {games && (
-              <GameLibrary
-                openEngine={() => navigate("/settings?tab=engine")}
+            {(games || (viewer && viewerOrigin === "/analysis/games")) && (
+              <div hidden={!games}>
+                <GameLibrary
+                  active={games}
+                  openEngine={() => navigate("/settings?tab=engine")}
+                  openGame={followLink}
+                />
+              </div>
+            )}
+            {gameId !== undefined && (
+              <GameViewer
+                key={gameId}
+                gameId={gameId}
+                search={search}
+                update={navigate}
+                backHref={backHref}
+                goBack={(event) => followLink(event, backHref)}
+                headingRef={heading}
               />
             )}
-            {route?.key === "analysis" && !games && (
+            {route?.key === "analysis" && !gamesSection && (
               <AnalysisOverview
+                openGame={followLink}
                 openGames={(event) => followLink(event, "/analysis/games")}
                 openSettings={(section) => navigate(`/settings?tab=${section}`)}
               />

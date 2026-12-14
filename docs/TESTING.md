@@ -463,3 +463,7 @@ The benchmark uses a disposable SQLite 3.45.1 database with games of up to 60 pl
 | 5,000 | 1,638 | 9.15 | 1,604.87 | 1,308.81 | 1,320.90 |
 
 The initial 1,000-game measurement was 584.61 ms for Overview. SQLite's query plan evaluated compatible positions separately for position counts and both sides of adjacent pairs. Materializing those observations and the per-game result shares the work within each read. Broad coverage filters and Overview still evaluate historical evidence across the matching corpus.
+
+## Stage 09.4.4 Game Viewer
+
+`tests/test_game_viewer.py` checks local replay with the engine disabled, including custom FEN numbering, en passant, promotion, castling, checkmate and missing game references. The Analysis Playwright suite checks deep links, refresh, history, both entry points, run selection, graph gaps, exact and terminal evaluations, clock display, keyboard, replay and polling cleanup, local Chessnut assets and narrow layout.

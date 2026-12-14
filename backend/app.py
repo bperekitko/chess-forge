@@ -234,6 +234,7 @@ def create_app(
             "/library",
             "/analysis",
             "/analysis/games",
+            "/analysis/games/{game_id}",
             "/settings",
         ):
             app.add_api_route(path, app_shell, methods=["GET", "HEAD"], include_in_schema=False)
