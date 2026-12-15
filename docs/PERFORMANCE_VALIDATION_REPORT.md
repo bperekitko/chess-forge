@@ -2,6 +2,8 @@
 
 ## Status
 
+See [revalidation 09.5.1.2c](PERFORMANCE_REVALIDATION_REPORT.md) for updated compatible coverage and the archived 10+0 clock comparison.
+
 Stage 09.5.1.1 is **Approved** at `06eb5ac085a4dddb3bf5633ed70efeab40e02ae6` after [Quality #89](https://github.com/bperekitko/chess-forge/actions/runs/49628720914). Stage 09.5.1.2 executed the [validation protocol](PERFORMANCE_SPECIFICATION.md#empirical-validation-protocol--proposed-for-09512) to the extent supported by existing evidence. Metric defaults remain **Proposed**. Their acceptance and follow-up data collection remain **TBD** for 09.5.1.3.
 
 ## Frozen design and reproduction

@@ -14,5 +14,9 @@ strict = true
 files = ["backend", "tests"]
 
 [[tool.mypy.overrides]]
-module = ["tools.diagnostics.performance_evidence", "tools.diagnostics.performance_metrics"]
+module = [
+  "tools.diagnostics.performance_evidence",
+  "tools.diagnostics.performance_metrics",
+  "tools.diagnostics.performance_revalidation",
+]
 follow_imports = "skip"

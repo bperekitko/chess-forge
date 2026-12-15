@@ -506,3 +506,11 @@ Replay uses the existing python-chess history reconstruction on the local backen
 **Proposed** — Use recorded clock debit for a conservative subset of matched Chess.com zero-increment PGN clock pairs. The [Clock Validation Report](CLOCK_VALIDATION_REPORT.md) records exclusion rules, coverage and unresolved export semantics. Keep increment controls separate.
 
 **TBD** — Confirm archive quantization, earned credit at game boundaries and correction provenance through controlled live-game validation. Clock methodology acceptance and production implementation require separate authorization.
+
+### Stage 09.5.1.2c — Empirical Revalidation
+
+**Approved** — Apply the Chess.com Rapid 10+0 recorded-clock-debit rules in the archived-data revalidation with the original game membership and analytical profile. This authorization covers the experiment.
+
+**Proposed** — The [revalidation report](PERFORMANCE_REVALIDATION_REPORT.md) prioritizes descriptive WDL loss, concentration, opening and middlegame metrics, opportunity-conditional misses and supported 10+0 clock comparisons. Keep rare timing bands, grouped endgame and history effects descriptive with coverage visible.
+
+**TBD** — Accept or revise the proposed methodology and metric scope in 09.5.1.3 before production implementation.

@@ -69,7 +69,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.2 | Engine Foundation | Fully accepted, including manual acceptance after Quality #58. |
 | 09.3 | Analysis Pipeline | Accepted, including 09.3.7. |
 | 09.4 | Game Explorer | Fully accepted, including 09.4.6 and successful [Quality #88](https://github.com/bperekitko/chess-forge/actions/runs/49606457572). |
-| 09.5 | Performance & Time Analytics | 09.5.1.1 accepted and 09.5.1.2 evaluated with limited evidence. Methodology acceptance and downstream work await separate authorization. |
+| 09.5 | Performance & Time Analytics | 09.5.1.1 accepted and 09.5.1.2c revalidated the frozen cohorts and evaluated Chess.com Rapid 10+0 clock evidence. Methodology acceptance and downstream work await separate authorization. |
 | 09.6 | Weakness Detection | Awaiting implementation authorization. |
 | 09.7 | Training Position Extraction | Awaiting implementation authorization. |
 | 09.8 | Diagnostic Reports | Awaiting implementation authorization. |
@@ -136,6 +136,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.5.1.1 | Performance Metric Specification | **Approved** at `06eb5ac` after [Quality #89](https://github.com/bperekitko/chess-forge/actions/runs/49628720914). Candidate methods in the [specification](PERFORMANCE_SPECIFICATION.md) remain **Proposed**. |
 | 09.5.1.2 | Empirical Validation | Executed on stored evidence and disposable fixtures. See the [validation report](PERFORMANCE_VALIDATION_REPORT.md) for results, evidence gaps and **Proposed** definitions. |
 | 09.5.1.2b | Chess.com Clock Validation | Archived-clock audit documented in the [Clock Validation Report](CLOCK_VALIDATION_REPORT.md). Eligibility and live-game validation remain **Proposed** and **TBD**, respectively. |
+| 09.5.1.2c | Empirical Revalidation | Repeated on refreshed compatible evidence with the original split and authorized 10+0 rules. See the [revalidation report](PERFORMANCE_REVALIDATION_REPORT.md) for **Proposed** implementation candidates. |
 | 09.5.1.3 | Methodology Acceptance | **TBD** pending validation and user approval of the [open decisions](PERFORMANCE_SPECIFICATION.md#methodology-acceptance). |
 | 09.5.2 | Performance Analytics | Awaiting methodology acceptance and implementation authorization. |
 | 09.5.3 | Phase Analytics | Awaiting methodology acceptance and implementation authorization. |
