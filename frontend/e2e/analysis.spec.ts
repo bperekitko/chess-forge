@@ -654,6 +654,20 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
                   preliminary_classification: "blunder",
                   unresolved_reason: null,
                 },
+                {
+                  ply: 2,
+                  before_id: "standard-1",
+                  after_id: "missing",
+                  verification_status: "verified",
+                  verified_classification: "blunder",
+                },
+                {
+                  ply: 3,
+                  before_id: "missing",
+                  after_id: "standard-3",
+                  verification_status: "pending",
+                  preliminary_classification: "inaccuracy",
+                },
               ]
             : run === failed
               ? [
@@ -713,6 +727,34 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   await expect(
     page.getByRole("button", { name: "23… d5, Mistake" }),
   ).toHaveAttribute("aria-current", "step");
+  const review = page.getByRole("tabpanel", { name: "Review" });
+  await expect(review).toContainText("1 confirmed · 1 suspected");
+  await expect(review).toContainText("2 of 2 of your moves");
+  await expect(review.getByRole("heading", { name: "Blunder" })).toHaveCount(0);
+  await expect(review.getByRole("heading", { name: "Mistake" })).toBeVisible();
+  await expect(
+    review.getByRole("heading", { name: "Inaccuracy" }),
+  ).toBeVisible();
+  const suspected = review.getByRole("button", {
+    name: "24… Kf7, Suspected Inaccuracy",
+  });
+  await expect(suspected).toHaveAttribute("data-suspected", "true");
+  await suspected.click();
+  await expect(page).toHaveURL(`${path}?ply=3`);
+  await review.getByRole("button", { name: "23… d5, Mistake" }).click();
+  await expect(page).toHaveURL(`${path}?ply=1`);
+  const reviewTab = page.getByRole("tab", { name: "Review" });
+  const movesTab = page.getByRole("tab", { name: "Moves" });
+  await reviewTab.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(movesTab).toBeFocused();
+  await expect(page).toHaveURL(`${path}?ply=1`);
+  const movesPanel = page.getByRole("tabpanel", { name: "Moves" });
+  await movesPanel.getByRole("button", { name: "24. exd6, Blunder" }).click();
+  await expect(page).toHaveURL(`${path}?ply=2`);
+  await movesPanel.getByRole("button", { name: "23… d5, Mistake" }).click();
+  await reviewTab.click();
+
   await expect(page.locator(".viewer-square").first()).toHaveAttribute(
     "data-square",
     "h1",
@@ -723,12 +765,16 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   );
   await expect(page.getByLabel("black recorded clock")).toHaveText("0:42");
   await expect(page.getByLabel("white recorded clock")).toHaveText("1:00");
-  await expect(page.getByText("Kf7 a8=Q", { exact: true })).toBeVisible();
-  await expect(
-    page.getByText(/Same-position comparison · Best \+0.85 · Played \+0.30/),
-  ).toBeVisible();
+  const pv = page.getByText("Kf7 a8=Q", { exact: true });
+  const comparison = page.getByText(
+    /Same-position comparison · Best \+0.85 · Played \+0.30/,
+  );
+  await expect(pv).toBeHidden();
+  await expect(comparison).toBeHidden();
   await expect(page.getByText(/Engine SHA-256/)).toBeHidden();
   await page.getByText("Evidence details", { exact: true }).click();
+  await expect(pv).toBeVisible();
+  await expect(comparison).toBeVisible();
   await expect(page.getByText(/Engine SHA-256/)).toBeVisible();
   await page.getByText("Evidence details", { exact: true }).click();
   await page.getByRole("button", { name: "Preview best move" }).click();
@@ -814,6 +860,8 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   await page.keyboard.press("End");
   await expect(evaluation).toHaveText("White wins · checkmate");
   await page.getByRole("button", { name: "Previous error" }).click();
+  await expect(evaluation).toHaveText("Black mates in 2");
+  await page.getByRole("button", { name: "Previous error" }).click();
   await expect(evaluation).toHaveText("+12.34");
 
   await page.getByLabel("Analysis run").selectOption(failedId);
@@ -828,15 +876,22 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   await expect(
     page.getByText("d5 (preliminary)", { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByText(
-      "The run used its search time before verification could finish.",
-    ),
-  ).toBeVisible();
+  const reason = page.getByText(
+    "The run used its search time before verification could finish.",
+  );
+  await expect(reason).toBeHidden();
   await expect(
     page.getByText("active_search_budget", { exact: true }),
   ).toBeHidden();
+  await expect(review).toContainText("0 confirmed · 1 suspected");
+  await expect(review).toContainText("1 of 2 of your moves");
   await expect(page.getByText(/Partial evidence/)).toBeVisible();
+  await page.getByText("Evidence details", { exact: true }).click();
+  await expect(reason).toBeVisible();
+  await expect(
+    page.getByText("active_search_budget", { exact: true }),
+  ).toBeVisible();
+  await page.getByText("Evidence details", { exact: true }).click();
   await page.getByRole("button", { name: "Preview best move" }).click();
   await page.goBack();
   await expect(evaluation).toHaveText("+12.34");
@@ -883,4 +938,14 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   await expect(page.getByLabel("white recorded clock")).toHaveText("1:00");
   await page.getByRole("link", { name: "← Analysis overview" }).click();
   await expect(page).toHaveURL("/analysis");
+  await page.getByRole("link", { name: "View all games" }).click();
+  await expect(page).toHaveURL("/analysis/games");
+  await page.getByRole("link", { name: /Player.*Opponent/ }).click();
+  await expect(page).toHaveURL(path);
+  await expect(
+    page.getByRole("group", { name: /Board at ply 0/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "← Game library" }),
+  ).toBeVisible();
 });

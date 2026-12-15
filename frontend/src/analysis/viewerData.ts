@@ -202,16 +202,22 @@ const labels: Record<string, string> = {
   blunder: "Blunder",
 };
 
+export const errorSeverities = ["blunder", "mistake", "inaccuracy"] as const;
+
 export function classification(move: MoveEvidence | undefined) {
-  if (!move) return "";
-  if (move.verification_status === "verified")
-    return labels[move.verified_classification ?? ""] ?? "";
-  const preliminary = move.preliminary_classification;
-  return preliminary === "inaccuracy" ||
-    preliminary === "mistake" ||
-    preliminary === "blunder"
-    ? `Suspected ${labels[preliminary]}`
-    : (labels[preliminary ?? ""] ?? "");
+  const confirmed = move?.verification_status === "verified";
+  const kind = confirmed
+    ? move?.verified_classification
+    : move?.preliminary_classification;
+  if (!kind || !Object.hasOwn(labels, kind)) return;
+  const severity = errorSeverities.find((value) => value === kind);
+  const suspected = !!severity && !confirmed;
+  return {
+    kind,
+    severity,
+    suspected,
+    label: suspected ? `Suspected ${labels[kind]}` : labels[kind],
+  };
 }
 
 export function inspectMove(
@@ -270,30 +276,6 @@ export function inspectMove(
     preliminary: !!best && !referencePV,
     comparable,
   };
-}
-
-export function significantPlies(evidence: Evidence | undefined) {
-  const flags = evidence?.critical ?? [];
-  const superseded = new Set(flags.map((flag) => flag.supersedes_id));
-  const significant = new Set<number>();
-  for (const flag of flags) {
-    if (
-      (flag.flag === "significant_mistake" ||
-        flag.provenance.split(",").includes("significant_mistake")) &&
-      flag.move_ply !== null &&
-      !superseded.has(flag.id) &&
-      flag.verification_status !== "rejected"
-    )
-      significant.add(flag.move_ply);
-  }
-  for (const move of evidence?.moves ?? []) {
-    const label =
-      move.verification_status === "verified"
-        ? move.verified_classification
-        : move.preliminary_classification;
-    if (label === "mistake" || label === "blunder") significant.add(move.ply);
-  }
-  return [...significant].sort((a, b) => a - b);
 }
 
 const pollInterval = 4000;

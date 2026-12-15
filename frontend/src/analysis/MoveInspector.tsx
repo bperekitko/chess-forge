@@ -1,4 +1,4 @@
-import { Button, Card } from "../ui/components";
+import { Button } from "../ui/components";
 import {
   classification,
   evaluation,
@@ -83,13 +83,25 @@ export function MoveInspector({
   const history =
     evidence?.critical.filter(({ move_ply }) => move_ply === move?.ply) ?? [];
   const status = move?.verification_status;
+  const assessment = classification(move);
   return (
-    <Card className="viewer-evaluation">
+    <section className="viewer-evaluation">
       <h2>{played ? "Selected move" : "Evaluation"}</h2>
       {played ? (
         <>
           <p>
-            <strong>{played}</strong> {classification(move)}
+            <strong>{played}</strong>{" "}
+            {assessment ? (
+              <span
+                className="viewer-classification"
+                data-kind={assessment.kind}
+                data-suspected={assessment.suspected || undefined}
+              >
+                {assessment.label}
+              </span>
+            ) : (
+              "· Classification unavailable"
+            )}
           </p>
           <dl className="viewer-inspector-values">
             <dt>Best engine move</dt>
@@ -105,47 +117,14 @@ export function MoveInspector({
                 {evaluation(after)?.label ?? (move ? "Unavailable" : current)}
               </output>
             </dd>
-            <dt>Verification</dt>
-            <dd>
-              {status === "pending"
-                ? "Pending"
-                : status === "verified"
-                  ? "Verified"
-                  : status === "unresolved"
-                    ? "Unresolved"
-                    : "Unavailable"}
-            </dd>
           </dl>
           <small>White-centric evaluations · pawns for numerical scores</small>
-          {reason && (
-            <p>
-              {reasons[reason] ??
-                "The saved evidence did not resolve the assessment."}
-            </p>
-          )}
           {best && (
-            <>
-              <p>
-                Engine line <strong>{best.san.join(" ")}</strong>
-              </p>
+            <p>
               <Button onClick={togglePreview}>
                 {preview ? "Return to played position" : "Preview best move"}
               </Button>
-            </>
-          )}
-          {comparable ? (
-            <p>
-              Same-position comparison · Best{" "}
-              {evaluation(reference)?.label ?? "Unavailable"} · Played{" "}
-              {evaluation(forced)?.label ?? "Unavailable"}
             </p>
-          ) : (
-            forced && (
-              <p>
-                Played-move search (separate observation) ·{" "}
-                {evaluation(forced)?.label ?? "Unavailable"}
-              </p>
-            )
           )}
         </>
       ) : (
@@ -154,6 +133,45 @@ export function MoveInspector({
       {evidence && (
         <details>
           <summary>Evidence details</summary>
+          {played && (
+            <>
+              <p>
+                Verification ·{" "}
+                {status === "pending"
+                  ? "Pending"
+                  : status === "verified"
+                    ? "Verified"
+                    : status === "unresolved"
+                      ? "Unresolved"
+                      : "Unavailable"}
+              </p>
+              {reason && (
+                <p>
+                  {reasons[reason] ??
+                    "The saved evidence did not resolve the assessment."}
+                </p>
+              )}
+              {best && (
+                <p>
+                  Engine line <strong>{best.san.join(" ")}</strong>
+                </p>
+              )}
+              {comparable ? (
+                <p>
+                  Same-position comparison · Best{" "}
+                  {evaluation(reference)?.label ?? "Unavailable"} · Played{" "}
+                  {evaluation(forced)?.label ?? "Unavailable"}
+                </p>
+              ) : (
+                forced && (
+                  <p>
+                    Played-move search (separate observation) ·{" "}
+                    {evaluation(forced)?.label ?? "Unavailable"}
+                  </p>
+                )
+              )}
+            </>
+          )}
           <p>
             {evidence.run.engine_name} {evidence.run.engine_version} · Run{" "}
             {evidence.run.id}
@@ -222,6 +240,6 @@ export function MoveInspector({
           )}
         </details>
       )}
-    </Card>
+    </section>
   );
 }

@@ -476,3 +476,7 @@ Replay uses the existing python-chess history reconstruction on the local backen
 ## Stage 09.4.5 — Evidence Inspector & Viewer Refinement
 
 **Approved** — The user accepted 09.4.4 subject to the 09.4.5 refinements and approved the [diagnostic product boundary](GAME_INTELLIGENCE.md#0945--evidence-inspector--viewer-refinement). The read API derives legal SAN and same-root comparability from stored evidence without changing the evidence store or analytical policy.
+
+## Stage 09.4.6 — Game Explorer Simplification & Final Integration
+
+**Approved** — The user functionally accepted 09.4.5 and approved the [simplified review and evidence presentation](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation). The review derives counts from the selected run and the mover recorded by replay. ChessForge prioritizes aggregate error analysis, weakness detection and individual training recommendations.

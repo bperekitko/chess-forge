@@ -390,7 +390,11 @@ The pipeline audit exercised import, the persistent worker, analytical integrity
 
 #### 09.4.5 — Evidence Inspector & Viewer Refinement
 
-**Approved** product direction. ChessForge diagnoses weaknesses and guides training. The Viewer inspects saved games and evidence. Live analysis, variation editing, free play, speculative explanations and new analytical methodology are outside this stage. Implementation awaits user acceptance. See the [viewer contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation).
+**Approved** and functionally accepted by the user. The Viewer inspects saved games and evidence. Live analysis, variation editing, free play, speculative explanations and new analytical methodology are outside this stage. See the [viewer contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation).
+
+#### 09.4.6 — Game Explorer Simplification & Final Integration
+
+**Approved** direction. ChessForge prioritizes aggregated error analysis, weakness detection and individual training recommendations. The Viewer supports this workflow through a concise review of the player's saved errors and access to the underlying evidence. Implemented and awaiting final user acceptance. See the [viewer contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation).
 
 ### 09.5 — Performance & Time Analytics
 
@@ -431,6 +435,11 @@ The pipeline audit exercised import, the persistent worker, analytical integrity
 - **Proposed deliverables** — Migration, offline, engine, import, restore, accessibility and performance verification, accepted UI review, operational documentation, known limitations, and v0.2.0 release preparation.
 - **Exclusions** — Personal Practice or subsequent scope, unsupported platform claims and destructive testing on the user's actual data.
 - **Proposed acceptance** — Standard quality gates and relevant engine, unit, integration, component, browser and regression tests pass. Use controlled service fixtures and separate explicit public API checks. Verify upgrade and recovery with disposable v0.1.0 and v0.2.0 data, including games/evidence and previously existing plans, history and interrupted sessions. Verify offline use and that analysis does not block training under agreed resource budgets. Record verification and obtain user acceptance under the [Definition of Done](TESTING.md#testing--quality-assurance--approved).
+
+#### Game Explorer follow-ups for 09.9
+
+- Run release-platform offline, touch and assistive-technology checks. Stage 09.4.6 covers local Chromium with external requests blocked and measures responsive layouts at representative widths.
+- Recheck Overview and coverage-filter responsiveness against larger local collections and agreed release budgets. Existing corpus measurements are in [Testing](TESTING.md#stage-0943-game-library). Broad reads continue to evaluate matching historical evidence.
 
 ## Decisions for approval
 

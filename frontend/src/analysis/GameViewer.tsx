@@ -17,7 +17,7 @@ import {
   evaluations,
   inspectMove,
   runLabel,
-  significantPlies,
+  errorSeverities,
   useViewerData,
   type GameDetail,
   type ReplayPosition,
@@ -364,19 +364,31 @@ export function GameViewer({
   const [flip, setFlip] = useState(false);
   const [play, setPlay] = useState(false);
   const playing = play && visible && validPly && ply < length && !!positions;
+  const [reviewTab, setReviewTab] = useState<"review" | "moves">("review");
+  const tabsId = useId();
   const currentMove = useRef<HTMLButtonElement>(null);
   const moveList = useRef<HTMLDivElement>(null);
   const position = validPly ? positions?.[ply] : undefined;
   const activeEvidence = runError ? undefined : evidence;
   const values = evaluations(activeEvidence, length + 1);
-  const errors = significantPlies(activeEvidence).filter(
-    (index) => index > 0 && index <= length,
-  );
-  const previousError = errors.filter((index) => index < ply).at(-1);
-  const nextError = errors.find((index) => index > ply);
   const moveEvidence = new Map(
     activeEvidence?.moves.map((move) => [move.ply, move]),
   );
+  const assessments = new Map(
+    [...moveEvidence].map(([index, move]) => [index, classification(move)]),
+  );
+  const ownMoves = (positions ?? [])
+    .slice(0, length)
+    .flatMap((before, index) =>
+      before.turn === detail?.user_color ? [index + 1] : [],
+    );
+  const classified = ownMoves.filter((index) => assessments.get(index));
+  const errors = classified.filter((index) => assessments.get(index)?.severity);
+  const suspected = errors.filter(
+    (index) => assessments.get(index)?.suspected,
+  ).length;
+  const previousError = errors.filter((index) => index < ply).at(-1);
+  const nextError = errors.find((index) => index > ply);
   const selectedMove = moveEvidence.get(ply);
   const lastMove = detail?.moves[ply - 1];
   const inspection = inspectMove(activeEvidence, selectedMove, lastMove?.uci);
@@ -394,7 +406,8 @@ export function GameViewer({
     hasEvidence &&
     (selected?.status !== "completed" ||
       selected.coverage.eligibility !== "eligible" ||
-      !selected.coverage.comparable);
+      !selected.coverage.comparable ||
+      classified.length < ownMoves.length);
   const flipped = (detail?.user_color === "black") !== flip;
   const moveRows = new Map<number, Partial<Record<Color, number>>>();
   for (const [index, before] of (positions ?? []).slice(0, length).entries()) {
@@ -441,7 +454,7 @@ export function GameViewer({
         event.shiftKey ||
         (event.target instanceof HTMLElement &&
           event.target.closest(
-            "select, input, textarea, [contenteditable], [role=dialog], .sidebar",
+            "select, input, textarea, [role=tab], [contenteditable], [role=dialog], .sidebar",
           ))
       )
         return;
@@ -479,7 +492,7 @@ export function GameViewer({
     if (row.top < viewport.top || row.bottom > viewport.bottom)
       list.scrollTop +=
         row.top - viewport.top - (list.clientHeight - row.height) / 2;
-  }, [ply, positions]);
+  }, [ply, positions, reviewTab]);
 
   return (
     <section className="game-viewer">
@@ -581,196 +594,306 @@ export function GameViewer({
           </div>
           {position && boardPosition && positions ? (
             <div className="viewer-grid">
-              <Card className="viewer-board-panel">
-                <PlayerClock
-                  game={detail}
-                  positions={positions}
-                  color={flipped ? "white" : "black"}
-                  ply={boardPly}
-                />
-                <Board
-                  position={boardPosition}
-                  flipped={flipped}
-                  lastMove={detail.moves[boardPly - 1]?.uci}
-                  arrow={preview ? inspection.best?.uci : undefined}
-                  ply={boardPly}
-                />
-                <PlayerClock
-                  game={detail}
-                  positions={positions}
-                  color={flipped ? "black" : "white"}
-                  ply={boardPly}
-                />
-                <div className="analysis-actions viewer-controls">
-                  <Button
-                    aria-label="First position"
-                    disabled={ply === 0}
-                    onClick={() => seek(0)}
-                  >
-                    ⏮
-                  </Button>
-                  <Button
-                    aria-label="Previous move"
-                    disabled={ply === 0}
-                    onClick={() => seek(ply - 1)}
-                  >
-                    ‹
-                  </Button>
-                  <Button
-                    aria-label={playing ? "Pause replay" : "Play replay"}
-                    disabled={ply === length}
-                    onClick={() => {
-                      setPreviewKey(undefined);
-                      setPlay(!playing);
-                    }}
-                  >
-                    {playing ? "Ⅱ" : "▶"}
-                  </Button>
-                  <Button
-                    aria-label="Next move"
-                    disabled={ply === length}
-                    onClick={() => seek(ply + 1)}
-                  >
-                    ›
-                  </Button>
-                  <Button
-                    aria-label="Last position"
-                    disabled={ply === length}
-                    onClick={() => seek(length)}
-                  >
-                    ⏭
-                  </Button>
-                  <Button
-                    aria-label="Flip board"
-                    aria-pressed={flip}
-                    onClick={() => setFlip(!flip)}
-                  >
-                    ↻
-                  </Button>
-                </div>
-                <p>
-                  {preview
-                    ? "Preview · position before the played move"
-                    : `Position ${ply} / ${length}`}
-                  {boardPosition.mate
-                    ? " · Checkmate"
-                    : boardPosition.check_square
-                      ? " · Check"
+              <div className="viewer-replay">
+                <Card className="viewer-board-panel">
+                  <PlayerClock
+                    game={detail}
+                    positions={positions}
+                    color={flipped ? "white" : "black"}
+                    ply={boardPly}
+                  />
+                  <Board
+                    position={boardPosition}
+                    flipped={flipped}
+                    lastMove={detail.moves[boardPly - 1]?.uci}
+                    arrow={preview ? inspection.best?.uci : undefined}
+                    ply={boardPly}
+                  />
+                  <PlayerClock
+                    game={detail}
+                    positions={positions}
+                    color={flipped ? "black" : "white"}
+                    ply={boardPly}
+                  />
+                  <div className="analysis-actions viewer-controls">
+                    <Button
+                      aria-label="First position"
+                      disabled={ply === 0}
+                      onClick={() => seek(0)}
+                    >
+                      ⏮
+                    </Button>
+                    <Button
+                      aria-label="Previous move"
+                      disabled={ply === 0}
+                      onClick={() => seek(ply - 1)}
+                    >
+                      ‹
+                    </Button>
+                    <Button
+                      aria-label={playing ? "Pause replay" : "Play replay"}
+                      disabled={ply === length}
+                      onClick={() => {
+                        setPreviewKey(undefined);
+                        setPlay(!playing);
+                      }}
+                    >
+                      {playing ? "Ⅱ" : "▶"}
+                    </Button>
+                    <Button
+                      aria-label="Next move"
+                      disabled={ply === length}
+                      onClick={() => seek(ply + 1)}
+                    >
+                      ›
+                    </Button>
+                    <Button
+                      aria-label="Last position"
+                      disabled={ply === length}
+                      onClick={() => seek(length)}
+                    >
+                      ⏭
+                    </Button>
+                    <Button
+                      aria-label="Flip board"
+                      aria-pressed={flip}
+                      onClick={() => setFlip(!flip)}
+                    >
+                      ↻
+                    </Button>
+                  </div>
+                  <p>
+                    {preview
+                      ? "Preview · position before the played move"
+                      : `Position ${ply} / ${length}`}
+                    {boardPosition.mate
+                      ? " · Checkmate"
+                      : boardPosition.check_square
+                        ? " · Check"
+                        : ""}
+                    {!preview && lastMove?.elapsed_ms != null
+                      ? ` · Move time ${clock(lastMove.elapsed_ms)}`
                       : ""}
-                  {!preview && lastMove?.elapsed_ms != null
-                    ? ` · Move time ${clock(lastMove.elapsed_ms)}`
-                    : ""}
-                </p>
-                <div className="analysis-actions">
-                  <Button
-                    disabled={previousError === undefined}
-                    onClick={() =>
-                      previousError !== undefined && seek(previousError)
-                    }
-                  >
-                    Previous error
-                  </Button>
-                  <Button
-                    disabled={nextError === undefined}
-                    onClick={() => nextError !== undefined && seek(nextError)}
-                  >
-                    Next error
-                  </Button>
-                </div>
-              </Card>
-              <Card className="viewer-moves-panel">
-                <h2>Moves</h2>
-                {(detail.opening || detail.eco) && (
-                  <small>
-                    {[detail.eco, detail.opening].filter(Boolean).join(" · ")}
-                  </small>
-                )}
+                  </p>
+                  <div className="analysis-actions">
+                    <Button
+                      disabled={previousError === undefined}
+                      onClick={() =>
+                        previousError !== undefined && seek(previousError)
+                      }
+                    >
+                      Previous error
+                    </Button>
+                    <Button
+                      disabled={nextError === undefined}
+                      onClick={() => nextError !== undefined && seek(nextError)}
+                    >
+                      Next error
+                    </Button>
+                  </div>
+                </Card>
+                <Timeline values={values} ply={ply} seek={seek} />
+              </div>
+              <Card className="viewer-review-panel">
                 <div
-                  className="viewer-moves"
-                  ref={moveList}
-                  aria-label="Game moves"
+                  className="viewer-tabs"
+                  role="tablist"
+                  aria-label="Game review"
                 >
-                  {[...moveRows].map(([number, row]) => (
-                    <div className="viewer-move-row" key={number}>
-                      <small>
-                        {number}
-                        {row.white ? "." : "…"}
-                      </small>
-                      {(["white", "black"] as const).map((color) => {
-                        const movePly = row[color];
-                        if (movePly === undefined) return <span key={color} />;
-                        const move = detail.moves[movePly - 1];
-                        const label = classification(moveEvidence.get(movePly));
-                        return (
-                          <button
-                            type="button"
-                            className="viewer-move"
-                            key={color}
-                            ref={movePly === ply ? currentMove : null}
-                            aria-current={movePly === ply ? "step" : undefined}
-                            aria-label={`${number}${color === "white" ? "." : "…"} ${move.san}${label ? `, ${label}` : ""}`}
-                            onClick={() => seek(movePly)}
-                          >
-                            <strong>{move.san}</strong>
-                            {label && <small>{label}</small>}
-                          </button>
-                        );
-                      })}
-                    </div>
+                  {(["review", "moves"] as const).map((tab) => (
+                    <Button
+                      key={tab}
+                      id={`${tabsId}-${tab}`}
+                      role="tab"
+                      aria-controls={`${tabsId}-panel-${tab}`}
+                      aria-selected={reviewTab === tab}
+                      tabIndex={reviewTab === tab ? 0 : -1}
+                      onClick={() => setReviewTab(tab)}
+                      onKeyDown={(event) => {
+                        const other = tab === "review" ? "moves" : "review";
+                        const next = {
+                          ArrowLeft: other,
+                          ArrowRight: other,
+                          Home: "review",
+                          End: "moves",
+                        } as const;
+                        if (!Object.hasOwn(next, event.key)) return;
+                        event.preventDefault();
+                        const target = next[event.key as keyof typeof next];
+                        setReviewTab(target);
+                        document.getElementById(`${tabsId}-${target}`)?.focus();
+                      }}
+                    >
+                      {tab === "review" ? "Review" : "Moves"}
+                    </Button>
                   ))}
                 </div>
-              </Card>
-              <MoveInspector
-                evidence={activeEvidence}
-                move={selectedMove}
-                played={lastMove?.san}
-                inspection={inspection}
-                current={
-                  values[ply]?.label ??
-                  (loadingEvidence ? "Loading evidence…" : "Unavailable")
-                }
-                preview={preview}
-                togglePreview={() => {
-                  setPlay(false);
-                  setPreviewKey(preview ? undefined : selectionKey);
-                }}
-              />
-              <Timeline values={values} ply={ply} seek={seek} />
-              <Card className="viewer-errors">
-                <h2>Significant errors</h2>
-                {loadingEvidence && <p>Loading evidence…</p>}
-                {!loadingEvidence && !hasEvidence && (
-                  <p>Analysis unavailable.</p>
-                )}
-                {partial && (
-                  <p>
-                    Partial evidence. Some significant errors may be missing.
-                  </p>
-                )}
-                {hasEvidence && !partial && errors.length === 0 && (
-                  <p>No significant errors identified.</p>
-                )}
-                {errors.length > 0 && (
-                  <ul>
-                    {errors.map((index) => {
-                      const before = positions[index - 1];
-                      const label = classification(moveEvidence.get(index));
-                      return (
-                        <li key={index}>
-                          <Button
-                            aria-current={index === ply ? "step" : undefined}
-                            onClick={() => seek(index)}
-                          >
-                            {before.fullmove}
-                            {before.turn === "white" ? "." : "…"}{" "}
-                            {detail.moves[index - 1].san}
-                            {label ? ` · ${label}` : ""}
-                          </Button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
+                <div
+                  role="tabpanel"
+                  id={`${tabsId}-panel-review`}
+                  aria-labelledby={`${tabsId}-review`}
+                  hidden={reviewTab !== "review"}
+                  tabIndex={0}
+                >
+                  <section className="viewer-errors">
+                    <h2>Your errors</h2>
+                    {loadingEvidence ? (
+                      <p role="status">Loading evidence…</p>
+                    ) : !hasEvidence ? (
+                      <p>Analysis unavailable.</p>
+                    ) : (
+                      <>
+                        <p>
+                          {errors.length - suspected} confirmed · {suspected}{" "}
+                          suspected
+                        </p>
+                        <small>
+                          {partial &&
+                            "Partial evidence. Some errors may be missing. "}
+                          {classified.length} of {ownMoves.length} of your moves
+                          have a saved classification. Counts reflect saved
+                          evidence. Suspected errors await confirmation or
+                          remain unresolved.
+                        </small>
+                        {errors.length === 0 && (
+                          <p>
+                            No errors identified in the available
+                            classifications.
+                          </p>
+                        )}
+                        <div className="viewer-error-groups">
+                          {errorSeverities.map((severity) => {
+                            const group = errors.filter(
+                              (index) =>
+                                assessments.get(index)?.severity === severity,
+                            );
+                            if (!group.length) return null;
+                            return (
+                              <div key={severity}>
+                                <h3
+                                  className="viewer-classification"
+                                  data-kind={severity}
+                                >
+                                  {severity[0].toUpperCase() +
+                                    severity.slice(1)}
+                                </h3>
+                                <ul>
+                                  {group.map((index) => {
+                                    const before = positions[index - 1];
+                                    const assessment = assessments.get(index);
+                                    return (
+                                      <li key={index}>
+                                        <Button
+                                          aria-current={
+                                            index === ply ? "step" : undefined
+                                          }
+                                          data-suspected={
+                                            assessment?.suspected || undefined
+                                          }
+                                          onClick={() => seek(index)}
+                                        >
+                                          {before.fullmove}
+                                          {before.turn === "white"
+                                            ? "."
+                                            : "…"}{" "}
+                                          {detail.moves[index - 1].san}
+                                          <span
+                                            className="viewer-classification"
+                                            data-kind={severity}
+                                            data-suspected={
+                                              assessment?.suspected || undefined
+                                            }
+                                          >
+                                            , {assessment?.label}
+                                          </span>
+                                        </Button>
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
+                  </section>
+                </div>
+                <div
+                  role="tabpanel"
+                  id={`${tabsId}-panel-moves`}
+                  aria-labelledby={`${tabsId}-moves`}
+                  hidden={reviewTab !== "moves"}
+                  tabIndex={0}
+                >
+                  {(detail.opening || detail.eco) && (
+                    <small>
+                      {[detail.eco, detail.opening].filter(Boolean).join(" · ")}
+                    </small>
+                  )}
+                  <div
+                    className="viewer-moves"
+                    ref={moveList}
+                    aria-label="Game moves"
+                  >
+                    {[...moveRows].map(([number, row]) => (
+                      <div className="viewer-move-row" key={number}>
+                        <small>
+                          {number}
+                          {row.white ? "." : "…"}
+                        </small>
+                        {(["white", "black"] as const).map((color) => {
+                          const movePly = row[color];
+                          if (movePly === undefined)
+                            return <span key={color} />;
+                          const move = detail.moves[movePly - 1];
+                          const assessment = assessments.get(movePly);
+                          return (
+                            <button
+                              type="button"
+                              className="viewer-move"
+                              key={color}
+                              ref={movePly === ply ? currentMove : null}
+                              aria-current={
+                                movePly === ply ? "step" : undefined
+                              }
+                              aria-label={`${number}${color === "white" ? "." : "…"} ${move.san}${assessment ? `, ${assessment.label}` : ""}`}
+                              onClick={() => seek(movePly)}
+                            >
+                              <strong>{move.san}</strong>
+                              {assessment && (
+                                <small
+                                  className="viewer-classification"
+                                  data-kind={assessment.kind}
+                                  data-suspected={
+                                    assessment.suspected || undefined
+                                  }
+                                >
+                                  {assessment.label}
+                                </small>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <MoveInspector
+                  evidence={activeEvidence}
+                  move={selectedMove}
+                  played={lastMove?.san}
+                  inspection={inspection}
+                  current={
+                    values[ply]?.label ??
+                    (loadingEvidence ? "Loading evidence…" : "Unavailable")
+                  }
+                  preview={preview}
+                  togglePreview={() => {
+                    setPlay(false);
+                    setPreviewKey(preview ? undefined : selectionKey);
+                  }}
+                />
               </Card>
             </div>
           ) : (
