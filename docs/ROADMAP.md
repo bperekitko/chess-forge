@@ -68,8 +68,8 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.1 | Game Database & Import | Complete and accepted by the user. |
 | 09.2 | Engine Foundation | Fully accepted, including manual acceptance after Quality #58. |
 | 09.3 | Analysis Pipeline | Accepted, including 09.3.7. |
-| 09.4 | Game Explorer | 09.4.1–09.4.5 accepted. 09.4.6 implemented and awaiting final user acceptance. |
-| 09.5 | Performance & Time Analytics | Awaiting implementation authorization. |
+| 09.4 | Game Explorer | Fully accepted, including 09.4.6 and successful [Quality #88](https://github.com/bperekitko/chess-forge/actions/runs/49606457572). |
+| 09.5 | Performance & Time Analytics | 09.5.1.1 specification documented. Empirical validation and downstream work await separate authorization. |
 | 09.6 | Weakness Detection | Awaiting implementation authorization. |
 | 09.7 | Training Position Extraction | Awaiting implementation authorization. |
 | 09.8 | Diagnostic Reports | Awaiting implementation authorization. |
@@ -126,7 +126,22 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.4.3 | Game Library | **Approved** by the user. See the [API contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-explorer-backend-contract) and [verification](TESTING.md#stage-0943-game-library). |
 | 09.4.4 | Game Viewer | **Approved** subject to 09.4.5 refinements. See [routing and evaluation](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation) and [verification](TESTING.md#stage-0944-game-viewer). |
 | 09.4.5 | Evidence Inspector & Viewer Refinement | **Approved** by the user. See [viewer contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation) and [verification](TESTING.md#stage-0945-evidence-inspector-and-viewer-refinement). |
-| 09.4.6 | Game Explorer Simplification & Final Integration | Implemented and awaiting final user acceptance. See [viewer contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation), [verification](TESTING.md#stage-0946-game-explorer-simplification-and-final-integration) and [09.9 follow-ups](GAME_INTELLIGENCE.md#game-explorer-follow-ups-for-099). |
+| 09.4.6 | Game Explorer Simplification & Final Integration | Accepted by the user after successful [Quality #88](https://github.com/bperekitko/chess-forge/actions/runs/49606457572) on `af09520`. See [viewer contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation), [verification](TESTING.md#stage-0946-game-explorer-simplification-and-final-integration) and [09.9 follow-ups](GAME_INTELLIGENCE.md#game-explorer-follow-ups-for-099). |
+
+### Stage 09.5 Breakdown — Approved Sequence
+
+| Stage | Scope | Status |
+| --- | --- | --- |
+| 09.5.1 | Metric Methodology | Specification, empirical validation and user acceptance below. |
+| 09.5.1.1 | Performance Metric Specification | Documented in the [Performance Metric Specification](PERFORMANCE_SPECIFICATION.md). Candidate methods are **Proposed**. |
+| 09.5.1.2 | Empirical Validation | Awaiting authorization. See the [validation protocol](PERFORMANCE_SPECIFICATION.md#empirical-validation-protocol--proposed-for-09512). |
+| 09.5.1.3 | Methodology Acceptance | **TBD** pending validation and user approval of the [open decisions](PERFORMANCE_SPECIFICATION.md#methodology-acceptance). |
+| 09.5.2 | Performance Analytics | Awaiting methodology acceptance and implementation authorization. |
+| 09.5.3 | Phase Analytics | Awaiting methodology acceptance and implementation authorization. |
+| 09.5.4 | Time Analytics | Awaiting methodology acceptance and implementation authorization. |
+| 09.5.5 | UX Mockup | Awaiting authorization and user review before dashboard implementation. |
+| 09.5.6 | Dashboard Implementation | Requires the approved mockup, accepted methodology and authorized analytics. |
+| 09.5.7 | Final Acceptance | Requires verification of the full dashboard and user acceptance. |
 
 ## Remaining Proposed and TBD Decisions
 

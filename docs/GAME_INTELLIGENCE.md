@@ -394,9 +394,11 @@ The pipeline audit exercised import, the persistent worker, analytical integrity
 
 #### 09.4.6 — Game Explorer Simplification & Final Integration
 
-**Approved** direction. ChessForge prioritizes aggregated error analysis, weakness detection and individual training recommendations. The Viewer supports this workflow through a concise review of the player's saved errors and access to the underlying evidence. Implemented and awaiting final user acceptance. See the [viewer contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation).
+**Approved** direction. ChessForge prioritizes aggregated error analysis, weakness detection and individual training recommendations. The Viewer supports this workflow through a concise review of the player's saved errors and access to the underlying evidence. Accepted by the user after successful [Quality #88](https://github.com/bperekitko/chess-forge/actions/runs/49606457572). See the [viewer contract](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation).
 
 ### 09.5 — Performance & Time Analytics
+
+See the [approved delivery sequence](ROADMAP.md#stage-095-breakdown--approved-sequence) and the [candidate metric definitions and validation protocol](PERFORMANCE_SPECIFICATION.md).
 
 - **Objective** — Explain competitive performance, move quality and clock use with comparable cohorts and traceable evidence.
 - **Dependencies** — 09.1 metadata and eligibility, 09.3 analysis and clocks, 09.4 evidence navigation, and approved metric definitions and grouping rules.
@@ -452,7 +454,7 @@ The pipeline audit exercised import, the persistent worker, analytical integrity
 | Engine profile depths (09.3) | **Proposed** | Quick 14, Standard 18 and Deep 24 are candidates from the approved design document's proposal. Benchmark reliability and resource use before selecting defaults. The separate diagnostic CLI's settings and thresholds do not establish production defaults. |
 | Analysis and job semantics (09.3) | **TBD** | Critical positions, move classifications, WDL/centipawn handling at decision boundaries, mate transitions, comparable and equivalent analysis settings, engine fingerprints, queue and result versioning, cancellation, resumable checkpoints and retry/reanalysis policies. |
 | Analysis UX (09.2, 09.4–09.8) | **TBD** | Approve navigation placement, board orientation and controls, accessible move and chart alternatives, narrow layouts, focus and status behavior, evidence links, and mockups. Decide where to show engine, sync and report states and how user verification is presented. |
-| Performance and time methods (09.5) | **TBD** | Cohorts, baselines, phase classifier, metric and opportunity definitions, minimum samples, aggregation, historical comparability, increment/clock normalization, unreliable-clock handling, complexity, and thresholds for time pressure and thinking-time categories. |
+| Performance and time methods (09.5) | **TBD** | Ratify the [methodology decisions](PERFORMANCE_SPECIFICATION.md#methodology-acceptance) after empirical validation. |
 | Weakness priority and review (09.6) | **Proposed / TBD** | The 0–100 priority scale is Proposed. Severity, frequency, trend, trainability and confidence formulas, sufficiency thresholds, and how verification, rejection and later reanalysis affect review state are TBD. |
 | Extraction verification and handoff (09.7) | **TBD** | Define acceptable quality and line equivalence, ambiguity rules, human verification for strategic candidates, prioritization, duplicate positions, durable evidence references, and the format of a future handoff to Personal Practice. |
 | Reports and evidence lifecycle (09.8) | **TBD** | Period and cohort defaults, snapshots versus regeneration, stale evidence after exclusions or reanalysis, comparisons, schema/format versions, and which identifiers and PGN details appear in user-shared exports. Four export formats are approved. |

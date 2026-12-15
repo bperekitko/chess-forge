@@ -482,3 +482,13 @@ Replay uses the existing python-chess history reconstruction on the local backen
 **Approved** — The user functionally accepted 09.4.5 and approved the [simplified review and evidence presentation](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation). The review derives counts from the selected run and the mover recorded by replay. ChessForge prioritizes aggregate error analysis, weakness detection and individual training recommendations.
 
 **Approved visual correction** — The approved `ChessForge_GameViewer_09.4.6_Refined.html` mockup governs the viewport-fit layout, severity filters and lifecycle cards. The Viewer uses the existing queue and read API contracts and displays essential review information. Technical evidence remains available through the analysis read API and diagnostic exports.
+
+**Approved final acceptance** — The user accepted Stage 09.4 in full, including 09.4.6 at `af09520e9f052c9add73f35bff3162b55843432d` and successful [Quality #88](https://github.com/bperekitko/chess-forge/actions/runs/49606457572).
+
+## Stage 09.5 — Performance & Time Analytics
+
+**Approved** — Follow the [09.5 delivery sequence](ROADMAP.md#stage-095-breakdown--approved-sequence). Metric Methodology proceeds through specification, empirical validation and acceptance before downstream analytics implementation.
+
+**Approved** — Performance is a player-development dashboard. Primary metrics explain the measure, current result, comparable trend, interpretation, training relevance and supporting evidence. Use deterministic factual interpretations, concise uncertainty and secondary methodology. Specific weakness diagnoses and personalized recommendations belong to later stages. The dashboard has no composite accuracy or skill score.
+
+**Proposed** — The [Performance Metric Specification](PERFORMANCE_SPECIFICATION.md) defines candidate formulas, thresholds, evidence rules and validation. **TBD** decisions require user approval after validation. Authorization for 09.5.1.1 covers documentation only.
