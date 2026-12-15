@@ -72,7 +72,11 @@ export interface Job {
   status: Status;
   priority: number;
   reason: string | null;
-  progress: { standard: Progress; critical: Progress | null };
+  progress: {
+    phase?: "standard" | "critical" | "finished";
+    standard: Progress;
+    critical: Progress | null;
+  };
   performance: Record<
     "standard" | "critical",
     PhaseTiming & { interrupted: PhaseTiming }
@@ -103,23 +107,39 @@ export type Command =
   | { gameId: string }
   | { runId: string; action: Action; priority?: number };
 
+export function readAnalysisJob(runId: string, signal: AbortSignal) {
+  return request<Job>(`${jobsPath}/${runId}`, { signal });
+}
+
+export function applyCommand(
+  command: Exclude<Command, { paused: boolean }>,
+  signal: AbortSignal,
+): Promise<Job>;
+export function applyCommand(
+  command: Command,
+  signal: AbortSignal,
+): Promise<Job | QueueStatus>;
 export function applyCommand(command: Command, signal: AbortSignal) {
   if ("paused" in command) {
-    return request(jobsPath + "/status", {
+    return request<QueueStatus>(jobsPath + "/status", {
       method: "PATCH",
       body: command,
       signal,
     });
   }
   if ("gameId" in command) {
-    return request(jobsPath + "/standard", {
+    return request<Job>(jobsPath + "/standard", {
       method: "POST",
       body: { game_id: command.gameId },
       signal,
     });
   }
   const { runId, ...body } = command;
-  return request(`${jobsPath}/${runId}`, { method: "PATCH", body, signal });
+  return request<Job>(`${jobsPath}/${runId}`, {
+    method: "PATCH",
+    body,
+    signal,
+  });
 }
 
 export const coverageLabels: Record<Coverage, string> = {

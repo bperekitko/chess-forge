@@ -61,15 +61,31 @@ function recordedActiveTime(job: Job) {
       : "Unavailable";
 }
 
-function PhaseProgress({ name, phase }: { name: string; phase: Progress }) {
+export function PhaseProgress({
+  name,
+  phase,
+  compact = false,
+}: {
+  name: string;
+  phase: Progress;
+  compact?: boolean;
+}) {
+  const count =
+    phase.total === null
+      ? `${phase.completed} processed, total unknown`
+      : `${phase.completed} / ${phase.total}`;
   return (
     <div className="analysis-progress">
-      <small>
-        {name} ·{" "}
-        {phase.total === null
-          ? `${phase.completed} processed, total unknown`
-          : `${phase.completed} / ${phase.total}`}
-      </small>
+      {compact ? (
+        <div className="viewer-row">
+          <small>{name}</small>
+          <strong>{count}</strong>
+        </div>
+      ) : (
+        <small>
+          {name} · {count}
+        </small>
+      )}
       {phase.total !== null && phase.total > 0 && (
         <progress aria-label={name} value={phase.completed} max={phase.total} />
       )}

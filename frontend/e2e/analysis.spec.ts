@@ -481,11 +481,13 @@ test("Games navigation, page selection, confirmation and diagnostic controls", a
 
 test("replays deep links, synchronizes evidence and preserves run history", async ({
   page,
-}) => {
-  const { corpus } = await setup(page);
+}, testInfo) => {
+  const { corpus, job } = await setup(page);
   const gameId = "00000000-0000-4000-8000-000000000001";
   const completeId = "00000000-0000-4000-8000-000000000002";
   const failedId = "00000000-0000-4000-8000-000000000003";
+  const partialId = "00000000-0000-4000-8000-000000000005";
+  const cleanId = "00000000-0000-4000-8000-000000000006";
   const runningId = "00000000-0000-4000-8000-000000000004";
   const path = `/analysis/games/${gameId}`;
   const api = `/api/games/${gameId}`;
@@ -535,9 +537,75 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   });
   const complete = makeRun(completeId, "completed", "eligible", 1);
   const failed = makeRun(failedId, "failed", "partial", 2);
+  const partial = makeRun(partialId, "completed", "partial", 4);
   const active = makeRun(runningId, "incomplete", "partial", 3);
+  const clean = makeRun(cleanId, "completed", "eligible", 5);
   const reads: string[] = [];
-  let runs = [active, failed, complete];
+  let runs = [active, failed, complete, partial, clean];
+  const commands: string[] = [];
+  let phase: "standard" | "critical" = "standard";
+  let jobStatus: Job["status"] = "running";
+  async function screenshot(name: string, fullPage = false) {
+    await page.mouse.move(0, 0);
+    await page.screenshot({
+      path: testInfo.outputPath(`viewer-${name}.png`),
+      fullPage,
+    });
+  }
+  await page.route(`**${queue}/${runningId}`, async (route) => {
+    if (route.request().method() === "PATCH") {
+      const { action } = route.request().postDataJSON();
+      commands.push(action);
+      if (action === "pause") jobStatus = "paused";
+      if (action === "resume") jobStatus = "queued";
+      if (action === "cancel") {
+        jobStatus = "cancelled";
+        active.status = "cancelled";
+      }
+      active.job_status = jobStatus === "cancelled" ? null : jobStatus;
+    }
+    await route.fulfill({
+      json: {
+        ...job,
+        run: { ...job.run, id: runningId, game_id: gameId },
+        status: jobStatus,
+        progress: {
+          phase,
+          standard: { completed: phase === "critical" ? 5 : 2, total: 5 },
+          critical: { completed: 1, total: 3 },
+        },
+      },
+    });
+  });
+  await page.route(`**${queue}/${failedId}`, async (route) => {
+    const { action } = route.request().postDataJSON();
+    commands.push(action);
+    jobStatus = "queued";
+    active.status = "incomplete";
+    active.job_status = "queued";
+    await route.fulfill({
+      json: {
+        ...job,
+        run: { ...job.run, id: runningId, game_id: gameId },
+        status: jobStatus,
+      },
+    });
+  });
+  await page.route(`**${queue}/standard`, async (route) => {
+    const command = route.request().postDataJSON();
+    commands.push(command.game_id);
+    active.status = "incomplete";
+    active.job_status = "queued";
+    jobStatus = "queued";
+    runs = [active];
+    await route.fulfill({
+      json: {
+        ...job,
+        run: { ...job.run, id: runningId, game_id: gameId },
+        status: jobStatus,
+      },
+    });
+  });
   function observation(
     position_index: number,
     cp: number | null,
@@ -609,7 +677,7 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
         },
         comparable_plies: run === complete ? [1] : [],
         positions:
-          run === complete
+          run === complete || run === clean
             ? [
                 observation(0, 23),
                 observation(1, 1234),
@@ -641,7 +709,7 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
               ]
             : [observation(0, -26)],
         moves:
-          run === complete
+          run === complete || run === clean
             ? [
                 {
                   ply: 1,
@@ -650,7 +718,7 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
                   verification_reference_id: "reference",
                   verification_id: "forced",
                   verification_status: "verified",
-                  verified_classification: "mistake",
+                  verified_classification: run === clean ? "best" : "mistake",
                   preliminary_classification: "blunder",
                   unresolved_reason: null,
                 },
@@ -666,10 +734,11 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
                   before_id: "missing",
                   after_id: "standard-3",
                   verification_status: "pending",
-                  preliminary_classification: "inaccuracy",
+                  preliminary_classification:
+                    run === clean ? "good" : "inaccuracy",
                 },
               ]
-            : run === failed
+            : run === failed || run === partial
               ? [
                   {
                     ply: 1,
@@ -708,7 +777,7 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${path}?ply=1`);
   const evaluation = page.locator(".viewer-value");
-  await expect(page.getByText("Read failed.").first()).toBeVisible();
+  await expect(page.getByText("Unable to load game or replay.")).toBeVisible();
   gameFails = false;
   await page.getByRole("button", { name: "Retry game request" }).click();
   await expect(
@@ -719,22 +788,36 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   historyFails = false;
   await page.getByRole("button", { name: "Retry run history" }).click();
   await expect(
-    page.getByRole("button", { name: "Retry evidence request" }),
+    page.getByRole("button", { name: "Retry analysis request" }),
   ).toBeVisible();
   evidenceFails = false;
-  await page.getByRole("button", { name: "Retry evidence request" }).click();
+  await page.getByRole("button", { name: "Retry analysis request" }).click();
   await expect(evaluation).toHaveText("+12.34");
   await expect(
     page.getByRole("button", { name: "23… d5, Mistake" }),
   ).toHaveAttribute("aria-current", "step");
   const review = page.getByRole("tabpanel", { name: "Review" });
-  await expect(review).toContainText("1 confirmed · 1 suspected");
-  await expect(review).toContainText("2 of 2 of your moves");
-  await expect(review.getByRole("heading", { name: "Blunder" })).toHaveCount(0);
-  await expect(review.getByRole("heading", { name: "Mistake" })).toBeVisible();
+  await expect(review).toContainText("2 / 2 classified");
   await expect(
-    review.getByRole("heading", { name: "Inaccuracy" }),
+    review.getByRole("button", { name: "1 Mistakes Confirmed" }),
   ).toBeVisible();
+  await expect(
+    review.getByRole("button", { name: "0 Inaccuracies + 1 suspected" }),
+  ).toBeVisible();
+  await expect(review.getByRole("heading", { name: "Blunders" })).toHaveCount(
+    0,
+  );
+  await expect(
+    review.getByRole("heading", { name: "Mistakes", exact: true }),
+  ).toBeVisible();
+  await expect(
+    review.getByRole("heading", { name: "Inaccuracies" }),
+  ).toBeVisible();
+  await review.getByRole("button", { name: "1 Mistakes Confirmed" }).click();
+  await expect(
+    review.getByRole("heading", { name: "Inaccuracies" }),
+  ).toHaveCount(0);
+  await review.getByRole("button", { name: "Show all" }).click();
   const suspected = review.getByRole("button", {
     name: "24… Kf7, Suspected Inaccuracy",
   });
@@ -765,19 +848,14 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   );
   await expect(page.getByLabel("black recorded clock")).toHaveText("0:42");
   await expect(page.getByLabel("white recorded clock")).toHaveText("1:00");
-  const pv = page.getByText("Kf7 a8=Q", { exact: true });
-  const comparison = page.getByText(
-    /Same-position comparison · Best \+0.85 · Played \+0.30/,
-  );
-  await expect(pv).toBeHidden();
-  await expect(comparison).toBeHidden();
-  await expect(page.getByText(/Engine SHA-256/)).toBeHidden();
-  await page.getByText("Evidence details", { exact: true }).click();
-  await expect(pv).toBeVisible();
-  await expect(comparison).toBeVisible();
-  await expect(page.getByText(/Engine SHA-256/)).toBeVisible();
-  await page.getByText("Evidence details", { exact: true }).click();
-  await page.getByRole("button", { name: "Preview best move" }).click();
+  await expect(page.getByText("Kf7 a8=Q", { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByText(/Evidence details|Engine SHA-256|TestFish/),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "Selected move" }),
+  ).toContainText("+0.23 → +12.34");
+  await page.getByRole("button", { name: "Show best move" }).click();
   await expect(
     page.getByRole("group", { name: /Board at ply 0/ }),
   ).toBeVisible();
@@ -820,21 +898,54 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
+  await screenshot("390", true);
   let previousBoardWidth = 0;
   for (const [width, height] of [
-    [390, 844],
+    [1366, 768],
     [1920, 1080],
     [2560, 1440],
     [3840, 2160],
   ]) {
     await page.setViewportSize({ width, height });
+    await screenshot(String(width));
     const board = (await page.locator(".viewer-board").boundingBox())!;
-    expect(board.width).toBeGreaterThan(previousBoardWidth + 250);
-    expect(board.width).toBeLessThanOrEqual(height);
+    expect(board.width).toBeGreaterThan(previousBoardWidth);
+    expect(board.width).toBeGreaterThan(height * 0.58);
     expect(Math.abs(board.width - board.height)).toBeLessThan(1);
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth),
-    ).toBeLessThanOrEqual(width);
+    const layout = await page.evaluate(() => ({
+      width: document.documentElement.scrollWidth,
+      height: document.documentElement.scrollHeight,
+      bounds: Array.from(
+        document.querySelectorAll(
+          ".viewer-breadcrumb, .viewer-header, .viewer-grid, .viewer-board, .viewer-clock, .viewer-controls .button, .viewer-graph, .viewer-graph svg, .viewer-review-panel, .viewer-evaluation .button",
+        ),
+        (element) => {
+          const { left, top, right, bottom, width, height } =
+            element.getBoundingClientRect();
+          return {
+            element:
+              element.getAttribute("aria-label") ??
+              element.className.toString(),
+            left,
+            top,
+            right,
+            bottom,
+            width,
+            height,
+          };
+        },
+      ),
+    }));
+    expect(layout.width).toBeLessThanOrEqual(width);
+    expect(layout.height).toBeLessThanOrEqual(height);
+    for (const bounds of layout.bounds) {
+      expect(bounds.left, bounds.element).toBeGreaterThanOrEqual(0);
+      expect(bounds.top, bounds.element).toBeGreaterThanOrEqual(0);
+      expect(bounds.right, bounds.element).toBeLessThanOrEqual(width);
+      expect(bounds.bottom, bounds.element).toBeLessThanOrEqual(height);
+      expect(bounds.width, bounds.element).toBeGreaterThan(0);
+      expect(bounds.height, bounds.element).toBeGreaterThan(0);
+    }
     previousBoardWidth = board.width;
   }
   await page.setViewportSize({ width: 390, height: 844 });
@@ -844,7 +955,7 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
     "a8",
   );
   await page.keyboard.press("ArrowRight");
-  await expect(evaluation).toHaveText("Unavailable");
+  await expect(evaluation).toHaveText("—");
   await expect(
     page.getByRole("img", { name: "White pawn on d6" }),
   ).toBeVisible();
@@ -854,7 +965,7 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   });
   const box = (await timeline.boundingBox())!;
   await timeline.click({
-    position: { x: (box.width * 476) / 640, y: box.height / 2 },
+    position: { x: (box.width * (9 + (602 * 3) / 4)) / 620, y: box.height / 2 },
   });
   await expect(evaluation).toHaveText("Black mates in 2");
   await page.keyboard.press("End");
@@ -864,44 +975,35 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   await page.getByRole("button", { name: "Previous error" }).click();
   await expect(evaluation).toHaveText("+12.34");
 
-  await page.getByLabel("Analysis run").selectOption(failedId);
-  await expect(evaluation).toHaveText("Unavailable");
-  await expect(page.getByText(/Search interrupted/)).toBeHidden();
-  await page.getByText("Evidence details", { exact: true }).click();
-  await expect(page.getByText(/Search interrupted/)).toBeVisible();
-  await page.getByText("Evidence details", { exact: true }).click();
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.getByLabel("Analysis run").selectOption(partialId);
+  await expect(review).toContainText("Partial · 1 / 2 classified");
   await expect(
-    page.getByRole("button", { name: "23… d5, Suspected Inaccuracy" }),
+    review.getByRole("button", { name: "0 Inaccuracies + 1 suspected" }),
   ).toBeVisible();
   await expect(
-    page.getByText("d5 (preliminary)", { exact: true }),
+    review.getByRole("button", { name: "23… d5, Suspected Inaccuracy" }),
   ).toBeVisible();
-  const reason = page.getByText(
-    "The run used its search time before verification could finish.",
-  );
-  await expect(reason).toBeHidden();
   await expect(
-    page.getByText("active_search_budget", { exact: true }),
-  ).toBeHidden();
-  await expect(review).toContainText("0 confirmed · 1 suspected");
-  await expect(review).toContainText("1 of 2 of your moves");
-  await expect(page.getByText(/Partial evidence/)).toBeVisible();
-  await page.getByText("Evidence details", { exact: true }).click();
-  await expect(reason).toBeVisible();
+    page.getByRole("region", { name: "Selected move" }),
+  ).toContainText("Preliminary");
   await expect(
-    page.getByText("active_search_budget", { exact: true }),
+    page.getByText(/active_search_budget|Evidence details/),
+  ).toHaveCount(0);
+  await screenshot("partial");
+  await page.getByRole("button", { name: "Show best move" }).click();
+  await expect(
+    page.getByRole("img", { name: "Best move arrow from d7 to d5" }),
   ).toBeVisible();
-  await page.getByText("Evidence details", { exact: true }).click();
-  await page.getByRole("button", { name: "Preview best move" }).click();
   await page.goBack();
   await expect(evaluation).toHaveText("+12.34");
   await expect(
-    page.getByRole("button", { name: "Preview best move" }),
+    page.getByRole("button", { name: "Show best move" }),
   ).toBeVisible();
-  expect(reads).toEqual([completeId, failedId]);
+  expect(reads).toEqual([completeId, partialId]);
   await page.goForward();
   await page.reload();
-  await expect(page.getByLabel("Analysis run")).toHaveValue(failedId);
+  await expect(page.getByLabel("Analysis run")).toHaveValue(partialId);
   await page.keyboard.press("Home");
   await expect(evaluation).toHaveText("-0.26");
   await page.getByRole("button", { name: "Play replay" }).click();
@@ -917,13 +1019,65 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   await expect(
     page.getByRole("group", { name: /Board at ply 0/ }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "← Game library" }).click();
+  await page.getByRole("link", { name: "Game library" }).click();
   await page.getByRole("link", { name: /Player.*Opponent/ }).click();
   await expect(page).toHaveURL(path);
-  await page.getByLabel("Analysis run").selectOption(runningId);
+  await page.getByLabel("Analysis run").selectOption(cleanId);
+  await expect(review).toContainText("2 / 2 classified");
+  await expect(review.getByText("No errors identified.")).toBeVisible();
+  await screenshot("noerrors");
+  await page.getByLabel("Analysis run").selectOption(failedId);
+  await expect(
+    page.getByRole("heading", { name: "Analysis failed" }),
+  ).toBeVisible();
+  await expect(page.getByText("Search interrupted")).toHaveCount(0);
+  await screenshot("failed");
+  await page.getByRole("button", { name: "Retry analysis" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Queued for analysis" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Analysis run")).toHaveValue(runningId);
+  await screenshot("queued");
+  await page.getByRole("button", { name: "Cancel request" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Analysis cancelled" }),
+  ).toBeVisible();
+  active.status = "incomplete";
+  active.job_status = "running";
+  jobStatus = "running";
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Analyzing game" }),
+  ).toBeVisible();
+  await expect(page.locator(".viewer-progress")).toContainText("2 / 5");
+  await expect(page.getByText("1–3 min")).toBeVisible();
+  await screenshot("running");
+  await page.getByRole("button", { name: "Pause analysis" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Analysis paused" }),
+  ).toBeVisible();
+  await screenshot("paused");
+  await page.getByRole("button", { name: "Resume analysis" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Queued for analysis" }),
+  ).toBeVisible();
+  expect(commands).toEqual(["retry", "cancel", "pause", "resume"]);
+  phase = "critical";
+  active.job_status = "running";
+  jobStatus = "running";
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Analyzing game" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Critical review")).toHaveAttribute(
+    "value",
+    "1",
+  );
+  await expect(page.getByLabel("Critical review")).toHaveAttribute("max", "3");
+  await screenshot("critical");
   await expect(evaluation).toHaveText("-0.26");
   await page.getByRole("button", { name: "Play replay" }).click();
-  await page.getByRole("link", { name: "← Game library" }).click();
+  await page.getByRole("link", { name: "Game library" }).click();
   const lastRead = reads.length;
   await page.waitForTimeout(4300);
   await expect(page).toHaveURL("/analysis/games");
@@ -933,10 +1087,13 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   await page.goto("/analysis");
   await page.getByRole("link", { name: "Player vs Opponent" }).click();
   await expect(page.getByLabel("Analysis run")).toHaveValue("");
-  await expect(evaluation).toHaveText("Unavailable");
-  await expect(page.getByText("Analysis unavailable.")).toBeVisible();
+  await expect(evaluation).toHaveText("—");
+  await expect(
+    page.getByRole("heading", { name: "Not analyzed yet" }),
+  ).toBeVisible();
+  await screenshot("unanalysed");
   await expect(page.getByLabel("white recorded clock")).toHaveText("1:00");
-  await page.getByRole("link", { name: "← Analysis overview" }).click();
+  await page.getByRole("link", { name: "Analysis overview" }).click();
   await expect(page).toHaveURL("/analysis");
   await page.getByRole("link", { name: "View all games" }).click();
   await expect(page).toHaveURL("/analysis/games");
@@ -945,7 +1102,10 @@ test("replays deep links, synchronizes evidence and preserves run history", asyn
   await expect(
     page.getByRole("group", { name: /Board at ply 0/ }),
   ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Game library" })).toBeVisible();
+  await page.getByRole("button", { name: "Analyze game" }).click();
   await expect(
-    page.getByRole("link", { name: "← Game library" }),
+    page.getByRole("heading", { name: "Queued for analysis" }),
   ).toBeVisible();
+  expect(commands.at(-1)).toBe(gameId);
 });

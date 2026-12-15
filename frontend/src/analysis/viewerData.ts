@@ -130,10 +130,34 @@ export function defaultRun(runs: Run[]) {
   );
 }
 
+export function viewerRunStatus(run: Run | undefined, partial = false) {
+  switch (run?.status) {
+    case "incomplete":
+      switch (run.job_status) {
+        case "queued":
+          return "Queued";
+        case "running":
+          return "Analyzing";
+        case "paused":
+          return "Paused";
+        default:
+          return "Incomplete";
+      }
+    case "completed":
+      return partial ? "Partial evidence" : "Complete";
+    case "failed":
+      return "Failed";
+    case "cancelled":
+      return "Cancelled";
+    default:
+      return "Not analyzed";
+  }
+}
+
 export function runLabel(run: Run) {
-  const status =
-    run.status === "incomplete" ? (run.job_status ?? run.status) : run.status;
-  return `${new Date(run.created_at_ms).toLocaleString()} · ${status} · ${run.coverage.eligibility} (${run.coverage.positions_eligible}/${run.coverage.positions_total})`;
+  const partial =
+    run.coverage.eligibility !== "eligible" || !run.coverage.comparable;
+  return `${new Date(run.created_at_ms).toLocaleString()} · ${viewerRunStatus(run, partial)}`;
 }
 
 type Evaluation =
@@ -221,61 +245,34 @@ export function classification(move: MoveEvidence | undefined) {
 }
 
 export function inspectMove(
-  evidence: Evidence | undefined,
+  positions: ReadonlyMap<string, Observation>,
+  variations: Evidence["principal_variations"],
   move: MoveEvidence | undefined,
-  playedUci?: string,
 ) {
-  const positions = new Map(
-    evidence?.positions.map((position) => [position.id, position]),
-  );
-  function at(
-    id: string | null | undefined,
-    index: number,
-    root: string | null,
-  ) {
-    const position = id && positions.get(id);
-    return position &&
-      position.position_index === index &&
-      position.root_move === root
+  const index = (move?.ply ?? 0) - 1;
+  function at(id: string | null | undefined, ply: number) {
+    const position = id ? positions.get(id) : undefined;
+    return position?.position_index === ply && position.root_move === null
       ? position
       : undefined;
   }
-  const index = (move?.ply ?? 0) - 1;
-  const standardBefore = at(move?.before_id, index, null);
-  const standardAfter = at(move?.after_id, index + 1, null);
+  const standardBefore = at(move?.before_id, index);
+  const standardAfter = at(move?.after_id, index + 1);
   const before =
     standardBefore?.purpose === "standard" ? standardBefore : undefined;
   const after =
     standardAfter?.purpose === "standard" ? standardAfter : undefined;
-  const reference = at(move?.verification_reference_id, index, null);
-  const forced = playedUci
-    ? at(move?.verification_id, index, playedUci)
-    : undefined;
-  function pv(position?: Observation) {
+  function bestMove(position?: Observation) {
     if (position?.eligibility !== "eligible") return;
-    const san = evidence?.principal_variations?.[position.id];
+    const san = variations?.[position.id]?.[0];
     const uci = position.lines.find(
       ({ rank, bound }) => rank === 1 && bound === null,
     )?.pv?.[0];
-    return san?.length && uci ? { san, uci } : undefined;
+    return san && uci ? { san, uci } : undefined;
   }
-  const referencePV = pv(reference);
-  const best = referencePV ?? pv(before);
-  const comparable = !!(
-    referencePV &&
-    forced &&
-    move &&
-    evidence?.comparable_plies?.includes(move.ply)
-  );
-  return {
-    before,
-    after,
-    reference,
-    forced,
-    best,
-    preliminary: !!best && !referencePV,
-    comparable,
-  };
+  const verified = bestMove(at(move?.verification_reference_id, index));
+  const best = verified ?? bestMove(before);
+  return { before, after, best, preliminary: !!best && !verified };
 }
 
 const pollInterval = 4000;
@@ -327,11 +324,8 @@ export function useViewerData(
         }
         if (!signal.aborted) setPositions(replay);
       })
-      .catch((error: unknown) => {
-        if (!signal.aborted)
-          setGameError(
-            error instanceof Error ? error.message : "Unable to load game.",
-          );
+      .catch(() => {
+        if (!signal.aborted) setGameError("Unable to load game or replay.");
       });
     return () => controller.abort();
   }, [gameId, valid, gameRetry]);
@@ -354,13 +348,8 @@ export function useViewerData(
         );
         setRuns(history);
         setRunError("");
-      } catch (error) {
-        if (!signal.aborted)
-          setRunError(
-            error instanceof Error
-              ? error.message
-              : "Unable to load run history.",
-          );
+      } catch {
+        if (!signal.aborted) setRunError("Unable to load run history.");
       } finally {
         if (!signal.aborted && active)
           timer = setTimeout(() => void refresh(), pollInterval);
@@ -391,15 +380,9 @@ export function useViewerData(
         active = active && snapshot.run.status === "incomplete";
         setSnapshots((previous) => ({ ...previous, [id]: snapshot }));
         setEvidenceError((error) => (error?.id === id ? undefined : error));
-      } catch (error) {
+      } catch {
         if (!signal.aborted)
-          setEvidenceError({
-            id,
-            message:
-              error instanceof Error
-                ? error.message
-                : "Unable to load run evidence.",
-          });
+          setEvidenceError({ id, message: "Unable to load analysis." });
       } finally {
         if (!signal.aborted && active)
           timer = setTimeout(() => void refresh(), pollInterval);
@@ -433,6 +416,11 @@ export function useViewerData(
     retryGame() {
       setGameError("");
       setGameRetry((value) => value + 1);
+    },
+    refreshAfterCommand() {
+      setRuns(undefined);
+      setRunError("");
+      setHistoryRetry((value) => value + 1);
     },
     retryHistory() {
       setRunError("");

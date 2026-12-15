@@ -480,3 +480,5 @@ Replay uses the existing python-chess history reconstruction on the local backen
 ## Stage 09.4.6 — Game Explorer Simplification & Final Integration
 
 **Approved** — The user functionally accepted 09.4.5 and approved the [simplified review and evidence presentation](ANALYSIS_INTEGRATION_ACCEPTANCE.md#game-viewer-routing-and-evaluation). The review derives counts from the selected run and the mover recorded by replay. ChessForge prioritizes aggregate error analysis, weakness detection and individual training recommendations.
+
+**Approved visual correction** — The approved `ChessForge_GameViewer_09.4.6_Refined.html` mockup governs the viewport-fit layout, severity filters and lifecycle cards. The Viewer uses the existing queue and read API contracts and displays essential review information. Technical evidence remains available through the analysis read API and diagnostic exports.

@@ -11,12 +11,14 @@ import { providerName, type Color } from "../game-sources/api";
 import { useDocumentVisible } from "../engines/queries";
 import { Button, Card } from "../ui/components";
 import { MoveInspector } from "./MoveInspector";
+import { ViewerAnalysisState } from "./ViewerAnalysisState";
 import { players } from "./JobRow";
 import {
   classification,
   evaluations,
   inspectMove,
   runLabel,
+  viewerRunStatus,
   errorSeverities,
   useViewerData,
   type GameDetail,
@@ -162,16 +164,6 @@ function clock(ms: number | null | undefined) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}${fraction ? `.${String(fraction).padStart(3, "0").replace(/0+$/, "")}` : ""}`;
 }
 
-function player(game: GameDetail, color: Color) {
-  return [
-    game[`${color}_name`] ??
-      (color === "white" ? "Unknown White" : "Unknown Black"),
-    game[`${color}_rating`] == null ? null : `(${game[`${color}_rating`]})`,
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
 function PlayerClock({
   game,
   positions,
@@ -189,131 +181,145 @@ function PlayerClock({
     index < 0 ? game.initial_clock_ms : game.moves[index]?.clock_remaining_ms,
   );
   return (
-    <div className="analysis-row viewer-player">
-      <strong>{player(game, color)}</strong>
+    <div className="viewer-row viewer-player">
+      <span>
+        <strong>
+          {game[`${color}_name`] ??
+            (color === "white" ? "Unknown White" : "Unknown Black")}
+        </strong>
+        {game[`${color}_rating`] != null && (
+          <small> ({game[`${color}_rating`]})</small>
+        )}
+        {game.user_color === color && <small> · You</small>}
+      </span>
       {recorded !== null && (
-        <span aria-label={`${color} recorded clock`}>{recorded}</span>
+        <span className="viewer-clock" aria-label={`${color} recorded clock`}>
+          {recorded}
+        </span>
       )}
     </div>
   );
 }
 
+const severityLabels = {
+  blunder: "Blunders",
+  mistake: "Mistakes",
+  inaccuracy: "Inaccuracies",
+};
+const severityMarks = { blunder: "??", mistake: "?", inaccuracy: "?!" };
+
 function Timeline({
   values,
   ply,
+  errors,
+  assessments,
   seek,
 }: {
   values: ReturnType<typeof evaluations>;
   ply: number;
+  errors: number[];
+  assessments: ReadonlyMap<number, ReturnType<typeof classification>>;
   seek: (ply: number) => void;
 }) {
-  const width = 640;
+  const width = 620;
+  const height = 60;
+  const inset = 9;
+  const span = width - 2 * inset;
   const x = (index: number) =>
-    32 + ((width - 48) * index) / Math.max(1, values.length - 1);
-  const y = (cp: number) => 84 - Math.max(-1000, Math.min(1000, cp)) * 0.06;
+    inset + (span * index) / Math.max(1, values.length - 1);
+  const y = (cp: number) =>
+    height / 2 - Math.max(-1000, Math.min(1000, cp)) * 0.027;
   return (
-    <Card className="viewer-graph">
-      <div className="analysis-row">
-        <h2>Evaluation timeline</h2>
-        <small>White-centric · ±10 pawns</small>
+    <section className="viewer-graph">
+      <div className="viewer-row viewer-graph-label">
+        <h2>
+          Evaluation <span>· White perspective · ±10</span>
+        </h2>
+        <output className="viewer-value">{values[ply]?.label ?? "—"}</output>
       </div>
       {!values.some(Boolean) ? (
-        <p>Evaluation unavailable.</p>
+        <div className="viewer-graph-empty">Evaluation not available</div>
       ) : (
-        <>
-          <svg
-            viewBox={`0 0 ${width} 170`}
-            role="img"
-            aria-label="White-centric evaluation timeline"
-            onClick={(event) => {
-              const rect = event.currentTarget.getBoundingClientRect();
-              const offset = ((event.clientX - rect.left) * width) / rect.width;
-              seek(
-                Math.round(
-                  ((offset - 32) / (width - 48)) * (values.length - 1),
-                ),
-              );
-            }}
-          >
-            {[1000, 0, -1000].map((cp) => (
-              <g key={cp}>
-                <text x="0" y={y(cp) + 4}>
-                  {cp > 0 ? "+" : ""}
-                  {cp / 100}
-                </text>
-                <line
-                  className="viewer-gridline"
-                  x1={32}
-                  x2={width - 16}
-                  y1={y(cp)}
-                  y2={y(cp)}
-                />
-              </g>
-            ))}
-            <text x="0" y="12">
-              M
-            </text>
-            <text x="0" y="161">
-              M
-            </text>
-            <line
-              className="viewer-cursor"
-              x1={x(ply)}
-              x2={x(ply)}
-              y1="4"
-              y2="166"
-            />
-            {values.map((value, index) => {
-              if (!value) return null;
-              const previous = values[index - 1];
-              return (
-                <g key={index}>
-                  <title>{`Ply ${index}: ${value.label}`}</title>
-                  {value.kind === "cp" ? (
-                    <>
-                      {previous?.kind === "cp" && (
-                        <line
-                          className="viewer-score"
-                          x1={x(index - 1)}
-                          y1={y(previous.cp)}
-                          x2={x(index)}
-                          y2={y(value.cp)}
-                        />
-                      )}
-                      <circle
-                        className="viewer-point"
-                        cx={x(index)}
-                        cy={y(value.cp)}
-                        r={index === ply ? 5 : 3}
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          preserveAspectRatio="none"
+          role="img"
+          aria-label="White-centric evaluation timeline"
+          onClick={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            const offset = ((event.clientX - rect.left) * width) / rect.width;
+            seek(Math.round(((offset - inset) / span) * (values.length - 1)));
+          }}
+        >
+          <line
+            className="viewer-gridline"
+            x1={inset}
+            x2={width - inset}
+            y1={y(0)}
+            y2={y(0)}
+          />
+          {values.map((value, index) => {
+            if (!value) return null;
+            const previous = values[index - 1];
+            const assessment = assessments.get(index);
+            const error = errors.includes(index);
+            return (
+              <g key={index}>
+                <title>{`Ply ${index}: ${value.label}`}</title>
+                {value.kind === "cp" ? (
+                  <>
+                    {previous?.kind === "cp" && (
+                      <line
+                        className="viewer-score"
+                        x1={x(index - 1)}
+                        y1={y(previous.cp)}
+                        x2={x(index)}
+                        y2={y(value.cp)}
                       />
-                    </>
-                  ) : (
-                    <text
-                      textAnchor="middle"
-                      x={x(index)}
-                      y={
-                        value.outcome === "white"
-                          ? 16
-                          : value.outcome === "black"
-                            ? 163
-                            : 84
+                    )}
+                    <circle
+                      className="viewer-point viewer-classification"
+                      data-kind={error ? assessment?.kind : undefined}
+                      data-suspected={
+                        (error && assessment?.suspected) || undefined
                       }
-                    >
-                      {value.kind === "mate"
-                        ? "M"
-                        : value.outcome === "draw"
-                          ? "½"
-                          : "■"}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
-          </svg>
-          <small>M = mate · ■ = terminal win · ½ = terminal draw</small>
-        </>
+                      cx={x(index)}
+                      cy={y(value.cp)}
+                      r={error ? 3 : 1.4}
+                    />
+                  </>
+                ) : (
+                  <text
+                    textAnchor="middle"
+                    x={x(index)}
+                    y={
+                      value.outcome === "white"
+                        ? 9
+                        : value.outcome === "black"
+                          ? 58
+                          : 34
+                    }
+                  >
+                    {value.kind === "mate"
+                      ? "M"
+                      : value.outcome === "draw"
+                        ? "½"
+                        : "■"}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+          <line
+            className="viewer-cursor"
+            x1={x(ply)}
+            x2={x(ply)}
+            y1="1"
+            y2={height - 1}
+          />
+        </svg>
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -366,6 +372,8 @@ export function GameViewer({
   const playing = play && visible && validPly && ply < length && !!positions;
   const [reviewTab, setReviewTab] = useState<"review" | "moves">("review");
   const tabsId = useId();
+  const [filter, setFilter] = useState<(typeof errorSeverities)[number]>();
+  const errorList = useRef<HTMLDivElement>(null);
   const currentMove = useRef<HTMLButtonElement>(null);
   const moveList = useRef<HTMLDivElement>(null);
   const position = validPly ? positions?.[ply] : undefined;
@@ -384,14 +392,27 @@ export function GameViewer({
     );
   const classified = ownMoves.filter((index) => assessments.get(index));
   const errors = classified.filter((index) => assessments.get(index)?.severity);
-  const suspected = errors.filter(
-    (index) => assessments.get(index)?.suspected,
-  ).length;
   const previousError = errors.filter((index) => index < ply).at(-1);
   const nextError = errors.find((index) => index > ply);
   const selectedMove = moveEvidence.get(ply);
-  const lastMove = detail?.moves[ply - 1];
-  const inspection = inspectMove(activeEvidence, selectedMove, lastMove?.uci);
+  const observations = new Map(
+    activeEvidence?.positions.map((entry) => [entry.id, entry]),
+  );
+  function inspect(index: number) {
+    return inspectMove(
+      observations,
+      activeEvidence?.principal_variations,
+      moveEvidence.get(index),
+    );
+  }
+  function moveText(index: number) {
+    const before = positions?.[index - 1];
+    const move = detail?.moves[index - 1];
+    return before && move
+      ? `${before.fullmove}${before.turn === "white" ? "." : "…"} ${move.san}`
+      : undefined;
+  }
+  const inspection = inspect(ply);
   const selectionKey = `${selected?.id}/${ply}/${inspection.best?.uci}`;
   const preview = !!inspection.best && previewKey === selectionKey;
   const boardPly = preview ? ply - 1 : ply;
@@ -408,6 +429,11 @@ export function GameViewer({
       selected.coverage.eligibility !== "eligible" ||
       !selected.coverage.comparable ||
       classified.length < ownMoves.length);
+  const runStatus = viewerRunStatus(selected, partial);
+  const reviewStatus =
+    runError || loadError ? "Unavailable" : !runs ? "Loading" : runStatus;
+  const showSummary =
+    selected?.status === "completed" && hasEvidence && !runError;
   const flipped = (detail?.user_color === "black") !== flip;
   const moveRows = new Map<number, Partial<Record<Color, number>>>();
   for (const [index, before] of (positions ?? []).slice(0, length).entries()) {
@@ -482,8 +508,11 @@ export function GameViewer({
   }, [href, length, playing, ply, requestedRun, update]);
 
   useEffect(() => {
-    const list = moveList.current;
-    const move = currentMove.current;
+    const list = reviewTab === "moves" ? moveList.current : errorList.current;
+    const move =
+      reviewTab === "moves"
+        ? currentMove.current
+        : list?.querySelector('[aria-current="step"]');
     if (!list) return;
     if (ply === 0) list.scrollTop = 0;
     if (!move) return;
@@ -492,36 +521,90 @@ export function GameViewer({
     if (row.top < viewport.top || row.bottom > viewport.bottom)
       list.scrollTop +=
         row.top - viewport.top - (list.clientHeight - row.height) / 2;
-  }, [ply, positions, reviewTab]);
+  }, [ply, positions, reviewTab, filter]);
 
   return (
     <section className="game-viewer">
-      <a href={backHref} onClick={goBack}>
-        ← {backHref === "/analysis" ? "Analysis overview" : "Game library"}
-      </a>
+      <nav className="viewer-breadcrumb" aria-label="Game review location">
+        <a
+          href="/analysis"
+          onClick={backHref === "/analysis" ? goBack : undefined}
+          aria-label="Analysis overview"
+        >
+          Analysis
+        </a>
+        <span aria-hidden="true">›</span>
+        <a
+          href="/analysis/games"
+          onClick={backHref === "/analysis/games" ? goBack : undefined}
+          aria-label="Game library"
+        >
+          Games
+        </a>
+        <span aria-hidden="true">›</span>
+        <strong aria-current="page">Game review</strong>
+      </nav>
       <header className="viewer-header">
-        <h1 ref={headingRef} tabIndex={-1}>
-          {detail ? players(detail) : "Game viewer"}
-        </h1>
+        <div>
+          <h1 ref={headingRef} tabIndex={-1}>
+            {detail ? players(detail) : "Game viewer"}
+          </h1>
+          {detail && (
+            <p>
+              {[
+                providerName[detail.primary_source.provider],
+                detail.played_on,
+                [detail.time_class, detail.time_control]
+                  .filter(Boolean)
+                  .join(" "),
+                detail.time_control === null && detail.initial_clock_ms !== null
+                  ? `Initial time ${clock(detail.initial_clock_ms)}`
+                  : null,
+                detail.user_color === "white" ? "Played White" : "Played Black",
+                detail.result,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
+        </div>
         {detail && (
-          <p>
-            {[
-              providerName[detail.primary_source.provider],
-              detail.primary_source.pgn_filename,
-              detail.played_on,
-              detail.time_class,
-              detail.time_control,
-              detail.time_control === null && detail.initial_clock_ms !== null
-                ? `Initial time ${clock(detail.initial_clock_ms)}`
-                : null,
-              detail.rated === null ? null : detail.rated ? "Rated" : "Casual",
-              detail.user_color === "white" ? "Played White" : "Played Black",
-              detail.result,
-              detail.termination,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+          <div className="viewer-run">
+            <select
+              aria-label="Analysis run"
+              disabled={runs?.length === 0 && !runError}
+              value={requestedRun ?? ""}
+              onChange={(event) => {
+                setPlay(false);
+                setFilter(undefined);
+                setPreviewKey(undefined);
+                update(href(validPly ? ply : 0, event.target.value || null));
+              }}
+            >
+              <option value="">
+                {runs?.some(
+                  (run) =>
+                    viewerRunStatus(run) === "Complete" &&
+                    run.coverage.eligibility === "eligible" &&
+                    run.coverage.comparable,
+                )
+                  ? "Latest eligible analysis"
+                  : runs?.length
+                    ? "Automatic selection"
+                    : runs
+                      ? "Not analyzed"
+                      : "Loading runs…"}
+              </option>
+              {runError && requestedRun !== null && !selected && (
+                <option value={requestedRun}>Invalid run</option>
+              )}
+              {runs?.map((run) => (
+                <option value={run.id} key={run.id}>
+                  {runLabel(run)}
+                </option>
+              ))}
+            </select>
+          </div>
         )}
       </header>
       {!validGame && <p role="alert">Invalid game reference.</p>}
@@ -558,50 +641,21 @@ export function GameViewer({
       {data.evidenceError && !runError && (
         <p role="alert">
           {data.evidenceError}{" "}
-          <Button onClick={data.retryEvidence}>Retry evidence request</Button>
+          <Button onClick={data.retryEvidence}>Retry analysis request</Button>
         </p>
       )}
       {detail && (
         <>
-          <div className="viewer-run">
-            <label htmlFor="viewer-run">Analysis run</label>
-            <select
-              id="viewer-run"
-              value={requestedRun ?? ""}
-              onChange={(event) => {
-                setPlay(false);
-                setPreviewKey(undefined);
-                update(href(validPly ? ply : 0, event.target.value || null));
-              }}
-            >
-              <option value="">
-                {runs?.length
-                  ? "Automatic selection"
-                  : runs
-                    ? "Imported only"
-                    : "Loading runs…"}
-              </option>
-              {runError && requestedRun !== null && !selected && (
-                <option value={requestedRun}>Invalid run</option>
-              )}
-              {runs?.map((run) => (
-                <option value={run.id} key={run.id}>
-                  {runLabel(run)}
-                </option>
-              ))}
-            </select>
-            {!runError && selected && <small>{runLabel(selected)}</small>}
-          </div>
           {position && boardPosition && positions ? (
             <div className="viewer-grid">
-              <div className="viewer-replay">
-                <Card className="viewer-board-panel">
-                  <PlayerClock
-                    game={detail}
-                    positions={positions}
-                    color={flipped ? "white" : "black"}
-                    ply={boardPly}
-                  />
+              <Card className="viewer-replay">
+                <PlayerClock
+                  game={detail}
+                  positions={positions}
+                  color={flipped ? "white" : "black"}
+                  ply={boardPly}
+                />
+                <div className="viewer-board-slot">
                   <Board
                     position={boardPosition}
                     flipped={flipped}
@@ -609,13 +663,15 @@ export function GameViewer({
                     arrow={preview ? inspection.best?.uci : undefined}
                     ply={boardPly}
                   />
-                  <PlayerClock
-                    game={detail}
-                    positions={positions}
-                    color={flipped ? "black" : "white"}
-                    ply={boardPly}
-                  />
-                  <div className="analysis-actions viewer-controls">
+                </div>
+                <PlayerClock
+                  game={detail}
+                  positions={positions}
+                  color={flipped ? "black" : "white"}
+                  ply={boardPly}
+                />
+                <div className="viewer-controls">
+                  <div className="viewer-transport">
                     <Button
                       aria-label="First position"
                       disabled={ply === 0}
@@ -662,38 +718,39 @@ export function GameViewer({
                       ↻
                     </Button>
                   </div>
-                  <p>
-                    {preview
-                      ? "Preview · position before the played move"
-                      : `Position ${ply} / ${length}`}
-                    {boardPosition.mate
-                      ? " · Checkmate"
-                      : boardPosition.check_square
-                        ? " · Check"
-                        : ""}
-                    {!preview && lastMove?.elapsed_ms != null
-                      ? ` · Move time ${clock(lastMove.elapsed_ms)}`
-                      : ""}
-                  </p>
-                  <div className="analysis-actions">
+                  <span
+                    className="viewer-position"
+                    data-preview={preview || undefined}
+                  >
+                    {preview ? "Best move preview" : `${ply} / ${length}`}
+                  </span>
+                  <div className="viewer-error-nav">
                     <Button
+                      aria-label="Previous error"
                       disabled={previousError === undefined}
                       onClick={() =>
                         previousError !== undefined && seek(previousError)
                       }
                     >
-                      Previous error
+                      ‹ Error
                     </Button>
                     <Button
+                      aria-label="Next error"
                       disabled={nextError === undefined}
                       onClick={() => nextError !== undefined && seek(nextError)}
                     >
-                      Next error
+                      Error ›
                     </Button>
                   </div>
-                </Card>
-                <Timeline values={values} ply={ply} seek={seek} />
-              </div>
+                </div>
+                <Timeline
+                  values={values}
+                  ply={ply}
+                  errors={errors}
+                  assessments={assessments}
+                  seek={seek}
+                />
+              </Card>
               <Card className="viewer-review-panel">
                 <div
                   className="viewer-tabs"
@@ -727,6 +784,15 @@ export function GameViewer({
                       {tab === "review" ? "Review" : "Moves"}
                     </Button>
                   ))}
+                  <span
+                    className="viewer-status"
+                    role="status"
+                    data-status={reviewStatus}
+                  >
+                    {loadingEvidence && selected?.status === "completed"
+                      ? "Loading"
+                      : reviewStatus}
+                  </span>
                 </div>
                 <div
                   role="tabpanel"
@@ -735,89 +801,167 @@ export function GameViewer({
                   hidden={reviewTab !== "review"}
                   tabIndex={0}
                 >
-                  <section className="viewer-errors">
-                    <h2>Your errors</h2>
-                    {loadingEvidence ? (
-                      <p role="status">Loading evidence…</p>
-                    ) : !hasEvidence ? (
-                      <p>Analysis unavailable.</p>
-                    ) : (
-                      <>
-                        <p>
-                          {errors.length - suspected} confirmed · {suspected}{" "}
-                          suspected
-                        </p>
-                        <small>
-                          {partial &&
-                            "Partial evidence. Some errors may be missing. "}
-                          {classified.length} of {ownMoves.length} of your moves
-                          have a saved classification. Counts reflect saved
-                          evidence. Suspected errors await confirmation or
-                          remain unresolved.
+                  {showSummary ? (
+                    <>
+                      <div className="viewer-row viewer-summary">
+                        <h2>Your errors</h2>
+                        <small
+                          title={
+                            partial
+                              ? "Some errors may be missing from the saved evidence."
+                              : undefined
+                          }
+                        >
+                          {partial && "Partial · "}
+                          {classified.length} / {ownMoves.length} classified
                         </small>
-                        {errors.length === 0 && (
-                          <p>
-                            No errors identified in the available
-                            classifications.
-                          </p>
+                      </div>
+                      <div
+                        className="viewer-tiles"
+                        aria-label="Filter by severity"
+                      >
+                        {errorSeverities.map((severity) => {
+                          const group = errors.filter(
+                            (index) =>
+                              assessments.get(index)?.severity === severity,
+                          );
+                          const suspected = group.filter(
+                            (index) => assessments.get(index)?.suspected,
+                          ).length;
+                          return (
+                            <Button
+                              key={severity}
+                              className="viewer-tile"
+                              aria-pressed={filter === severity}
+                              onClick={() =>
+                                setFilter(
+                                  filter === severity ? undefined : severity,
+                                )
+                              }
+                            >
+                              <strong
+                                className="viewer-classification"
+                                data-kind={severity}
+                              >
+                                {group.length - suspected}
+                              </strong>
+                              <span>{severityLabels[severity]}</span>
+                              <small>
+                                {suspected
+                                  ? `+ ${suspected} suspected`
+                                  : "Confirmed"}
+                              </small>
+                            </Button>
+                          );
+                        })}
+                      </div>
+                      <div className="viewer-row viewer-list-heading">
+                        <h3>Review mistakes</h3>
+                        {filter ? (
+                          <Button onClick={() => setFilter(undefined)}>
+                            Show all
+                          </Button>
+                        ) : (
+                          <small>Best engine move</small>
                         )}
-                        <div className="viewer-error-groups">
-                          {errorSeverities.map((severity) => {
-                            const group = errors.filter(
-                              (index) =>
-                                assessments.get(index)?.severity === severity,
-                            );
-                            if (!group.length) return null;
-                            return (
-                              <div key={severity}>
-                                <h3
-                                  className="viewer-classification"
-                                  data-kind={severity}
-                                >
-                                  {severity[0].toUpperCase() +
-                                    severity.slice(1)}
-                                </h3>
-                                <ul>
+                      </div>
+                      <div className="viewer-error-groups" ref={errorList}>
+                        {errors.some(
+                          (index) =>
+                            !filter ||
+                            assessments.get(index)?.severity === filter,
+                        ) ? (
+                          errorSeverities
+                            .filter(
+                              (severity) => !filter || severity === filter,
+                            )
+                            .map((severity) => {
+                              const group = errors.filter(
+                                (index) =>
+                                  assessments.get(index)?.severity === severity,
+                              );
+                              if (!group.length) return null;
+                              return (
+                                <section key={severity}>
+                                  <h3>{severityLabels[severity]}</h3>
                                   {group.map((index) => {
-                                    const before = positions[index - 1];
                                     const assessment = assessments.get(index);
+                                    const best = inspect(index).best?.san;
                                     return (
-                                      <li key={index}>
-                                        <Button
-                                          aria-current={
-                                            index === ply ? "step" : undefined
-                                          }
-                                          data-suspected={
-                                            assessment?.suspected || undefined
-                                          }
-                                          onClick={() => seek(index)}
-                                        >
-                                          {before.fullmove}
-                                          {before.turn === "white"
-                                            ? "."
-                                            : "…"}{" "}
-                                          {detail.moves[index - 1].san}
-                                          <span
+                                      <Button
+                                        key={index}
+                                        className="viewer-error-row"
+                                        aria-label={`${moveText(index)}, ${assessment?.label}`}
+                                        aria-current={
+                                          index === ply ? "step" : undefined
+                                        }
+                                        data-suspected={
+                                          assessment?.suspected || undefined
+                                        }
+                                        onClick={() => seek(index)}
+                                      >
+                                        <span>
+                                          {moveText(index)}{" "}
+                                          <small
                                             className="viewer-classification"
                                             data-kind={severity}
                                             data-suspected={
                                               assessment?.suspected || undefined
                                             }
+                                            aria-hidden="true"
                                           >
-                                            , {assessment?.label}
-                                          </span>
-                                        </Button>
-                                      </li>
+                                            {severityMarks[severity]}
+                                          </small>
+                                        </span>
+                                        <small
+                                          className="viewer-classification"
+                                          data-kind={severity}
+                                          data-suspected={
+                                            assessment?.suspected || undefined
+                                          }
+                                        >
+                                          {assessment?.label}
+                                        </small>
+                                        <small className="viewer-best">
+                                          {best ?? "—"}
+                                        </small>
+                                      </Button>
                                     );
                                   })}
-                                </ul>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </>
-                    )}
-                  </section>
+                                </section>
+                              );
+                            })
+                        ) : (
+                          <p className="viewer-empty">
+                            {filter
+                              ? "No errors of this severity."
+                              : partial
+                                ? "No errors in classified moves."
+                                : "No errors identified."}
+                          </p>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <ViewerAnalysisState
+                      key={selected?.id}
+                      gameId={detail.id}
+                      runId={selected?.id}
+                      status={
+                        loadingEvidence && selected?.status === "completed"
+                          ? "Loading"
+                          : reviewStatus
+                      }
+                      visible={visible}
+                      onChange={(runId) => {
+                        data.refreshAfterCommand();
+                        setPlay(false);
+                        setPreviewKey(undefined);
+                        setFilter(undefined);
+                        if (runId !== selected?.id) update(href(ply, runId));
+                      }}
+                    />
+                  )}
                 </div>
                 <div
                   role="tabpanel"
@@ -826,11 +970,10 @@ export function GameViewer({
                   hidden={reviewTab !== "moves"}
                   tabIndex={0}
                 >
-                  {(detail.opening || detail.eco) && (
-                    <small>
-                      {[detail.eco, detail.opening].filter(Boolean).join(" · ")}
-                    </small>
-                  )}
+                  <div className="viewer-row viewer-summary">
+                    <h2>All moves</h2>
+                    <small>{length} half-moves</small>
+                  </div>
                   <div
                     className="viewer-moves"
                     ref={moveList}
@@ -879,32 +1022,24 @@ export function GameViewer({
                     ))}
                   </div>
                 </div>
-                <MoveInspector
-                  evidence={activeEvidence}
-                  move={selectedMove}
-                  played={lastMove?.san}
-                  inspection={inspection}
-                  current={
-                    values[ply]?.label ??
-                    (loadingEvidence ? "Loading evidence…" : "Unavailable")
-                  }
-                  preview={preview}
-                  togglePreview={() => {
-                    setPlay(false);
-                    setPreviewKey(preview ? undefined : selectionKey);
-                  }}
-                />
+                {hasEvidence && (showSummary || reviewTab === "moves") && (
+                  <MoveInspector
+                    move={selectedMove}
+                    played={moveText(ply)}
+                    inspection={inspection}
+                    current={values[ply]?.label}
+                    preview={preview}
+                    togglePreview={() => {
+                      setPlay(false);
+                      setPreviewKey(preview ? undefined : selectionKey);
+                    }}
+                  />
+                )}
               </Card>
             </div>
           ) : (
             !positions &&
             !data.gameError && <p role="status">Loading replay…</p>
-          )}
-          {detail.notes && (
-            <Card>
-              <h2>Game notes</h2>
-              <p>{detail.notes}</p>
-            </Card>
           )}
         </>
       )}

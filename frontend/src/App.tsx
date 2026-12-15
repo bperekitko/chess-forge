@@ -151,7 +151,7 @@ export function App() {
         )}
         {saved && (
           <>
-            {route?.key === "analysis" && (
+            {route?.key === "analysis" && !viewer && (
               <nav className="analysis-navigation" aria-label="Analysis">
                 <NavigationItem
                   href="/analysis"
