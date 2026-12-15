@@ -12,3 +12,7 @@ select = ["E", "F", "I", "UP", "B"]
 python_version = "3.12"
 strict = true
 files = ["backend", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["tools.diagnostics.performance_evidence", "tools.diagnostics.performance_metrics"]
+follow_imports = "skip"

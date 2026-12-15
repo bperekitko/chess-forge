@@ -69,7 +69,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.2 | Engine Foundation | Fully accepted, including manual acceptance after Quality #58. |
 | 09.3 | Analysis Pipeline | Accepted, including 09.3.7. |
 | 09.4 | Game Explorer | Fully accepted, including 09.4.6 and successful [Quality #88](https://github.com/bperekitko/chess-forge/actions/runs/49606457572). |
-| 09.5 | Performance & Time Analytics | 09.5.1.1 specification documented. Empirical validation and downstream work await separate authorization. |
+| 09.5 | Performance & Time Analytics | 09.5.1.1 accepted and 09.5.1.2 evaluated with limited evidence. Methodology acceptance and downstream work await separate authorization. |
 | 09.6 | Weakness Detection | Awaiting implementation authorization. |
 | 09.7 | Training Position Extraction | Awaiting implementation authorization. |
 | 09.8 | Diagnostic Reports | Awaiting implementation authorization. |
@@ -133,8 +133,8 @@ The basic library, streaks, and structured plan import are part of the released 
 | Stage | Scope | Status |
 | --- | --- | --- |
 | 09.5.1 | Metric Methodology | Specification, empirical validation and user acceptance below. |
-| 09.5.1.1 | Performance Metric Specification | Documented in the [Performance Metric Specification](PERFORMANCE_SPECIFICATION.md). Candidate methods are **Proposed**. |
-| 09.5.1.2 | Empirical Validation | Awaiting authorization. See the [validation protocol](PERFORMANCE_SPECIFICATION.md#empirical-validation-protocol--proposed-for-09512). |
+| 09.5.1.1 | Performance Metric Specification | **Approved** at `06eb5ac` after [Quality #89](https://github.com/bperekitko/chess-forge/actions/runs/49628720914). Candidate methods in the [specification](PERFORMANCE_SPECIFICATION.md) remain **Proposed**. |
+| 09.5.1.2 | Empirical Validation | Executed on stored evidence and disposable fixtures. See the [validation report](PERFORMANCE_VALIDATION_REPORT.md) for results, evidence gaps and **Proposed** definitions. |
 | 09.5.1.3 | Methodology Acceptance | **TBD** pending validation and user approval of the [open decisions](PERFORMANCE_SPECIFICATION.md#methodology-acceptance). |
 | 09.5.2 | Performance Analytics | Awaiting methodology acceptance and implementation authorization. |
 | 09.5.3 | Phase Analytics | Awaiting methodology acceptance and implementation authorization. |

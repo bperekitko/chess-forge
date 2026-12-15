@@ -491,4 +491,12 @@ Replay uses the existing python-chess history reconstruction on the local backen
 
 **Approved** — Performance is a player-development dashboard. Primary metrics explain the measure, current result, comparable trend, interpretation, training relevance and supporting evidence. Use deterministic factual interpretations, concise uncertainty and secondary methodology. Specific weakness diagnoses and personalized recommendations belong to later stages. The dashboard has no composite accuracy or skill score.
 
-**Proposed** — The [Performance Metric Specification](PERFORMANCE_SPECIFICATION.md) defines candidate formulas, thresholds, evidence rules and validation. **TBD** decisions require user approval after validation. Authorization for 09.5.1.1 covers documentation only.
+**Proposed** — The [Performance Metric Specification](PERFORMANCE_SPECIFICATION.md) defines candidate formulas, thresholds, evidence rules and validation. **TBD** decisions require user approval after validation.
+
+**Approved** — The user accepted Stage 09.5.1.1 at `06eb5ac085a4dddb3bf5633ed70efeab40e02ae6` after successful [Quality #89](https://github.com/bperekitko/chess-forge/actions/runs/49628720914). Acceptance covers delivery of the specification.
+
+### Stage 09.5.1.2 — Empirical Validation
+
+**Proposed** — The [validation report](PERFORMANCE_VALIDATION_REPORT.md) retains compatible latest-run selection, move-weighted loss with game-weighted sensitivity, and opportunity-conditional denominators with missing-outcome bounds as candidates. Treat observed recovery separately from corroborated defensive choices. Keep grouped endgame material descriptive and time metrics gated on provider evidence.
+
+**TBD** — Stage 09.5.1.3 requires explicit user approval of methodology, thresholds and support rules. Sparse development coverage, targeted verification and the absence of validated clock conventions limit the current evidence. Additional engine analysis requires separate approval.
