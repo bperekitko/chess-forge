@@ -106,6 +106,8 @@ Eligible depth-22 MultiPV 3 was available on 15 development positions from four 
 
 ## Clock evidence and disposable fixtures
 
+For the subsequent provider-specific audit of archived clock debits, see [Chess.com clock validation](CLOCK_VALIDATION_REPORT.md). The findings below describe the original validation gate.
+
 The snapshot had 14,649 canonical move clocks and 14,639 PGN clock tags. All 7,327 player decisions had an unvalidated clock convention: 7,232 Chess.com, 58 non-Swiss Lichess and 37 PGN. The Lichess entries had provider arrays and control metadata, with no Swiss provenance. Raw clocks or successful parsing alone cannot establish when play started, credit at final move, corrections or lag. Joint clock/quality and clock/MultiPV support were zero for all threshold variants. Mean time, phase share, time-pressure effects, adjusted comparisons and empirical clock sensitivity are unavailable. OTB, staged controls, delay systems, and provider-specific clock semantics remain unvalidated.
 
 | Disposable check | Independently calculated expectation and observed result |

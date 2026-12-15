@@ -500,3 +500,9 @@ Replay uses the existing python-chess history reconstruction on the local backen
 **Proposed** — The [validation report](PERFORMANCE_VALIDATION_REPORT.md) retains compatible latest-run selection, move-weighted loss with game-weighted sensitivity, and opportunity-conditional denominators with missing-outcome bounds as candidates. Treat observed recovery separately from corroborated defensive choices. Keep grouped endgame material descriptive and time metrics gated on provider evidence.
 
 **TBD** — Stage 09.5.1.3 requires explicit user approval of methodology, thresholds and support rules. Sparse development coverage, targeted verification and the absence of validated clock conventions limit the current evidence. Additional engine analysis requires separate approval.
+
+### Stage 09.5.1.2b — Chess.com Clock Validation
+
+**Proposed** — Use recorded clock debit for a conservative subset of matched Chess.com zero-increment PGN clock pairs. The [Clock Validation Report](CLOCK_VALIDATION_REPORT.md) records exclusion rules, coverage and unresolved export semantics. Keep increment controls separate.
+
+**TBD** — Confirm archive quantization, earned credit at game boundaries and correction provenance through controlled live-game validation. Clock methodology acceptance and production implementation require separate authorization.

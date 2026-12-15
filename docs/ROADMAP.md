@@ -135,6 +135,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.5.1 | Metric Methodology | Specification, empirical validation and user acceptance below. |
 | 09.5.1.1 | Performance Metric Specification | **Approved** at `06eb5ac` after [Quality #89](https://github.com/bperekitko/chess-forge/actions/runs/49628720914). Candidate methods in the [specification](PERFORMANCE_SPECIFICATION.md) remain **Proposed**. |
 | 09.5.1.2 | Empirical Validation | Executed on stored evidence and disposable fixtures. See the [validation report](PERFORMANCE_VALIDATION_REPORT.md) for results, evidence gaps and **Proposed** definitions. |
+| 09.5.1.2b | Chess.com Clock Validation | Archived-clock audit documented in the [Clock Validation Report](CLOCK_VALIDATION_REPORT.md). Eligibility and live-game validation remain **Proposed** and **TBD**, respectively. |
 | 09.5.1.3 | Methodology Acceptance | **TBD** pending validation and user approval of the [open decisions](PERFORMANCE_SPECIFICATION.md#methodology-acceptance). |
 | 09.5.2 | Performance Analytics | Awaiting methodology acceptance and implementation authorization. |
 | 09.5.3 | Phase Analytics | Awaiting methodology acceptance and implementation authorization. |
