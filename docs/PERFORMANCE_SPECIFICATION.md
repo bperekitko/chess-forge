@@ -94,7 +94,7 @@ Every value links to the filtered sample and its numerator and denominator contr
 
 ## Methodology acceptance
 
-The following decisions remain **TBD** for 09.5.1.3 after validation:
+The [pre-acceptance refresh](PERFORMANCE_REFRESH_REPORT.md#decisions-proposed-for-09513) provides recommendations for each decision. The following decisions remain **TBD** for 09.5.1.3:
 
 - Ratify run and cohort selection, historical window defaults, compatibility bridges, minimum coverage and conditions for interpreting changes in cohort composition.
 - Ratify phase and material strata, major/significant error treatment, concentration cutoff, opportunity thresholds and episode rules, and the scope and wording of the MultiPV proxy.

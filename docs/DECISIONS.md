@@ -509,8 +509,12 @@ Replay uses the existing python-chess history reconstruction on the local backen
 
 ### Stage 09.5.1.2c — Empirical Revalidation
 
-**Approved** — Apply the Chess.com Rapid 10+0 recorded-clock-debit rules in the archived-data revalidation with the original game membership and analytical profile. This authorization covers the experiment.
+**Approved** — Apply the Chess.com Rapid 10+0 recorded-clock-debit rules in the archived-data revalidation with the original game membership and analytical profile. The user accepted the experiment and commit `657152b`.
 
 **Proposed** — The [revalidation report](PERFORMANCE_REVALIDATION_REPORT.md) prioritizes descriptive WDL loss, concentration, opening and middlegame metrics, opportunity-conditional misses and supported 10+0 clock comparisons. Keep rare timing bands, grouped endgame and history effects descriptive with coverage visible.
 
 **TBD** — Accept or revise the proposed methodology and metric scope in 09.5.1.3 before production implementation.
+
+### Pre-acceptance performance validation refresh
+
+**Proposed** — The [refresh report](PERFORMANCE_REFRESH_REPORT.md) records the current coverage, sample stability and recommended 09.5.1.3 decisions. Previously sparse metrics now support several descriptive uses under the existing floors. Historical direction, rare clock bands and provider extensions remain **TBD**.
