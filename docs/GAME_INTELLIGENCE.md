@@ -398,13 +398,13 @@ The pipeline audit exercised import, the persistent worker, analytical integrity
 
 ### 09.5 — Performance & Time Analytics
 
-See the [approved delivery sequence](ROADMAP.md#stage-095-breakdown--approved-sequence) and the [candidate metric definitions and validation protocol](PERFORMANCE_SPECIFICATION.md).
+See the [approved delivery sequence](ROADMAP.md#stage-095-breakdown--approved-sequence) and the [approved metric definitions and validation limits](PERFORMANCE_SPECIFICATION.md).
 
 - **Objective** — Explain competitive performance, move quality and clock use with comparable cohorts and traceable evidence.
 - **Dependencies** — 09.1 metadata and eligibility, 09.3 analysis and clocks, 09.4 evidence navigation, and approved metric definitions and grouping rules.
 - **Proposed deliverables** — Performance views covering centipawn loss, WDL changes, major errors, opening snapshots/errors, middlegame/endgame quality, conversion, defensive recovery, opponent-relative results and trends. Include move, phase and critical-position time, time pressure, rapid/prolonged decisions, time-quality relationships and forfeits. Visualize move-by-move clocks with significant errors marked.
 - **Exclusions** — Mixing incompatible cohorts, treating final game result as move quality, and causal or psychological diagnoses based on clock or evaluation alone.
-- **Proposed acceptance** — Known-game fixtures reproduce the agreed numerators, denominators and moves. Compare compatible time controls and settings, distinguish online and over-the-board games, classify phases using position/material features, and account for increments and relevant position complexity. Missing or unreliable clocks are excluded from affected calculations. Show samples and limitations, with drill-down from trends to supporting games and positions.
+- **Proposed acceptance** — Known-game fixtures reproduce the agreed numerators, denominators and moves. Compare compatible time controls and settings, distinguish online and over-the-board games, classify phases using position/material features, and apply the approved archive clock and position complexity gates. Increment and provider extensions require further validation. Missing or unreliable clocks are excluded from affected calculations. Show samples and limitations, with drill-down from trends to supporting games and positions.
 
 ### 09.6 — Weakness Detection
 
@@ -454,7 +454,7 @@ See the [approved delivery sequence](ROADMAP.md#stage-095-breakdown--approved-se
 | Engine profile depths (09.3) | **Proposed** | Quick 14, Standard 18 and Deep 24 are candidates from the approved design document's proposal. Benchmark reliability and resource use before selecting defaults. The separate diagnostic CLI's settings and thresholds do not establish production defaults. |
 | Analysis and job semantics (09.3) | **TBD** | Critical positions, move classifications, WDL/centipawn handling at decision boundaries, mate transitions, comparable and equivalent analysis settings, engine fingerprints, queue and result versioning, cancellation, resumable checkpoints and retry/reanalysis policies. |
 | Analysis UX (09.2, 09.4–09.8) | **TBD** | Approve navigation placement, board orientation and controls, accessible move and chart alternatives, narrow layouts, focus and status behavior, evidence links, and mockups. Decide where to show engine, sync and report states and how user verification is presented. |
-| Performance and time methods (09.5) | **TBD** | Ratify the [methodology decisions](PERFORMANCE_SPECIFICATION.md#methodology-acceptance) after empirical validation. |
+| Performance and time methods (09.5) | **Approved / TBD** | [Methodology accepted](PERFORMANCE_SPECIFICATION.md#methodology-acceptance). Clock extensions, additional provider/profile tolerances and bridges require validation. |
 | Weakness priority and review (09.6) | **Proposed / TBD** | The 0–100 priority scale is Proposed. Severity, frequency, trend, trainability and confidence formulas, sufficiency thresholds, and how verification, rejection and later reanalysis affect review state are TBD. |
 | Extraction verification and handoff (09.7) | **TBD** | Define acceptable quality and line equivalence, ambiguity rules, human verification for strategic candidates, prioritization, duplicate positions, durable evidence references, and the format of a future handoff to Personal Practice. |
 | Reports and evidence lifecycle (09.8) | **TBD** | Period and cohort defaults, snapshots versus regeneration, stale evidence after exclusions or reanalysis, comparisons, schema/format versions, and which identifiers and PGN details appear in user-shared exports. Four export formats are approved. |

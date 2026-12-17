@@ -128,6 +128,12 @@ Rules:
 
 Preserve the initial import/manual approach and local operation without mandatory AI APIs. Campaign Relevance does not make campaigns mandatory. The advanced automated planning algorithm, factor weights, and release assignments remain **TBD** or **Proposed**.
 
+## Competencies Module — Approved Product Requirement
+
+Provide an interactive competency radar chart that compares the user’s initial assessed level with their current assessed level. Selecting a competency gives access to its assessment history, supporting evidence and training recommendations. Show missing assessments explicitly and preserve the distinction between unassessed and low mastery.
+
+Competency levels are based on separately defined competency assessments. [Performance statistics](PERFORMANCE_SPECIFICATION.md) describe game outcomes, move quality and clock use. They may link to supporting evidence, while any use in competency assessment depends on the separately approved methodology. Assessment rules for baseline and current levels, radar axes and scale, and rules for producing recommendations remain **TBD**.
+
 ## Skill Tree UI — Approved
 
 Within the existing **Skills** navigation entry, provide three views.

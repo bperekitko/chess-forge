@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-The audit compared Chess.com monthly-archive PGNs with canonical move records in a disposable SQLite snapshot. The match was exact for all 14,461 plies in 207 imported games from one profile. Under the conservative **Proposed** rules below, 6,699 of 7,205 local-player decisions at 10+0 passed retrospective eligibility. One 15+10 game supplied 26 local-player increment candidates. The experiment measures **recorded clock debit**. Production eligibility and live validation remain **TBD**.
+The audit compared Chess.com monthly-archive PGNs with canonical move records in a disposable SQLite snapshot. The match was exact for all 14,461 plies in 207 imported games from one profile. Under the conservative **Proposed** rules below, 6,699 of 7,205 local-player decisions at 10+0 passed retrospective eligibility. One 15+10 game supplied 26 local-player increment candidates. The experiment measures **recorded clock debit**. The archive 10+0 eligibility gate was subsequently **Approved** in [09.5.1.3](PERFORMANCE_SPECIFICATION.md#archived-chesscom-rapid-100--approved). Live validation remains **TBD**.
 
 The analysis queue continued independently. The snapshot copied committed database state through SQLite's backup API using a read-only source connection. The audit queried game, source and move tables in the copy. No new engine searches, live database writes or production clock logic were needed.
 

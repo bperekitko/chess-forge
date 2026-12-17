@@ -499,13 +499,13 @@ Replay uses the existing python-chess history reconstruction on the local backen
 
 **Proposed** — The [validation report](PERFORMANCE_VALIDATION_REPORT.md) retains compatible latest-run selection, move-weighted loss with game-weighted sensitivity, and opportunity-conditional denominators with missing-outcome bounds as candidates. Treat observed recovery separately from corroborated defensive choices. Keep grouped endgame material descriptive and time metrics gated on provider evidence.
 
-**TBD** — Stage 09.5.1.3 requires explicit user approval of methodology, thresholds and support rules. Sparse development coverage, targeted verification and the absence of validated clock conventions limit the current evidence. Additional engine analysis requires separate approval.
+The methodology, thresholds and support rules were subsequently approved in 09.5.1.3. Sparse development coverage, targeted verification and the absence of validated clock conventions limit the current evidence. Additional engine analysis requires separate approval.
 
 ### Stage 09.5.1.2b — Chess.com Clock Validation
 
 **Proposed** — Use recorded clock debit for a conservative subset of matched Chess.com zero-increment PGN clock pairs. The [Clock Validation Report](CLOCK_VALIDATION_REPORT.md) records exclusion rules, coverage and unresolved export semantics. Keep increment controls separate.
 
-**TBD** — Confirm archive quantization, earned credit at game boundaries and correction provenance through controlled live-game validation. Clock methodology acceptance and production implementation require separate authorization.
+**TBD** — Confirm archive quantization, earned credit at game boundaries and correction provenance through controlled live-game validation. The 10+0 archive gate was subsequently approved in 09.5.1.3. Production implementation requires separate authorization.
 
 ### Stage 09.5.1.2c — Empirical Revalidation
 
@@ -513,8 +513,16 @@ Replay uses the existing python-chess history reconstruction on the local backen
 
 **Proposed** — The [revalidation report](PERFORMANCE_REVALIDATION_REPORT.md) prioritizes descriptive WDL loss, concentration, opening and middlegame metrics, opportunity-conditional misses and supported 10+0 clock comparisons. Keep rare timing bands, grouped endgame and history effects descriptive with coverage visible.
 
-**TBD** — Accept or revise the proposed methodology and metric scope in 09.5.1.3 before production implementation.
+See 09.5.1.3 below for the subsequent methodology decision.
 
 ### Pre-acceptance performance validation refresh
 
-**Proposed** — The [refresh report](PERFORMANCE_REFRESH_REPORT.md) records the current coverage, sample stability and recommended 09.5.1.3 decisions. Previously sparse metrics now support several descriptive uses under the existing floors. Historical direction, rare clock bands and provider extensions remain **TBD**.
+The [refresh report](PERFORMANCE_REFRESH_REPORT.md) records the current coverage, sample stability and recommended 09.5.1.3 decisions. Previously sparse metrics now support several descriptive uses under the existing floors. Historical direction in the sampled windows and rare-band quality comparisons remain below support. Provider extensions remain **TBD**.
+
+### Stage 09.5.1.3 — Methodology Acceptance
+
+**Approved** — The user accepted the validation results and all eight [methodology decisions](PERFORMANCE_REFRESH_REPORT.md#decisions-proposed-for-09513). The [metric specification](PERFORMANCE_SPECIFICATION.md) is authoritative for implementation within the approved scope, including the archive 10+0 clock gate, per-metric floors, and descriptive interpretation limits. Stage 09.5.1.3 is closed.
+
+**Approved** — The future [Competencies module](SKILL_TREE.md#competencies-module--approved-product-requirement) requires an interactive radar chart with initial and current competency levels and access to assessment history, evidence and training recommendations. Performance statistics and assessed competency levels remain separate.
+
+**TBD** — Live clock validation, unsupported controls/providers, validation tolerances and profile bridges require further evidence. Competency assessment methodology will be developed separately. Subsequent implementation requires separate authorization.

@@ -2,7 +2,7 @@
 
 ## Status and reproduction
 
-**Approved** — The user accepted 09.5.1.2c and commit `657152b`. This follow-up uses completed stored analysis as of 2026-12-17 09:46 CET. The [frozen protocol](../tools/diagnostics/performance_protocol.json), evidence gates, formulas, sensitivity thresholds, support floors and bootstrap settings were used as published. Methodology acceptance in 09.5.1.3 remains **TBD**.
+**Approved** — The user accepted 09.5.1.2c and commit `657152b`. This follow-up uses completed stored analysis as of 2026-12-17 09:46 CET. The [frozen protocol](../tools/diagnostics/performance_protocol.json), evidence gates, formulas, sensitivity thresholds, support floors and bootstrap settings were used as published. The user subsequently approved these results and all eight methodology decisions in [09.5.1.3](PERFORMANCE_SPECIFICATION.md#methodology-acceptance).
 
 The original private manifest and previous snapshots were unavailable at their documented temporary paths. Membership was reconstructed from current canonical games whose earliest retained source was recorded before 2026-12-15 21:32 CET, the end of the minute recorded for the 09.5.1.2c snapshot. Applying the original whole-day split to these records recovered the published 210 canonical games, 173 development games and 33 holdout games, cutoff 2026-09-10 and player decision counts 6,055 and 1,150. The adjacent prior window still contains 15 games and 601 player decisions. Selecting the first 43 principal-profile completions and, separately, completions through the recorded 09.5.1.2c minute reproduced the published analytic counts, loss, ACPL and concentration in each window. These are aggregate corroborations. Exact equality of historical manifest IDs could not be independently checked. The two later imports, played on December 16 and imported December 17, stay outside both cohorts. Historical windows remain [2026-06-05, 2026-09-10) and [2026-09-10, 2026-12-16).
 
@@ -71,7 +71,7 @@ Loss, preliminary major and concentration vary modestly across the three availab
 
 ## Decisions proposed for 09.5.1.3
 
-All rows are **Proposed** and require explicit acceptance.
+All eight recommendations below are **Approved** in 09.5.1.3. This table preserves the original proposals and the validation limits they specify.
 
 | Decision | Recommendation |
 | --- | --- |

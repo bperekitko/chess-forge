@@ -58,6 +58,8 @@ The release order and names are **Approved**. [MVP](MVP.md) defines v0.1.0, and 
 | v0.5.0 | Skill Mastery | Skill Tree, competency tests, and mastery verification. | Release order **Approved**. Detailed scope and acceptance criteria **TBD**. |
 | v1.0.0 | Adaptive Training | Automated personalization and module integration. | Release order **Approved**. Detailed scope and acceptance criteria **TBD**. |
 
+The future [Competencies module](SKILL_TREE.md#competencies-module--approved-product-requirement) has an **Approved** interactive radar requirement with initial/current comparison and access to history, evidence and training recommendations. Its assessment methodology and detailed delivery scope remain **TBD**.
+
 The basic library, streaks, and structured plan import are part of the released Training Foundation. The extended library remains future work with delivery **TBD**.
 
 ## Stage 09 Implementation Breakdown — Approved Sequence
@@ -69,7 +71,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.2 | Engine Foundation | Fully accepted, including manual acceptance after Quality #58. |
 | 09.3 | Analysis Pipeline | Accepted, including 09.3.7. |
 | 09.4 | Game Explorer | Fully accepted, including 09.4.6 and successful [Quality #88](https://github.com/bperekitko/chess-forge/actions/runs/49606457572). |
-| 09.5 | Performance & Time Analytics | 09.5.1.2c accepted at `657152b`. The [pre-acceptance refresh](PERFORMANCE_REFRESH_REPORT.md) is complete. Methodology acceptance and downstream work await separate authorization. |
+| 09.5 | Performance & Time Analytics | 09.5.1.3 accepted and closed. The [approved methodology](PERFORMANCE_SPECIFICATION.md#methodology-acceptance) and its validation limits govern downstream work, which awaits separate authorization. |
 | 09.6 | Weakness Detection | Awaiting implementation authorization. |
 | 09.7 | Training Position Extraction | Awaiting implementation authorization. |
 | 09.8 | Diagnostic Reports | Awaiting implementation authorization. |
@@ -132,15 +134,15 @@ The basic library, streaks, and structured plan import are part of the released 
 
 | Stage | Scope | Status |
 | --- | --- | --- |
-| 09.5.1 | Metric Methodology | Specification, empirical validation and user acceptance below. |
-| 09.5.1.1 | Performance Metric Specification | **Approved** at `06eb5ac` after [Quality #89](https://github.com/bperekitko/chess-forge/actions/runs/49628720914). Candidate methods in the [specification](PERFORMANCE_SPECIFICATION.md) remain **Proposed**. |
-| 09.5.1.2 | Empirical Validation | Executed on stored evidence and disposable fixtures. See the [validation report](PERFORMANCE_VALIDATION_REPORT.md) for results, evidence gaps and **Proposed** definitions. |
-| 09.5.1.2b | Chess.com Clock Validation | Archived-clock audit documented in the [Clock Validation Report](CLOCK_VALIDATION_REPORT.md). Eligibility and live-game validation remain **Proposed** and **TBD**, respectively. |
+| 09.5.1 | Metric Methodology | **Approved** and complete through 09.5.1.3. |
+| 09.5.1.1 | Performance Metric Specification | **Approved** at `06eb5ac` after [Quality #89](https://github.com/bperekitko/chess-forge/actions/runs/49628720914). Methodology subsequently approved in 09.5.1.3. |
+| 09.5.1.2 | Empirical Validation | Executed on stored evidence and disposable fixtures. See the [validation report](PERFORMANCE_VALIDATION_REPORT.md) for original results, evidence gaps and candidate definitions. |
+| 09.5.1.2b | Chess.com Clock Validation | Archived-clock audit documented in the [Clock Validation Report](CLOCK_VALIDATION_REPORT.md). The archive 10+0 gate is **Approved** in 09.5.1.3. Live validation remains **TBD**. |
 | 09.5.1.2c | Empirical Revalidation | **Approved** at `657152b`. See the [revalidation report](PERFORMANCE_REVALIDATION_REPORT.md) and [follow-up refresh](PERFORMANCE_REFRESH_REPORT.md). |
-| 09.5.1.3 | Methodology Acceptance | **TBD** pending user approval of the [recommended decisions](PERFORMANCE_REFRESH_REPORT.md#decisions-proposed-for-09513). |
-| 09.5.2 | Performance Analytics | Awaiting methodology acceptance and implementation authorization. |
-| 09.5.3 | Phase Analytics | Awaiting methodology acceptance and implementation authorization. |
-| 09.5.4 | Time Analytics | Awaiting methodology acceptance and implementation authorization. |
+| 09.5.1.3 | Methodology Acceptance | **Approved** and closed. The user accepted the [refresh results and all eight decisions](PERFORMANCE_REFRESH_REPORT.md#decisions-proposed-for-09513). |
+| 09.5.2 | Performance Analytics | Awaiting implementation authorization. |
+| 09.5.3 | Phase Analytics | Awaiting implementation authorization. |
+| 09.5.4 | Time Analytics | Awaiting implementation authorization. |
 | 09.5.5 | UX Mockup | Awaiting authorization and user review before dashboard implementation. |
 | 09.5.6 | Dashboard Implementation | Requires the approved mockup, accepted methodology and authorized analytics. |
 | 09.5.7 | Final Acceptance | Requires verification of the full dashboard and user acceptance. |
@@ -152,7 +154,7 @@ The basic library, streaks, and structured plan import are part of the released 
 - Future interchange versions.
 - Remaining packaging, graphical installation and application updater details.
 - Stage 08.8 implements the approved local backup and restore workflow for MVP. Later data types will require archive-format review when their storage is implemented.
-- Future feature boundaries/dates/acceptance criteria, advanced planning algorithms/weights, metric formulas, and competency thresholds remain TBD or Proposed.
+- Future feature boundaries/dates/acceptance criteria, advanced planning algorithms/weights, formulas outside approved methodologies, and competency thresholds remain TBD or Proposed.
 - Engine depths 14/18/24, priority scale 0–100, review days 1/3/7/14/30/90, 25% review allocation, and initial catalogue examples remain Proposed and require validation.
 
 ## Campaign Planning — TBD

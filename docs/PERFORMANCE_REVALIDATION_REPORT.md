@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-Revalidation repeated the [original empirical validation](PERFORMANCE_VALIDATION_REPORT.md) on the current completed compatible evidence, with the original canonical game membership and profiles frozen. It applied the authorized [Chess.com Rapid 10+0 clock rules](CLOCK_VALIDATION_REPORT.md) to historical imports for this experiment. Recommendations remain **Proposed**. Methodology acceptance and production implementation remain **TBD**.
+Revalidation repeated the [original empirical validation](PERFORMANCE_VALIDATION_REPORT.md) on the current completed compatible evidence, with the original canonical game membership and profiles frozen. It applied the authorized [Chess.com Rapid 10+0 clock rules](CLOCK_VALIDATION_REPORT.md) to historical imports for this experiment. This report records the recommendations at the time of revalidation. See [09.5.1.3](PERFORMANCE_SPECIFICATION.md#methodology-acceptance) for the approved methodology and remaining validation limits.
 
 The corpus contains 210 canonical games from one local player. The main frame contains the same 173 development and 33 holdout games as before, with no additions, removals or crossover. The cutoff remains 2026-09-10. Historical windows remain [2026-06-05, 2026-09-10) and [2026-09-10, 2026-12-16). The matched profile retains Stockfish 19, 3 threads, 128 MiB, depth 18 with the 5-second cap, MultiPV 1 and the original standard search and policy identities. Diagnostic eligibility stays independent of analysis availability. The other resource profile and the other controls remain separate.
 
