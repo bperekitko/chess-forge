@@ -6,17 +6,27 @@ from collections import Counter, defaultdict
 from datetime import date, timedelta
 from statistics import mean, median
 
+from backend.modules.performance.statistics import (
+    ADVANTAGE,
+    DISADVANTAGE,
+    MAJOR,
+    bootstrap_interval,
+    concentration,
+    interval_bounds,
+    missed_opportunity,
+    ratio,
+    recovery,
+    session_blocks,
+    source_score,
+    termination,
+    trigger,
+    verified_opportunity,
+)
+from backend.modules.performance.statistics import (
+    percentile as percentile,
+)
+
 from .performance_evidence import SCALE, group_material
-
-MAJOR = {"mistake", "blunder"}
-
-
-def ratio(numerator, denominator):
-    return numerator / denominator if denominator else None
-
-
-def interval_bounds(events, known, unknown):
-    return [ratio(events, known + unknown), ratio(events + unknown, known + unknown)]
 
 
 def select_run(runs, coverage=False):
@@ -55,30 +65,6 @@ def historical(games, cutoff):
     ]
 
 
-def concentration(loss_counts, cutoff):
-    total = sum(value * count for value, count in loss_counts.items())
-    if not total:
-        return None
-    remaining = math.ceil(sum(loss_counts.values()) * cutoff / 100)
-    top = 0
-    for value, count in sorted(loss_counts.items(), reverse=True):
-        included = min(remaining, count)
-        top += value * included
-        remaining -= included
-        if not remaining:
-            break
-    return top / total
-
-
-def trigger(moves, predicate):
-    for move in moves:
-        if move["before"] is None:
-            return "unknown", None
-        if predicate(move["before"][0]):
-            return "triggered", move["ply"]
-    return ("no", None) if moves else ("unknown", None)
-
-
 def first_opening(moves, threshold=200):
     opening = []
     for move in moves:
@@ -91,49 +77,6 @@ def first_opening(moves, threshold=200):
         if move["loss"] >= threshold:
             return "event", (move["ply"] + 1) // 2
     return ("no", None) if opening else ("unknown", None)
-
-
-def recovery(trace, anchor, final_ply, player_plies):
-    gap = False
-    for index in range(anchor, final_ply + 1):
-        after = trace.get(index)
-        if after is None:
-            gap = True
-        elif after[0] >= 1000:
-            previous = trace.get(index - 1)
-            change = None if previous is None else after[0] - previous[0]
-            return (
-                "recovered",
-                index,
-                "player" if index in player_plies else "opponent",
-                gap,
-                change,
-            )
-    return ("unknown" if gap else "no"), None, None, gap, None
-
-
-def source_score(game):
-    if game["provider_status"] in ("aborted", "noStart") or not game["color"]:
-        return None
-    result = game["result"]
-    if result == "1/2-1/2":
-        return 0.5
-    if result in ("1-0", "0-1"):
-        return float((result == "1-0") == (game["color"] == "white"))
-    return None
-
-
-def termination(game):
-    description = (game["termination"] or "").lower()
-    if "on time" in description or game["provider_status"] in ("outoftime", "timeout"):
-        return "time"
-    if "abandoned" in description:
-        return "administrative"
-    if any(word in description for word in ("checkmate", "resignation", "drawn", "poddanie")):
-        return "other"
-    if game["provider_status"] in ("resign", "mate", "draw", "stalemate"):
-        return "other"
-    return "unknown"
 
 
 def loss_summary(moves):
@@ -159,12 +102,18 @@ def loss_summary(moves):
 def opportunities(moves, before, minimum_loss):
     eligible, missing, misses = Counter(), Counter(), Counter()
     for gid, move in moves:
-        if move["before"] and move["before"][0] >= round(SCALE * before):
-            if move["loss"] is None:
+        qualifies, missed = missed_opportunity(
+            move["before"][0] if move["before"] else None,
+            move["loss"],
+            before_threshold=round(SCALE * before),
+            loss_threshold=round(SCALE * minimum_loss),
+        )
+        if qualifies:
+            if missed is None:
                 missing[gid] += 1
             else:
                 eligible[gid] += 1
-                misses[gid] += move["loss"] >= round(SCALE * minimum_loss)
+                misses[gid] += missed
     n, u, e = sum(eligible.values()), sum(missing.values()), sum(misses.values())
     pairs = sum(m["loss"] is not None for _, m in moves)
     return {
@@ -220,16 +169,15 @@ def verification(moves):
             verified_major = m["verified_label"] in MAJOR
             if m["label"] is not None and m["verified_label"] is not None:
                 paired[f"{label}->{('major' if verified_major else 'other')}"] += 1
-            a, b, _, _, mate_before, mate_after = m["same_root"]
+            a, b, *_ = m["same_root"]
             paired["resolved_major"] += verified_major
             if a >= 1300:
                 paired["wdl_verified_opportunities"] += 1
                 paired["wdl_verified_misses"] += a - b >= 200
-            if a >= 1300 or mate_before == m["color"]:
+            qualifies, missed = verified_opportunity(m["same_root"], m["color"])
+            if qualifies:
                 paired["verified_opportunities"] += 1
-                paired["verified_misses"] += a - b >= 200 or (
-                    mate_before == m["color"] and mate_after != mate_before
-                )
+                paired["verified_misses"] += missed
             flags = {
                 flag
                 for _, provenance, status in m["flags"]
@@ -472,8 +420,8 @@ def window(games, profile, protocol, *, coverage=False, sensitivity=True):
             if 20 in trace and 30 in trace:
                 paired_snapshots.append((trace[30][0] - trace[20][0]) / SCALE)
         for name, predicate in (
-            ("conversion", lambda b: b >= 1600),
-            ("recovery", lambda b: b <= 400),
+            ("conversion", lambda b: b >= ADVANTAGE),
+            ("recovery", lambda b: b <= DISADVANTAGE),
         ):
             status, ply = trigger(own, predicate)
             episodes[f"{name}_{status}"] += 1
@@ -540,12 +488,6 @@ def window(games, profile, protocol, *, coverage=False, sensitivity=True):
     return result
 
 
-def percentile(values, p):
-    index = (len(values) - 1) * p
-    lo = math.floor(index)
-    return values[lo] + (values[math.ceil(index)] - values[lo]) * (index - lo)
-
-
 def sample_stats(groups, protocol):
     counts = Counter()
     summary = Counter()
@@ -571,17 +513,15 @@ def sample_stats(groups, protocol):
 
 
 def clusters(games, profile, protocol, session_minutes=None):
-    clusters = []
-    previous_end = None
-    for g in sorted(games, key=lambda g: (g["date"] or "", g["start"] or 0, g["id"])):
+    def game_fields(g):
         run = select_run(g["profiles"].get(profile, ()))
         moves = run["moves"] if run else []
         counts = Counter(m["loss"] for m in moves if m["loss"] is not None)
         opps = opportunities([(g["id"], m) for m in moves], *protocol["opportunity_base"])
         value = source_score(g)
         trace = run["trace"] if run else {}
-        _, conversion_ply = trigger(moves, lambda b: b >= 1600)
-        _, recovery_ply = trigger(moves, lambda b: b <= 400)
+        _, conversion_ply = trigger(moves, lambda b: b >= ADVANTAGE)
+        _, recovery_ply = trigger(moves, lambda b: b <= DISADVANTAGE)
         recovery_status = None
         if recovery_ply is not None:
             recovery_status = recovery(trace, recovery_ply, g["plies"], ())[0]
@@ -604,16 +544,12 @@ def clusters(games, profile, protocol, session_minutes=None):
             "snapshot_delta": (trace[30][0] - trace[20][0]) / SCALE if snapshots else 0,
             "snapshots": int(snapshots),
         }
-        if (
-            session_minutes is None
-            or previous_end is None
-            or g["start"] is None
-            or not 0 <= g["start"] - previous_end <= session_minutes * 60_000
-        ):
-            clusters.append([])
-        clusters[-1].append((counts, fields, first_event))
-        previous_end = g["end"]
-    return clusters
+        return counts, fields, first_event
+
+    return [
+        [game_fields(game) for game in block]
+        for block in session_blocks(games, lambda game: game, session_minutes)
+    ]
 
 
 def bootstrap(games, profile, protocol, *, compare=None, session_minutes=None):
@@ -637,19 +573,7 @@ def bootstrap(games, profile, protocol, *, compare=None, session_minutes=None):
         for key, value in a.items():
             if value is not None and b[key] is not None:
                 results[key].append(value - b[key])
-    output = {}
-    for key in sample_stats([], protocol):
-        values = sorted(results[key])
-        bounds = (
-            [percentile(values, p) for p in (0.025, 0.975)]
-            if (len(values) >= math.ceil(samples * 0.95))
-            else None
-        )
-        output[key] = {
-            "defined": len(values),
-            "interval": bounds,
-            "degenerate": bounds is not None and bounds[0] == bounds[1],
-        }
+    output = {key: bootstrap_interval(results[key], samples) for key in sample_stats([], protocol)}
     return {
         "blocks": len(current),
         "prior_blocks": len(previous) if previous is not None else None,

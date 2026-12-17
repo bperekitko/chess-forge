@@ -23,6 +23,7 @@ from backend.api.game_sources import game_sources_router
 from backend.api.health import health_router
 from backend.api.library import library_router
 from backend.api.lichess import lichess_router
+from backend.api.performance import performance_router
 from backend.api.pgn_import import pgn_import_router
 from backend.api.plan_transfer import plan_transfer_router
 from backend.api.planner import planner_router
@@ -221,6 +222,7 @@ def create_app(
     app.include_router(engine_router())
     app.include_router(analysis_queue_router())
     app.include_router(analysis_evidence_router())
+    app.include_router(performance_router(database))
     if frontend is not None:
 
         async def app_shell() -> FileResponse:

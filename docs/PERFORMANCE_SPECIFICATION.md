@@ -4,6 +4,8 @@
 
 Stage 09.5.1.3 is **Approved** and closed. The user accepted the validation results and all eight decisions in the [pre-acceptance refresh](PERFORMANCE_REFRESH_REPORT.md#decisions-proposed-for-09513). This specification records the approved Performance methodology within the validated scope and identifies extensions that remain **TBD**. The product and evidence constraints come from [Game Intelligence](GAME_INTELLIGENCE.md#095--performance--time-analytics), [Game Analyzer](GAME_ANALYZER.md#performance-analyzer--approved) and the [Analysis Specification](ANALYSIS_SPECIFICATION.md). Stored evidence and its versioned classification policy remain authoritative for what the engine measured.
 
+The [09.5.2 API contract](PERFORMANCE_API.md) maps the implemented Performance metrics to request filters, response fields and evidence.
+
 ## Population and evidence
 
 - Start from one local player and distinct canonical game IDs. Apply diagnostic inclusion and explicit cohort filters before analysis selection. Linked imports contribute one game. Use the confirmed player color and legal replay, including custom starts. Show counts from the whole filtered population through each eligibility gate. Report missing analysis and missing metadata separately. Never silently fill unknown fields or use analysis success to define the initial population.

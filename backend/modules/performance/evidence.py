@@ -1,0 +1,308 @@
+"""Shared eligibility and player-relative evidence for stored completed searches."""
+
+import json
+from collections import defaultdict
+from collections.abc import Mapping
+from sqlite3 import Connection, Row
+from typing import Any
+
+import chess
+
+from backend.modules.analysis.compatibility import comparable, expected_lines
+from backend.modules.analysis.standard import phase
+from backend.modules.analysis.store import history_identity
+from backend.modules.games.models import Move
+
+SCALE = 2000
+STANDARD = chess.Board().fen(en_passant="fen")
+
+
+def rows(connection: Connection, table: str, **filters: object) -> list[Row]:
+    where = " AND ".join(f"{key} = ?" for key in filters)
+    return list(
+        connection.execute(
+            f"SELECT * FROM {table}" + (f" WHERE {where}" if where else ""),
+            tuple(filters.values()),
+        )
+    )
+
+
+def white_expectations(
+    position: Row, lines: list[Row], board: chess.Board, *, terminal: bool = False
+) -> list[int]:
+    if position["eligibility"] != "eligible" or position["fen"] != board.fen(en_passant="fen"):
+        return []
+    if position["terminal_outcome"] is not None:
+        outcome = board.outcome(claim_draw=False)
+        if not terminal or outcome is None:
+            return []
+        label = "draw" if outcome.winner is None else ("white" if outcome.winner else "black")
+        return (
+            [dict(white=2000, black=0, draw=1000)[label]]
+            if (
+                label == position["terminal_outcome"]
+                and outcome.termination.name.lower() == position["terminal_reason"]
+            )
+            else []
+        )
+    width = (
+        1
+        if position["multipv"] == 1
+        else expected_lines(board, position["multipv"], position["root_move"])
+    )
+    depth = position["attained_depth"]
+    if not width or len(lines) != width or not depth or depth < (position["requested_depth"] or 0):
+        return []
+    roots = set()
+    values = []
+    for rank, line in enumerate(sorted(lines, key=lambda row: row["rank"]), 1):
+        pv = json.loads(line["pv"])
+        wdl = [line[key] for key in ("wins", "draws", "losses")]
+        if (
+            not pv
+            or line["rank"] != rank
+            or (line["cp"] is None) == (line["mate_winner"] is None)
+            or line["bound"] is not None
+            or line["attained_depth"] != depth
+            or any(value is None or value < 0 for value in wdl)
+            or sum(wdl) != 1000
+            or (position["root_move"] is not None and pv[0] != position["root_move"])
+        ):
+            return []
+        variation = board.copy(stack=False)
+        try:
+            for uci in pv:
+                if uci == "0000":
+                    return []
+                variation.push_uci(uci)
+        except ValueError:
+            return []
+        roots.add(pv[0])
+        values.append(int(2 * wdl[0] + wdl[1]))
+    return values if len(roots) == width else []
+
+
+def material(board: chess.Board, color: bool) -> tuple[tuple[int, ...], ...]:
+    return tuple(
+        tuple(
+            len(board.pieces(kind, side))
+            for kind in (chess.QUEEN, chess.ROOK, chess.BISHOP, chess.KNIGHT, chess.PAWN)
+        )
+        for side in (color, not color)
+    )
+
+
+def profile_key(run: Row, game: Row) -> str:
+    fields = [
+        run[key]
+        for key in (
+            "engine_name",
+            "engine_version",
+            "engine_sha256",
+            "methodology_version",
+            "evaluation_version",
+            "classification_version",
+        )
+    ]
+    fields += [json.loads(run[key]) for key in ("configuration", "search")]
+    fields += ["uci-newgame-standard-v1", game["variant"], game["initial_fen"] == STANDARD]
+    return json.dumps(fields, sort_keys=True, separators=(",", ":"))
+
+
+def read_run(
+    db: Connection,
+    run: Row,
+    game: Row,
+    boards: list[chess.Board],
+    moves: list[Move],
+    lines_by_position: Mapping[str, list[Row]],
+    *,
+    diagnostic: bool = False,
+    attained_depth: int | None = None,
+) -> dict[str, Any]:
+    stored = {r["ply"]: r for r in rows(db, "analysis_move", run_id=run["id"])}
+    linked = {
+        m[key] for m in stored.values() for key in ("verification_reference_id", "verification_id")
+    }
+    positions = rows(db, "analysis_position", run_id=run["id"])
+    by_id = {p["id"]: p for p in positions}
+    values = {}
+    standard = {}
+    color = game["user_color"] == "white"
+    search = json.loads(run["search"])
+    configuration = json.loads(run["configuration"])
+    histories: dict[int, str] = {}
+    source_uci = [move.uci for move in moves]
+    root_fen = boards[0].fen(en_passant="fen")
+    for p in positions:
+        index = p["position_index"]
+        if not 0 <= index < len(boards) or (
+            not diagnostic and p["purpose"] != "standard" and p["id"] not in linked
+        ):
+            continue
+        if (
+            p["purpose"] == "standard"
+            and p["terminal_outcome"] is None
+            and (
+                p["search_protocol"] != "uci-newgame-standard-v1"
+                or json.loads(p["configuration"]) != configuration
+                or (attained_depth is not None and p["attained_depth"] != attained_depth)
+                or any(p[key] != search[key] for key in search)
+                or p["root_move"] is not None
+            )
+        ):
+            continue
+        if not diagnostic:
+            if index not in histories:
+                histories[index] = history_identity(root_fen, source_uci[:index])
+            if p["history_identity"] != histories[index]:
+                continue
+        expects = white_expectations(
+            p,
+            lines_by_position.get(p["id"], []),
+            boards[index],
+            terminal=p["purpose"] == "standard",
+        )
+        if expects:
+            values[p["id"]] = [e if color else SCALE - e for e in expects]
+            if p["purpose"] == "standard":
+                if index in standard:
+                    raise ValueError("Ambiguous standard position")
+                standard[index] = p["id"]
+    critical = rows(db, "analysis_critical", run_id=run["id"])
+    superseded = {r["supersedes_id"] for r in critical}
+    active: dict[int, list[list[Any]]] = defaultdict(list)
+    for r in critical:
+        if r["move_ply"] is not None and r["id"] not in superseded:
+            active[r["move_ply"]].append([r["id"], r["provenance"], r["verification_status"]])
+    deeper: dict[int, dict[str, str]] = defaultdict(dict)
+    alternatives: dict[int, list[str]] = defaultdict(list)
+    for p in positions:
+        if not diagnostic or p["id"] not in values:
+            continue
+        ply = p["position_index"] + 1
+        if p["purpose"] in ("critical_deeper_reference", "critical_deeper_played"):
+            deeper[ply][p["purpose"]] = p["id"]
+        if p["purpose"] == "critical_alternatives" and len(values[p["id"]]) >= 2:
+            alternatives[ply].append(p["id"])
+
+    def same_root(first: str | None, second: str | None, ply: int) -> list[Any] | None:
+        if first is None or second is None or first not in values or second not in values:
+            return None
+        a, b = by_id[first], by_id[second]
+        if (
+            a["position_index"] == b["position_index"] == ply - 1
+            and a["root_move"] is None
+            and b["root_move"] == moves[ply - 1].uci
+            and a["history_identity"] == b["history_identity"]
+            and a["search_protocol"] == b["search_protocol"] == "uci-newgame-critical-v1"
+            and comparable(dict(a), dict(b))
+        ):
+            return [
+                values[first][0],
+                values[second][0],
+                first,
+                second,
+                next(line["mate_winner"] for line in lines_by_position[first] if line["rank"] == 1),
+                next(
+                    line["mate_winner"] for line in lines_by_position[second] if line["rank"] == 1
+                ),
+            ]
+        return None
+
+    trace = {i: [values[pid][0], pid] for i, pid in standard.items()}
+    player = []
+    for ply, board in enumerate(boards[:-1], 1):
+        if board.turn != color:
+            continue
+        move = stored.get(ply)
+        b, a = trace.get(ply - 1), trace.get(ply)
+        loss = cp = None
+        if b and a and comparable(dict(by_id[b[1]]), dict(by_id[a[1]]), allow_terminal=True):
+            loss = max(0, b[0] - a[0])
+            cps = [
+                next(
+                    (line["cp"] for line in lines_by_position.get(pid, ()) if line["rank"] == 1),
+                    None,
+                )
+                for _, pid in (b, a)
+            ]
+            if cps[0] is not None and cps[1] is not None:
+                cp = max(0, (cps[0] - cps[1]) * (1 if color else -1))
+        chosen = None
+        if alternatives[ply]:
+            chosen = max(alternatives[ply], key=lambda pid: (by_id[pid]["attained_depth"], pid))
+        verification = (
+            same_root(move["verification_reference_id"], move["verification_id"], ply)
+            if move
+            else None
+        )
+        tier = None
+        if verification and not diagnostic:
+            reference = by_id[verification[2]]
+            tier = {
+                "configuration": json.loads(reference["configuration"]),
+                "protocol": reference["search_protocol"],
+                **{
+                    k: reference[k] for k in ("requested_depth", "time_ms", "node_limit", "multipv")
+                },
+                "attained_depth": reference["attained_depth"]
+                if reference["requested_depth"] is None
+                else None,
+            }
+        player.append(
+            {
+                "ply": ply,
+                "color": game["user_color"],
+                "before": b,
+                "after": a,
+                "loss": loss,
+                "cp": cp,
+                **(
+                    {"phase": phase(board), "material": material(board, color)}
+                    if diagnostic
+                    else {}
+                ),
+                "label": move["preliminary_classification"] if move and loss is not None else None,
+                "status": move["verification_status"] if move else None,
+                "verified_label": move["verified_classification"] if move else None,
+                "flags": active[ply],
+                "same_root": verification,
+                **({"verification_tier": tier} if not diagnostic else {}),
+                "deeper": same_root(
+                    deeper[ply].get("critical_deeper_reference"),
+                    deeper[ply].get("critical_deeper_played"),
+                    ply,
+                ),
+                "alternatives": [
+                    chosen,
+                    values[chosen],
+                    by_id[chosen]["requested_depth"],
+                    by_id[chosen]["multipv"],
+                    board.legal_moves.count(),
+                ]
+                if chosen
+                else None,
+            }
+        )
+    reuse = {p["id"]: json.loads(p["reuse_origin"]) for p in positions if p["reuse_origin"]}
+    return {
+        "id": run["id"],
+        "finished": run["completed_at_ms"],
+        "trace": trace,
+        "moves": player,
+        **(
+            {
+                "line_ranks": {
+                    pid: sorted(line["rank"] for line in lines_by_position.get(pid, []))
+                    for pid in values
+                }
+            }
+            if not diagnostic
+            else {}
+        ),
+        "reuse": {pid: origin for pid, origin in reuse.items() if origin},
+        "position_inventory": [
+            [p["id"], p["purpose"], p["eligibility"], p["incomplete_reason"]] for p in positions
+        ],
+    }

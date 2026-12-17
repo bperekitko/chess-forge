@@ -526,3 +526,7 @@ The [refresh report](PERFORMANCE_REFRESH_REPORT.md) records the current coverage
 **Approved** — The future [Competencies module](SKILL_TREE.md#competencies-module--approved-product-requirement) requires an interactive radar chart with initial and current competency levels and access to assessment history, evidence and training recommendations. Performance statistics and assessed competency levels remain separate.
 
 **TBD** — Live clock validation, unsupported controls/providers, validation tolerances and profile bridges require further evidence. Competency assessment methodology will be developed separately. Subsequent implementation requires separate authorization.
+
+### Stage 09.5.2 — Performance Analytics
+
+The [Performance API](PERFORMANCE_API.md) computes results on demand from a read-only local SQLite transaction and shares evidence eligibility and statistical primitives with diagnostics. It retains a versioned response and a reproducible manifest fingerprint for checking drill-down against an earlier report. No derived metric storage or schema migration is required. A separate profile or attained-depth slice requires explicit selection when ambiguous. This preserves current analysis exclusions and reanalysis behavior and keeps stored game and engine evidence authoritative.

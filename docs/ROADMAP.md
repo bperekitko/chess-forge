@@ -71,7 +71,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.2 | Engine Foundation | Fully accepted, including manual acceptance after Quality #58. |
 | 09.3 | Analysis Pipeline | Accepted, including 09.3.7. |
 | 09.4 | Game Explorer | Fully accepted, including 09.4.6 and successful [Quality #88](https://github.com/bperekitko/chess-forge/actions/runs/49606457572). |
-| 09.5 | Performance & Time Analytics | 09.5.1.3 accepted and closed. The [approved methodology](PERFORMANCE_SPECIFICATION.md#methodology-acceptance) and its validation limits govern downstream work, which awaits separate authorization. |
+| 09.5 | Performance & Time Analytics | 09.5.1.3 accepted and closed. The [approved methodology](PERFORMANCE_SPECIFICATION.md#methodology-acceptance) governs downstream work. The [09.5.2 Performance API](PERFORMANCE_API.md) is implemented and awaiting user acceptance. |
 | 09.6 | Weakness Detection | Awaiting implementation authorization. |
 | 09.7 | Training Position Extraction | Awaiting implementation authorization. |
 | 09.8 | Diagnostic Reports | Awaiting implementation authorization. |
@@ -140,7 +140,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.5.1.2b | Chess.com Clock Validation | Archived-clock audit documented in the [Clock Validation Report](CLOCK_VALIDATION_REPORT.md). The archive 10+0 gate is **Approved** in 09.5.1.3. Live validation remains **TBD**. |
 | 09.5.1.2c | Empirical Revalidation | **Approved** at `657152b`. See the [revalidation report](PERFORMANCE_REVALIDATION_REPORT.md) and [follow-up refresh](PERFORMANCE_REFRESH_REPORT.md). |
 | 09.5.1.3 | Methodology Acceptance | **Approved** and closed. The user accepted the [refresh results and all eight decisions](PERFORMANCE_REFRESH_REPORT.md#decisions-proposed-for-09513). |
-| 09.5.2 | Performance Analytics | Awaiting implementation authorization. |
+| 09.5.2 | Performance Analytics | Implemented and verified on the frozen validation corpus. [Backend API and verification](PERFORMANCE_API.md). User acceptance pending. |
 | 09.5.3 | Phase Analytics | Awaiting implementation authorization. |
 | 09.5.4 | Time Analytics | Awaiting implementation authorization. |
 | 09.5.5 | UX Mockup | Awaiting authorization and user review before dashboard implementation. |

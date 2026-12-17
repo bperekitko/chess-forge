@@ -1,0 +1,701 @@
+"""Aggregate eligible units and keep the game as the resampling unit."""
+
+import math
+import platform
+import random
+from collections import Counter
+from dataclasses import dataclass, field
+from typing import Any
+from uuid import UUID
+
+from backend.modules.performance.corpus import PerformanceFilters, identifier
+from backend.modules.performance.evidence import SCALE
+from backend.modules.performance.statistics import (
+    ADVANTAGE,
+    DISADVANTAGE,
+    MAJOR,
+    SESSION_MINUTES,
+    bootstrap_interval,
+    concentration,
+    interval_bounds,
+    missed_opportunity,
+    ratio,
+    recovery,
+    session_blocks,
+    source_score,
+    termination,
+    trigger,
+    verified_opportunity,
+)
+
+VERSION = "09.5.2-v1"
+SEED = 9512
+REPLICATES = 2000
+GAME_FLOOR = 20
+MOVE_FLOOR = 100
+CONCENTRATION = 10
+MOVE_METRICS = (
+    "loss",
+    "game_weighted_loss",
+    "acpl",
+    "preliminary_major",
+    "verified_major",
+    "concentration",
+    "missed",
+    "verified_missed",
+)
+GAME_METRICS = (
+    "converted",
+    "converted_excluding_endings",
+    "recovered",
+    "recovered_excluding_endings",
+    "recovery_nonloss",
+    "recovery_nonloss_excluding_endings",
+    "score",
+    "win",
+    "draw",
+    "loss_result",
+    "time_forfeit",
+)
+
+
+@dataclass
+class GameSample:
+    game: dict[str, Any]
+    units: dict[str, tuple[float, int]] = field(default_factory=dict)
+    losses: Counter[int] = field(default_factory=Counter)
+    unknown: Counter[str] = field(default_factory=Counter)
+    coverage: Counter[str] = field(default_factory=Counter)
+    episodes: dict[str, Any] = field(default_factory=dict)
+    moves: list[dict[str, Any]] = field(default_factory=list)
+    rating: int | None = None
+    gap: int | None = None
+    band: str | None = None
+
+    def add(self, metric: str, value: float) -> None:
+        total, count = self.units.get(metric, (0.0, 0))
+        self.units[metric] = (total + value, count + 1)
+
+
+def outcome_metrics(sample: GameSample, rated_pool: bool) -> tuple[float | None, str]:
+    game = sample.game
+    score = source_score(game)
+    ending = termination(game)
+    if score is not None:
+        sample.add("score", score)
+        for key, value in (("win", 1.0), ("draw", 0.5), ("loss_result", 0.0)):
+            sample.add(key, float(score == value))
+        if ending != "unknown":
+            sample.add("time_forfeit", float(ending == "time" and score == 0))
+        else:
+            sample.unknown["time_forfeit"] += 1
+        sample.coverage[f"termination_{ending}"] += 1
+    else:
+        sample.unknown["score"] += 1
+    if rated_pool:
+        player = int(game["color"] == "black")
+        sample.rating, opponent = game["ratings"][player], game["ratings"][1 - player]
+        sample.coverage["unknown_opponent_gap"] += sample.rating is None or opponent is None
+        if sample.rating is not None and opponent is not None:
+            sample.gap = opponent - sample.rating
+            sample.band = "below" if sample.gap < -100 else "above" if sample.gap > 100 else "even"
+            if score is not None:
+                sample.add(f"score_gap_{sample.band}", score)
+                sample.add(f"score_color_{game['color']}_gap_{sample.band}", score)
+    if score is not None:
+        sample.add(f"score_color_{game['color']}", score)
+    return score, ending
+
+
+def move_metrics(
+    sample: GameSample,
+    move: dict[str, Any],
+    include_evidence: bool,
+    verification_tiers: dict[str, Any],
+) -> None:
+    metrics: list[str] = []
+    loss, before, same_root = move["loss"], move["before"], move["same_root"]
+    label = move["label"]
+    if loss is not None:
+        sample.losses[loss] += 1
+        sample.add("loss", loss)
+        metrics.extend(("loss", "game_weighted_loss", "concentration"))
+        if move["cp"] is not None:
+            sample.add("acpl", move["cp"])
+            metrics.append("acpl")
+        if label is not None:
+            sample.add("preliminary_major", float(label in MAJOR))
+            metrics.append("preliminary_major")
+        else:
+            sample.coverage["unlabelled_pairs"] += 1
+    else:
+        sample.coverage["missing_pairs"] += 1
+    opportunity, missed = missed_opportunity(before[0] if before else None, loss)
+    if opportunity:
+        if missed is None:
+            sample.unknown["missed"] += 1
+            metrics.append("missed_unknown_outcome")
+        else:
+            sample.add("missed", float(missed))
+            metrics.append("missed")
+    elif before is None:
+        sample.coverage["unknown_opportunity_eligibility"] += 1
+
+    selected = bool(move["flags"] or move["status"] in ("verified", "unresolved"))
+    resolved = same_root is not None and move["status"] == "verified"
+    sample.coverage["verification_selected"] += selected
+    sample.coverage["verification_resolved"] += resolved
+    sample.coverage["verification_unresolved"] += selected and not resolved
+    sample.coverage["verification_pending"] += move["status"] == "pending"
+    if resolved:
+        verified = move["verified_label"]
+        tier = move["verification_tier"]
+        tier_id = identifier(tier)
+        verification_tiers[tier_id] = tier
+        major_key = f"verified_major:{tier_id}"
+        missed_key = f"verified_missed:{tier_id}"
+        if verified is not None:
+            sample.add(major_key, float(verified in MAJOR))
+            metrics.append(major_key)
+        qualifies, missed = verified_opportunity(same_root, move["color"])
+        if qualifies:
+            sample.add(missed_key, float(missed))
+            metrics.append(missed_key)
+    if include_evidence:
+        sample.moves.append(
+            {
+                **{
+                    key: move[key]
+                    for key in (
+                        "ply",
+                        "before",
+                        "after",
+                        "loss",
+                        "cp",
+                        "label",
+                        "status",
+                        "verified_label",
+                        "same_root",
+                        "flags",
+                    )
+                },
+                "metrics": metrics,
+                "standard_exclusion": (
+                    None
+                    if loss is not None
+                    else "missing_before"
+                    if before is None
+                    else "missing_after"
+                    if move["after"] is None
+                    else "incompatible_pair"
+                ),
+            }
+        )
+
+
+def episode_metrics(sample: GameSample, score: float | None, ending: str) -> None:
+    run = sample.game["run"]
+    moves = run["moves"] if run else []
+    trace = run["trace"] if run else {}
+    for kind, metric, predicate in (
+        ("conversion", "converted", lambda b: b >= ADVANTAGE),
+        ("recovery", "recovered", lambda b: b <= DISADVANTAGE),
+    ):
+        status, ply = trigger(moves, predicate)
+        episode: dict[str, Any] = {"eligibility": status, "first_ply": ply}
+        sample.episodes[kind] = episode
+        sample.coverage[f"{kind}_{status}"] += 1
+        if ply is None:
+            continue
+        episode["before"] = trace[ply - 1]
+        episode["score"] = score
+        episode["termination"] = ending
+        result = (
+            {1.0: "win", 0.5: "draw", 0.0: "loss"}.get(score, "unknown")
+            if score is not None
+            else "unknown"
+        )
+        sample.coverage[f"{kind}_result_{result}"] += 1
+        ordinary_ending = ending not in ("administrative", "time")
+        if kind == "conversion":
+            episode["outcome"] = result
+            if score is None:
+                sample.unknown[metric] += 1
+            else:
+                sample.add(metric, float(score == 1))
+                if ordinary_ending:
+                    sample.add("converted_excluding_endings", float(score == 1))
+        else:
+            outcome, where, actor, gap, change = recovery(
+                trace, ply, run["plies"], {move["ply"] for move in moves}
+            )
+            episode.update(
+                outcome=outcome,
+                crossing_ply=where,
+                crossing=trace.get(where),
+                actor=actor,
+                earlier_gap=gap,
+                crossing_gain_units=change,
+            )
+            if score is not None:
+                sample.add("recovery_nonloss", float(score >= 0.5))
+                if ordinary_ending:
+                    sample.add("recovery_nonloss_excluding_endings", float(score >= 0.5))
+            else:
+                sample.unknown["recovery_nonloss"] += 1
+            if outcome == "unknown":
+                sample.unknown[metric] += 1
+            else:
+                sample.add(metric, float(outcome == "recovered"))
+                if ordinary_ending:
+                    sample.add("recovered_excluding_endings", float(outcome == "recovered"))
+
+
+def sample_game(
+    game: dict[str, Any],
+    rated_pool: bool,
+    include_evidence: bool,
+    verification_tiers: dict[str, Any],
+) -> GameSample:
+    sample = GameSample(game)
+    score, ending = outcome_metrics(sample, rated_pool)
+    run = game["run"]
+    if game["source_decisions"] is None:
+        sample.coverage["unknown_source_decision_games"] += 1
+    else:
+        sample.coverage["source_decisions"] += game["source_decisions"]
+    sample.coverage["selected_decisions"] += len(run["moves"]) if run else 0
+    for move in run["moves"] if run else ():
+        move_metrics(sample, move, include_evidence, verification_tiers)
+    if sample.losses:
+        total, count = sample.units["loss"]
+        sample.units["game_weighted_loss"] = (total / count, 1)
+        sample.units["concentration"] = (total, count)
+    episode_metrics(sample, score, ending)
+    return sample
+
+
+def metrics_for(names: tuple[str, ...]) -> tuple[str, ...]:
+    return names + tuple(
+        f"score{color}{band}"
+        for color in ("", "_white", "_black")
+        for band in ("", "_gap_below", "_gap_even", "_gap_above")
+        if color or band
+    )
+
+
+def metric_value(name: str, n: float, d: int) -> float | None:
+    divisor = SCALE if name in ("loss", "game_weighted_loss") else 100 if name == "acpl" else 1
+    value = ratio(n, d)
+    return value * 100 / divisor if value is not None else None
+
+
+def bootstrap(
+    current: list[GameSample],
+    previous: list[GameSample] | None,
+    names: tuple[str, ...],
+    *,
+    session: bool = False,
+) -> dict[str, Any]:
+    rng = random.Random(SEED)
+    values: dict[str, list[float]] = {name: [] for name in names}
+
+    def encode(
+        samples: list[GameSample],
+    ) -> list[tuple[list[tuple[int, float, int]], Counter[int]]]:
+        blocks = []
+        for block in session_blocks(
+            samples, lambda item: item.game, SESSION_MINUTES if session else None
+        ):
+            totals: dict[int, float] = {}
+            counts: Counter[int] = Counter()
+            losses: Counter[int] = Counter()
+            for item in block:
+                for index, name in enumerate(names):
+                    total, count = item.units.get(name, (0.0, 0))
+                    if count:
+                        totals[index] = totals.get(index, 0) + total
+                        counts[index] += count
+                if "concentration" in names:
+                    losses.update(item.losses)
+            blocks.append(([(i, totals[i], d) for i, d in counts.items()], losses))
+        return blocks
+
+    def draw(
+        blocks: list[tuple[list[tuple[int, float, int]], Counter[int]]],
+    ) -> list[float | None]:
+        totals = [0.0] * len(names)
+        counts = [0] * len(names)
+        losses: Counter[int] = Counter()
+        for index, weight in Counter(rng.choices(range(len(blocks)), k=len(blocks))).items():
+            fields, histogram = blocks[index]
+            for i, total, count in fields:
+                totals[i] += total * weight
+                counts[i] += count * weight
+            for loss, count in histogram.items():
+                losses[loss] += count * weight
+        return [
+            metric_value(name, n, d)
+            if name != "concentration"
+            else metric_value(
+                name, concentration(losses, CONCENTRATION) or 0, int(any(k > 0 for k in losses))
+            )
+            for name, n, d in zip(names, totals, counts, strict=True)
+        ]
+
+    if not names:
+        return {}
+    first = encode(current)
+    second = encode(previous) if previous is not None else None
+    for _ in range(REPLICATES):
+        a = draw(first)
+        b = draw(second) if second is not None else [0.0] * len(names)
+        for name, x, y in zip(names, a, b, strict=True):
+            if x is not None and y is not None:
+                values[name].append(x - y)
+    return {name: bootstrap_interval(draws, REPLICATES) for name, draws in values.items()}
+
+
+def rating_summary(samples: list[GameSample]) -> dict[str, Any]:
+    observations = []
+    seen = set()
+    for sample in sorted(
+        samples, key=lambda x: (x.game["date"] or "", x.game["start"] or 0, x.game["id"])
+    ):
+        game = sample.game
+        if sample.rating is None or game["date"] is None:
+            continue
+        record = game["recorded_id"] or game["source"]
+        if record in seen:
+            continue
+        seen.add(record)
+        observations.append(
+            {
+                "game_id": game["id"],
+                "source_id": game["source"],
+                "date": game["date"],
+                "started_at_ms": game["start"],
+                "rating": sample.rating,
+            }
+        )
+    endpoints = None
+    change = None
+    if len(observations) >= 2:
+        first, last = observations[0], observations[-1]
+        if all(
+            len(items) == 1 or (all(t is not None for t in items) and len(set(items)) == len(items))
+            for point in (first, last)
+            if (items := [x["started_at_ms"] for x in observations if x["date"] == point["date"]])
+        ):
+            endpoints = [first, last]
+            change = last["rating"] - first["rating"]
+    return {
+        "observations": observations,
+        "endpoints": endpoints,
+        "delta": change,
+        "missing_rating": sum(x.rating is None for x in samples),
+        "undated_rating": sum(x.rating is not None and x.game["date"] is None for x in samples),
+    }
+
+
+def window_report(
+    samples: list[GameSample], evidence_game: str | None, verification_tiers: dict[str, Any]
+) -> dict[str, Any]:
+    tier_metrics = tuple(
+        f"{name}:{tier}"
+        for tier in sorted(verification_tiers)
+        for name in ("verified_major", "verified_missed")
+    )
+    names = metrics_for(
+        tuple(name for name in MOVE_METRICS if name not in ("verified_major", "verified_missed"))
+        + tier_metrics
+        + GAME_METRICS
+    )
+    histogram: Counter[int] = Counter()
+    coverage: Counter[str] = Counter()
+    unknown: Counter[str] = Counter()
+    for sample in samples:
+        histogram.update(sample.losses)
+        coverage.update(sample.coverage)
+        unknown.update(sample.unknown)
+        if reason := sample.game["analysis_exclusion"]:
+            coverage[reason] += 1
+    metrics: dict[str, Any] = {}
+    for name in names:
+        contributors = [sample for sample in samples if name in sample.units]
+        total = sum(x.units[name][0] for x in contributors)
+        denominator = sum(x.units[name][1] for x in contributors)
+        pairs = sum(x.units.get("loss", (0, 0))[1] for x in contributors)
+        move_level = name.split(":")[0] in MOVE_METRICS
+        supported = len(contributors) >= GAME_FLOOR and (
+            not move_level or (pairs if name == "game_weighted_loss" else denominator) >= MOVE_FLOOR
+        )
+        value = metric_value(name, total, denominator)
+        if name == "concentration":
+            share = concentration(histogram, CONCENTRATION)
+            value = None if share is None else share * 100
+            total = 0 if share is None else round(total * share)
+        metrics[name] = {
+            "value": value,
+            "numerator": total,
+            "denominator": denominator,
+            "games": len(contributors),
+            "supported": supported,
+            "unknown_outcomes": unknown[name],
+            "no_observed_variation": bool(denominator)
+            and (
+                name not in ("loss", "game_weighted_loss", "acpl", "concentration")
+                and (total == 0 or total == denominator)
+            ),
+        }
+        if name == "concentration":
+            metrics[name]["top_moves"] = math.ceil(denominator * CONCENTRATION / 100)
+            metrics[name]["total_loss_units"] = sum(k * v for k, v in histogram.items())
+            metrics[name]["no_observed_loss"] = share is None and bool(denominator)
+        if name in ("missed", "converted", "recovered", "recovery_nonloss"):
+            metrics[name]["observable_bounds"] = [
+                x * 100 if x is not None else None
+                for x in interval_bounds(int(total), denominator, unknown[name])
+            ]
+    intervals = bootstrap(
+        samples,
+        None,
+        tuple(name for name, m in metrics.items() if m["supported"] and m["value"] is not None),
+    )
+    for name, metric in metrics.items():
+        metric["uncertainty"] = intervals.get(name)
+    ranked = []
+    if evidence_game is not None:
+        ranked = sorted(
+            (-loss, x.game["id"], m["ply"])
+            for x in samples
+            if x.game["run"]
+            for m in x.game["run"]["moves"]
+            if (loss := m["loss"]) is not None
+        )
+    top_keys = {(gid, ply) for _, gid, ply in ranked[: metrics["concentration"]["top_moves"]]}
+    games = []
+    for sample in samples:
+        game = sample.game
+        run = game["run"]
+        entry = {
+            **{
+                k: game[k]
+                for k in (
+                    "id",
+                    "fingerprint",
+                    "source",
+                    "date",
+                    "color",
+                    "result",
+                    "termination",
+                    "analysis_exclusion",
+                )
+            },
+            "run_id": run["id"] if run else None,
+            "contributions": sample.units,
+            "unknown_outcomes": dict(sample.unknown),
+            "coverage": dict(sample.coverage),
+            "episodes": sample.episodes,
+            "rating": sample.rating,
+            "opponent_gap": sample.gap,
+            "opponent_band": sample.band,
+        }
+        if game["id"] == evidence_game:
+            game_url = f"/analysis/games/{UUID(game['id'])}"
+            viewer = f"{game_url}?run={UUID(run['id'])}" if run else game_url
+            entry["evidence"] = {
+                "viewer_url": viewer,
+                "moves": [
+                    {
+                        **m,
+                        "concentration_top": (game["id"], m["ply"]) in top_keys,
+                        "viewer_url": f"{viewer}&ply={m['ply']}",
+                    }
+                    for m in sample.moves
+                ],
+                "positions": run["position_inventory"] if run else [],
+                "line_ranks": run["line_ranks"] if run else {},
+                "reuse": run["reuse"] if run else {},
+                "provider_results": game["provider_results"],
+            }
+        games.append(entry)
+    return {
+        "population": len(samples),
+        "analyzed_games": sum(x.game["run"] is not None for x in samples),
+        "coverage": dict(coverage),
+        "metrics": metrics,
+        "rating": rating_summary(samples),
+        "games": games,
+    }
+
+
+def difference_report(
+    current: list[GameSample],
+    previous: list[GameSample],
+    a: dict[str, Any],
+    b: dict[str, Any],
+    comparable_metadata: bool,
+) -> dict[str, Any]:
+    names = tuple(
+        name
+        for name, metric in a["metrics"].items()
+        if comparable_metadata
+        and metric["supported"]
+        and b["metrics"][name]["supported"]
+        and metric["value"] is not None
+        and b["metrics"][name]["value"] is not None
+    )
+    intervals = bootstrap(current, previous, names)
+    sessions = bootstrap(current, previous, names, session=True)
+
+    def mix(samples: list[GameSample]) -> dict[str, Any]:
+        return {
+            "color": dict(Counter(x.game["color"] for x in samples)),
+            "opponent_band": dict(Counter(x.band or "unknown" for x in samples)),
+            "mean_opponent_gap": ratio(
+                sum(x.gap or 0 for x in samples), sum(x.gap is not None for x in samples)
+            ),
+            "analyzed_games": sum(x.game["run"] is not None for x in samples),
+            "population": len(samples),
+        }
+
+    mix_a, mix_b = mix(current), mix(previous)
+
+    # A directional label requires stability across resampling units and comparable observed mix.
+    def fractions(mix: dict[str, Any], key: str) -> dict[str, float | None]:
+        return {k: ratio(n, mix["population"]) for k, n in mix[key].items()}
+
+    composition_changed = any(
+        fractions(mix_a, key) != fractions(mix_b, key) for key in ("color", "opponent_band")
+    )
+    for name, metric in a["metrics"].items():
+        other = b["metrics"][name]
+        value, prior = metric["value"], other["value"]
+        delta = value - prior if value is not None and prior is not None else None
+        game_ci = intervals.get(name)
+        session_ci = sessions.get(name)
+        direction = None
+        status = "insufficient_support" if comparable_metadata else "unknown_metadata"
+        if game_ci and session_ci:
+            status = "uncertain_direction"
+            game_bounds, session_bounds = game_ci["interval"], session_ci["interval"]
+            if (
+                game_bounds
+                and session_bounds
+                and not game_ci["degenerate"]
+                and not session_ci["degenerate"]
+            ):
+                if min(game_bounds[0], session_bounds[0]) > 0:
+                    direction = "increase"
+                elif max(game_bounds[1], session_bounds[1]) < 0:
+                    direction = "decrease"
+            coverage_changed = ratio(metric["games"], len(current)) != ratio(
+                other["games"], len(previous)
+            )
+            if composition_changed or coverage_changed:
+                status = "review_composition_or_coverage"
+                direction = None
+            elif direction is not None:
+                status = "supported_direction"
+        metric["comparison"] = {
+            "delta": delta,
+            "status": status,
+            "direction": direction,
+            "game_uncertainty": game_ci,
+            "session_uncertainty": session_ci,
+        }
+    rating_a, rating_b = a["rating"]["delta"], b["rating"]["delta"]
+    return {
+        "current_mix": mix_a,
+        "prior_mix": mix_b,
+        "comparable_metadata": comparable_metadata,
+        "rating_delta_difference": rating_a - rating_b
+        if (comparable_metadata and rating_a is not None and rating_b is not None)
+        else None,
+    }
+
+
+def performance_report(corpus: dict[str, Any], filters: PerformanceFilters) -> dict[str, Any]:
+    cohorts = corpus["cohorts"]
+    result = {
+        "version": VERSION,
+        "cohorts": cohorts,
+        "coverage": corpus["coverage"],
+        "selected_profile": corpus["selected_profile"],
+        "filters": filters.model_dump(mode="json", exclude={"evidence_game"}),
+        "period": {
+            "since": filters.since,
+            "until": filters.until,
+            "prior_since": filters.prior_since,
+        },
+        "method": {
+            "game_floor": GAME_FLOOR,
+            "move_floor": MOVE_FLOOR,
+            "replicates": REPLICATES,
+            "seed": SEED,
+            "generator": "Python random.Random (MT19937)",
+            "python": platform.python_version(),
+            "session_minutes": SESSION_MINUTES,
+            "concentration_percent": CONCENTRATION,
+            "points_per_expectation": SCALE,
+        },
+    }
+    if len(cohorts) != 1:
+        return {**result, "status": "empty" if not cohorts else "select_cohort"}
+    group = next(iter(cohorts.values()))
+    dimensions = group["dimensions"]
+    rated_pool = (
+        dimensions["rated"] is True
+        and dimensions["setting"] == "online"
+        and dimensions["category"] is not None
+    )
+    comparable_metadata = (
+        all(
+            dimensions[key] is not None
+            for key in ("category", "control", "rated", "variant", "start_type")
+        )
+        and dimensions["setting"] != "unknown"
+    )
+    evidence_game = filters.evidence_game.hex if filters.evidence_game else None
+    samples: dict[str, list[GameSample]] = {"current": [], "prior": []}
+    verification_tiers: dict[str, Any] = {}
+    for game in corpus["games"]:
+        samples[game["window"]].append(
+            sample_game(game, rated_pool, game["id"] == evidence_game, verification_tiers)
+        )
+    current = window_report(samples["current"], evidence_game, verification_tiers)
+    prior = comparison = None
+    if filters.compare:
+        prior = window_report(samples["prior"], evidence_game, verification_tiers)
+        comparison = difference_report(
+            samples["current"], samples["prior"], current, prior, comparable_metadata
+        )
+    return {
+        **result,
+        "status": (
+            "select_profile"
+            if corpus["selected_profile"] is None and group["profiles"]
+            else "unavailable_profile"
+            if filters.analysis_profile and filters.analysis_profile not in group["profiles"]
+            else corpus["depth_status"] or "ready"
+        ),
+        "verification_tiers": verification_tiers,
+        "current": current,
+        "prior": prior,
+        "comparison": comparison,
+        "manifest_id": identifier(
+            {
+                "version": VERSION,
+                "cohort": group["id"],
+                "profile": corpus["selected_profile"],
+                "filters": result["filters"],
+                "current": [
+                    {k: v for k, v in g.items() if k != "evidence"} for g in current["games"]
+                ],
+                "prior": [{k: v for k, v in g.items() if k != "evidence"} for g in prior["games"]]
+                if prior
+                else [],
+            }
+        ),
+    }

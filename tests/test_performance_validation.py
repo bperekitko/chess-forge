@@ -40,6 +40,8 @@ def test_exact_wdl_checkmate_and_automatic_draw() -> None:
         bound=None,
         attained_depth=18,
         pv=json.dumps(["e2e4"]),
+        cp=50,
+        mate_winner=None,
         wins=600,
         draws=200,
         losses=200,
