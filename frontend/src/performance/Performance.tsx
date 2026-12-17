@@ -1,35 +1,14 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Button, Card, EmptyState } from "../ui/components";
+import { useEffect, useRef, useState, type FormEvent, type Ref } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import { Button, Card, EmptyState, PageHeader } from "../ui/components";
 import { message } from "../game-sources/api";
 import { readPerformance, type Report } from "./api";
-import { CountList, Evidence, ReportDialog, type OpenGame } from "./Evidence";
-import {
-  clockCards,
-  cohortName,
-  competitive,
-  number,
-  overview,
-  phaseCards,
-  providerName,
-  type Measure,
-} from "./presentation";
-import { Summary, type ShowEvidence } from "./Metric";
-import {
-  CompetitivePanels,
-  OverviewPanels,
-  PhasePanels,
-  TimePanels,
-} from "./Panels";
+import { Evidence, ReportDialog, type OpenGame } from "./Evidence";
+import { DashboardView, tabs } from "./Panels";
+import { cohortName, number, providerName, type Measure } from "./presentation";
 import "./performance.css";
 
-const tabs = [
-  "Overview",
-  "Phase quality",
-  "Time management",
-  "Competitive results",
-] as const;
 const route = "/analysis/performance";
-type Tab = (typeof tabs)[number];
 
 function Filters({
   params,
@@ -37,70 +16,78 @@ function Filters({
   apply,
 }: {
   params: URLSearchParams;
-  report: Report | undefined;
+  report?: Report;
   apply: (next: URLSearchParams) => void;
 }) {
+  const panel = useRef<HTMLDetailsElement>(null);
+  const control = useRef<HTMLElement>(null);
+  const [generation, setGeneration] = useState(0);
   const [error, setError] = useState("");
   const get = (key: string) => params.get(key) ?? "";
+  const filterCount = params.size;
   const cohorts = Object.values(report?.cohorts ?? {});
-  const profiles = Object.entries(
-    cohorts.length === 1 ? cohorts[0].profiles : {},
-  );
-  const depths = profiles.find(([id]) => id === report?.selected_profile)?.[1]
-    .attained_depths;
+  function close() {
+    if (panel.current) panel.current.open = false;
+    control.current?.focus();
+    setGeneration(generation + 1);
+    setError("");
+  }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next = new URLSearchParams();
     for (const [key, value] of new FormData(event.currentTarget)) {
-      if (typeof value === "string" && value.trim())
-        next.set(key, value.trim());
+      if (typeof value === "string" && value) next.set(key, value);
     }
     const since = next.get("since"),
       until = next.get("until");
-    if (
-      (since && until && since >= until) ||
-      (next.has("compare") && (!since || !until))
-    ) {
-      setError(
-        "Enter both dates for a comparison, with the start before the end.",
-      );
+    if (since && until && since >= until) {
+      setError("Enter an end date after the start date.");
       return;
     }
-    if (
-      [
-        "provider",
-        "rated",
-        "color",
-        "time_control",
-        "since",
-        "until",
-        "compare",
-      ].some((key) => (next.get(key) ?? "") !== get(key))
-    ) {
-      for (const key of ["cohort", "analysis_profile", "attained_depth"])
-        next.delete(key);
-    } else if ((next.get("cohort") ?? "") !== get("cohort")) {
-      next.delete("analysis_profile");
-      next.delete("attained_depth");
-    } else if (
-      (next.get("analysis_profile") ?? "") !== get("analysis_profile")
-    ) {
-      next.delete("attained_depth");
+    if (next.has("compare") && (!since || !until)) {
+      setError("Choose both dates to compare periods.");
+      return;
     }
-    setError("");
+    close();
     apply(next);
   }
   return (
-    <form className="performance-filters" onSubmit={submit}>
-      <div className="performance-row">
-        <label>
-          From (inclusive)
-          <input type="date" name="since" defaultValue={get("since")} />
-        </label>
-        <label>
-          Until (exclusive)
-          <input type="date" name="until" defaultValue={get("until")} />
-        </label>
+    <details
+      ref={panel}
+      className="performance-filter"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && panel.current?.open) {
+          event.preventDefault();
+          close();
+        }
+      }}
+    >
+      <summary ref={control} className="button">
+        <SlidersHorizontal size={16} aria-hidden="true" /> Filters
+        {filterCount > 0 && ` (${filterCount})`}
+      </summary>
+      <form
+        key={generation}
+        className="performance-filter-panel"
+        onSubmit={submit}
+      >
+        <div className="performance-spread">
+          <h2>Filters</h2>
+          <button
+            className="performance-link"
+            type="button"
+            onClick={() => {
+              close();
+              apply(new URLSearchParams());
+            }}
+          >
+            Reset
+          </button>
+        </div>
+        <p className="field-note">
+          All included games are shown by default. Move quality uses one
+          comparable analysis group automatically.
+        </p>
         <label>
           Player color
           <select name="color" defaultValue={get("color")}>
@@ -109,151 +96,104 @@ function Filters({
             <option value="black">Black</option>
           </select>
         </label>
-        <label className="performance-check">
-          <input
-            type="checkbox"
-            name="compare"
-            value="true"
-            defaultChecked={get("compare") === "true"}
-          />{" "}
-          Compare with previous period
-        </label>
-      </div>
-      <div className="performance-row">
         <label>
           Provider
           <select name="provider" defaultValue={get("provider")}>
             <option value="">All providers</option>
             {["chess_com", "lichess", "pgn"].map((key) => (
-              <option key={key} value={key}>
+              <option value={key} key={key}>
                 {providerName(key)}
               </option>
             ))}
           </select>
         </label>
-        <label>
-          Rating status
-          <select name="rated" defaultValue={get("rated")}>
-            <option value="">Any status</option>
-            <option value="true">Rated</option>
-            <option value="false">Unrated</option>
-          </select>
-        </label>
-        <label>
-          Source time control
-          <input
-            name="time_control"
-            defaultValue={get("time_control")}
-            maxLength={100}
-            placeholder="e.g. 600 or 600+5"
-          />
-        </label>
-        {cohorts.length > 1 || get("cohort") ? (
+        <details>
+          <summary>Dates and game group</summary>
           <label>
-            Cohort
+            From (inclusive)
+            <input type="date" name="since" defaultValue={get("since")} />
+          </label>
+          <label>
+            Until (exclusive)
+            <input type="date" name="until" defaultValue={get("until")} />
+          </label>
+          <label className="performance-check">
+            <input
+              type="checkbox"
+              name="compare"
+              value="true"
+              defaultChecked={get("compare") === "true"}
+            />{" "}
+            Compare with previous period
+          </label>
+          <label>
+            Rating status
+            <select name="rated" defaultValue={get("rated")}>
+              <option value="">Any status</option>
+              <option value="true">Rated</option>
+              <option value="false">Unrated</option>
+            </select>
+          </label>
+          <label>
+            Game group
             <select name="cohort" defaultValue={get("cohort")}>
-              <option value="">All matching cohorts</option>
+              <option value="">All matching games</option>
               {get("cohort") && !report?.cohorts[get("cohort")] && (
-                <option value={get("cohort")}>
-                  Previously selected cohort
-                </option>
+                <option value={get("cohort")}>Previously selected group</option>
               )}
               {cohorts.map((cohort) => (
                 <option key={cohort.id} value={cohort.id}>
-                  {cohortName(cohort)} · {number(cohort.population)} games
+                  {cohortName(cohort)}
                 </option>
               ))}
             </select>
           </label>
-        ) : null}
-        {(profiles.length > 1 || get("analysis_profile")) && (
           <label>
-            Analysis profile
-            <select
-              name="analysis_profile"
-              defaultValue={get("analysis_profile")}
-            >
-              <option value="">Automatic if only one matches</option>
-              {get("analysis_profile") &&
-                !profiles.some(([id]) => id === get("analysis_profile")) && (
-                  <option value={get("analysis_profile")}>
-                    Previously selected profile
-                  </option>
-                )}
-              {profiles.map(([id, profile]) => (
-                <option key={id} value={id}>
-                  {profile.identity.slice(0, 2).join(" ")} ·{" "}
-                  {number(profile.games)} games · {id.slice(0, 8)}
-                </option>
-              ))}
-            </select>
+            Source time control
+            <input
+              name="time_control"
+              defaultValue={get("time_control")}
+              maxLength={100}
+              placeholder="e.g. 600 or 600+5"
+            />
           </label>
-        )}
-        {(depths || get("attained_depth")) && (
-          <label>
-            Attained depth
-            <select name="attained_depth" defaultValue={get("attained_depth")}>
-              <option value="">Select depth</option>
-              {get("attained_depth") &&
-                !depths?.includes(Number(get("attained_depth"))) && (
-                  <option value={get("attained_depth")}>
-                    {get("attained_depth")} (unavailable)
-                  </option>
-                )}
-              {depths?.map((depth) => (
-                <option key={depth}>{depth}</option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
-      <div className="performance-row">
-        <Button type="submit" variant="primary">
-          Apply filters
-        </Button>
-        {params.size > 0 && (
-          <Button onClick={() => apply(new URLSearchParams())}>
-            Reset filters
+        </details>
+        {error && <p role="alert">{error}</p>}
+        <div className="performance-spread">
+          <Button onClick={close}>Cancel</Button>
+          <Button type="submit" variant="primary">
+            Apply filters
           </Button>
-        )}
-      </div>
-      {error && <p role="alert">{error}</p>}
-    </form>
+        </div>
+      </form>
+    </details>
   );
 }
-
-const selections: Record<string, string> = {
-  select_cohort: "Select one comparable cohort using the filters above.",
-  select_profile:
-    "Select one analysis profile to see compatible engine evidence.",
-  unavailable_profile:
-    "The selected analysis profile is unavailable in this cohort.",
-  select_depth: "Select one attained depth to compare compatible searches.",
-  unavailable_depth:
-    "The selected attained depth is unavailable for this profile.",
-};
 
 export default function Performance({
   search,
   navigate,
   openGame,
+  headingRef,
 }: {
   search: string;
   navigate: (href: string, replace?: boolean) => void;
   openGame: OpenGame;
+  headingRef: Ref<HTMLHeadingElement>;
 }) {
   const params = new URLSearchParams(search);
-  const tab = tabs.find((name) => name === params.get("view")) ?? "Overview";
+  const tab = tabs.find((name) => name === params.get("view")) ?? tabs[0];
   params.delete("view");
+  params.delete("dashboard");
   const query = params.toString();
   const [load, setLoad] = useState<{ query: string; result: Report | Error }>();
   const [attempt, setAttempt] = useState(0);
   const [detail, setDetail] = useState<
-    { measure: Measure; prior: boolean } | "coverage"
+    { query: string; measure: Measure; ratingCohort?: string } | "method"
   >();
   useEffect(() => {
     const controller = new AbortController();
-    void readPerformance(query ? `?${query}` : "", controller.signal).then(
+    void readPerformance(query, controller.signal).then(
       (result) => {
         if (!controller.signal.aborted) setLoad({ query, result });
       },
@@ -263,68 +203,60 @@ export default function Performance({
     );
     return () => controller.abort();
   }, [query, attempt]);
-
   const result = load?.query === query ? load.result : undefined;
   const report = result instanceof Error ? undefined : result;
   const current = report?.current;
-  const cohort = Object.values(report?.cohorts ?? {})[0];
-  const cards = {
-    Overview: overview,
-    "Phase quality": phaseCards,
-    "Time management": clockCards,
-    "Competitive results": competitive,
-  }[tab];
-  const show: ShowEvidence = (measure, prior = false) =>
-    setDetail({ measure, prior });
+  const source = report?.source_results?.current;
+  const cohort = report?.selected_cohort
+    ? report.cohorts[report.selected_cohort]
+    : undefined;
+  const profile = report?.selected_profile
+    ? cohort?.profiles[report.selected_profile]
+    : undefined;
   const reload = () => {
     setDetail(undefined);
     setLoad(undefined);
     setAttempt(attempt + 1);
   };
-  function address(next: URLSearchParams, active: Tab) {
-    if (active !== "Overview") next.set("view", active);
-    return next.size ? `${route}?${next}` : route;
+  function address(filters: URLSearchParams, view: string) {
+    if (view !== tabs[0]) filters.set("view", view);
+    return filters.size ? `${route}?${filters}` : route;
   }
-
   return (
     <section className="performance" aria-label="Performance dashboard">
-      <Filters
-        key={query}
-        params={params}
-        report={report}
-        apply={(next) => {
-          setDetail(undefined);
-          navigate(address(next, tab));
-        }}
-      />
-      <nav
-        className="performance-row performance-tabs"
-        aria-label="Performance views"
-      >
+      <div className="performance-heading">
+        <PageHeader
+          title="Performance"
+          description="Your game quality and competitive results"
+          headingRef={headingRef}
+        />
+        <Filters
+          key={query}
+          params={params}
+          report={report}
+          apply={(next) => {
+            setDetail(undefined);
+            navigate(address(next, tab));
+          }}
+        />
+      </div>
+      <nav className="performance-tabs" aria-label="Performance views">
         {tabs.map((name) => (
-          <Button
+          <button
+            type="button"
             key={name}
             aria-pressed={tab === name}
-            onClick={() => {
-              navigate(address(new URLSearchParams(params), name), true);
-            }}
+            onClick={() =>
+              navigate(address(new URLSearchParams(params), name), true)
+            }
           >
             {name}
-          </Button>
+          </button>
         ))}
       </nav>
-      <ul className="performance-legend">
-        <li className="tone-favorable">Favorable observation</li>
-        <li className="tone-adverse">Observed errors / losses</li>
-        <li className="tone-review">Review priority / uncertainty</li>
-        <li className="tone-neutral">Neutral / unavailable</li>
-      </ul>
       {!result && (
         <Card>
           <p role="status">Preparing performance report…</p>
-          <p className="field-note">
-            Reading stored games and analysis evidence.
-          </p>
         </Card>
       )}
       {result instanceof Error && (
@@ -333,132 +265,102 @@ export default function Performance({
           <Button onClick={reload}>Retry report</Button>
         </Card>
       )}
-      {report?.status === "empty" && (
+      {report && (report.status === "empty" || source?.population === 0) && (
         <Card>
           <EmptyState
             title="No games available"
-            description="No eligible games match this selection. Adjust filters or import games in the Game Library."
+            description="Import games in the Game Library or adjust the filters."
           />
         </Card>
       )}
-      {report && selections[report.status] && (
-        <Card>
-          <p role="status">{selections[report.status]}</p>
-          {current && (
-            <p className="field-note">
-              Source results remain available under Competitive results.
-            </p>
-          )}
-        </Card>
-      )}
-      {report && current && (
+      {report && source && source.population > 0 && current && (
         <>
-          <div className="performance-spread performance-coverage">
-            <p>
+          <div className="performance-scope">
+            <strong>
+              {query ? "Filtered games" : "All included games"} ·{" "}
+              {number(source.population)}
+            </strong>
+            <span>
+              Engine scope · {cohort ? cohortName(cohort) : "Unavailable"}
+            </span>
+            <span>
               {number(current.analyzed_games)} of {number(current.population)}{" "}
-              games analyzed · {cohortName(cohort)}
-            </p>
-            <Button onClick={() => setDetail("coverage")}>
-              Coverage &amp; methodology
-            </Button>
+              analyzed in this group
+              {profile ? ` · ${profile.identity.slice(0, 2).join(" ")}` : ""}
+              {report.selected_depth != null
+                ? ` · depth ${report.selected_depth}`
+                : ""}
+            </span>
           </div>
-          {current.population === 0 && (
-            <Card>
-              <p role="status">No games in the current window.</p>
-            </Card>
-          )}
-          {tab === "Time management" &&
-            current.time_analytics.status === "no_supported_archive_games" && (
-              <Card>
-                <p role="status">
-                  Clock analytics require eligible archived, rated Chess.com
-                  Rapid 10+0 games with standard starts.
-                </p>
-              </Card>
-            )}
-          <div className="performance-grid">
-            {cards.map((measure) => (
-              <Summary
-                key={measure.key}
-                measure={measure}
-                current={current}
-                prior={report.prior}
-                show={show}
-              />
-            ))}
+          <DashboardView
+            key={query}
+            report={report}
+            window={current}
+            source={source}
+            tab={tab}
+            show={(measure, ratingCohort) =>
+              setDetail({ query, measure, ratingCohort })
+            }
+          />
+          <div className="performance-footer">
+            <button
+              type="button"
+              className="performance-link"
+              onClick={() => setDetail("method")}
+            >
+              How these metrics work
+            </button>
           </div>
-          <div className="performance-panels">
-            {tab === "Overview" && (
-              <OverviewPanels window={current} show={show} />
-            )}
-            {tab === "Phase quality" && (
-              <PhasePanels window={current} prior={report.prior} show={show} />
-            )}
-            {tab === "Time management" && (
-              <TimePanels window={current} show={show} />
-            )}
-            {tab === "Competitive results" && (
-              <CompetitivePanels window={current} report={report} show={show} />
-            )}
-          </div>
-          {detail === "coverage" && (
+          {detail === "method" && (
             <ReportDialog
-              title="Coverage and methodology"
+              title="Scope and methodology"
               close={() => setDetail(undefined)}
             >
-              <p>{cohortName(cohort)}</p>
               <p>
-                Profile ·{" "}
-                {report.selected_profile ?? "No selected compatible profile"}
+                Game score and competitive outcomes use all valid results in the
+                selected population. Ratings stay within their original
+                comparable groups.
               </p>
               <p>
-                Methodology {report.version} ·{" "}
-                {number(report.method.replicates)} game resamples ·{" "}
-                {report.method.session_minutes}-minute historical session
-                sensitivity.
+                Engine metrics use the most represented compatible combination
+                of game group and completed analysis profile. A time- or
+                node-limited profile uses one attained depth. Each decision uses
+                evidence from its selected completed run.
               </p>
-              <p>
-                Support requires {report.method.game_floor} contributing games
-                per estimate and {report.method.move_floor} eligible units for
-                move metrics. Intervals describe sampling uncertainty.
-              </p>
-              <p>
-                Current {report.period.since ?? "unbounded"} to{" "}
-                {report.period.until ?? "unbounded"} · end date exclusive
-              </p>
-              <details open>
-                <summary>Current analysis and outcome coverage</summary>
-                <CountList counts={current.coverage} />
-              </details>
-              {report.prior && (
-                <details>
-                  <summary>
-                    Prior coverage since {report.period.prior_since}
-                  </summary>
-                  <CountList counts={report.prior.coverage} />
-                </details>
-              )}
               <details>
-                <summary>Filter exclusions</summary>
-                <CountList counts={report.coverage} />
-              </details>
-              <details>
-                <summary>Clock coverage and exclusions</summary>
-                <CountList counts={current.time_analytics.coverage} />
-                <CountList counts={current.time_analytics.first_exclusions} />
+                <summary>Coverage and uncertainty</summary>
+                <p>
+                  {number(source.population)} games in scope ·{" "}
+                  {number(current.population)} in the selected game group ·{" "}
+                  {number(current.analyzed_games)} with selected analysis.
+                </p>
+                <p>
+                  Support requires {report.method.game_floor} games, and{" "}
+                  {report.method.move_floor} eligible units for move metrics.
+                  Supported estimates use {number(report.method.replicates)}{" "}
+                  game resamples. Historical direction also checks{" "}
+                  {report.method.session_minutes}-minute sessions and changes in
+                  coverage and composition.
+                </p>
+                {report.prior && (
+                  <p>
+                    Current {report.period.since} to {report.period.until} ·
+                    prior {report.period.prior_since} to {report.period.since}.
+                    End dates are exclusive.
+                  </p>
+                )}
               </details>
             </ReportDialog>
           )}
-          {detail && detail !== "coverage" && (
+          {detail && detail !== "method" && detail.query === query && (
             <ReportDialog
               title={detail.measure.title}
               close={() => setDetail(undefined)}
             >
               <Evidence
                 report={report}
-                window={detail.prior ? (report.prior ?? current) : current}
                 measure={detail.measure}
-                prior={detail.prior}
+                ratingCohort={detail.ratingCohort}
                 openGame={openGame}
                 reload={reload}
               />

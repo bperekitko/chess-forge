@@ -9,34 +9,26 @@ import { Button } from "../ui/components";
 import { RequestError, message } from "../game-sources/api";
 import {
   readEvidence,
-  type Counts,
   type Game,
   type GameEvidence,
+  type GameRecord,
   type Report,
-  type WindowReport,
 } from "./api";
-import { metric, number, readable, type Measure } from "./presentation";
+import {
+  comparisonStatus,
+  metric,
+  number,
+  readable,
+  sampleText,
+  shownValue,
+  valueText,
+  type Measure,
+} from "./presentation";
 
 export type OpenGame = (
   event: MouseEvent<HTMLAnchorElement>,
   href: string,
 ) => void;
-
-export function CountList({ counts }: { counts: Counts }) {
-  const entries = Object.entries(counts).filter(([, count]) => count > 0);
-  return entries.length ? (
-    <dl className="performance-counts">
-      {entries.map(([key, count]) => (
-        <div key={key}>
-          <dt>{readable(key)}</dt>
-          <dd>{number(count)}</dd>
-        </div>
-      ))}
-    </dl>
-  ) : (
-    <p className="field-note">No counts recorded.</p>
-  );
-}
 
 export function ReportDialog({
   title,
@@ -72,104 +64,181 @@ export function ReportDialog({
   );
 }
 
-function relevantGame(game: Game, window: WindowReport, key: string) {
-  if (key === "population") return true;
-  if (key.startsWith("time:") || key.startsWith("clock_"))
-    return Boolean(game.time_coverage);
-  if (key === "snapshot_change")
-    return Object.values(game.phase_opening.checkpoints).every(
-      (point) => point.status === "eligible",
-    );
-  if (key.startsWith("snapshot_"))
-    return game.phase_opening.checkpoints[key.slice(9)]?.status === "eligible";
-  if (key.startsWith("first_error_")) {
-    const status = game.phase_opening.first_error.status;
-    return (
-      status === "event" ||
-      (key === "first_error_rate" && status === "no_event")
-    );
-  }
-  if (key.startsWith("phase:") || key.startsWith("material:"))
-    return Boolean(game.run_id);
-  return Boolean(game.contributions[key]?.[1] || game.unknown_outcomes[key]);
+function gameTitle(game: GameRecord) {
+  return `${game.white_name ?? "White"} vs ${game.black_name ?? "Black"}`;
+}
+
+function included(game: Game, key: string) {
+  if (key === "concentration") return game.top_loss_rank != null;
+  if (key === "analyzed") return game.run_id != null;
+  if (key === "clock_coverage")
+    return Boolean(game.time_coverage?.coverage.decisions);
+  if (key === "clock_contrast") return Boolean(game.clock_contrast_decisions);
+  return Boolean(game.contributions[key]?.[1]);
 }
 
 export function Evidence({
   report,
-  window,
   measure,
-  prior,
+  ratingCohort,
   openGame,
   reload,
 }: {
   report: Report;
-  window: WindowReport;
   measure: Measure;
-  prior: boolean;
+  ratingCohort?: string;
   openGame: OpenGame;
   reload: () => void;
 }) {
-  const [includeExcluded, setIncludeExcluded] = useState(false);
-  const [game, setGame] = useState<Game | null>(null);
+  const [prior, setPrior] = useState(false);
   const [page, setPage] = useState(0);
+  const [game, setGame] = useState<Game | null>(null);
+  const window = prior ? report.prior : report.current;
+  const source = prior
+    ? report.source_results?.prior
+    : report.source_results?.current;
+  if (!window || !source) return null;
   const key = measure.key;
-  const ratings = new Map(
-    window.rating.observations.map((entry) => [entry.game_id, entry]),
+  const rating = ratingCohort ? source.ratings[ratingCohort] : undefined;
+  const ratingGames = new Map(
+    rating?.observations.map((entry) => [entry.game_id, entry]),
   );
-  const games = window.games.filter(
-    (game) =>
-      includeExcluded ||
-      (key === "rating"
-        ? ratings.has(game.id)
-        : relevantGame(game, window, key)),
+  const sourceGames = source.games.filter((game) =>
+    ratingCohort
+      ? ratingGames.has(game.id)
+      : Boolean(game.contributions[key]?.[1]) &&
+        (!measure.count || (game.contributions[key]?.[0] ?? 0) > 0),
   );
-  const size = 10;
+  const games = window.games.filter((game) => included(game, key));
+  if (key === "concentration")
+    games.sort(
+      (a, b) => (a.top_loss_rank ?? Infinity) - (b.top_loss_rank ?? Infinity),
+    );
+  const rows = measure.source || ratingCohort ? sourceGames : games;
+  const result = metric(window, source, measure);
+  const current =
+    report.current &&
+    report.source_results?.current &&
+    metric(report.current, report.source_results.current, measure);
+  const baseline =
+    report.prior &&
+    report.source_results?.prior &&
+    metric(report.prior, report.source_results.prior, measure);
+  const comparison = current?.comparison;
+  const unit = measure.unit === "%" ? "pp" : measure.unit;
+  const size = 8;
+  const link = (href: string, label: string) => (
+    <a href={href} onClick={(event) => openGame(event, href)}>
+      {label}
+    </a>
+  );
+
   return (
     <>
-      <p>{measure.description}</p>
-      <p className="field-note">
-        {prior ? "Prior window" : "Current window"} ·{" "}
-        {number(window.population)} games in cohort
-      </p>
-      <details>
-        <summary>Window coverage</summary>
-        <CountList counts={window.coverage} />
-      </details>
-      <label className="performance-check">
-        <input
-          type="checkbox"
-          checked={includeExcluded}
-          onChange={(event) => {
-            setIncludeExcluded(event.target.checked);
-            setPage(0);
-            setGame(null);
-          }}
-        />{" "}
-        Include all games in the selected window
-      </label>
-      {!games.length && <p>No matching evidence in this window.</p>}
-      <ul className="performance-evidence-list">
-        {games.slice(page * size, (page + 1) * size).map((entry) => (
-          <li key={entry.id} className="performance-spread">
-            <span>
-              {entry.date ?? "Undated"} · {readable(entry.color)} ·{" "}
-              {entry.result ?? "Unknown result"} · {entry.id.slice(0, 8)}
-              {key === "rating" &&
-                ratings.has(entry.id) &&
-                ` · rating ${ratings.get(entry.id)?.rating}`}
-            </span>
-            <Button
-              aria-pressed={game?.id === entry.id}
-              onClick={() => setGame(entry)}
-            >
-              Inspect game{" "}
-              <span className="sr-only">{entry.id.slice(0, 8)}</span>
-            </Button>
-          </li>
-        ))}
+      <p>{measure.detail ?? measure.caption}</p>
+      {!ratingCohort && (
+        <p>
+          <strong>{shownValue(measure, result)}</strong> ·{" "}
+          {sampleText(measure, result)}
+          {result && !result.supported && " · Insufficient evidence"}
+        </p>
+      )}
+      {result?.unknown_outcomes ? (
+        <p>
+          {number(result.unknown_outcomes)} known opportunities with unknown
+          outcomes.
+        </p>
+      ) : null}
+      {result && (result.uncertainty || result.no_observed_variation) && (
+        <p>
+          {result.no_observed_variation || result.uncertainty?.degenerate
+            ? "No observed variation"
+            : `95% game interval · ${interval(result.uncertainty?.interval, measure.count ? "%" : measure.unit)}`}
+        </p>
+      )}
+      {comparison && (
+        <details>
+          <summary>Adjacent-period comparison</summary>
+          <p>
+            Prior · {shownValue(measure, baseline ?? undefined)} ·{" "}
+            {number(baseline?.denominator ?? 0)} eligible units
+          </p>
+          <p>
+            Current minus prior · {valueText(comparison.delta, unit, true)} ·{" "}
+            {comparisonStatus[comparison.status]}
+            {comparison.direction ? ` · ${comparison.direction}` : ""}
+          </p>
+          <p>
+            95% game interval ·{" "}
+            {interval(comparison.game_uncertainty?.interval, unit)}
+            <br />
+            95% session interval ·{" "}
+            {interval(comparison.session_uncertainty?.interval, unit)}
+          </p>
+          <Button
+            onClick={() => {
+              setPrior(!prior);
+              setPage(0);
+              setGame(null);
+            }}
+          >
+            {prior ? "Show current evidence" : "Show prior evidence"}
+          </Button>
+        </details>
+      )}
+      {measure.source && !comparison && report.source_results?.prior && (
+        <details>
+          <summary>Prior source records</summary>
+          <p>
+            Source results across several game groups are descriptive. Compare
+            trends within one game group.
+          </p>
+          <Button
+            onClick={() => {
+              setPrior(!prior);
+              setPage(0);
+            }}
+          >
+            {prior ? "Show current evidence" : "Show prior evidence"}
+          </Button>
+        </details>
+      )}
+      <h3>{prior ? "Prior games" : "Supporting games"}</h3>
+      {measure.source && measure.count && result?.denominator ? (
+        <p>
+          {number(result.denominator)} eligible games · listing observed events.
+        </p>
+      ) : null}
+      {!rows.length && <p>No eligible games for this result.</p>}
+      <ul className="performance-games">
+        {rows.slice(page * size, (page + 1) * size).map((row) => {
+          const rating = ratingGames.get(row.id);
+          return (
+            <li key={row.id} className="performance-spread">
+              <div>
+                <strong>{gameTitle(row)}</strong>
+                <small>
+                  {row.date ?? "Date unavailable"} ·{" "}
+                  {row.result ?? "Result unavailable"}
+                  {rating && ` · Rating ${rating.rating}`}
+                </small>
+              </div>
+              {"viewer_url" in row ? (
+                link(row.viewer_url, "Open game")
+              ) : (
+                <Button
+                  aria-pressed={game?.id === row.id}
+                  onClick={() => setGame(row)}
+                >
+                  Inspect game<span className="sr-only"> {gameTitle(row)}</span>
+                </Button>
+              )}
+            </li>
+          );
+        })}
       </ul>
-      {games.length > size && (
-        <div className="performance-row">
+      {rows.length > size && (
+        <div className="performance-spread">
           <Button
             disabled={page === 0}
             onClick={() => {
@@ -180,10 +249,10 @@ export function Evidence({
             Previous games
           </Button>
           <span>
-            Page {page + 1} of {Math.ceil(games.length / size)}
+            {page + 1} of {Math.ceil(rows.length / size)}
           </span>
           <Button
-            disabled={(page + 1) * size >= games.length}
+            disabled={(page + 1) * size >= rows.length}
             onClick={() => {
               setPage(page + 1);
               setGame(null);
@@ -194,11 +263,11 @@ export function Evidence({
         </div>
       )}
       {game && report.manifest_id && (
-        <EvidenceGame
+        <Decisions
           key={game.id}
           game={game}
-          manifest={report.manifest_id}
-          window={window}
+          report={report}
+          prior={prior}
           measure={measure}
           openGame={openGame}
           reload={reload}
@@ -208,24 +277,32 @@ export function Evidence({
   );
 }
 
-function EvidenceGame({
+function interval(bounds: [number, number] | null | undefined, unit?: string) {
+  return bounds
+    ? bounds.map((value) => valueText(value, unit)).join(" to ")
+    : "Unavailable";
+}
+
+function Decisions({
   game,
-  manifest,
-  window,
+  report,
+  prior,
   measure,
   openGame,
   reload,
 }: {
   game: Game;
-  manifest: string;
-  window: WindowReport;
+  report: Report;
+  prior: boolean;
   measure: Measure;
   openGame: OpenGame;
   reload: () => void;
 }) {
   const [result, setResult] = useState<GameEvidence | Error | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const manifest = report.manifest_id;
   useEffect(() => {
+    if (!manifest) return;
     const controller = new AbortController();
     void readEvidence(manifest, game.id, controller.signal).then(
       (value) => {
@@ -243,10 +320,10 @@ function EvidenceGame({
     const expired =
       result instanceof RequestError && [404, 409].includes(result.status);
     return (
-      <div>
+      <>
         <p role="alert">
           {expired
-            ? "This evidence reference is unavailable. Reload the report to use current evidence."
+            ? "This evidence has expired. Reload the report to see current evidence."
             : message(result)}
         </p>
         <Button
@@ -261,7 +338,7 @@ function EvidenceGame({
         >
           {expired ? "Reload report" : "Retry evidence"}
         </Button>
-      </div>
+      </>
     );
   }
   const { evidence } = result;
@@ -273,193 +350,152 @@ function EvidenceGame({
   );
   const at = (ply: number) =>
     `${evidence.viewer_url}${game.run_id ? "&" : "?"}ply=${ply}`;
-  const phase = key.startsWith("phase:") ? key.split(":")[1] : null;
-  const [, kind, index] = key.split(":");
-  const material = key.startsWith("material:")
-    ? window.phase_analytics.endgame_material[kind]?.[Number(index)]?.material
-    : null;
+  const notation = (ply: number) =>
+    evidence.moves.find((move) => move.ply === ply)?.notation ??
+    `Decision ${ply}`;
   const moves = evidence.moves
     .filter((move) => {
-      if (phase) return move.phase_strata.includes(phase);
-      if (material)
-        return move.phase_strata.includes(
-          `${kind}/${JSON.stringify(material)}`,
-        );
-      return (
-        move.metrics.includes(key) ||
-        move.metrics.includes(`${key}_unknown_outcome`) ||
-        (["loss", "concentration", "preliminary_major"].includes(key) &&
-          move.standard_exclusion != null)
-      );
+      if (key === "concentration") return move.concentration_top;
+      if (key === "phase:endgame:loss")
+        return move.loss != null && move.phase_strata.includes("endgame");
+      return move.metrics.includes(key);
     })
     .sort((a, b) =>
-      key === "concentration" ? (b.loss ?? -1) - (a.loss ?? -1) : a.ply - b.ply,
+      key === "concentration" ? (b.loss ?? 0) - (a.loss ?? 0) : a.ply - b.ply,
     );
+  const common = (prior ? report.prior : report.current)?.time_analytics
+    .rapid_vs_intermediate.overall.loss.strata;
   const clock =
     evidence.time_analytics?.records.filter((row) => {
-      if (key === "clock_coverage" || key === "time:debit_seconds") return true;
-      if (key === "clock_contrast")
-        return (
-          row.debit_ms != null &&
-          row.standard_loss != null &&
-          ["rapid", "intermediate"].includes(row.band) &&
-          window.time_analytics.rapid_vs_intermediate.overall.loss.strata.some(
-            (s) =>
-              s.phase === row.phase &&
-              s.before_state === row.position_state &&
-              s.common,
-          )
-        );
-      if (row.debit_ms == null) return false;
-      if (key === "time:critical_debit_seconds")
-        return row.critical_flags.length > 0;
-      if (key.startsWith("time:debit_seconds/"))
-        return row.phase === key.split("/")[1];
-      if (["time:normal", "time:pressure"].includes(key))
-        return ["normal", "pressure"].includes(row.pressure);
+      if (key === "clock_coverage") return true;
+      if (key === "time:debit_seconds") return row.debit_ms != null;
       return (
-        ["time:rapid", "time:intermediate", "time:prolonged"].includes(key) &&
-        ["rapid", "intermediate", "prolonged"].includes(row.band)
+        key === "clock_contrast" &&
+        row.debit_ms != null &&
+        row.standard_loss != null &&
+        (row.band === "rapid" || row.band === "intermediate") &&
+        common?.some(
+          (stratum) =>
+            stratum.common &&
+            stratum.phase === row.phase &&
+            stratum.before_state === row.position_state,
+        )
       );
     }) ?? [];
-  const opening = evidence.phase_opening;
-  const points =
-    key === "snapshot_change"
-      ? Object.entries(opening.checkpoints)
-      : Object.entries(opening.checkpoints).filter(
-          ([move]) => key === `snapshot_${move}`,
-        );
-  const episode = key.startsWith("converted")
-    ? game.episodes.conversion
-    : key.startsWith("recover")
-      ? game.episodes.recovery
-      : undefined;
-  const contribution = game.contributions[key];
-  const rating = window.rating.observations.find(
-    (entry) => entry.game_id === game.id,
-  );
+  const first = key.startsWith("first_error_")
+    ? evidence.phase_opening.first_error
+    : undefined;
+  const episode =
+    key === "converted"
+      ? game.episodes.conversion
+      : key === "recovered"
+        ? game.episodes.recovery
+        : undefined;
+  const expectation = (units: number) =>
+    valueText((units * 100) / report.method.points_per_expectation, "%");
+
   return (
-    <section className="performance-game-evidence">
-      <h3>Game evidence</h3>
-      <p>{link(evidence.viewer_url, "Open game record")}</p>
-      <p>
-        Result {game.result ?? "unknown"} · Termination{" "}
-        {game.termination ?? "unknown"}
-      </p>
-      {key === "rating" && rating && (
+    <section className="performance-decision-evidence">
+      <div className="performance-spread">
+        <h3>{gameTitle(game)}</h3>
+        {link(evidence.viewer_url, "Open game")}
+      </div>
+      {key === "snapshot_change" &&
+        [10, 15].map((move) => {
+          const point = evidence.phase_opening.checkpoints[move];
+          return point?.status === "eligible" &&
+            point.position_index != null ? (
+            <p key={move}>
+              {link(at(point.position_index), `Position after move ${move}`)}
+            </p>
+          ) : null;
+        })}
+      {first && (
         <p>
-          {rating.date} · Pregame rating {rating.rating}
-        </p>
-      )}
-      {contribution && (
-        <p>
-          {number(contribution[1])} eligible units ·{" "}
-          {key === "concentration"
-            ? "Total eligible loss in this game"
-            : "Numerator contribution"}{" "}
-          {number(contribution[0])} (API units)
-        </p>
-      )}
-      {game.unknown_outcomes[key] > 0 && (
-        <p>
-          {game.unknown_outcomes[key]} known opportunities with unknown outcomes
-        </p>
-      )}
-      {game.analysis_exclusion && (
-        <p>Analysis coverage · {readable(game.analysis_exclusion)}</p>
-      )}
-      {points.map(([move, point]) => (
-        <p key={move}>
-          After move {move} · {readable(point.status ?? "unknown")}{" "}
-          {game.run_id &&
-            point.status === "eligible" &&
-            point.position_index != null &&
-            link(at(point.position_index), "Review position")}
-        </p>
-      ))}
-      {key.startsWith("first_error_") && (
-        <p>
-          First opening error ·{" "}
-          {readable(opening.first_error.status ?? "unknown")}{" "}
-          {opening.first_error.ply != null &&
-            link(at(opening.first_error.ply), "Review decision")}
+          {first.status === "event" && first.ply != null
+            ? link(at(first.ply), notation(first.ply))
+            : "No significant opening error in the eligible opening segment."}
         </p>
       )}
       {episode && (
         <p>
-          {readable(episode.outcome ?? episode.eligibility ?? "unknown")}{" "}
           {episode.first_ply != null &&
-            link(at(episode.first_ply), "Review opportunity")}{" "}
-          {episode.crossing_ply != null &&
             link(
-              at(episode.crossing_ply),
-              episode.earlier_gap
-                ? "Earliest observed recovery"
-                : "Review recovery",
+              at(episode.first_ply - 1),
+              `Before ${notation(episode.first_ply)}`,
             )}
+          {episode.outcome && ` · ${readable(episode.outcome)}`}
+          {episode.crossing_ply != null && (
+            <>
+              {" "}
+              ·{" "}
+              {link(
+                at(episode.crossing_ply),
+                episode.earlier_gap
+                  ? "Earliest observed recovery"
+                  : "Recovery position",
+              )}
+            </>
+          )}
         </p>
       )}
-      {moves.length > 0 && (
-        <ul className="performance-evidence-list">
-          {moves.map((move) => (
-            <li key={move.ply}>
-              {link(move.viewer_url, `Ply ${move.ply}`)} ·{" "}
-              {move.standard_exclusion
-                ? readable(move.standard_exclusion)
-                : `${number((move.loss ?? 0) / 20)} pp expected loss`}
-              {key === "concentration" &&
-                move.concentration_top &&
-                " · In the highest-loss subset"}
-              <details>
-                <summary>Decision evidence</summary>
-                <pre>{JSON.stringify(move, null, 2)}</pre>
-              </details>
-            </li>
-          ))}
-        </ul>
-      )}
-      {clock.length > 0 && (
-        <ul className="performance-evidence-list">
-          {clock.map((row) => (
-            <li key={row.ply}>
-              {link(row.viewer_url, `Ply ${row.ply}`)} ·{" "}
-              {row.debit_ms == null
-                ? row.exclusions.map(readable).join(", ")
-                : `${number(row.debit_ms / 1000)} s · ${readable(row.band)}`}
-              <details>
-                <summary>Clock and decision evidence</summary>
-                <pre>{JSON.stringify(row, null, 2)}</pre>
-              </details>
-            </li>
-          ))}
-        </ul>
-      )}
-      <details>
-        <summary>Coverage and provenance</summary>
-        <CountList counts={game.coverage} />
-        <pre>
-          {JSON.stringify(
-            {
-              game: game.id,
-              source: game.source,
-              run: game.run_id,
-              manifest,
-              provider_results: evidence.provider_results,
-              provider_winner: evidence.provider_winner,
-              opening:
-                points.length || key.startsWith("first_error_")
-                  ? opening
-                  : undefined,
-              episode,
-              line_ranks: evidence.line_ranks,
-              reuse: evidence.reuse,
-              metric_denominator: metric(window, key)?.denominator,
-            },
-            null,
-            2,
-          )}
-        </pre>
-      </details>
+      <ul className="performance-games">
+        {moves.map((move) => (
+          <li key={move.ply}>
+            {link(move.viewer_url, move.notation ?? `Decision ${move.ply}`)}
+            {move.loss != null && (
+              <>
+                {" "}
+                ·{" "}
+                {valueText(
+                  (move.loss * 100) / report.method.points_per_expectation,
+                  "pp",
+                )}{" "}
+                expected loss
+              </>
+            )}
+            {move.label && <> · Preliminary {readable(move.label)}</>}
+            {move.verified_label && move.status === "verified" && (
+              <> · Verified {readable(move.verified_label)}</>
+            )}
+            {move.before && move.after && (
+              <small>
+                Position expectation {expectation(move.before[0])} →{" "}
+                {expectation(move.after[0])}
+              </small>
+            )}
+          </li>
+        ))}
+        {clock.map((row) => (
+          <li key={row.ply}>
+            {link(row.viewer_url, row.notation ?? `Decision ${row.ply}`)}
+            {row.debit_ms == null
+              ? " · Reading excluded"
+              : ` · ${valueText(row.debit_ms / 1000, "s")} clock debit`}
+            {row.previous_canonical_ms != null && row.canonical_ms != null && (
+              <small>
+                Clock remaining{" "}
+                {valueText(row.previous_canonical_ms / 1000, "s")} →{" "}
+                {valueText(row.canonical_ms / 1000, "s")}
+              </small>
+            )}
+            {row.exclusions.length > 0 && (
+              <small>{row.exclusions.map(readable).join(" · ")}</small>
+            )}
+            {key === "clock_contrast" && row.standard_loss != null && (
+              <small>
+                {readable(row.band)} ·{" "}
+                {valueText(
+                  (row.standard_loss * 100) /
+                    report.method.points_per_expectation,
+                  "pp",
+                )}{" "}
+                expected loss
+              </small>
+            )}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

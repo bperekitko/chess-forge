@@ -472,7 +472,11 @@ def rating_summary(samples: list[GameSample]) -> dict[str, Any]:
 
 
 def window_report(
-    samples: list[GameSample], evidence_game: str | None, verification_tiers: dict[str, Any]
+    samples: list[GameSample],
+    evidence_game: str | None,
+    verification_tiers: dict[str, Any],
+    *,
+    dashboard: bool = False,
 ) -> dict[str, Any]:
     tier_metrics = tuple(
         f"{name}:{tier}"
@@ -542,6 +546,15 @@ def window_report(
         ((-loss, sample.game["id"], ply) for sample in samples for loss, ply in sample.loss_plies),
     )
     top_boundary = ranked[-1] if ranked else None
+    timing = window_clock_report(samples, bootstrap, GAME_FLOOR, MOVE_FLOOR, SEED, REPLICATES)
+    top_ranks: dict[str, int] = {}
+    for index, (_, game_id, _) in enumerate(ranked):
+        top_ranks.setdefault(game_id, index + 1)
+    common_clock = {
+        (row["phase"], row["before_state"], "")
+        for row in timing["rapid_vs_intermediate"]["overall"]["loss"]["strata"]
+        if row["common"]
+    }
     games = []
     for sample in samples:
         game = sample.game
@@ -583,6 +596,22 @@ def window_report(
             "opponent_gap": sample.gap,
             "opponent_band": sample.band,
         }
+        if dashboard:
+            entry.update(
+                white_name=game["white_name"],
+                black_name=game["black_name"],
+                top_loss_rank=top_ranks.get(game["id"])
+                if metrics["concentration"]["value"] is not None
+                else None,
+            )
+            for key, contribution in sample.units.items():
+                if key == "phase:endgame:loss" or key.startswith(("snapshot_", "first_error_")):
+                    entry["contributions"][key] = contribution
+            if sample.timing is not None:
+                rows = sample.timing["cells"].get(("overall", "loss"), {})
+                entry["clock_contrast_decisions"] = sum(
+                    n for (stratum, _), (_, n) in rows.items() if stratum in common_clock
+                )
         if game["id"] == evidence_game:
             entry["evidence"] = render_evidence(sample, top_boundary)
         games.append(entry)
@@ -596,9 +625,7 @@ def window_report(
         "phase_analytics": phase_window_report(
             samples, bootstrap, metric_value, GAME_FLOOR, MOVE_FLOOR
         ),
-        "time_analytics": window_clock_report(
-            samples, bootstrap, GAME_FLOOR, MOVE_FLOOR, SEED, REPLICATES
-        ),
+        "time_analytics": timing,
         "games": games,
     }
 
@@ -695,6 +722,70 @@ def difference_report(
     }
 
 
+def source_results(
+    records: list[dict[str, Any]], cohorts: dict[str, Any], window: str
+) -> dict[str, Any]:
+    """Describe source outcomes across the selected population, with separate rating histories."""
+    samples = []
+    rating_groups: dict[str, list[GameSample]] = {}
+    games = []
+    for game in records:
+        if game["window"] != window:
+            continue
+        sample = GameSample(game)
+        cohort = game["cohort"]
+        outcome_metrics(sample, has_rated_pool(cohorts[cohort]["dimensions"]))
+        samples.append(sample)
+        rating_groups.setdefault(cohort, []).append(sample)
+        games.append(
+            {
+                **{
+                    key: game[key]
+                    for key in (
+                        "id",
+                        "white_name",
+                        "black_name",
+                        "date",
+                        "color",
+                        "result",
+                        "termination",
+                        "cohort",
+                    )
+                },
+                "viewer_url": f"/analysis/games/{UUID(game['id'])}",
+                "contributions": {
+                    key: value
+                    for key, value in sample.units.items()
+                    if key in ("score", "win", "draw", "loss_result", "time_forfeit")
+                },
+            }
+        )
+    metrics = {}
+    for key in ("score", "win", "draw", "loss_result", "time_forfeit"):
+        units = [sample.units[key] for sample in samples if key in sample.units]
+        numerator = sum(n for n, _ in units)
+        denominator = sum(d for _, d in units)
+        metrics[key] = {
+            "value": metric_value(key, numerator, denominator),
+            "numerator": numerator,
+            "denominator": denominator,
+            "games": len(units),
+            "supported": len(units) >= GAME_FLOOR,
+            "no_observed_variation": bool(denominator and numerator in (0, denominator)),
+        }
+    intervals = bootstrap(
+        samples, None, tuple(key for key, value in metrics.items() if value["supported"])
+    )
+    for key, value in metrics.items():
+        value["uncertainty"] = intervals.get(key)
+    ratings = {}
+    for cohort, group in rating_groups.items():
+        rating = rating_summary(group)
+        if rating["observations"]:
+            ratings[cohort] = rating
+    return {"population": len(samples), "metrics": metrics, "games": games, "ratings": ratings}
+
+
 def performance_report(corpus: dict[str, Any], filters: PerformanceFilters) -> dict[str, Any]:
     cohorts = corpus["cohorts"]
     result = {
@@ -720,9 +811,11 @@ def performance_report(corpus: dict[str, Any], filters: PerformanceFilters) -> d
             "points_per_expectation": SCALE,
         },
     }
-    if len(cohorts) != 1:
+    if not cohorts or (len(cohorts) != 1 and not filters.dashboard):
         return {**result, "status": "empty" if not cohorts else "select_cohort"}
-    group = next(iter(cohorts.values()))
+    group = (
+        cohorts[corpus["selected_cohort"]] if filters.dashboard else next(iter(cohorts.values()))
+    )
     dimensions = group["dimensions"]
     rated_pool = has_rated_pool(dimensions)
     comparable_metadata = (
@@ -742,12 +835,31 @@ def performance_report(corpus: dict[str, Any], filters: PerformanceFilters) -> d
             else sample_game(game, rated_pool, game["id"] == evidence_game, verification_tiers)
         )
         samples[sample.game["window"]].append(sample)
-    current = window_report(samples["current"], evidence_game, verification_tiers)
+    current = window_report(
+        samples["current"], evidence_game, verification_tiers, dashboard=filters.dashboard
+    )
     prior = comparison = None
     if filters.compare:
-        prior = window_report(samples["prior"], evidence_game, verification_tiers)
+        prior = window_report(
+            samples["prior"], evidence_game, verification_tiers, dashboard=filters.dashboard
+        )
         comparison = difference_report(
             samples["current"], samples["prior"], current, prior, comparable_metadata
+        )
+    if filters.dashboard:
+        source_windows = {}
+        for label, window in (("current", current), ("prior", prior)):
+            if window is None:
+                continue
+            source_window = source_results(corpus["source_games"], cohorts, label)
+            if len(cohorts) == 1:
+                for key in source_window["metrics"]:
+                    source_window["metrics"][key] = window["metrics"][key]
+            source_windows[label] = source_window
+        result.update(
+            selected_cohort=group["id"],
+            selected_depth=corpus["selected_depth"],
+            source_results=source_windows,
         )
     return {
         **result,
@@ -791,6 +903,7 @@ def render_evidence(
         "moves": [
             {
                 **move,
+                "notation": game.get("notation", {}).get(move["ply"]),
                 "concentration_top": (
                     top_boundary is not None
                     and move["loss"] is not None
@@ -804,7 +917,11 @@ def render_evidence(
             {
                 **clock,
                 "records": [
-                    {**record, "viewer_url": f"{viewer}{'&' if run else '?'}ply={record['ply']}"}
+                    {
+                        **record,
+                        "notation": game.get("notation", {}).get(record["ply"]),
+                        "viewer_url": f"{viewer}{'&' if run else '?'}ply={record['ply']}",
+                    }
                     for record in clock["records"]
                 ],
             }

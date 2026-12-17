@@ -69,16 +69,21 @@ interface Rating {
   rating: number;
 }
 
-export interface Game {
+export interface GameRecord {
   id: string;
-  source: string;
-  run_id: string | null;
+  white_name: string | null;
+  black_name: string | null;
   date: string | null;
   color: string;
   result: string | null;
   termination: string | null;
-  analysis_exclusion: string | null;
   contributions: Record<string, [number, number]>;
+}
+
+export interface Game extends GameRecord {
+  top_loss_rank: number | null;
+  clock_contrast_decisions?: number;
+  run_id: string | null;
   coverage: Counts;
   unknown_outcomes: Counts;
   episodes: Record<string, Anchor>;
@@ -143,11 +148,21 @@ interface Mix {
   mean_opponent_gap: number | null;
 }
 
+export interface SourceWindow {
+  population: number;
+  games: (GameRecord & { cohort: string; viewer_url: string })[];
+  metrics: Record<string, Metric>;
+  ratings: Record<string, WindowReport["rating"]>;
+}
+
 export interface Report {
   status: string;
   version: string;
   cohorts: Record<string, Cohort>;
   selected_profile: string | null;
+  selected_cohort?: string;
+  selected_depth?: number | null;
+  source_results?: { current: SourceWindow; prior?: SourceWindow };
   coverage: Counts;
   period: {
     since: string | null;
@@ -156,6 +171,7 @@ export interface Report {
   };
   method: {
     game_floor: number;
+    points_per_expectation: number;
     move_floor: number;
     replicates: number;
     session_minutes: number;
@@ -174,10 +190,16 @@ export interface Report {
 interface Decision {
   ply: number;
   viewer_url: string;
+  notation: string | null;
 }
 
 export interface Move extends Decision {
   loss: number | null;
+  before: [number, string] | null;
+  after: [number, string] | null;
+  label: string | null;
+  verified_label: string | null;
+  status: string | null;
   metrics: string[];
   phase_strata: string[];
   standard_exclusion: string | null;
@@ -186,6 +208,8 @@ export interface Move extends Decision {
 
 export interface Clock extends Decision {
   debit_ms: number | null;
+  previous_canonical_ms: number | null;
+  canonical_ms: number | null;
   band: string;
   pressure: string;
   phase: string;
@@ -213,7 +237,10 @@ export interface GameEvidence {
 const path = "/api/analysis/performance";
 
 export function readPerformance(search: string, signal: AbortSignal) {
-  return request<Report>(path + search, { signal, timeoutMs: 120_000 });
+  return request<Report>(
+    path + "?dashboard=true" + (search ? `&${search}` : ""),
+    { signal, timeoutMs: 120_000 },
+  );
 }
 
 export function readEvidence(

@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import closing, contextmanager
 from datetime import date, timedelta
@@ -35,6 +35,7 @@ class PerformanceFilters(BaseModel):
     since: date | None = None
     until: date | None = None
     compare: bool = False
+    dashboard: bool = False
     cohort: Key | None = None
     analysis_profile: Key | None = None
     evidence_game: UUID | None = None
@@ -94,6 +95,8 @@ def source_metadata(game: Row, source: Row) -> dict[str, Any]:
     return {
         "id": game["id"],
         "fingerprint": game["content_key"],
+        "white_name": game["white_name"],
+        "black_name": game["black_name"],
         "source_decisions": own_moves,
         "plies": game["plies"],
         "start_type": start_type(game["initial_fen"]),
@@ -273,7 +276,7 @@ def read_corpus(
                 group["profiles"][key]["games"] += 1
             selected.append((game, window, by_profile, has_completed))
 
-        if len(groups) != 1:
+        if not groups or (len(groups) != 1 and not filters.dashboard):
             return {
                 "stamp": stamp,
                 "cohorts": groups,
@@ -282,19 +285,36 @@ def read_corpus(
                 "selected_profile": None,
                 "depth_status": None,
             }
-        group = next(iter(groups.values()))
+        group = min(
+            groups.values(),
+            key=lambda group: (
+                -max(
+                    (
+                        profile["games"]
+                        for key, profile in group["profiles"].items()
+                        if filters.analysis_profile is None or key == filters.analysis_profile
+                    ),
+                    default=0,
+                ),
+                -group["population"],
+                group["id"],
+            ),
+        )
+        source_games = []
         available = group["profiles"]
         profile = filters.analysis_profile or (
             next(iter(available)) if len(available) == 1 else None
         )
+        if filters.dashboard and profile is None and available:
+            profile = min(available, key=lambda key: (-available[key]["games"], key))
         data = []
         time_only = bool(
             profile in available and available[profile]["identity"][7]["requested_depth"] is None
         )
-        depths: set[int] = set()
+        depths: Counter[int] = Counter()
         if time_only:
-            for _, _, profiles, _ in selected:
-                if profile not in profiles:
+            for game, _, profiles, _ in selected:
+                if profile not in profiles or identifier(cohort_dimensions(game)) != group["id"]:
                     continue
                 depths.update(
                     row[0]
@@ -307,18 +327,25 @@ def read_corpus(
                 )
             available[profile]["attained_depths"] = sorted(depths)
         depth = filters.attained_depth if time_only else None
+        if filters.dashboard and depth is None and depths:
+            depth = min(depths, key=lambda d: (-depths[d], -d))
         invalid_depth = filters.attained_depth is not None and (
             not time_only or depth not in depths
         )
         deferred = (
             defer_replay_at is not None
-            and sum(profile in profiles for _, _, profiles, _ in selected) >= defer_replay_at
+            and available.get(profile, {}).get("games", 0) >= defer_replay_at
             and not invalid_depth
             and not (time_only and depth is None)
         )
         for game, window, profiles, has_completed in selected:
             source = rows(db, "game_source", id=game["primary_source_id"])[0]
             record = source_metadata(game, source)
+            if filters.dashboard:
+                cohort = identifier(cohort_dimensions(game))
+                source_games.append({**record, "cohort": cohort, "window": window})
+                if cohort != group["id"]:
+                    continue
             # Finish source replay in the worker when engine replay is also deferred.
             clock_scope = archive_scope(game, source)
             moves = None
@@ -366,6 +393,9 @@ def read_corpus(
         "coverage": dict(coverage),
         "games": data,
         "deferred_replay": deferred,
+        "source_games": source_games,
+        "selected_cohort": group["id"],
+        "selected_depth": depth,
         "selected_profile": profile,
         "depth_status": (
             "unavailable_depth"
@@ -465,7 +495,14 @@ def read_game_evidence(
             )
             if evidence is None:
                 return None
-        return {**record, "run": evidence}
+        notation = {}
+        if moves:
+            start = chess.Board(game["initial_fen"])
+            for move in moves:
+                offset = move.ply - 1 + int(not start.turn)
+                dots = "..." if offset % 2 else "."
+                notation[move.ply] = f"{start.fullmove_number + offset // 2}{dots}{move.san}"
+        return {**record, "run": evidence, "notation": notation}
 
 
 def has_rated_pool(dimensions: Mapping[str, Any]) -> bool:

@@ -142,9 +142,9 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.5.1.3 | Methodology Acceptance | **Approved** and closed. The user accepted the [refresh results and all eight decisions](PERFORMANCE_REFRESH_REPORT.md#decisions-proposed-for-09513). |
 | 09.5.2 | Performance Analytics | Implemented and optimized on the frozen validation corpus. The user accepted `d725d19` and closed optimization after [selective invalidation and restore validation](PERFORMANCE_API.md#active-queue-benchmark-after-selective-invalidation). |
 | 09.5.3 | Phase Analytics | **Approved** after [Quality #100](https://github.com/bperekitko/chess-forge/actions/runs/50050707430) passed on `666dcd3`. See the [API contract and benchmark](PERFORMANCE_API.md#phase-analytics). |
-| 09.5.4 | Time Analytics | Implemented and validated on the archived Chess.com Rapid 10+0 corpus. See the [API contract and benchmark](PERFORMANCE_API.md#time-analytics). Awaiting user acceptance. |
+| 09.5.4 | Time Analytics | **Approved**. See the [archive validation and benchmark](PERFORMANCE_API.md#time-analytics). |
 | 09.5.5 | UX Mockup | **Approved**. See the [dashboard UX decisions](PERFORMANCE_SPECIFICATION.md#dashboard-ux--approved-at-0955). |
-| 09.5.6 | Dashboard Implementation | Implemented after [Quality #101](https://github.com/bperekitko/chess-forge/actions/runs/50054213339) passed on `b050f95`. See the [dashboard implementation](PERFORMANCE_SPECIFICATION.md#dashboard-implementation--0956). |
+| 09.5.6 | Dashboard Implementation | Revised to the **Approved** v3 layout with automatic scope and optional filters. See the [dashboard implementation](PERFORMANCE_SPECIFICATION.md#dashboard-implementation--0956). |
 | 09.5.7 | Final Acceptance | Requires verification of the full dashboard and user acceptance. |
 
 ## Remaining Proposed and TBD Decisions

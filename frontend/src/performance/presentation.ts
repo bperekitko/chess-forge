@@ -1,242 +1,250 @@
-import type { Cohort, Metric, Uncertainty, WindowReport } from "./api";
+import type { Cohort, Metric, SourceWindow, WindowReport } from "./api";
 
 export interface Measure {
   key: string;
   title: string;
-  unit: string;
-  description: string;
+  unit?: string;
+  caption: string;
+  detail?: string;
   tone?: "adverse" | "review" | "favorable";
-  counts?: boolean;
+  count?: boolean;
+  source?: boolean;
 }
 
-export const overview: Measure[] = [
-  {
-    key: "loss",
-    title: "Move quality",
-    unit: "pp",
-    description:
-      "Mean expected score lost per eligible move. Engine expectation describes the position.",
-  },
-  {
-    key: "preliminary_major",
-    title: "Major errors",
-    unit: "%",
-    tone: "adverse",
-    counts: true,
-    description:
-      "Preliminary Mistake and Blunder labels. Targeted verification has its own sample.",
-  },
-  {
-    key: "concentration",
-    title: "Error concentration",
-    unit: "%",
-    tone: "review",
-    description:
-      "Share of total expected loss from the highest-loss 10% of eligible moves.",
-  },
-  {
-    key: "converted",
-    title: "Conversion",
-    unit: "%",
-    counts: true,
-    description: "Observed wins after the first eligible advantage.",
-  },
-];
+export const loss: Measure = {
+  key: "loss",
+  title: "Move quality",
+  unit: "pp",
+  caption: "Mean expected loss per move",
+  detail:
+    "Average reduction in engine-estimated outcome expectation after eligible decisions. Lower observed loss is preferable.",
+};
+export const major: Measure = {
+  key: "preliminary_major",
+  title: "Major errors",
+  unit: "%",
+  caption: "Classified decisions",
+  detail:
+    "Mistakes and blunders under the stored preliminary analysis policy. Verification is separate.",
+  tone: "adverse",
+};
+export const concentration: Measure = {
+  key: "concentration",
+  title: "Error concentration",
+  unit: "%",
+  caption: "Share of total expected loss",
+  detail:
+    "Expected loss contributed by the highest-loss 10% of eligible decisions.",
+  tone: "review",
+};
+export const conversion: Measure = {
+  key: "converted",
+  title: "Advantage conversion",
+  unit: "%",
+  caption: "Games after advantage",
+  detail: "Share of eligible games won after the first observed advantage.",
+  tone: "favorable",
+};
+export const recovery: Measure = {
+  key: "recovered",
+  title: "Recovered from disadvantage",
+  unit: "%",
+  caption: "Games after disadvantage",
+  detail:
+    "Share of eligible games that returned to at least 50% expectation. Opponent decisions can contribute.",
+  tone: "favorable",
+};
+export const missed: Measure = {
+  key: "missed",
+  title: "Missed opportunities",
+  unit: "%",
+  caption: "Opportunities with known outcomes",
+  detail:
+    "Eligible opportunities followed by a significant loss of expectation.",
+  tone: "adverse",
+};
+export const score: Measure = {
+  key: "score",
+  title: "Game score",
+  unit: "%",
+  caption: "Games with a valid result",
+  detail:
+    "A win counts as one point and a draw as half a point. Games without engine analysis are included.",
+  source: true,
+};
+export const first: Measure = {
+  key: "first_error_rate",
+  title: "First opening error",
+  unit: "%",
+  caption: "Classifiable opening games",
+  detail:
+    "First significant loss in the initial opening segment, with a complete eligible prefix.",
+  tone: "adverse",
+};
+export const typical: Measure = {
+  key: "first_error_median",
+  title: "Typical first error",
+  unit: "move",
+  caption: "Median full-move number",
+};
+export const endgame: Measure = {
+  key: "phase:endgame:loss",
+  title: "Endgame loss",
+  unit: "pp",
+  caption: "Mean expected loss per endgame move",
+};
+export const analyzed: Measure = {
+  key: "analyzed",
+  title: "Analyzed games",
+  caption: "Selected compatible analysis group",
+};
+export const checkpoints: Measure = {
+  key: "snapshot_change",
+  title: "Paired opening checkpoints",
+  unit: "pp",
+  caption: "Move 15 minus move 10 on the same games",
+};
+export const debit: Measure = {
+  key: "time:debit_seconds",
+  title: "Average clock debit",
+  unit: "s",
+  caption: "Mean recorded clock decrease",
+  detail:
+    "Uses eligible pairs of archived clock readings. Recorded debit can include archive quantization, lag and correction uncertainty.",
+};
+export const clock: Measure = {
+  key: "clock_coverage",
+  title: "Clock coverage",
+  unit: "%",
+  caption: "Eligible recorded decisions",
+};
+export const timeout: Measure = {
+  key: "time_forfeit",
+  title: "Time losses",
+  count: true,
+  caption: "Games with known termination",
+  detail: "Confirmed player losses on time, corroborated by source outcomes.",
+  tone: "adverse",
+  source: true,
+};
+export const timing: Measure = {
+  key: "full_phase_shares",
+  title: "Full-game phase timing",
+  caption: "Unavailable under the approved clock scope",
+};
+export const contrast: Measure = {
+  key: "clock_contrast",
+  title: "Rapid vs intermediate",
+  unit: "pp",
+  caption: "Adjusted difference in expected loss",
+  detail:
+    "Rapid minus intermediate across shared phase and position-state groups. This describes an association.",
+};
+export const results: Measure[] = [
+  { key: "win", title: "Wins", tone: "favorable" },
+  { key: "draw", title: "Draws" },
+  { key: "loss_result", title: "Losses", tone: "adverse" },
+].map((item) => ({
+  ...item,
+  count: true,
+  caption: "Share of valid results",
+  source: true,
+})) as Measure[];
 
-export const outcomes: Measure[] = [
-  overview[3],
-  {
-    key: "recovered",
-    title: "Defensive recovery",
-    unit: "%",
-    counts: true,
-    description:
-      "Observed return to at least 50% expectation. Opponent decisions can contribute.",
-  },
-  {
-    key: "missed",
-    title: "Missed opportunities",
-    unit: "%",
-    tone: "adverse",
-    counts: true,
-    description:
-      "Known-outcome opportunities with a significant expectation loss.",
-  },
-];
-
-export const phaseCards: Measure[] = [
-  {
-    key: "first_error_rate",
-    title: "First opening error",
-    unit: "%",
-    tone: "adverse",
-    counts: true,
-    description:
-      "First significant loss in the initial opening segment, with an eligible prefix.",
-  },
-  {
-    key: "first_error_median",
-    title: "Typical first error",
-    unit: "",
-    description:
-      "Median full-move number among first significant opening errors.",
-  },
-  {
-    key: "snapshot_change",
-    title: "Opening checkpoints",
-    unit: "pp",
-    tone: "review",
-    description: "Move 15 minus move 10 on games with both positions eligible.",
-  },
-  {
-    key: "phase:endgame:loss",
-    title: "Endgame quality",
-    unit: "pp",
-    description: "Mean expected loss for moves starting in the Endgame phase.",
-  },
-];
-
-export const clockCards: Measure[] = [
-  {
-    key: "time:debit_seconds",
-    title: "Recorded clock debit",
-    unit: "s",
-    description:
-      "Mean nominal decrease between eligible same-side clock readings.",
-  },
-  {
-    key: "clock_coverage",
-    title: "Clock coverage",
-    unit: "%",
-    counts: true,
-    description:
-      "Share of recorded player decisions with eligible archive debits.",
-  },
-  {
-    key: "clock_contrast",
-    title: "Rapid vs intermediate",
-    unit: "pp",
-    description:
-      "Adjusted difference in expected loss on common phase and position-state support. Observed association only.",
-  },
-  {
-    key: "full_phase_shares",
-    title: "Full-game phase shares",
-    unit: "%",
-    description: "Phase shares are deferred under the approved clock scope.",
-  },
-];
-
-export const competitive: Measure[] = [
-  {
-    key: "population",
-    title: "Games",
-    unit: "",
-    description:
-      "Canonical games in the selected window, independent of engine coverage.",
-  },
-  outcomes[0],
-  outcomes[1],
-  {
-    key: "time_forfeit",
-    title: "Time losses",
-    unit: "",
-    tone: "adverse",
-    counts: true,
-    description:
-      "Confirmed player losses on time, with source-corroborated termination.",
-  },
-];
-
-export function metric(window: WindowReport, key: string): Metric | undefined {
+export function metric(
+  window: WindowReport,
+  source: SourceWindow,
+  measure: Measure,
+): Metric | undefined {
+  const { key } = measure;
+  if (measure.source) return source.metrics[key];
   const phase = window.phase_analytics;
   const time = window.time_analytics;
-  const coverage = time.coverage;
-  if (key === "population")
+  if (key === "analyzed")
     return {
-      value: window.population,
+      value: window.analyzed_games,
       denominator: window.population,
-      games: window.population,
+      games: window.analyzed_games,
       supported: true,
     };
-  if (key === "clock_coverage")
+  if (key === "clock_coverage") {
+    const { decisions, eligible_debits, games_with_eligible_debits } =
+      time.coverage;
     return {
-      value: coverage.decisions
-        ? (100 * coverage.eligible_debits) / coverage.decisions
-        : null,
-      numerator: coverage.eligible_debits,
-      denominator: coverage.decisions,
-      games: coverage.archive_games,
+      value: decisions ? (100 * eligible_debits) / decisions : null,
+      numerator: eligible_debits,
+      denominator: decisions,
+      games: games_with_eligible_debits,
       supported: true,
     };
-  if (key === "full_phase_shares")
-    return {
-      value: null,
-      denominator: coverage.full_clock_and_phase_games,
-      games: coverage.full_clock_and_phase_games,
-      supported: false,
-    };
+  }
+  if (key === "full_phase_shares") return undefined;
   if (key === "clock_contrast") {
-    const contrast = time.rapid_vs_intermediate.overall.loss;
+    const association = time.rapid_vs_intermediate.overall.loss;
     return {
-      value: contrast.adjusted,
+      value: association.adjusted,
       denominator:
-        contrast.sides.rapid.common.denominator +
-        contrast.sides.intermediate.common.denominator,
+        association.sides.rapid.common.denominator +
+        association.sides.intermediate.common.denominator,
       games: 0,
-      supported: contrast.supported,
-      uncertainty: contrast.uncertainty?.adjusted,
+      supported: association.supported,
+      uncertainty: association.uncertainty?.adjusted,
     };
   }
   if (key === "snapshot_change") return phase.paired_snapshot_change;
   if (key === "first_error_rate") return phase.first_opening_error.rate;
   if (key === "first_error_median")
     return phase.first_opening_error.median_full_move;
-  if (key.startsWith("snapshot_")) return phase.opening_snapshots[key.slice(9)];
-  if (key.startsWith("phase:")) {
-    const [, name, kind] = key.split(":");
-    return kind === "loss"
-      ? phase.phases[name]?.loss
-      : phase.phases[name]?.preliminary_major;
-  }
-  if (key.startsWith("material:")) {
-    const [, kind, index] = key.split(":");
-    return phase.endgame_material[kind]?.[Number(index)]?.loss;
-  }
-  if (key.startsWith("time:"))
-    return time.means[key.slice(5)] ?? time.frequencies[key.slice(5)];
+  if (key === "phase:endgame:loss") return phase.phases.endgame.loss;
+  if (key === "time:debit_seconds") return time.means.debit_seconds;
   return window.metrics[key];
 }
 
 export const number = new Intl.NumberFormat("en", { maximumFractionDigits: 2 })
   .format;
-
 export function valueText(
   value: number | null | undefined,
-  unit: string,
+  unit = "",
   signed = false,
 ) {
   if (value == null) return "—";
   return `${signed && value > 0 ? "+" : ""}${number(value)}${unit === "%" ? "%" : unit ? ` ${unit}` : ""}`;
 }
 
-export function displayValue(measure: Measure, value: Metric | undefined) {
-  if (measure.key === "time_forfeit")
-    return valueText(value?.denominator ? value.numerator : null, "");
+export function shownValue(measure: Measure, result: Metric | undefined) {
   return valueText(
-    value?.value,
+    measure.count && result?.denominator ? result.numerator : result?.value,
     measure.unit,
     ["snapshot_change", "clock_contrast"].includes(measure.key),
   );
 }
 
-export function intervalText(
-  uncertainty: Uncertainty | null | undefined,
-  unit: string,
-) {
-  if (!uncertainty?.interval) return "Interval unavailable";
-  if (uncertainty.degenerate) return "No observed variation in resamples";
-  return uncertainty.interval.map((v) => valueText(v, unit)).join(" to ");
+export function sampleText(measure: Measure, result: Metric | undefined) {
+  if (
+    !result?.denominator ||
+    ["analyzed", "first_error_median"].includes(measure.key)
+  )
+    return measure.caption;
+  if (measure.key === "clock_contrast")
+    return `${number(result.denominator)} decisions on common support`;
+  if (measure.count && measure.key !== "time_forfeit")
+    return `${valueText(result.value, "%")} of ${number(result.denominator)} results`;
+  if (
+    [
+      "preliminary_major",
+      "converted",
+      "recovered",
+      "missed",
+      "first_error_rate",
+      "clock_coverage",
+      "time_forfeit",
+    ].includes(measure.key)
+  ) {
+    return `${valueText(result.numerator)} of ${number(result.denominator)} · ${measure.caption.toLowerCase()}`;
+  }
+  if (measure.source)
+    return `${number(result.denominator)} ${measure.caption.toLowerCase()}`;
+  return `${measure.caption} · ${number(result.games)} games`;
 }
 
 export const readable = (key: string) => key.replaceAll("_", " ");
@@ -248,21 +256,29 @@ export function cohortName({ dimensions: d }: Cohort) {
   const time = control
     ? `${Number(control[1]) / 60}+${control[2] ?? "0"}`
     : d.control;
+  const category = d.category
+    ? d.category[0].toUpperCase() + d.category.slice(1)
+    : "Unknown category";
   return [
     providerName(d.provider),
-    d.setting === "unknown" ? "Unknown setting" : d.setting,
-    d.rated == null ? "Unknown rating status" : d.rated ? "Rated" : "Unrated",
-    d.category ?? "Unknown category",
+    d.rated === true
+      ? "Rated"
+      : d.rated === false
+        ? "Unrated"
+        : "Rating status unknown",
+    category,
     time ?? "Unknown control",
-    d.variant ?? "Unknown variant",
-    d.start_type ?? "Unknown start",
-  ].join(" · ");
+    d.start_type === "standard" ? null : (d.start_type ?? "Unknown start"),
+    d.variant === "standard" ? null : d.variant,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export const comparisonStatus: Record<string, string> = {
   insufficient_support: "Insufficient evidence for a trend",
-  unknown_metadata: "Cohort metadata is insufficient for a trend",
+  unknown_metadata: "Comparable cohort metadata unavailable",
   uncertain_direction: "Direction uncertain",
-  review_composition_or_coverage: "Review changes in coverage or composition",
+  review_composition_or_coverage: "Coverage or composition changed",
   supported_direction: "Supported direction",
 };

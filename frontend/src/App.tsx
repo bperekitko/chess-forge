@@ -187,21 +187,19 @@ export function App() {
                 </NavigationItem>
               </nav>
             )}
-            {route?.key !== "calendar" && !viewer && (
+            {route?.key !== "calendar" && !viewer && !performance && (
               <PageHeader
                 title={
-                  route?.key === "analysis" && !games && !performance
+                  route?.key === "analysis" && !games
                     ? "Analysis overview"
                     : title
                 }
                 description={
                   games
                     ? "Find, organize and analyze your imported games."
-                    : performance
-                      ? "Understand your game. Find the decisions worth reviewing."
-                      : route?.key === "overview"
-                        ? saved.profile.display_name
-                        : (page?.description ?? messages.missingDescription)
+                    : route?.key === "overview"
+                      ? saved.profile.display_name
+                      : (page?.description ?? messages.missingDescription)
                 }
                 headingRef={heading}
               />
@@ -252,6 +250,7 @@ export function App() {
                   search={search}
                   navigate={navigate}
                   openGame={followLink}
+                  headingRef={heading}
                 />
               </Suspense>
             )}

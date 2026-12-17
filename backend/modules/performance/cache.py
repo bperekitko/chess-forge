@@ -119,9 +119,9 @@ class PerformanceCache:
         corpus = serial(defer_at=PARALLEL_MIN_GAMES if self._workers > 1 else None)
         if corpus.get("deferred_replay"):
             captured = corpus["stamp"]
-            group = next(iter(corpus["cohorts"].values()))
+            group = corpus["cohorts"][corpus["selected_cohort"]]
             jobs = (
-                (self.database, list(batch), filters.attained_depth, group["dimensions"])
+                (self.database, list(batch), corpus["selected_depth"], group["dimensions"])
                 for batch in batched(corpus["games"], REPLAY_BATCH_SIZE)
             )
             if self._pool is None:
@@ -220,11 +220,14 @@ class PerformanceCache:
                     boundary = sample.pop("concentration_boundary")
                     for index, game in enumerate(sample["games"]):
                         games[game["id"]] = EvidencePointer(game["run_id"], window, boundary, index)
+            for window, sample in data.get("source_results", {}).items():
+                for index, game in enumerate(sample["games"]):
+                    games.setdefault(game["id"], EvidencePointer(None, window, None, index))
             entry = CachedReport(
                 encode(data),
                 data.get("manifest_id"),
                 games,
-                filters.attained_depth,
+                corpus.get("selected_depth"),
                 stamp,
                 filters,
             )
@@ -273,7 +276,13 @@ class PerformanceCache:
         if filters is not None:
             # Backward-compatible response shape. No corpus read or resampling.
             result = json.loads(entry.body)
-            result[pointer.window]["games"][pointer.index]["evidence"] = evidence
+            window = result[pointer.window]
+            if (
+                pointer.index >= len(window["games"])
+                or window["games"][pointer.index]["id"] != game_id.hex
+            ):
+                window = result["source_results"][pointer.window]
+            window["games"][pointer.index]["evidence"] = evidence
             return dict(result)
         return {
             "manifest_id": entry.manifest_id,

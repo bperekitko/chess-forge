@@ -72,7 +72,7 @@ def test_api_keeps_one_latest_profile_and_links_exact_move_evidence(tmp_path: Pa
     (route,) = (r for r in router.routes if isinstance(r, APIRoute) and r.path == ROUTE)
     (details,) = (r for r in router.routes if isinstance(r, APIRoute) and "/evidence/" in r.path)
     assert route.path == ROUTE and route.methods == {"GET"}
-    response = route.endpoint(PerformanceFilters(player_id=game.profile_id))
+    response = route.endpoint(PerformanceFilters(player_id=game.profile_id, provider="chess_com"))
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
     summary = json.loads(response.body)
@@ -95,7 +95,7 @@ def test_api_keeps_one_latest_profile_and_links_exact_move_evidence(tmp_path: Pa
     assert phase_opening["first_error"]["before"] == [1400, a.id.hex]
     assert phase_opening["checkpoints"]["10"]["status"] == "ended_early"
     detail_response = route.endpoint(
-        PerformanceFilters(player_id=game.profile_id, evidence_game=game.id)
+        PerformanceFilters(player_id=game.profile_id, provider="chess_com", evidence_game=game.id)
     )
     detail = json.loads(detail_response.body)
     assert detail["manifest_id"] == summary["manifest_id"]
@@ -108,11 +108,41 @@ def test_api_keeps_one_latest_profile_and_links_exact_move_evidence(tmp_path: Pa
     assert evidence["phase_strata"] == ["opening", "opening/interior"]
     assert response.headers["x-performance-cache"] == "miss"
     assert (
-        route.endpoint(PerformanceFilters(player_id=game.profile_id)).headers["x-performance-cache"]
+        route.endpoint(PerformanceFilters(player_id=game.profile_id, provider="chess_com")).headers[
+            "x-performance-cache"
+        ]
         == "hit"
     )
     evidence_only = json.loads(details.endpoint(summary["manifest_id"], game.id).body)
     assert evidence_only["evidence"]["moves"][0] == evidence
+
+    # The dashboard keeps source outcomes from a second group without pooling the engine evidence.
+    other = game.model_copy(
+        update={
+            "id": uuid4(),
+            "primary_source": local_source(),
+            "moves": (
+                game.moves[0].model_copy(update={"san": "d4", "uci": "d2d4", "fen_after": None}),
+            ),
+            "result": "1/2-1/2",
+        }
+    )
+    store.games.create(other)
+    dashboard = json.loads(route.endpoint(PerformanceFilters(dashboard=True)).body)
+    assert dashboard["status"] == "ready"
+    assert len(dashboard["cohorts"]) == 2
+    assert dashboard["current"]["population"] == 1
+    assert dashboard["current"]["metrics"]["loss"]["denominator"] == 1
+    assert dashboard["current"]["games"][0]["top_loss_rank"] == 1
+    assert dashboard["current"]["games"][0]["contributions"]["first_error_rate"] == [1, 1]
+    source_results = dashboard["source_results"]["current"]
+    assert source_results["population"] == 2
+    assert source_results["metrics"]["score"]["value"] == 50
+    assert source_results["metrics"]["time_forfeit"]["value"] is None
+    source_detail = json.loads(details.endpoint(dashboard["manifest_id"], other.id).body)
+    assert source_detail["evidence"]["viewer_url"] == f"/analysis/games/{other.id}"
+    engine_detail = json.loads(details.endpoint(dashboard["manifest_id"], game.id).body)
+    assert engine_detail["evidence"]["moves"][0]["notation"] == "1.e4"
 
     replacement = store.create_run(spec(game).model_copy(update={"created_at_ms": 203}))
     store.append(
@@ -125,7 +155,7 @@ def test_api_keeps_one_latest_profile_and_links_exact_move_evidence(tmp_path: Pa
     with pytest.raises(HTTPException) as stale:
         details.endpoint(summary["manifest_id"], game.id)
     assert stale.value.status_code == 409
-    updated = route.endpoint(PerformanceFilters(player_id=game.profile_id))
+    updated = route.endpoint(PerformanceFilters(player_id=game.profile_id, provider="chess_com"))
     assert updated.headers["x-performance-cache"] == "miss"
     assert json.loads(updated.body)["current"]["games"][0]["run_id"] == replacement.id.hex
     with pytest.raises(ValidationError, match="requires both"):
@@ -214,6 +244,9 @@ def test_time_limited_profile_requires_a_single_attained_depth(tmp_path: Path) -
     assert selected["status"] == "ready"
     assert selected["current"]["metrics"]["loss"]["denominator"] == 0
     assert selected["current"]["games"][0]["run_id"] == run.id.hex
+    automatic = json.loads(route.endpoint(PerformanceFilters(dashboard=True)).body)
+    assert automatic["status"] == "ready"
+    assert automatic["selected_depth"] == 15
     unsupported = json.loads(route.endpoint(PerformanceFilters(attained_depth=16)).body)
     assert unsupported["status"] == "unavailable_depth"
     engine.dispose()

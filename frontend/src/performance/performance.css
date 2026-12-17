@@ -3,89 +3,132 @@
   font-size: var(--text-small);
 }
 
-.performance-row,
+.performance-heading,
 .performance-spread {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
   gap: var(--space-3);
 }
-
 .performance-spread {
-  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.performance-heading .page-header {
+  margin: 0;
 }
 
-.performance-filters,
-.performance-panels,
-.performance-grid {
-  display: grid;
-  gap: var(--space-4);
+.performance-filter {
+  position: relative;
+  flex: none;
 }
-
-.performance-filters .performance-row {
-  align-items: end;
+.performance-filter > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
-
-.performance-filters label {
+.performance-filter-panel {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  top: calc(100% + var(--space-2));
+  width: min(22rem, 85vw);
+  max-height: 72dvh;
+  overflow: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 45%);
+}
+.performance-filter-panel label,
+.performance-rating-filter {
   display: grid;
   gap: var(--space-1);
-  min-width: 0;
-  max-width: 100%;
+  margin-block: var(--space-2);
   color: var(--text-secondary);
 }
-
-.performance-filters select,
-.performance-filters input:not([type="checkbox"]) {
+.performance-filter-panel .performance-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.performance-filter-panel select,
+.performance-filter-panel input:not([type="checkbox"]),
+.performance-rating-filter select {
   width: 100%;
-  max-width: 29rem;
+  min-width: 0;
   min-height: var(--control-height);
   padding: var(--space-2);
-  background: var(--surface);
+  background: var(--background);
   color: var(--text);
   border: 1px solid var(--control-border);
   border-radius: var(--radius-control);
 }
-
-.performance label.performance-check,
-.performance-dialog label.performance-check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height);
+.performance-filter-panel > .performance-spread:last-child {
+  margin-top: var(--space-3);
 }
 
 .performance-tabs {
-  margin-block: var(--space-5) var(--space-4);
-}
-
-.performance-tabs [aria-pressed="true"],
-.performance-evidence-list [aria-pressed="true"] {
-  background: var(--accent-surface);
-  color: var(--gold-light);
-  border-color: var(--accent-border);
-}
-
-.performance-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);
-  padding: 0;
-  margin: 0 0 var(--space-4);
-  list-style: none;
+  column-gap: var(--space-5);
+  margin-block: var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+.performance-tabs button {
+  min-height: var(--control-height);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.performance-tabs button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--gold-light);
+}
+.performance-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--space-3);
   color: var(--text-secondary);
   font-size: var(--text-secondary-size);
 }
-
-.performance-legend li::before {
-  display: inline-block;
-  content: "";
-  margin-inline-end: var(--space-2);
-  border-radius: 50%;
-  width: 0.5rem;
-  height: 0.5rem;
-  background: var(--observation-tone);
+.performance-scope strong {
+  color: var(--text);
 }
 
+.performance-grid,
+.performance-panels {
+  display: grid;
+  gap: var(--space-3);
+}
+.performance-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.performance-panels {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  margin-top: var(--space-3);
+}
+.performance .performance-metric,
+.performance .performance-panel {
+  padding: var(--space-4);
+}
+.performance-metric h3 {
+  font-size: var(--text-small);
+  color: var(--text-secondary);
+  font-weight: var(--weight-semibold);
+}
+.performance-number {
+  margin-block: var(--space-2) var(--space-1);
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  line-height: 1.13;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
 .tone-favorable {
   --observation-tone: var(--success);
 }
@@ -95,80 +138,31 @@
 .tone-review {
   --observation-tone: var(--warning);
 }
-.tone-neutral {
-  --observation-tone: var(--text-secondary);
-}
-
-.performance-coverage {
-  margin-block: var(--space-4);
-  color: var(--text-secondary);
-}
-
-.performance-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-block: var(--space-4);
-}
-
-.performance-panels {
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-}
-
-.performance .performance-metric,
-.performance .performance-panel {
-  padding: var(--space-4);
-}
-
-.performance-metric {
-  border-top: 2px solid var(--border);
-}
-.performance-metric.tone-adverse,
-.performance-metric.tone-review {
-  border-top-color: var(--observation-tone);
-}
-
-.performance-panel h2,
-.performance-dialog h2 {
-  font-size: var(--text-section);
-  margin-bottom: var(--space-2);
-}
-
-.performance-metric h3,
-.performance-dialog h3 {
-  font-weight: var(--weight-semibold);
-}
-
-.performance-number {
-  font-size: clamp(1.5rem, 3vw, 2rem);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-  margin-block: var(--space-2);
-}
-
-.performance-number.tone-favorable,
-.performance-number.tone-adverse,
-.performance-metric.tone-adverse .performance-number,
-.performance-metric.tone-review .performance-number {
+.performance-number:not(.tone-neutral),
+.performance-bar b,
+.performance-bar strong {
   color: var(--observation-tone);
 }
-
-.performance-metric > p + p,
-.performance-panel > p + p {
-  margin-top: var(--space-2);
+.performance h2,
+.performance-dialog h2 {
+  font-size: 1.0625rem;
+  font-weight: var(--weight-semibold);
 }
-
-.performance-metric-row {
-  margin-block: var(--space-3);
+.performance-panel > .performance-spread {
+  margin-bottom: var(--space-2);
 }
-
-.performance-metric-row small {
+.performance-bar {
+  margin-block: var(--space-2);
+}
+.performance-bar small,
+.performance-games small {
   color: var(--text-secondary);
 }
-
 .performance meter {
   display: block;
   width: 100%;
-  height: 0.7rem;
-  margin-block: var(--space-2);
+  height: 0.65rem;
+  margin-block: var(--space-1);
   appearance: none;
 }
 .performance meter::-webkit-meter-bar {
@@ -182,45 +176,90 @@
   background: var(--observation-tone);
 }
 
-.performance-note,
-.performance-comparison {
-  padding: var(--space-3);
+.performance-data > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.performance-results {
+  display: flex;
+  height: 2.25rem;
+  overflow: hidden;
+  border-radius: var(--radius-control);
   margin-block: var(--space-3);
-  border-inline-start: 2px solid var(--accent);
-  background: var(--background);
-  color: var(--text-secondary);
+}
+.performance-results span {
+  display: grid;
+  place-items: center;
+  color: var(--background);
+  font-weight: var(--weight-semibold);
+}
+.performance-result-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.performance-result-legend i {
+  display: inline-block;
+  margin-inline-end: var(--space-1);
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+}
+.performance .win {
+  background: var(--success);
+}
+.performance .draw {
+  background: var(--text-secondary);
+}
+.performance .loss_result {
+  background: var(--error);
+}
+.performance-rating-plot {
+  width: 100%;
+  max-height: 5rem;
+  color: var(--gold-light);
 }
 
-.performance .performance-link,
+.performance-focus {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--accent-border);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: var(--radius-card);
+  background: var(--accent-surface);
+}
+.performance-focus p {
+  color: var(--text);
+}
+.performance-focus .button {
+  flex: none;
+}
+.performance-footer {
+  text-align: end;
+}
+.performance-link,
 .performance-dialog a {
   color: var(--gold-light);
   text-align: start;
   text-decoration: underline;
   cursor: pointer;
 }
-
-.performance .button.performance-link {
-  min-height: var(--control-height);
-  padding-inline: 0;
-  border-color: transparent;
-  background: transparent;
+.performance-link {
+  padding-block: var(--space-2);
 }
-
-.performance details,
-.performance-dialog details {
-  margin-block: var(--space-2);
-}
-.performance summary,
-.performance-dialog summary {
-  cursor: pointer;
-  color: var(--text-secondary);
-}
-
 .performance-dialog {
   position: fixed;
   inset: 0;
   margin: auto;
-  width: min(44rem, calc(100% - 2rem));
+  width: min(37rem, calc(100% - 2rem));
   max-height: 85dvh;
   overflow: auto;
   padding: var(--space-5);
@@ -233,46 +272,53 @@
 .performance-dialog::backdrop {
   background: rgb(0 0 0 / 65%);
 }
-.performance-dialog pre {
-  padding: var(--space-2);
-  background: var(--background);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.performance-dialog p,
+.performance-dialog details,
+.performance-filter-panel p,
+.performance-filter-panel details {
+  margin-block: var(--space-2);
 }
-.performance-evidence-list {
-  list-style: none;
+.performance-dialog summary,
+.performance-filter-panel details summary {
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.performance-games {
   padding: 0;
+  margin: var(--space-2) 0;
+  list-style: none;
 }
-.performance-evidence-list li,
-.performance-game-evidence {
+.performance-games li,
+.performance-decision-evidence {
   border-top: 1px solid var(--border);
   padding-block: var(--space-2);
 }
-.performance-game-evidence {
+.performance-games small {
+  display: block;
+}
+.performance-decision-evidence {
   margin-top: var(--space-4);
 }
-.performance-counts > div {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.performance-counts {
-  margin-block: var(--space-2);
-  font-variant-numeric: tabular-nums;
-}
 
-@media (max-width: 70rem) {
+@media (max-width: 66rem) {
   .performance-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 54rem) {
+@media (max-width: 50rem) {
   .performance-panels {
     grid-template-columns: minmax(0, 1fr);
   }
+  .performance-focus {
+    flex-wrap: wrap;
+  }
 }
-@media (max-width: 30rem) {
-  .performance-grid {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 25rem) {
+  .performance .performance-metric,
+  .performance .performance-panel {
+    padding: var(--space-3);
+  }
+  .performance-tabs {
+    column-gap: var(--space-3);
   }
 }
