@@ -111,3 +111,37 @@ The benchmark used the existing 206-game Chess.com Rapid 10+0 cohort from the re
 | --- | ---: | ---: | ---: | ---: |
 | `d725d19` | 1.83 s | 0.023 ms | 16.73 ms | 410,634 bytes |
 | Phase Analytics | 2.31 s | 0.028 ms | 17.56 ms | 1,108,736 bytes |
+
+## Time Analytics
+
+Each selected cohort window returns `time_analytics` under the existing report and evidence manifest. The supported archive scope is rated, standard-start Chess.com Rapid 10+0 with the Chess.com archive as the primary source. Overall, phase and band statistics use source replay independently of engine coverage. Critical-decision means count each active flagged player ply once in the selected completed run. Confirmed time forfeits remain in the competitive results metrics and use source outcomes.
+
+- `coverage` reports recorded player decisions, eligible debits, source phase and selected-run joins, critical coverage, ambiguous bands and the independent loss, classification and MultiPV joins. `first_exclusions` counts excluded decisions once. `exclusion_flags` retains overlapping reasons.
+- `means` reports nominal recorded clock debit in seconds. `frequencies` reports percent among eligible decisions with an identifiable status in the respective pressure or debit band family. Both expose their numerator, decision count, distinct game count and uncertainty. Historical comparisons use the existing adjacent-window coverage and session checks.
+- `rapid_vs_intermediate` reports standard expected loss and preliminary major errors separately, overall and by phase. Each row gives both denominators before and after common phase × Before-state support, game counts, the excluded strata and adjusted and unadjusted differences in percentage points. Values require 100 decisions and 20 games per side on common support. Supported results use 2,000 game-cluster draws with seed 9512. Association rows describe the corresponding window.
+- `selected_multipv_tiers` identifies separately reported search tiers, including search limits, line counts and full-root status. Adjustment within a tier further stratifies by one versus multiple near-best searched lines. The result describes selected critical positions with validated stored alternatives.
+- Game evidence gives the canonical and primary source references, linked same-color plies, raw clock tags and precision, canonical readings, lexical screening envelopes, exclusions, Before phase and position state, and available evaluation, critical flags and MultiPV references. Phase and band gaps are explicit. Source-only detail links to the game record.
+
+The lexical envelope screens classifications. Archive quantization, lag and correction uncertainty remain. Full-game phase shares, pressure and prolonged debit quality contrasts, increment, staged controls and other providers remain deferred under the [approved clock scope](PERFORMANCE_SPECIFICATION.md#archived-chesscom-rapid-100--approved).
+
+### Time validation and benchmark
+
+Production results were checked on a migrated disposable copy of the archived corpus against the [clock audit](CLOCK_VALIDATION_REPORT.md) and [refresh](PERFORMANCE_REFRESH_REPORT.md), using their published cohort split and principal profile.
+
+| Measure | Development | Holdout |
+| --- | ---: | ---: |
+| Eligible recorded debits / player decisions | 5,610 / 6,055 | 1,089 / 1,150 |
+| Eligible debits joined to standard loss | 5,608 | 1,051 |
+| Mean nominal debit | 10.56 s | 11.61 s |
+| Adjusted rapid minus intermediate loss | −3.61 pp | −5.03 pp |
+| Common-support rapid / intermediate loss units | 2,840 / 2,533 | 483 / 498 |
+| Main partial-root MultiPV tier, common loss units | 185 / 188 | 17 / 23 |
+
+The archive had 506 exclusions across 7,205 player decisions and zero games with full clock and phase coverage. Band counts, joint denominators and supported loss and preliminary-major estimates matched the reference, including the supported phase contrasts. The main partial-root MultiPV contrast clears the floor in development. Its holdout estimate is suppressed. Source replay classified phases for all 1,089 holdout debits, including the 38 without selected-run evidence. The 15-game adjacent prior window falls below the game floor.
+
+The benchmark covers the same 206 archived games on this host. Cold timings are medians of three builds with empty caches and fresh replay processes. Warm and one-game evidence timings are medians of 30 operations. Timings cover the cache service and encoding.
+
+| Revision | Cold | Warm | One game of evidence | Report response |
+| --- | ---: | ---: | ---: | ---: |
+| `666dcd3` | 2.51 s | 0.006 ms | 23.35 ms | 1,108,736 bytes |
+| Time Analytics | 3.50 s | 0.006 ms | 26.35 ms | 1,294,073 bytes |

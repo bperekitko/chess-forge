@@ -18,6 +18,7 @@ from backend.modules.analysis.revisions import AnalyticsStamp, game_revision
 from backend.modules.analysis.standard import phase
 from backend.modules.games.models import Color, Move, Provider
 from backend.modules.games.store import content_key
+from backend.modules.performance.clock_observations import archive_scope, observations
 from backend.modules.performance.evidence import STANDARD, profile_key, read_run, rows
 
 Key = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
@@ -318,7 +319,16 @@ def read_corpus(
         for game, window, profiles, has_completed in selected:
             source = rows(db, "game_source", id=game["primary_source_id"])[0]
             record = source_metadata(game, source)
+            # Finish source replay in the worker when engine replay is also deferred.
+            clock_scope = archive_scope(game, source)
+            moves = None
+            if clock_scope and not deferred:
+                moves = game_moves(db, game["id"])
+                record["clock"] = observations(game, source, moves)
             selected_run = profiles.get(profile) if profile is not None else None
+            if deferred and (clock_scope or selected_run is not None):
+                record["clock_pending"] = clock_scope
+                record["analytics_revision"] = game_revision(db, game["id"])
             evidence = None
             reason = None
             if selected_run is None:
@@ -335,10 +345,14 @@ def read_corpus(
                 reason = "attained_depth_required"
             elif deferred:
                 evidence = {"id": selected_run["id"]}
-                record["analytics_revision"] = game_revision(db, game["id"])
             else:
                 evidence = read_selected_run(
-                    db, selected_run, game, game_moves(db, game["id"]), depth
+                    db,
+                    selected_run,
+                    game,
+                    moves if moves is not None else game_moves(db, game["id"]),
+                    depth,
+                    include_clock=clock_scope,
                 )
                 if evidence is None:
                     reason = "invalid_game_history"
@@ -364,7 +378,13 @@ def read_corpus(
 
 
 def read_selected_run(
-    db: Connection, run: Row, game: Row, moves: list[Move], attained_depth: int | None
+    db: Connection,
+    run: Row,
+    game: Row,
+    moves: list[Move],
+    attained_depth: int | None,
+    *,
+    include_clock: bool = False,
 ) -> dict[str, Any] | None:
     if content_key(game["initial_fen"], moves) != run["game_fingerprint"]:
         return None
@@ -401,7 +421,15 @@ def read_selected_run(
         lines[line["position_id"]].append(line)
     return {
         **read_run(
-            db, run, game, boards, moves, lines, attained_depth=attained_depth, phases=phases
+            db,
+            run,
+            game,
+            boards,
+            moves,
+            lines,
+            attained_depth=attained_depth,
+            phases=phases,
+            include_clock=include_clock,
         ),
         "plies": len(moves),
     }
@@ -420,6 +448,10 @@ def read_game_evidence(
             return None
         source = rows(db, "game_source", id=game["primary_source_id"])[0]
         record = source_metadata(game, source)
+        clock_scope = archive_scope(game, source)
+        moves = game_moves(db, game_id) if clock_scope or run_id is not None else []
+        if clock_scope:
+            record["clock"] = observations(game, source, moves)
         evidence = None
         if run_id is not None:
             run = db.execute(
@@ -428,7 +460,9 @@ def read_game_evidence(
             ).fetchone()
             if run is None:
                 return None
-            evidence = read_selected_run(db, run, game, game_moves(db, game_id), attained_depth)
+            evidence = read_selected_run(
+                db, run, game, moves, attained_depth, include_clock=clock_scope
+            )
             if evidence is None:
                 return None
         return {**record, "run": evidence}

@@ -500,3 +500,13 @@ Run the Phase Analytics fixtures together with the Performance API, cache and em
 ```
 
 The [phase validation and benchmark](PERFORMANCE_API.md#phase-validation-and-benchmark) compared the production API with frozen empirical results and verified the report's game-to-position links using stored evidence.
+
+## Stage 09.5.4 Time Analytics
+
+Run the time fixtures with the Phase Analytics, Performance API, cache and empirical regressions from the preceding stages.
+
+```bash
+.venv/bin/python -m pytest -q tests/test_time_analytics.py
+```
+
+Fixtures exercise both player colors, consecutive raw and canonical clock endpoints, first and final moves, timeouts, abandonment, missing readings, conflicting controls, unsupported increment and lexical classification boundaries. They verify source-only evidence, invalidation of the associated manifest after a clock or PGN edit, and metric floors after common-support filtering. The [empirical check and benchmark](PERFORMANCE_API.md#time-validation-and-benchmark) use existing stored analysis on a disposable snapshot.

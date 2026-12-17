@@ -2,115 +2,26 @@
 
 import argparse
 import hashlib
-import io
 import json
 import os
-import re
 import sqlite3
 from collections import Counter, defaultdict
 from contextlib import closing
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 import chess
-import chess.pgn
 
-CLOCK_TAG = re.compile(r"\[%clk\b")
-CLOCK_VALUE = re.compile(r"\[%clk\s+(\d{1,6}):([0-5]\d):([0-5]\d)(?:\.(\d{1,3}))?\s*\]")
-CONTROL = re.compile(r"([0-9]{1,8})(?:\+([0-9]{1,8}))?")
-ENDINGS = {
-    "agreed": "agreement",
-    "checkmated": "checkmate",
-    "insufficient": "insufficient",
-    "repetition": "repetition",
-    "resigned": "resignation",
-    "stalemate": "stalemate",
-    "timeout": "timeout",
-    "abandoned": "abandonment",
-    "timevsinsufficient": "timeout_draw",
-    "50move": "fifty_move",
-}
-NORMAL_DRAW = {"agreed", "insufficient", "repetition", "stalemate", "50move"}
-REVIEW = {"timeout", "timeout_draw"}
-
-
-@dataclass(frozen=True)
-class Clock:
-    ms: int | None
-    digits: int | None
-    issue: str | None = None
-
-    @property
-    def lexical_step(self) -> int:
-        return 10 ** (3 - self.digits) if self.digits is not None else 0
-
-
-def parse_clock(comment: str) -> Clock:
-    tags = list(CLOCK_TAG.finditer(comment))
-    if not tags:
-        return Clock(None, None, "missing")
-    matches = [CLOCK_VALUE.match(comment, tag.start()) for tag in tags]
-    if any(match is None for match in matches):
-        return Clock(None, None, "malformed")
-    if len(matches) != 1:
-        return Clock(None, None, "multiple")
-    match = matches[0]
-    assert match is not None
-    hours, minutes, seconds, fraction = match.groups()
-    fraction = fraction or ""
-    ms = 1000 * (3600 * int(hours) + 60 * int(minutes) + int(seconds))
-    return Clock(ms + int(fraction.ljust(3, "0")), len(fraction))
-
-
-def control_pair(value: object) -> tuple[int, int] | None:
-    match = CONTROL.fullmatch(value) if isinstance(value, str) else None
-    if match is None or int(match[1]) <= 0:
-        return None
-    return int(match[1]) * 1000, int(match[2] or 0) * 1000
-
-
-def ending(raw: dict[str, str | None], result: str | None) -> str:
-    states = (raw.get("white"), raw.get("black"))
-    if result in {"1-0", "0-1"}:
-        winner = int(result == "0-1")
-        loser = states[1 - winner]
-        if states[winner] == "win" and loser in {"checkmated", "resigned", "timeout", "abandoned"}:
-            return ENDINGS[loser]
-    if result == "1/2-1/2":
-        if states[0] == states[1] and states[0] in NORMAL_DRAW:
-            return ENDINGS[states[0]]
-        if "timevsinsufficient" in states and set(states) <= {"timeout", "timevsinsufficient"}:
-            return "timeout_draw"
-    return "unknown"
-
-
-def debit(previous: Clock, current: Clock, increment: int) -> tuple[int, int, int] | None:
-    if previous.ms is None or current.ms is None:
-        return None
-    nominal = previous.ms + increment - current.ms
-    grid = max(previous.lexical_step, current.lexical_step)
-    return nominal, nominal - grid, nominal + grid
-
-
-def eligibility(previous: Clock, current: Clock, increment: int) -> str:
-    for name, clock in (("current", current), ("previous", previous)):
-        if clock.issue:
-            return f"{name}_{clock.issue}"
-    bounds = debit(previous, current, increment)
-    assert bounds is not None and current.ms is not None and previous.ms is not None
-    nominal, lower, upper = bounds
-    if previous.ms <= 0 or current.ms <= 0:
-        return "zero_clock_endpoint"
-    if upper < 0:
-        return "negative_beyond_lexical_step"
-    if nominal < 0:
-        return "negative_near_lexical_step"
-    if current.ms < increment:
-        return "below_earned_increment"
-    if lower <= 0:
-        return "near_zero"
-    return "eligible"
+from backend.modules.performance.archive_clock import (
+    REVIEW,
+    Clock,
+    control_pair,
+    debit,
+    eligibility,
+    ending,
+    read_pgn,
+)
 
 
 def make_snapshot(source: Path, destination: Path) -> None:
@@ -126,28 +37,6 @@ def make_snapshot(source: Path, destination: Path) -> None:
         src.execute("PRAGMA query_only=ON")
         src.backup(dst, pages=128)
         dst.execute("PRAGMA journal_mode=DELETE")
-
-
-def read_pgn(text: str) -> tuple[dict[str, str], str, list[tuple[bool, int, str, Clock]]]:
-    stream = io.StringIO(text)
-    parsed = chess.pgn.read_game(stream)
-    if parsed is None or parsed.errors or stream.read().strip():
-        raise ValueError("Invalid or multiple PGN records")
-    board = parsed.board()
-    moves = []
-    for node in parsed.mainline():
-        if node.move not in board.legal_moves:
-            raise ValueError("Illegal PGN main-line move")
-        moves.append(
-            (
-                board.turn,
-                board.fullmove_number,
-                node.move.uci(),
-                parse_clock(" ".join(node.comments)),
-            )
-        )
-        board.push(node.move)
-    return dict(parsed.headers), parsed.board().fen(en_passant="fen"), moves
 
 
 def audit_game(game: Any, source: Any, canonical: list[Any]) -> dict[str, Any]:
@@ -242,7 +131,7 @@ def audit_game(game: Any, source: Any, canonical: list[Any]) -> dict[str, Any]:
                 "color": color,
                 "user": color == game["user_color"],
                 "uci": row["uci"],
-                "raw": asdict(current),
+                "raw": {k: v for k, v in asdict(current).items() if k != "raw_tags"},
                 "canonical_ms": canonical_ms,
                 "matches": matches,
                 "first_nominal_ms": first_nominal,

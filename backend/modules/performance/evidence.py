@@ -150,6 +150,7 @@ def read_run(
     lines_by_position: Mapping[str, list[Row]],
     *,
     diagnostic: bool = False,
+    include_clock: bool = False,
     attained_depth: int | None = None,
     phases: list[str] | None = None,
 ) -> dict[str, Any]:
@@ -172,8 +173,12 @@ def read_run(
     root_fen = boards[0].fen(en_passant="fen")
     for p in sorted(positions, key=lambda row: row["position_index"]):
         index = p["position_index"]
+        clock_alternatives = include_clock and p["purpose"] == "critical_alternatives"
         if not 0 <= index < len(boards) or (
-            not diagnostic and p["purpose"] != "standard" and p["id"] not in linked
+            not diagnostic
+            and p["purpose"] != "standard"
+            and p["id"] not in linked
+            and not clock_alternatives
         ):
             continue
         raw_configuration = p["configuration"]
@@ -192,6 +197,12 @@ def read_run(
         ):
             continue
         if not diagnostic:
+            if clock_alternatives and (
+                not compatible_configs[raw_configuration]
+                or p["search_protocol"] != "uci-newgame-critical-v1"
+                or p["root_move"] is not None
+            ):
+                continue
             if index not in histories:
                 histories[index] = history_identity(root_fen, source_uci[:index])
             if p["history_identity"] != histories[index]:
@@ -227,10 +238,10 @@ def read_run(
     deeper: dict[int, dict[str, str]] = defaultdict(dict)
     alternatives: dict[int, list[str]] = defaultdict(list)
     for p in positions:
-        if not diagnostic or p["id"] not in values:
+        if not (diagnostic or include_clock) or p["id"] not in values:
             continue
         ply = p["position_index"] + 1
-        if p["purpose"] in ("critical_deeper_reference", "critical_deeper_played"):
+        if diagnostic and p["purpose"] in ("critical_deeper_reference", "critical_deeper_played"):
             deeper[ply][p["purpose"]] = p["id"]
         if p["purpose"] == "critical_alternatives" and len(values[p["id"]]) >= 2:
             alternatives[ply].append(p["id"])
@@ -328,6 +339,22 @@ def read_run(
                     }
                     if not diagnostic
                     else {}
+                ),
+                "clock_alternative_tier": (
+                    {
+                        "requested_depth": by_id[chosen]["requested_depth"],
+                        "time_ms": by_id[chosen]["time_ms"],
+                        "node_limit": by_id[chosen]["node_limit"],
+                        "requested_lines": by_id[chosen]["multipv"],
+                        "validated_lines": len(values[chosen]),
+                        "full_root": board.legal_moves.count() == len(values[chosen]),
+                        "protocol": by_id[chosen]["search_protocol"],
+                        "attained_depth": by_id[chosen]["attained_depth"]
+                        if by_id[chosen]["requested_depth"] is None
+                        else None,
+                    }
+                    if chosen and include_clock
+                    else None
                 ),
                 "deeper": same_root(
                     deeper[ply].get("critical_deeper_reference"),

@@ -39,8 +39,14 @@ from backend.modules.performance.statistics import (
     trigger,
     verified_opportunity,
 )
+from backend.modules.performance.time_analytics import (
+    TIME_MEANS,
+    collect_clock,
+    historical_clock_metrics,
+    window_clock_report,
+)
 
-VERSION = "09.5.3-v1"
+VERSION = "09.5.4-v1"
 SEED = 9512
 REPLICATES = 2000
 GAME_FLOOR = 20
@@ -87,6 +93,7 @@ class GameSample:
     band: str | None = None
     time_forfeit_loser: str | None = None
     loss_plies: list[tuple[int, int]] = field(default_factory=list)
+    timing: dict[str, Any] | None = None
 
     def add(self, metric: str, value: float) -> None:
         total, count = self.units.get(metric, (0.0, 0))
@@ -302,6 +309,7 @@ def sample_game(
     sample.phase_coverage = collect_quality(
         run["moves"] if run else [], game["source_decisions"], sample.add
     )
+    sample.timing = collect_clock(game, sample.add, include_evidence, identifier)
     episode_metrics(sample, score, ending)
     return sample
 
@@ -317,6 +325,8 @@ def metrics_for(names: tuple[str, ...]) -> tuple[str, ...]:
 
 def metric_value(name: str, n: float, d: int) -> float | None:
     metric = name.rsplit(":", 1)[-1]
+    if name.startswith("time:") and metric in TIME_MEANS:
+        return ratio(n, d)
     divisor = (
         SCALE
         if metric in ("loss", "game_weighted_loss") or metric.startswith("snapshot_")
@@ -557,6 +567,11 @@ def window_report(
                 for k, v in sample.units.items()
                 if not k.startswith(("phase:", "snapshot_", "first_error_"))
             },
+            "time_coverage": (
+                {key: sample.timing[key] for key in ("coverage", "exclusions", "exclusion_flags")}
+                if sample.timing is not None
+                else None
+            ),
             "phase_opening": sample.opening,
             "phase_missing_replay_decisions": sample.phase_coverage.get("unknown", Counter()).get(
                 "missing_replay", 0
@@ -581,6 +596,9 @@ def window_report(
         "phase_analytics": phase_window_report(
             samples, bootstrap, metric_value, GAME_FLOOR, MOVE_FLOOR
         ),
+        "time_analytics": window_clock_report(
+            samples, bootstrap, GAME_FLOOR, MOVE_FLOOR, SEED, REPLICATES
+        ),
         "games": games,
     }
 
@@ -592,8 +610,12 @@ def difference_report(
     b: dict[str, Any],
     comparable_metadata: bool,
 ) -> dict[str, Any]:
-    current_metrics = a["metrics"] | historical_metrics(a.get("phase_analytics"))
-    prior_metrics = b["metrics"] | historical_metrics(b.get("phase_analytics"))
+    current_metrics = (
+        a["metrics"] | historical_metrics(a.get("phase_analytics")) | historical_clock_metrics(a)
+    )
+    prior_metrics = (
+        b["metrics"] | historical_metrics(b.get("phase_analytics")) | historical_clock_metrics(b)
+    )
     names = tuple(
         name
         for name, metric in current_metrics.items()
@@ -778,6 +800,17 @@ def render_evidence(
             }
             for move in sample.moves
         ],
+        "time_analytics": (
+            {
+                **clock,
+                "records": [
+                    {**record, "viewer_url": f"{viewer}{'&' if run else '?'}ply={record['ply']}"}
+                    for record in clock["records"]
+                ],
+            }
+            if (clock := game.get("clock")) is not None
+            else None
+        ),
         "positions": run["position_inventory"] if run else [],
         "standard_position_indexes": run["standard_inventory"] if run else [],
         "phase_opening": sample.opening,
@@ -793,6 +826,7 @@ def prepare_game(
 ) -> GameSample:
     """Retain sufficient statistics and the reporting manifest, releasing replay evidence."""
     sample = sample_game(game, has_rated_pool(dimensions), False, tiers)
+    game.pop("clock", None)
     if run := game["run"]:
         sample.game["run"] = {"id": run["id"]}
     return sample

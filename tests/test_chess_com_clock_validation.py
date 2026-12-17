@@ -5,17 +5,15 @@ from pathlib import Path
 import chess
 import pytest
 
-from tools.diagnostics.chess_com_clock_validation import (
+from backend.modules.performance.archive_clock import (
     Clock,
-    audit_game,
     control_pair,
     debit,
     eligibility,
     ending,
-    make_snapshot,
     parse_clock,
-    summarize,
 )
+from tools.diagnostics.chess_com_clock_validation import audit_game, make_snapshot, summarize
 
 
 def test_pgn_clock_precision_and_invalid_annotations() -> None:
