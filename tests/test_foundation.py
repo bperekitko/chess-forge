@@ -142,6 +142,7 @@ def test_migration_backs_up_existing_wal_data_and_is_idempotent(tmp_path: Path) 
             "analysis_critical",
             "analysis_job",
             "analysis_queue_control",
+            "analytics_revision",
         }
         snapshot = pre_update_snapshot(tmp_path)
         with closing(sqlite3.connect(snapshot)) as connection:
@@ -149,6 +150,7 @@ def test_migration_backs_up_existing_wal_data_and_is_idempotent(tmp_path: Path) 
             assert connection.execute("PRAGMA integrity_check").fetchone() == ("ok",)
         with engine.connect() as connection:
             assert connection.exec_driver_sql("SELECT name FROM example").scalar_one() == "existing"
+            assert connection.exec_driver_sql("SELECT * FROM analytics_revision").all() == [("", 0)]
     finally:
         engine.dispose()
 
@@ -206,7 +208,10 @@ def test_clean_initialization_creates_only_approved_tables(tmp_path: Path) -> No
             "analysis_critical",
             "analysis_job",
             "analysis_queue_control",
+            "analytics_revision",
         }
+        with engine.connect() as connection:
+            assert connection.exec_driver_sql("SELECT * FROM analytics_revision").all() == [("", 0)]
         assert not (tmp_path / "backups").exists()
     finally:
         engine.dispose()

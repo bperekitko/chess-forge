@@ -12,6 +12,7 @@ import pytest
 from httpx import AsyncClient, Response
 from sqlalchemy import event
 from test_configuration import HEADERS, run_app
+from test_games import profile_id, sample_game
 from test_planner import mission
 from test_session import Clock, apply, running_app, seed, start
 
@@ -22,10 +23,12 @@ from backend.modules.backup import service as backup_module
 from backend.modules.backup.archive import (
     DATABASE_ENTRY,
     MANIFEST_ENTRY,
+    BackupError,
     copy_database,
     read_archive,
 )
 from backend.modules.backup.service import BackupService, Policy
+from backend.modules.games.store import GameStore
 
 ROOT = "/api/backups"
 
@@ -178,7 +181,7 @@ async def test_location_changes_and_unavailable_storage(tmp_path: Path) -> None:
 
 @pytest.mark.anyio
 async def test_restore_round_trip_and_export_as_json(tmp_path: Path) -> None:
-    async with running_app(tmp_path / "live.db", Clock()) as (client, _):
+    async with running_app(tmp_path / "live.db", Clock()) as (client, sessions):
         saved = await seed(client)
         opened = await start(client, mission(saved))
         active = opened.json()
@@ -190,6 +193,12 @@ async def test_restore_round_trip_and_export_as_json(tmp_path: Path) -> None:
             record={"notes": "From backup"},
         )
         before = (await client.get("/api/configuration")).json()["configuration"]
+        engine = sessions.planner.engine
+        game = sample_game(profile_id(engine))
+        GameStore(engine).create(game)
+        performance = "/api/analysis/performance"
+        snapshot_report = (await client.get(performance)).raise_for_status().json()
+        assert snapshot_report["current"]["population"] == 1
         backup = await manual(client)
         exported = await client.get(f"{ROOT}/export")
         assert "attachment" in exported.headers["content-disposition"]
@@ -207,6 +216,21 @@ async def test_restore_round_trip_and_export_as_json(tmp_path: Path) -> None:
         } <= set(tables)
         assert tables["exercise_execution"][0]["notes"] == "From backup"
         assert tables["training_session"][0]["id"] == tables["exercise_execution"][0]["session_id"]
+        ledger = tables["analytics_revision"]
+        revisions = {row["game_id"]: row["revision"] for row in ledger}
+        assert revisions[""] == revisions[game.id.hex] > 0
+        changed_game = await client.patch(
+            f"/api/games/{game.id}/diagnostics", headers=HEADERS, json={"included": False}
+        )
+        assert changed_game.status_code == 204
+        changed_game = await client.patch(
+            f"/api/games/{game.id}/diagnostics", headers=HEADERS, json={"included": True}
+        )
+        assert changed_game.status_code == 204
+        newer = (await client.get(performance)).raise_for_status().json()
+        assert newer["manifest_id"] != snapshot_report["manifest_id"]
+        old_evidence = f"{performance}/evidence/{newer['manifest_id']}/{game.id}"
+        assert (await client.get(old_evidence)).is_success
         changed = await client.put(
             "/api/configuration",
             headers=HEADERS,
@@ -222,6 +246,13 @@ async def test_restore_round_trip_and_export_as_json(tmp_path: Path) -> None:
         assert blocked.status_code == 422
         restored = await confirm(client, simulation["token"])
         assert restored.status_code == 204, restored.text
+        assert (await client.get(old_evidence)).status_code == 409
+        fresh = await client.get(performance)
+        assert fresh.headers["x-performance-cache"] == "miss"
+        assert fresh.json()["current"] == snapshot_report["current"]
+        assert (await client.get(performance)).headers["x-performance-cache"] == "hit"
+        restored_export = (await client.get(f"{ROOT}/export")).raise_for_status().json()
+        assert restored_export["tables"]["analytics_revision"] == ledger
         assert (await client.get("/api/configuration")).json()["configuration"] == before
         assert (
             await client.get("/api/planner/sessions", params={"day": finished["day"]})
@@ -229,6 +260,26 @@ async def test_restore_round_trip_and_export_as_json(tmp_path: Path) -> None:
         status = await backup_status(client)
         assert status["latest_success"]["type"] == "pre-restore"
         assert (await confirm(client, simulation["token"])).status_code == 422
+
+
+def test_restore_rejects_missing_analytics_revision_counter(tmp_path: Path) -> None:
+    database = tmp_path / "invalid-ledger.db"
+    engine = create_database_engine(database)
+    try:
+        migrate_database(engine, database)
+        backups = BackupService(database)
+        with engine.begin() as writer:
+            writer.exec_driver_sql("DELETE FROM analytics_revision WHERE game_id = ''")
+        invalid = backups.create("manual")
+        with engine.begin() as writer:
+            writer.exec_driver_sql("INSERT INTO analytics_revision VALUES ('', 0)")
+        with pytest.raises(BackupError, match="analytics revision counter"):
+            backups.prepare(backups.listed(invalid.id), lambda _: None)
+        tables = backups.export(engine)["tables"]
+        assert isinstance(tables, dict)
+        assert tables["analytics_revision"] == [{"game_id": "", "revision": 0}]
+    finally:
+        engine.dispose()
 
 
 @pytest.mark.anyio

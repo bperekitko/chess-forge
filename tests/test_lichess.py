@@ -935,8 +935,13 @@ async def test_live_snapshot_preserves_review_suppression_provenance_and_trainin
         assert isinstance(committed, dict)
         for key in ("lichess_account", "lichess_review", "lichess_suppression"):
             assert len(committed[key]) == 1
+        assert baseline["analytics_revision"] == [{"game_id": "", "revision": 0}]
+        revisions = {row["game_id"]: row["revision"] for row in committed["analytics_revision"]}
+        assert set(revisions) == {"", *(row["id"] for row in committed["game"])}
+        assert removed.id.hex not in revisions
+        assert all(0 < revision <= revisions[""] for key, revision in revisions.items() if key)
         for key, rows in baseline.items():
-            if not key.startswith(("game", "lichess", "chess_com")):
+            if key != "analytics_revision" and not key.startswith(("game", "lichess", "chess_com")):
                 assert committed[key] == rows
         snapshot = backups.create("manual")
         await confirm(service, "bob")

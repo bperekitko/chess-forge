@@ -21,6 +21,24 @@ def committed_revision(db: Connection) -> int:
     )
 
 
+def validate_revision_ledger(db: Connection) -> None:
+    high_water = db.execute("SELECT revision FROM analytics_revision WHERE game_id = ''").fetchone()
+    if high_water is None or type(high_water[0]) is not int or high_water[0] < 0:
+        raise ValueError("The analytics revision counter is missing or invalid.")
+    invalid = db.execute(
+        """SELECT EXISTS (
+               SELECT 1 FROM analytics_revision AS revision
+               LEFT JOIN game ON game.id = revision.game_id
+               WHERE revision.game_id <> ''
+                 AND (game.id IS NULL OR typeof(revision.revision) <> 'integer'
+                      OR revision.revision <= 0 OR revision.revision > ?)
+           )""",
+        (high_water[0],),
+    ).fetchone()
+    if invalid[0]:
+        raise ValueError("A game analytics revision is invalid.")
+
+
 def game_revision(db: Connection, game_id: str) -> int:
     row = db.execute(
         "SELECT revision FROM analytics_revision WHERE game_id = ?", (game_id,)

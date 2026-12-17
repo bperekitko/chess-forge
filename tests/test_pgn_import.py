@@ -593,15 +593,26 @@ def test_imported_games_survive_backup_with_training_data(
     after = backups.export(engine)
     before_tables, after_tables = before["tables"], after["tables"]
     assert isinstance(before_tables, dict) and isinstance(after_tables, dict)
-    assert {key: value for key, value in after_tables.items() if not key.startswith("game")} == {
-        key: value for key, value in before_tables.items() if not key.startswith("game")
+    assert {
+        key: value
+        for key, value in after_tables.items()
+        if not key.startswith("game") and key != "analytics_revision"
+    } == {
+        key: value
+        for key, value in before_tables.items()
+        if not key.startswith("game") and key != "analytics_revision"
     }
+    assert before_tables["analytics_revision"] == [{"game_id": "", "revision": 0}]
+    revisions = {row["game_id"]: row["revision"] for row in after_tables["analytics_revision"]}
+    assert set(revisions) == {"", entry.entry_id.hex}
+    assert revisions[""] == revisions[entry.entry_id.hex] > 0
     snapshot = backups.create("manual")
     record = importer.store.get(entry.entry_id)
     assert importer.store.delete(entry.entry_id)
     staged = backups.prepare(backups.listed(snapshot.id), initialize)
     backups.restore(staged.token, engine)
     assert record is not None and importer.store.get(entry.entry_id) == record
+    assert backups.export(engine)["tables"] == after_tables
 
 
 @pytest.mark.anyio

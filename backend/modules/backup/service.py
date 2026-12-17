@@ -21,6 +21,7 @@ from backend.core.config import PROJECT_ROOT
 from backend.database.connection import create_database_engine
 from backend.database.migration import migrate_database, migration_config
 from backend.modules.analysis.queue import Queue
+from backend.modules.analysis.revisions import validate_revision_ledger
 from backend.modules.analysis.store import AnalysisStore
 from backend.modules.backup.archive import (
     APP_VERSION,
@@ -401,6 +402,11 @@ class BackupService:
                         raise BackupError("Stored analysis evidence is invalid.") from error
                 finally:
                     engine.dispose()
+                with closing(readonly(restored)) as connection:
+                    try:
+                        validate_revision_ledger(connection)
+                    except ValueError as error:
+                        raise BackupError(str(error)) from error
                 check_database(restored)
                 manifest_token = RestorePreview(token=uuid4(), manifest=manifest)
             except BaseException:

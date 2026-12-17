@@ -328,6 +328,7 @@ async def test_v010_training_data_survives_upgrade_and_older_backup_restore(tmp_
                 "analysis_critical": [],
                 "analysis_job": [],
                 "analysis_queue_control": [{"id": 1, "paused": False}],
+                "analytics_revision": [{"game_id": "", "revision": 0}],
                 "game": [],
                 "game_source": [],
                 "chess_com_account": [],
