@@ -484,7 +484,9 @@ Run the Performance API, empirical validation, revalidation and clock-diagnostic
 ```bash
 .venv/bin/python -m pytest -q tests/test_performance_api.py \
   tests/test_performance_validation.py tests/test_performance_revalidation.py \
-  tests/test_chess_com_clock_validation.py
+  tests/test_chess_com_clock_validation.py tests/test_performance_cache.py
 ```
 
 Disposable fixtures cover canonical deduplication, newest completed analysis selection, failed reanalysis, exact metric contributions and evidence, date validation, attained-depth isolation, sample floors and session dependence. The [API validation record](PERFORMANCE_API.md#validation-and-local-performance) documents the read-only run against the frozen real corpus and the loopback smoke test. These checks use stored results and controlled fixtures without launching engine searches.
+
+Cache tests verify a hit serves identical bytes, detail requests reuse the manifest without rebuilding, uncommitted transactions remain invisible, and committed changes, filter keys, methodology changes and restore reset stale entries. Forfeit fixtures cover conflicting losing sides and timeout draws. [Optimization benchmarks](PERFORMANCE_API.md#benchmark) document cold, warm and evidence latency, memory, queue impact and prior-release metric/interval parity.

@@ -52,6 +52,7 @@ from backend.modules.games.lichess.service import Lichess
 from backend.modules.games.pgn_import import PGNImport
 from backend.modules.games.store import GameStore
 from backend.modules.library.store import ResourceStore
+from backend.modules.performance.cache import PerformanceCache
 from backend.modules.planner.service import TrainingPlanner
 from backend.modules.planner.transfer import PlanTransfer
 from backend.modules.profile.store import ProfileStore
@@ -122,6 +123,7 @@ def create_app(
 ) -> FastAPI:
     engine = create_database_engine(database)
     gate = RestoreGate()
+    performance_cache = PerformanceCache(database)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -182,6 +184,7 @@ def create_app(
                 await game_sync
                 sessions.checkpoint(pause=True)
         finally:
+            performance_cache.close()
             backups.close()
             engine.dispose()
 
@@ -198,6 +201,7 @@ def create_app(
     app.include_router(health_router(engine))
 
     def after_restore() -> None:
+        performance_cache.reset()
         app.state.game_sources_revision = uuid4()
         app.state.pgn_import.clear()
         app.state.chess_com.invalidate()
@@ -206,6 +210,8 @@ def create_app(
         app.state.analysis_worker.queue.recover()
 
     async def stop_engine() -> None:
+        # Release the persistent revision reader before replacing the SQLite file.
+        performance_cache.reset()
         await app.state.engines.analysis.close()
 
     app.include_router(backup_router(engine, initialize, after_restore, stop_engine))
@@ -222,7 +228,7 @@ def create_app(
     app.include_router(engine_router())
     app.include_router(analysis_queue_router())
     app.include_router(analysis_evidence_router())
-    app.include_router(performance_router(database))
+    app.include_router(performance_router(database, performance_cache))
     if frontend is not None:
 
         async def app_shell() -> FileResponse:

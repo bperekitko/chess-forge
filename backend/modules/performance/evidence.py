@@ -3,6 +3,7 @@
 import json
 from collections import defaultdict
 from collections.abc import Mapping
+from functools import lru_cache
 from sqlite3 import Connection, Row
 from typing import Any
 
@@ -27,10 +28,45 @@ def rows(connection: Connection, table: str, **filters: object) -> list[Row]:
     )
 
 
+@lru_cache(maxsize=4096)
+def _parsed_uci(uci: str) -> chess.Move:
+    return chess.Move.from_uci(uci)
+
+
+def legal_pv(board: chess.Board, moves: tuple[str, ...], known: list[tuple[str, ...]]) -> bool:
+    # Each witness was checked from this exact board (or is a checked main-line tail).
+    if any(witness[: len(moves)] == moves for witness in known):
+        return True
+    variation = board.copy(stack=False)
+    try:
+        for index, uci in enumerate(moves):
+            move = _parsed_uci(uci)
+            if not move:
+                return False
+            if variation.kings & chess.BB_SQUARES[move.from_square]:
+                # Retain python-chess normalization of both castling encodings.
+                move = variation.parse_uci(uci)
+            elif not variation.is_legal(move):
+                return False
+            if index < len(moves) - 1:
+                variation.push(move)
+    except ValueError:
+        return False
+    return True
+
+
 def white_expectations(
-    position: Row, lines: list[Row], board: chess.Board, *, terminal: bool = False
+    position: Row,
+    lines: list[Row],
+    board: chess.Board,
+    *,
+    terminal: bool = False,
+    fen: str | None = None,
+    witnesses: list[tuple[str, ...]] | None = None,
 ) -> list[int]:
-    if position["eligibility"] != "eligible" or position["fen"] != board.fen(en_passant="fen"):
+    if position["eligibility"] != "eligible" or position["fen"] != (
+        fen if fen is not None else board.fen(en_passant="fen")
+    ):
         return []
     if position["terminal_outcome"] is not None:
         outcome = board.outcome(claim_draw=False)
@@ -53,10 +89,11 @@ def white_expectations(
     depth = position["attained_depth"]
     if not width or len(lines) != width or not depth or depth < (position["requested_depth"] or 0):
         return []
+    known = witnesses if witnesses is not None else []
     roots = set()
     values = []
     for rank, line in enumerate(sorted(lines, key=lambda row: row["rank"]), 1):
-        pv = json.loads(line["pv"])
+        pv = tuple(json.loads(line["pv"]))
         wdl = [line[key] for key in ("wins", "draws", "losses")]
         if (
             not pv
@@ -69,14 +106,9 @@ def white_expectations(
             or (position["root_move"] is not None and pv[0] != position["root_move"])
         ):
             return []
-        variation = board.copy(stack=False)
-        try:
-            for uci in pv:
-                if uci == "0000":
-                    return []
-                variation.push_uci(uci)
-        except ValueError:
+        if not legal_pv(board, pv, known):
             return []
+        known.append(pv)
         roots.add(pv[0])
         values.append(int(2 * wdl[0] + wdl[1]))
     return values if len(roots) == width else []
@@ -131,21 +163,27 @@ def read_run(
     color = game["user_color"] == "white"
     search = json.loads(run["search"])
     configuration = json.loads(run["configuration"])
+    compatible_configs: dict[str, bool] = {}
     histories: dict[int, str] = {}
+    fens: dict[int, str] = {}
+    witnesses: dict[int, list[tuple[str, ...]]] = defaultdict(list)
     source_uci = [move.uci for move in moves]
     root_fen = boards[0].fen(en_passant="fen")
-    for p in positions:
+    for p in sorted(positions, key=lambda row: row["position_index"]):
         index = p["position_index"]
         if not 0 <= index < len(boards) or (
             not diagnostic and p["purpose"] != "standard" and p["id"] not in linked
         ):
             continue
+        raw_configuration = p["configuration"]
+        if raw_configuration not in compatible_configs:
+            compatible_configs[raw_configuration] = json.loads(raw_configuration) == configuration
         if (
             p["purpose"] == "standard"
             and p["terminal_outcome"] is None
             and (
                 p["search_protocol"] != "uci-newgame-standard-v1"
-                or json.loads(p["configuration"]) != configuration
+                or not compatible_configs[raw_configuration]
                 or (attained_depth is not None and p["attained_depth"] != attained_depth)
                 or any(p[key] != search[key] for key in search)
                 or p["root_move"] is not None
@@ -157,12 +195,22 @@ def read_run(
                 histories[index] = history_identity(root_fen, source_uci[:index])
             if p["history_identity"] != histories[index]:
                 continue
+        if index not in fens:
+            fens[index] = boards[index].fen(en_passant="fen")
+        known = witnesses[index]
+        prior_proofs = len(known)
         expects = white_expectations(
             p,
             lines_by_position.get(p["id"], []),
             boards[index],
             terminal=p["purpose"] == "standard",
+            fen=fens[index],
+            witnesses=known,
         )
+        if index < len(source_uci):
+            witnesses[index + 1].extend(
+                pv[1:] for pv in known[prior_proofs:] if len(pv) > 1 and pv[0] == source_uci[index]
+            )
         if expects:
             values[p["id"]] = [e if color else SCALE - e for e in expects]
             if p["purpose"] == "standard":

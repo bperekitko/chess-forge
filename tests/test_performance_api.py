@@ -4,6 +4,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from fastapi import HTTPException
 from fastapi.routing import APIRoute
 from pydantic import ValidationError
 from test_analysis_data import move, position, spec
@@ -67,7 +68,9 @@ def test_api_keeps_one_latest_profile_and_links_exact_move_evidence(tmp_path: Pa
             lifecycle=Lifecycle(status="failed", failure="Interrupted", completed_at_ms=202)
         ),
     )
-    (route,) = (r for r in performance_router(db).routes if isinstance(r, APIRoute))
+    router = performance_router(db)
+    (route,) = (r for r in router.routes if isinstance(r, APIRoute) and r.path == ROUTE)
+    (details,) = (r for r in router.routes if isinstance(r, APIRoute) and "/evidence/" in r.path)
     assert route.path == ROUTE and route.methods == {"GET"}
     response = route.endpoint(PerformanceFilters(player_id=game.profile_id))
     assert response.status_code == 200
@@ -94,6 +97,28 @@ def test_api_keeps_one_latest_profile_and_links_exact_move_evidence(tmp_path: Pa
     assert evidence["after"] == [1000, b.id.hex]
     assert evidence["concentration_top"] is True
     assert evidence["viewer_url"] == f"/analysis/games/{game.id}?run={run.id}&ply=1"
+    assert response.headers["x-performance-cache"] == "miss"
+    assert (
+        route.endpoint(PerformanceFilters(player_id=game.profile_id)).headers["x-performance-cache"]
+        == "hit"
+    )
+    evidence_only = json.loads(details.endpoint(summary["manifest_id"], game.id).body)
+    assert evidence_only["evidence"]["moves"][0] == evidence
+
+    replacement = store.create_run(spec(game).model_copy(update={"created_at_ms": 203}))
+    store.append(
+        replacement.id,
+        EvidenceBatch(
+            positions=[position(0, "e2e4"), position(1, "e7e5")],
+            lifecycle=Lifecycle(status="completed", completed_at_ms=204),
+        ),
+    )
+    with pytest.raises(HTTPException) as stale:
+        details.endpoint(summary["manifest_id"], game.id)
+    assert stale.value.status_code == 409
+    updated = route.endpoint(PerformanceFilters(player_id=game.profile_id))
+    assert updated.headers["x-performance-cache"] == "miss"
+    assert json.loads(updated.body)["current"]["games"][0]["run_id"] == replacement.id.hex
     with pytest.raises(ValidationError, match="requires both"):
         PerformanceFilters(compare=True)
     with pytest.raises(ValidationError, match="outside"):
@@ -168,7 +193,9 @@ def test_time_limited_profile_requires_a_single_attained_depth(tmp_path: Path) -
             positions=positions, lifecycle=Lifecycle(status="completed", completed_at_ms=200)
         ),
     )
-    (route,) = (r for r in performance_router(db).routes if isinstance(r, APIRoute))
+    (route,) = (
+        r for r in performance_router(db).routes if isinstance(r, APIRoute) and r.path == ROUTE
+    )
     discovery = json.loads(route.endpoint(PerformanceFilters()).body)
     assert discovery["status"] == "select_depth"
     (cohort,) = discovery["cohorts"].values()

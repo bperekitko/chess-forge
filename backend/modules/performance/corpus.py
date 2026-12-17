@@ -3,7 +3,8 @@
 import hashlib
 import json
 from collections import defaultdict
-from contextlib import closing
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import closing, contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 from sqlite3 import Connection, Row, connect
@@ -94,6 +95,8 @@ def source_metadata(game: Row, source: Row) -> dict[str, Any]:
         "start": game["started_at_ms"],
         "end": game["ended_at_ms"],
         "provider_status": raw.get("status"),
+        "provider_winner": raw.get("winner"),
+        "provider": provider,
         "provider_results": (
             {side: (raw.get(side) or {}).get("result") for side in ("white", "black")}
             if provider == "chess_com"
@@ -147,14 +150,33 @@ def window_label(game: Row, filters: PerformanceFilters) -> Literal["current", "
     return "current"
 
 
-def read_corpus(database: Path, filters: PerformanceFilters) -> dict[str, Any]:
-    groups: dict[str, Any] = {}
-    selected: list[tuple[Row, Literal["current", "prior"], dict[str, Row], bool]] = []
-    coverage: dict[str, int] = defaultdict(int)
+@contextmanager
+def read_snapshot(database: Path) -> Iterator[Connection]:
     with closing(connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         db.row_factory = Row
         db.execute("PRAGMA query_only=ON")
         db.execute("BEGIN")
+        yield db
+
+
+def game_moves(db: Connection, game_id: str) -> list[Move]:
+    return [
+        Move.model_construct(**dict(r))
+        for r in db.execute("SELECT * FROM game_move WHERE game_id = ? ORDER BY ply", (game_id,))
+    ]
+
+
+def read_corpus(
+    database: Path,
+    filters: PerformanceFilters,
+    *,
+    prepare: Callable[[dict[str, Any], dict[str, Any]], Any] | None = None,
+    defer_replay_at: int | None = None,
+) -> dict[str, Any]:
+    groups: dict[str, Any] = {}
+    selected: list[tuple[Row, Literal["current", "prior"], dict[str, Row], bool]] = []
+    coverage: dict[str, int] = defaultdict(int)
+    with read_snapshot(database) as db:
         candidates = db.execute(
             """SELECT g.*, s.provider,
                       (SELECT COUNT(*) FROM game_move m WHERE m.game_id=g.id) AS plies
@@ -251,6 +273,12 @@ def read_corpus(database: Path, filters: PerformanceFilters) -> dict[str, Any]:
         invalid_depth = filters.attained_depth is not None and (
             not time_only or depth not in depths
         )
+        deferred = (
+            defer_replay_at is not None
+            and sum(profile in profiles for _, _, profiles, _ in selected) >= defer_replay_at
+            and not invalid_depth
+            and not (time_only and depth is None)
+        )
         for game, window, profiles, has_completed in selected:
             source = rows(db, "game_source", id=game["primary_source_id"])[0]
             record = source_metadata(game, source)
@@ -269,21 +297,23 @@ def read_corpus(database: Path, filters: PerformanceFilters) -> dict[str, Any]:
                 reason = "unavailable_depth"
             elif time_only and depth is None:
                 reason = "attained_depth_required"
+            elif deferred:
+                evidence = {"id": selected_run["id"]}
             else:
-                moves = [
-                    Move.model_construct(**dict(r))
-                    for r in sorted(
-                        rows(db, "game_move", game_id=game["id"]), key=lambda r: r["ply"]
-                    )
-                ]
-                evidence = read_selected_run(db, selected_run, game, moves, depth)
+                evidence = read_selected_run(
+                    db, selected_run, game, game_moves(db, game["id"]), depth
+                )
                 if evidence is None:
                     reason = "invalid_game_history"
-            data.append({**record, "window": window, "run": evidence, "analysis_exclusion": reason})
+            record.update(window=window, run=evidence, analysis_exclusion=reason)
+            data.append(
+                prepare(record, group["dimensions"]) if prepare and not deferred else record
+            )
     return {
         "cohorts": groups,
         "coverage": dict(coverage),
         "games": data,
+        "deferred_replay": deferred,
         "selected_profile": profile,
         "depth_status": (
             "unavailable_depth"
@@ -331,3 +361,38 @@ def read_selected_run(
         **read_run(db, run, game, boards, moves, lines, attained_depth=attained_depth),
         "plies": len(moves),
     }
+
+
+def read_game_evidence(
+    database: Path, game_id: str, run_id: str | None, attained_depth: int | None
+) -> dict[str, Any] | None:
+    with read_snapshot(database) as db:
+        game = db.execute(
+            """SELECT g.*, (SELECT count(*) FROM game_move m WHERE m.game_id=g.id) AS plies
+               FROM game g WHERE id=? AND included_in_diagnostics""",
+            (game_id,),
+        ).fetchone()
+        if game is None:
+            return None
+        source = rows(db, "game_source", id=game["primary_source_id"])[0]
+        record = source_metadata(game, source)
+        evidence = None
+        if run_id is not None:
+            run = db.execute(
+                """SELECT * FROM analysis_run WHERE id=? AND game_id=? AND status='completed'""",
+                (run_id, game_id),
+            ).fetchone()
+            if run is None:
+                return None
+            evidence = read_selected_run(db, run, game, game_moves(db, game_id), attained_depth)
+            if evidence is None:
+                return None
+        return {**record, "run": evidence}
+
+
+def has_rated_pool(dimensions: Mapping[str, Any]) -> bool:
+    return (
+        dimensions["rated"] is True
+        and dimensions["setting"] == "online"
+        and dimensions["category"] is not None
+    )

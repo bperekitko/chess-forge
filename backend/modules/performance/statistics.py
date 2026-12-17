@@ -4,6 +4,8 @@ import math
 from collections.abc import Callable, Collection, Mapping, Sequence
 from typing import Any
 
+from backend.modules.games.chess_com.game import DRAW_CODES
+
 MAJOR = frozenset({"mistake", "blunder"})
 OPPORTUNITY = 1300
 SIGNIFICANT = 200
@@ -83,7 +85,7 @@ def termination(game: Mapping[str, Any]) -> str:
     status = game["provider_status"]
     provider_results = set((game.get("provider_results") or {}).values())
     if (
-        "timeout" in provider_results
+        bool({"timeout", "timevsinsufficient"} & provider_results)
         or "time forfeit" in description
         or "on time" in description
         or status in ("outoftime", "timeout")
@@ -96,6 +98,40 @@ def termination(game: Mapping[str, Any]) -> str:
     if status in ("resign", "mate", "draw", "stalemate", "insufficientMaterialClaim"):
         return "other"
     return "unknown"
+
+
+def time_forfeit(game: Mapping[str, Any], ending: str) -> tuple[bool | None, str | None]:
+    """Return whether the player forfeited and the corroborated forfeiting side."""
+    if ending == "unknown":
+        return None, None
+    if ending != "time":
+        return False, None
+    result = game["result"]
+    provider = game.get("provider")
+    codes = game.get("provider_results") or {}
+    winner = game.get("provider_winner")
+    status = game.get("provider_status")
+    if result == "1/2-1/2":
+        if provider == "chess_com" and (
+            "timevsinsufficient" in codes.values()
+            and all(code is None or code in DRAW_CODES for code in codes.values())
+        ):
+            return False, None
+        if provider == "lichess" and status == "outoftime" and winner is None:
+            return False, None
+        return None, None
+    if result not in ("1-0", "0-1"):
+        return None, None
+    expected_winner = "white" if result == "1-0" else "black"
+    loser = "black" if expected_winner == "white" else "white"
+    confirmed = (
+        provider == "chess_com"
+        and codes.get(loser) == "timeout"
+        and codes.get(expected_winner) == "win"
+    ) or (
+        provider == "lichess" and status in ("outoftime", "timeout") and winner == expected_winner
+    )
+    return (game["color"] == loser, loser) if confirmed else (None, None)
 
 
 def percentile(values: Sequence[float], p: float) -> float:

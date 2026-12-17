@@ -529,4 +529,8 @@ The [refresh report](PERFORMANCE_REFRESH_REPORT.md) records the current coverage
 
 ### Stage 09.5.2 — Performance Analytics
 
-The [Performance API](PERFORMANCE_API.md) computes results on demand from a read-only local SQLite transaction and shares evidence eligibility and statistical primitives with diagnostics. It retains a versioned response and a reproducible manifest fingerprint for checking drill-down against an earlier report. No derived metric storage or schema migration is required. A separate profile or attained-depth slice requires explicit selection when ambiguous. This preserves current analysis exclusions and reanalysis behavior and keeps stored game and engine evidence authoritative.
+The [Performance API](PERFORMANCE_API.md) shares local read-only evidence eligibility and statistical primitives with diagnostics. It retains a versioned response and a reproducible manifest fingerprint for checking drill-down against an earlier report. No derived metric storage or schema migration is required. A separate profile or attained-depth slice requires explicit selection when ambiguous. This preserves current analysis exclusions and reanalysis behavior and keeps stored game and engine evidence authoritative.
+
+### Performance Analytics optimization before 09.5.3
+
+The [Performance API cache](PERFORMANCE_API.md#cache-and-replay) keeps bounded process-local responses and a per-game evidence index under the normalized filters, methodology version and committed SQLite generation. Drill-down validates a single selected run. The same position-evidence and aggregation foundations remain available for Phase and Time Analytics. Conservative invalidation also applies to unrelated database commits. Large cold requests can use low-priority replay workers and fall back to a single read snapshot when writing overlaps replay. There is no database migration or persistent aggregate.
