@@ -144,8 +144,8 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.5.3 | Phase Analytics | **Approved** after [Quality #100](https://github.com/bperekitko/chess-forge/actions/runs/50050707430) passed on `666dcd3`. See the [API contract and benchmark](PERFORMANCE_API.md#phase-analytics). |
 | 09.5.4 | Time Analytics | **Approved**. See the [archive validation and benchmark](PERFORMANCE_API.md#time-analytics). |
 | 09.5.5 | UX Mockup | **Approved**. See the [dashboard UX decisions](PERFORMANCE_SPECIFICATION.md#dashboard-ux--approved-at-0955). |
-| 09.5.6 | Dashboard Implementation | Revised to the **Approved** v3 layout with automatic scope and optional filters. See the [dashboard implementation](PERFORMANCE_SPECIFICATION.md#dashboard-implementation--0956). |
-| 09.5.7 | Final Acceptance | Requires verification of the full dashboard and user acceptance. |
+| 09.5.6 | Dashboard Implementation | **Approved** at `216c52e` with the v3 layout and Understand & Improve dialogs. See the [acceptance report](PERFORMANCE_ACCEPTANCE_REPORT.md). |
+| 09.5.7 | Final Acceptance | Verification complete. See the [acceptance report](PERFORMANCE_ACCEPTANCE_REPORT.md). Stage 09.6 awaits separate user authorization. |
 
 ## Remaining Proposed and TBD Decisions
 

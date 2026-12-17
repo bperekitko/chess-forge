@@ -155,12 +155,24 @@ def test_import_exclusion_and_deletion_only_invalidate_matching_scopes(tmp_path:
         assert status == "miss"
         assert json.loads(black_body)["current"]["population"] == 1
         assert cache.get_report(white) == (white_body, "hit")
+        dashboard = PerformanceFilters(dashboard=True, provider="chess_com")
+        all_games = PerformanceFilters(dashboard=True)
+        scoped_body, _ = cache.get_report(dashboard)
+        mixed = json.loads(cache.get_report(all_games)[0])
+        assert mixed["source_results"]["current"]["population"] == 2
+        assert cache.get_detail(imported.id, manifest_id=mixed["manifest_id"])["run_id"] is None
         with sqlite3.connect(db) as writer:
             writer.execute(
                 "UPDATE game SET included_in_diagnostics=0 WHERE id=?", (imported.id.hex,)
             )
         assert cache.get_report(black)[1] == "miss"
         assert cache.get_report(white) == (white_body, "hit")
+        assert cache.get_report(dashboard) == (scoped_body, "hit")
+        with pytest.raises(ReportUnavailable):
+            cache.get_detail(imported.id, manifest_id=mixed["manifest_id"])
+        refreshed, status = cache.get_report(all_games)
+        assert status == "miss"
+        assert json.loads(refreshed)["source_results"]["current"]["population"] == 1
         assert queue.store.delete_game(imported.id)
         assert cache.get_report(black)[1] == "miss"
         assert cache.get_report(white) == (white_body, "hit")

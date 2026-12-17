@@ -180,7 +180,8 @@ async def test_location_changes_and_unavailable_storage(tmp_path: Path) -> None:
 
 
 @pytest.mark.anyio
-async def test_restore_round_trip_and_export_as_json(tmp_path: Path) -> None:
+@pytest.mark.parametrize("dashboard", [False, True])
+async def test_restore_round_trip_and_export_as_json(tmp_path: Path, dashboard: bool) -> None:
     async with running_app(tmp_path / "live.db", Clock()) as (client, sessions):
         saved = await seed(client)
         opened = await start(client, mission(saved))
@@ -197,7 +198,8 @@ async def test_restore_round_trip_and_export_as_json(tmp_path: Path) -> None:
         game = sample_game(profile_id(engine))
         GameStore(engine).create(game)
         performance = "/api/analysis/performance"
-        snapshot_report = (await client.get(performance)).raise_for_status().json()
+        params = {"dashboard": "true"} if dashboard else {}
+        snapshot_report = (await client.get(performance, params=params)).raise_for_status().json()
         assert snapshot_report["current"]["population"] == 1
         backup = await manual(client)
         exported = await client.get(f"{ROOT}/export")
@@ -227,7 +229,7 @@ async def test_restore_round_trip_and_export_as_json(tmp_path: Path) -> None:
             f"/api/games/{game.id}/diagnostics", headers=HEADERS, json={"included": True}
         )
         assert changed_game.status_code == 204
-        newer = (await client.get(performance)).raise_for_status().json()
+        newer = (await client.get(performance, params=params)).raise_for_status().json()
         assert newer["manifest_id"] != snapshot_report["manifest_id"]
         old_evidence = f"{performance}/evidence/{newer['manifest_id']}/{game.id}"
         assert (await client.get(old_evidence)).is_success
@@ -247,10 +249,17 @@ async def test_restore_round_trip_and_export_as_json(tmp_path: Path) -> None:
         restored = await confirm(client, simulation["token"])
         assert restored.status_code == 204, restored.text
         assert (await client.get(old_evidence)).status_code == 409
-        fresh = await client.get(performance)
+        fresh = await client.get(performance, params=params)
         assert fresh.headers["x-performance-cache"] == "miss"
-        assert fresh.json()["current"] == snapshot_report["current"]
-        assert (await client.get(performance)).headers["x-performance-cache"] == "hit"
+        restored_report = fresh.json()
+        assert restored_report["current"] == snapshot_report["current"]
+        if dashboard:
+            assert restored_report["source_results"] == snapshot_report["source_results"]
+            assert restored_report["source_results"]["current"]["population"] == 1
+            evidence = f"{performance}/evidence/{restored_report['manifest_id']}/{game.id}"
+            assert (await client.get(evidence)).is_success
+        warm = await client.get(performance, params=params)
+        assert warm.headers["x-performance-cache"] == "hit"
         restored_export = (await client.get(f"{ROOT}/export")).raise_for_status().json()
         assert restored_export["tables"]["analytics_revision"] == ledger
         assert (await client.get("/api/configuration")).json()["configuration"] == before
