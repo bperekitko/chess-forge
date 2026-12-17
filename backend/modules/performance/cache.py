@@ -9,13 +9,19 @@ from dataclasses import dataclass
 from itertools import batched
 from multiprocessing import get_context
 from pathlib import Path
-from sqlite3 import Connection, connect
 from threading import Lock
 from typing import Any
 from uuid import UUID
 
+from backend.modules.analysis.revisions import AnalyticsRevisions, AnalyticsStamp, snapshot_stamp
 from backend.modules.performance import report
-from backend.modules.performance.corpus import PerformanceFilters, read_corpus, read_game_evidence
+from backend.modules.performance.corpus import (
+    PerformanceFilters,
+    identifier,
+    performance_scope,
+    read_corpus,
+    read_game_evidence,
+)
 from backend.modules.performance.parallel import lower_priority, prepare_batch
 
 CACHE_BYTES = 32 * 1024 * 1024
@@ -46,13 +52,14 @@ class EvidencePointer:
     index: int
 
 
-@dataclass(frozen=True)
+@dataclass
 class CachedReport:
     body: bytes
     manifest_id: str | None
     games: dict[str, EvidencePointer]
     depth: int | None
-    generation: int
+    stamp: AnalyticsStamp
+    filters: PerformanceFilters
 
     @property
     def cost(self) -> int:
@@ -73,27 +80,21 @@ class PerformanceCache:
         self.max_entries = max_entries
         self._lock = Lock()
         self._build_lock = Lock()
-        self._watch: Connection | None = None
-        self._file: tuple[int, int] | None = None
-        self._version: tuple[int, str] | None = None
-        self._generation = 0
+        self._revisions = AnalyticsRevisions(database)
+        self._version = report.VERSION
         self._entries: OrderedDict[str, CachedReport] = OrderedDict()
         self._bytes = 0
         self._pool: ProcessPoolExecutor | None = None
         self._workers = replay_workers()
 
     def _clear(self) -> None:
-        self._generation += 1
         self._entries.clear()
         self._bytes = 0
 
     def reset(self) -> None:
         with self._lock:
             self._clear()
-            if self._watch is not None:
-                self._watch.close()
-                self._watch = None
-            self._version = None
+            self._revisions.reset()
 
     def close(self) -> None:
         self.reset()
@@ -101,7 +102,7 @@ class PerformanceCache:
             self._pool.shutdown()
             self._pool = None
 
-    def _prepare(self, filters: PerformanceFilters, generation: int) -> tuple[dict[str, Any], int]:
+    def _prepare(self, filters: PerformanceFilters, before: AnalyticsStamp) -> dict[str, Any]:
         tiers: dict[str, Any] = {}
 
         def serial(*, defer_at: int | None = None) -> dict[str, Any]:
@@ -110,10 +111,14 @@ class PerformanceCache:
                 filters,
                 prepare=lambda game, dimensions: report.prepare_game(game, dimensions, tiers),
                 defer_replay_at=defer_at,
+                capture=lambda db: snapshot_stamp(
+                    db, lambda reader: performance_scope(reader, filters), before.epoch
+                ),
             )
 
         corpus = serial(defer_at=PARALLEL_MIN_GAMES if self._workers > 1 else None)
         if corpus.get("deferred_replay"):
+            captured = corpus["stamp"]
             group = next(iter(corpus["cohorts"].values()))
             jobs = (
                 (self.database, list(batch), filters.attained_depth, group["dimensions"])
@@ -125,50 +130,45 @@ class PerformanceCache:
                     mp_context=get_context("spawn"),
                     initializer=lower_priority,
                 )
-            latest = generation
+            latest = captured
+            changed = False
             try:
                 samples = []
                 for wave in batched(jobs, 4 * self._workers):
-                    for batch_samples, batch_tiers in self._pool.map(prepare_batch, wave):
+                    for batch in self._pool.map(prepare_batch, wave):
+                        if batch is None:
+                            changed = True
+                            continue
+                        batch_samples, batch_tiers = batch
                         samples.extend(batch_samples)
                         tiers.update(batch_tiers)
                     with self._lock:
-                        latest = self._refresh()
-                    if latest != generation:
+                        latest = self._observe(filters, latest)
+                    if changed or latest != captured:
                         break
             except BrokenProcessPool:
                 self._pool.shutdown(cancel_futures=True)
                 self._pool = None
                 self._workers = 1
                 with self._lock:
-                    latest = self._refresh()
-            if self._workers == 1 or latest != generation:
-                # The worker snapshots must all belong to the same committed generation.
+                    latest = self._observe(filters, latest)
+            if self._workers == 1 or changed or latest != captured:
+                # Every replay must use the revisions captured with the selected roster.
                 tiers.clear()
-                generation = latest
                 corpus = serial()
             else:
                 corpus["games"] = samples
         corpus["verification_tiers"] = tiers
-        return corpus, generation
+        return corpus
 
-    def _refresh(self) -> int:
-        stat = self.database.stat()
-        file = stat.st_dev, stat.st_ino
-        if self._watch is None or self._file != file:
-            if self._watch is not None:
-                self._watch.close()
-            self._watch = connect(
-                self.database.resolve().as_uri() + "?mode=ro", uri=True, check_same_thread=False
-            )
-            self._file = file
-            self._version = None
-        # The cookie is meaningful only on the same connection. No read transaction is held.
-        version = self._watch.execute("PRAGMA data_version").fetchone()[0], report.VERSION
-        if self._version != version:
+    def _observe(
+        self, filters: PerformanceFilters, previous: AnalyticsStamp | None = None
+    ) -> AnalyticsStamp:
+        if self._version != report.VERSION:
             self._clear()
-            self._version = version
-        return self._generation
+            self._revisions.reset()
+            self._version = report.VERSION
+        return self._revisions.observe(lambda db: performance_scope(db, filters), previous)
 
     @staticmethod
     def _key(filters: PerformanceFilters) -> str:
@@ -177,6 +177,12 @@ class PerformanceCache:
     def _lookup(self, key: str) -> CachedReport | None:
         entry = self._entries.get(key)
         if entry is not None:
+            observed = self._observe(entry.filters, entry.stamp)
+            if observed != entry.stamp:
+                if key in self._entries:
+                    self._bytes -= self._entries.pop(key).cost
+                return None
+            entry.stamp = observed
             self._entries.move_to_end(key)
         return entry
 
@@ -195,17 +201,19 @@ class PerformanceCache:
     def get_report(self, filters: PerformanceFilters) -> tuple[bytes, str]:
         key = self._key(filters)
         with self._lock:
-            self._refresh()
             if entry := self._lookup(key):
                 return entry.body, "hit"
         # One cold calculation at a time; hits and detail lookups only use the short lock.
         with self._build_lock:
             with self._lock:
-                generation = self._refresh()
                 if entry := self._lookup(key):
                     return entry.body, "hit"
-            corpus, generation = self._prepare(filters, generation)
+                before = self._observe(filters)
+            corpus = self._prepare(filters, before)
             data = report.performance_report(corpus, filters)
+            stamp = corpus["stamp"]
+            if manifest := data.get("manifest_id"):
+                data["manifest_id"] = identifier((manifest, stamp.signature, stamp.epoch))
             games: dict[str, EvidencePointer] = {}
             for window in ("current", "prior"):
                 if sample := data.get(window):
@@ -213,10 +221,17 @@ class PerformanceCache:
                     for index, game in enumerate(sample["games"]):
                         games[game["id"]] = EvidencePointer(game["run_id"], window, boundary, index)
             entry = CachedReport(
-                encode(data), data.get("manifest_id"), games, filters.attained_depth, generation
+                encode(data),
+                data.get("manifest_id"),
+                games,
+                filters.attained_depth,
+                stamp,
+                filters,
             )
             with self._lock:
-                if self._refresh() == generation and self._remember(key, entry):
+                observed = self._observe(filters, entry.stamp)
+                if observed == entry.stamp and self._remember(key, entry):
+                    entry.stamp = observed
                     return entry.body, "miss"
             # A coherent but superseded read snapshot can be served without opening its evidence.
             return entry.body, "uncached"
@@ -229,7 +244,6 @@ class PerformanceCache:
         manifest_id: str | None = None,
     ) -> dict[str, Any]:
         with self._lock:
-            self._refresh()
             key = (
                 self._key(filters)
                 if filters is not None
@@ -245,12 +259,13 @@ class PerformanceCache:
             entry = self._lookup(key) if key is not None else None
             if entry is None:
                 raise ReportUnavailable
+            stamp = entry.stamp
             pointer = entry.games.get(game_id.hex)
             if pointer is None:
                 raise GameOutsideReport
         game = read_game_evidence(self.database, game_id.hex, pointer.run_id, entry.depth)
         with self._lock:
-            if game is None or self._refresh() != entry.generation:
+            if game is None or self._observe(entry.filters, stamp) != stamp:
                 raise ReportUnavailable
         evidence = report.render_evidence(
             report.sample_game(game, False, True, {}), pointer.boundary

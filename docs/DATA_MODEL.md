@@ -291,3 +291,9 @@ The Overview derives coverage from existing run, position and move records in SQ
 ## Stage 09.4.3 Game Library
 
 Games and Overview share the distinct-game evidence aggregation. Library queries scope coverage to the visible page when no coverage filter is active. With a coverage filter they evaluate the games matching the metadata filters before paging. The metadata projection preserves nullable fields and summarizes linked providers without reading full games or run evidence. Diagnostic inclusion writes the existing `game.included_in_diagnostics` flag under restore admission. Standard batch admission freezes one engine configuration and creates all jobs in a single queue write transaction. No database migration or archive change is required.
+
+## Stage 09.5.2 Analytics Revisions
+
+Revision `0022_analytics_revision` adds a transactional revision ledger for game analytics. The empty key holds the high-water mark, and each changed canonical game has its latest revision. Existing games start at revision zero. SQLite triggers advance the ledger in the same transaction as changes to report-relevant game fields, primary source metadata, canonical moves and completed evidence. Completion, import, diagnostic inclusion changes and deletion are reflected at commit. A deleted game's ledger entry is removed; the high-water mark still advances. Telemetry-only fields, job checkpoints and writes to unpublished evidence do not advance it.
+
+SQLite backup and restore carry the ledger with the source records. Read-only consumers observe committed revisions and derive their own filter scope. A restore closes the retained reader before file replacement and discards process-local reports and evidence indexes. The ledger contains no report values. Phase Analytics and Time Analytics can reuse the reader and scoped snapshot checks, with any additional input fields registered when those stages are implemented.

@@ -42,11 +42,11 @@ The +1.97 pp holdout-minus-prior loss is reported with insufficient support beca
 
 ### Cache and replay
 
-`X-Performance-Cache` reports `miss`, `hit` or `uncached` on report requests. The in-process LRU holds up to eight responses and uses a 32 MiB estimated storage budget for encoded bodies and their compact game indexes. Filter changes select a different key. The methodology version and SQLite `PRAGMA data_version` are checked against the same read-only watcher connection. A committed change clears older entries, including evidence indexes. A file replacement or restore resets the watcher and cache. Uncommitted writes are invisible. A coherent report finished during a subsequent commit can still be returned as `uncached`; its drill-down requires loading a current manifest. Oversized responses can be served uncached too.
+`X-Performance-Cache` reports `miss`, `hit` or `uncached` on report requests. The in-process LRU holds up to eight responses and uses a 32 MiB estimated storage budget for encoded bodies and their compact game indexes. Filter changes select a different key. The methodology version and [transactional analytics revisions](DATA_MODEL.md#stage-0952-analytics-revisions) protect cached inputs. When the analytics revision advances, the cache checks the report's selected canonical games, their revisions and the exclusion counts shown in the response. A committed change outside that scope leaves the report and its evidence available. Checkpoints, ETA, queue telemetry and unpublished runs leave the analytics revision unchanged. Uncommitted writes are invisible. A file replacement or restore resets the watcher and cache. A coherent report superseded by a relevant commit before publication can still be returned as `uncached`. Its drill-down requires loading a current manifest. Oversized responses can be served uncached too.
 
 The original profile on 173 games spent 6.97 of 9.60 instrumented seconds in position-value validation, including 5.94 s in legal UCI replay. Resampling took 1.16 s. The optimization reuses proven PV prefixes and main-line tails from the same legal board, avoids decoding identical configurations repeatedly and stores sufficient per-game statistics rather than retaining the corpus's full replay results. Concentration resamples use an integer histogram and recompute the cutoff in every draw. The draws, seed, thresholds and interval rules stay the same. The same eligible-run reader and before/after evidence can feed Phase and Time Analytics.
 
-Large misses use up to four replay processes, with lowered process priority where supported. The parent checks the database generation after worker batches. If a commit intervenes, it stops scheduling further batches and uses a single coherent read transaction for the fallback. Only one cold build per app runs at a time. Readers use read-only SQLite connections and never acquire the application's write lock. Cold reads can temporarily increase WAL retention until their snapshots close.
+Large misses use up to four replay processes, with lowered process priority where supported. The roster and its revisions come from one read transaction. Each worker verifies the selected game's revision in its own snapshot. The parent checks the report scope between batches and before publication. If a relevant write overlaps replay, it stops scheduling further batches and uses a single coherent read transaction for the fallback. The evidence manifest binds its scope and database epoch, and detail requests recheck that scope after reading the selected game. Only one cold build per app runs at a time. Readers use read-only SQLite connections and never acquire the application's write lock. Cold reads can temporarily increase WAL retention until their snapshots close.
 
 ### Benchmark
 
@@ -64,4 +64,17 @@ A loopback HTTP run on 200 games returned the first report in 1.72 s, a warm rep
 
 The three frozen validation windows matched the previous implementation for all 31 unaffected metric objects in each window, including all reported intervals, within floating-point tolerance. Confirmed player time losses and denominators remained 1/173, 2/33 and 0/15 on these records. The new rejection cases cover conflicts, incomplete attribution and timed draws.
 
-The queue impact probe combined the real queue's 20-job listing with a committed timestamp update on its job table in a disposable copy. It launched no engine. The conservative cache revision treats queue-only writes as commits too, so active telemetry can interrupt optimistic replay, evict otherwise reusable reports and require a report refresh before drill-down. The median queue read-plus-write latency was 44.7 ms without a report and 175.8 ms during the 173-game cold report. The corresponding 95th percentiles were 53.8 ms and 261.9 ms. The report took 6.15 s in that run and was returned uncached. This workload stresses concurrent writes and CPU use, so it is distinct from the idle-host report target. It does not measure native engine throughput.
+### Active queue benchmark after selective invalidation
+
+The probe used a disposable copy of the real 173-game development window. An existing game was explicitly requeued and claimed without starting an engine. A separate thread listed 20 jobs and committed simulated progress, checkpoint, ETA and telemetry changes to the running job. Each version had its own copy of the same snapshot. Warm and evidence measurements are medians after the new report was cached.
+
+| Measure | Global invalidation at `5c915fd` | Selective analytics revisions |
+| --- | ---: | ---: |
+| Cold report during queue writes | 5.96 s, uncached | 1.72 s, cached |
+| Warm report during queue writes | Unavailable | 0.048 ms, 12/12 hits |
+| Evidence during queue writes | Unavailable | 32.8 ms, 12/12 served |
+| Median queue read plus write while idle | 44.0 ms | 43.0 ms |
+| Median queue read plus write during test | 167.5 ms | 54.8 ms |
+| 95th percentile during test | 221.5 ms | 311.3 ms |
+
+Queue sampling intervals differ because the cold reports finished at different times. The probe recorded 38 operations with global invalidation and 26 with selective invalidation. The short run still showed tail-latency spikes during parallel replay. It measures read and write contention on this host. Native engine throughput was outside the probe. The private fixture and benchmark script are in `/tmp/chess-perf-revisions.diE8to/`.

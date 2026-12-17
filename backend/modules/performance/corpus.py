@@ -14,6 +14,7 @@ from uuid import UUID
 import chess
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from backend.modules.analysis.revisions import AnalyticsStamp, game_revision
 from backend.modules.games.models import Color, Move, Provider
 from backend.modules.games.store import content_key
 from backend.modules.performance.evidence import STANDARD, profile_key, read_run, rows
@@ -166,46 +167,79 @@ def game_moves(db: Connection, game_id: str) -> list[Move]:
     ]
 
 
+def candidate_games(
+    db: Connection, filters: PerformanceFilters, *, revision_only: bool = False
+) -> Iterator[Row]:
+    projection = (
+        "coalesce(ar.revision, 0) AS analytics_revision"
+        if revision_only
+        else "(SELECT COUNT(*) FROM game_move m WHERE m.game_id=g.id) AS plies"
+    )
+    join = "LEFT JOIN analytics_revision ar ON ar.game_id=g.id" if revision_only else ""
+    return db.execute(
+        f"""SELECT g.*, s.provider, {projection}
+           FROM game g JOIN game_source s ON s.id=g.primary_source_id
+           {join}
+           WHERE (:player IS NULL OR g.profile_id=:player)
+             AND (:provider IS NULL OR s.provider=:provider)
+             AND (:color IS NULL OR g.user_color=:color)
+             AND (:rated IS NULL OR g.rated=:rated)
+             AND (:control IS NULL OR g.time_control=:control)
+           ORDER BY g.id""",
+        {
+            "player": filters.player_id.hex if filters.player_id else None,
+            "provider": filters.provider,
+            "color": filters.color,
+            "rated": filters.rated,
+            "control": filters.time_control,
+        },
+    )
+
+
+def classify_game(
+    game: Row, filters: PerformanceFilters
+) -> tuple[dict[str, Any], str, Literal["current", "prior"] | None, str | None]:
+    dimensions = cohort_dimensions(game)
+    cohort = identifier(dimensions)
+    if filters.cohort is not None and filters.cohort != cohort:
+        return dimensions, cohort, None, "outside_cohort"
+    if not game["included_in_diagnostics"]:
+        return dimensions, cohort, None, "diagnostic_exclusion"
+    window = window_label(game, filters)
+    reason = None if window else "undated" if game["played_on"] is None else "outside_period"
+    return dimensions, cohort, window, reason
+
+
+def performance_scope(db: Connection, filters: PerformanceFilters) -> str:
+    selection = []
+    coverage: dict[str, int] = defaultdict(int)
+    for game in candidate_games(db, filters, revision_only=True):
+        _, cohort, window, reason = classify_game(game, filters)
+        if window is not None:
+            selection.append((game["id"], cohort, window, game["analytics_revision"]))
+        elif reason is not None and reason != "outside_cohort":
+            coverage[reason] += 1
+    return identifier((selection, coverage))
+
+
 def read_corpus(
     database: Path,
     filters: PerformanceFilters,
     *,
     prepare: Callable[[dict[str, Any], dict[str, Any]], Any] | None = None,
     defer_replay_at: int | None = None,
+    capture: Callable[[Connection], AnalyticsStamp] | None = None,
 ) -> dict[str, Any]:
     groups: dict[str, Any] = {}
     selected: list[tuple[Row, Literal["current", "prior"], dict[str, Row], bool]] = []
     coverage: dict[str, int] = defaultdict(int)
     with read_snapshot(database) as db:
-        candidates = db.execute(
-            """SELECT g.*, s.provider,
-                      (SELECT COUNT(*) FROM game_move m WHERE m.game_id=g.id) AS plies
-               FROM game g JOIN game_source s ON s.id=g.primary_source_id
-               WHERE (:player IS NULL OR g.profile_id=:player)
-                 AND (:provider IS NULL OR s.provider=:provider)
-                 AND (:color IS NULL OR g.user_color=:color)
-                 AND (:rated IS NULL OR g.rated=:rated)
-                 AND (:control IS NULL OR g.time_control=:control)
-               ORDER BY g.id""",
-            {
-                "player": filters.player_id.hex if filters.player_id else None,
-                "provider": filters.provider,
-                "color": filters.color,
-                "rated": filters.rated,
-                "control": filters.time_control,
-            },
-        )
-        for game in candidates:
-            dimensions = cohort_dimensions(game)
-            cohort = identifier(dimensions)
-            if filters.cohort is not None and filters.cohort != cohort:
-                continue
-            if not game["included_in_diagnostics"]:
-                coverage["diagnostic_exclusion"] += 1
-                continue
-            window = window_label(game, filters)
+        stamp = capture(db) if capture else None
+        for game in candidate_games(db, filters):
+            dimensions, cohort, window, reason = classify_game(game, filters)
             if window is None:
-                coverage["undated" if game["played_on"] is None else "outside_period"] += 1
+                if reason is not None and reason != "outside_cohort":
+                    coverage[reason] += 1
                 continue
             group = groups.setdefault(
                 cohort, {"id": cohort, "dimensions": dimensions, "population": 0, "profiles": {}}
@@ -239,6 +273,7 @@ def read_corpus(
 
         if len(groups) != 1:
             return {
+                "stamp": stamp,
                 "cohorts": groups,
                 "coverage": dict(coverage),
                 "games": [],
@@ -299,6 +334,7 @@ def read_corpus(
                 reason = "attained_depth_required"
             elif deferred:
                 evidence = {"id": selected_run["id"]}
+                record["analytics_revision"] = game_revision(db, game["id"])
             else:
                 evidence = read_selected_run(
                     db, selected_run, game, game_moves(db, game["id"]), depth
@@ -310,6 +346,7 @@ def read_corpus(
                 prepare(record, group["dimensions"]) if prepare and not deferred else record
             )
     return {
+        "stamp": stamp,
         "cohorts": groups,
         "coverage": dict(coverage),
         "games": data,
