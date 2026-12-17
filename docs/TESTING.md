@@ -490,3 +490,13 @@ Run the Performance API, empirical validation, revalidation and clock-diagnostic
 Disposable fixtures cover canonical deduplication, newest completed analysis selection, failed reanalysis, exact metric contributions and evidence, date validation, attained-depth isolation, sample floors and session dependence. The [API validation record](PERFORMANCE_API.md#validation-and-local-performance) documents the read-only run against the frozen real corpus and the loopback smoke test. These checks use stored results and controlled fixtures without launching engine searches.
 
 Cache tests verify identical response bytes and reusable evidence across job progress, ETA and telemetry changes. An analysis completion or committed import, exclusion or deletion refreshes the matching scope. Other cached scopes stay available. Tests also cover uncommitted writes, changes during a cold calculation, separate filter keys, methodology changes and restore. Forfeit fixtures cover conflicting losing sides and timeout draws. [Optimization benchmarks](PERFORMANCE_API.md#benchmark) document cold, warm and evidence latency, memory, queue impact and prior-release metric/interval parity.
+
+## Stage 09.5.3 Phase Analytics
+
+Run the Phase Analytics fixtures together with the Performance API, cache and empirical regressions from Stage 09.5.2. The phase fixtures cover the initial contiguous Opening segment, player-move prefixes for both colors, verification resolution, exact checkpoint indexes, missing checkpoints, inclusive position-state boundaries, exact and grouped material and per-metric floors.
+
+```bash
+.venv/bin/python -m pytest -q tests/test_phase_analytics.py tests/test_analysis_data.py
+```
+
+The [phase validation and benchmark](PERFORMANCE_API.md#phase-validation-and-benchmark) compared the production API with frozen empirical results and verified the report's game-to-position links using stored evidence.

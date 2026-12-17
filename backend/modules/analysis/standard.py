@@ -45,7 +45,7 @@ def version(item: Installation) -> str:
     return item.reported_version or item.release_version or item.name
 
 
-def phase(board: chess.Board) -> Phase:
+def phase(board: chess.Board, *, has_promotion: bool | None = None) -> Phase:
     weights = ((chess.QUEEN, 4), (chess.ROOK, 2), (chess.BISHOP, 1), (chess.KNIGHT, 1))
     material = sum(
         weight * len(board.pieces(kind, color))
@@ -62,7 +62,11 @@ def phase(board: chess.Board) -> Phase:
         and (minors & white_home & board.occupied_co[chess.WHITE]).bit_count() >= 3
         and (minors & black_home & board.occupied_co[chess.BLACK]).bit_count() >= 3
         and (minors | board.rooks | board.queens).bit_count() >= 12
-        and not any(move.promotion for move in board.move_stack)
+        and not (
+            has_promotion
+            if has_promotion is not None
+            else any(m.promotion for m in board.move_stack)
+        )
     ):
         return "opening"
     return "middlegame"

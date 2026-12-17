@@ -1,6 +1,6 @@
-# Performance Analytics API — Stage 09.5.2
+# Performance Analytics API — Stages 09.5.2–09.5.3
 
-The read-only API implements the [approved Performance methodology](PERFORMANCE_SPECIFICATION.md) through the existing loopback application and restore gate. On a cache miss it reads a consistent SQLite generation and closes the read transactions before resampling. Cache hits reuse the prepared response. Calculations require neither an engine nor an upstream service. This stage adds no schema, persistent aggregate, Phase Analytics, Time Analytics or dashboard.
+The read-only API implements the [approved Performance methodology](PERFORMANCE_SPECIFICATION.md) through the existing loopback application and restore gate. On a cache miss it reads a consistent SQLite generation and closes the read transactions before resampling. Cache hits reuse the prepared response. Calculations require neither an engine nor an upstream service. The API includes Performance and Phase Analytics and derives both from the existing schema.
 
 ## Request and selection
 
@@ -78,3 +78,36 @@ The probe used a disposable copy of the real 173-game development window. An exi
 | 95th percentile during test | 221.5 ms | 311.3 ms |
 
 Queue sampling intervals differ because the cold reports finished at different times. The probe recorded 38 operations with global invalidation and 26 with selective invalidation. The short run still showed tail-latency spikes during parallel replay. It measures read and write contention on this host. Native engine throughput was outside the probe. The private fixture and benchmark script are in `/tmp/chess-perf-revisions.diE8to/`.
+
+
+## Phase Analytics
+
+Each selected window exposes `phase_analytics` for the same cohort, canonical games, latest compatible runs and attained-depth slice as the main metrics. Use the existing `color` filter for White and Black views.
+
+- `opening_snapshots` covers standard starts after full moves 10 and 15 at positions 20 and 30. Each checkpoint reports eligible, ended-early, reached-with-missing-evidence and excluded-start counts. Phase labels describe the material at the checkpoint. `paired_snapshot_change` uses move 15 minus move 10 on games with both observations.
+- `first_opening_error` reports the number of significant first events among classifiable games and the median full-move number among those events. A position outside Opening ends the initial segment even if a later position returns to Opening. Classification requires a complete eligible player-move prefix through the event or complete eligible coverage through the segment for a negative. The per-game evidence records the event or the first blocking gap and available verification. The confirmation counts describe selected first events with corroborating evidence.
+- `phases` reports pooled expected loss, equal-game sensitivity, preliminary majors and targeted verified majors by compatible verification tier. The phase and position-state bands use the player's Before position. Coverage reports missing or incompatible pairs, absent labels and stored verification outcomes, including documented skips and surviving search links. A game with no replay in the selected evidence slice contributes its known decision count to the unknown phase. An unknown source decision count is recorded in the window coverage.
+- `endgame_material` includes exact and grouped Before tuples with the player first and the opponent second. The exact order is queen, rook, bishop, knight and pawn counts. The grouped order is queen count, rook count, combined minor count and pawn presence. Each material and position-state slice applies its own support floor. Material summaries are descriptive.
+- Phase estimates with insufficient support expose counts and a null displayed value. The median has an event denominator and no additive numerator. Expectation numerators use the same integer units as the existing Performance metrics. Supported estimates use the existing game bootstrap. The primary opening and phase-quality metrics include historical comparisons when requested, with the established coverage, composition and session-sensitivity gates. Material, position-state and targeted verification slices are descriptive within each window.
+- Read `games[].phase_opening` for checkpoint observations and first-event status under the report manifest. Game detail adds `phase_strata`, `phase`, `position_state` and `endgame_material` to each decision, alongside the linked observations, labels, verification and exclusions. Material stratum IDs contain the exact JSON tuple shown in the corresponding summary row. `standard_position_indexes` maps stored standard position IDs to replay indexes, including ineligible positions that explain checkpoint gaps. The same manifest and evidence route apply throughout.
+
+### Phase validation and benchmark
+
+Production API results were compared against the [pre-acceptance refresh](PERFORMANCE_REFRESH_REPORT.md), which reconstructs the earlier [validation](PERFORMANCE_VALIDATION_REPORT.md) and [revalidation](PERFORMANCE_REVALIDATION_REPORT.md) frames. The check used disposable copies of the refreshed SQLite snapshot and the published principal profile. Counts and point estimates agreed for checkpoints, paired differences, first events, phase loss and preliminary major counts, and all exact and grouped material rows in the development, holdout and adjacent prior windows.
+
+| Phase measure | Development | Holdout |
+| --- | ---: | ---: |
+| Eligible move-10 / move-15 observations | 168 / 161 | 32 / 32 |
+| Paired games and expectation change | 161, −1.48 pp | 32, +11.21 pp |
+| First significant events / classifiable games | 20 / 173 | 3 / 32 |
+| Endgame loss evidence | 1,556 pairs / 89 games | 217 pairs / 13 games |
+| Supported exact / grouped endgame loss rows | 0 / 3 | 0 / 0 |
+
+The development first-error median is 4.5 on 20 events. The holdout median is suppressed by the game floor. The holdout Endgame estimate is also suppressed. Both paired checkpoint intervals include zero.
+
+The benchmark used the existing 206-game Chess.com Rapid 10+0 cohort from the refresh on the same host and migrated disposable database. Each cold measurement started with an empty report cache and fresh replay processes. Cold results are medians of three builds. Warm and evidence results are medians of 30 operations. Timings cover the cache service and response encoding, excluding HTTP transport.
+
+| Revision | Cold | Warm | One game of evidence | Report response |
+| --- | ---: | ---: | ---: | ---: |
+| `d725d19` | 1.83 s | 0.023 ms | 16.73 ms | 410,634 bytes |
+| Phase Analytics | 2.31 s | 0.028 ms | 17.56 ms | 1,108,736 bytes |

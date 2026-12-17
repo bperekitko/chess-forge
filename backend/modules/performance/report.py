@@ -6,11 +6,21 @@ import random
 from collections import Counter
 from dataclasses import dataclass, field
 from heapq import nsmallest
+from statistics import median
 from typing import Any
 from uuid import UUID
 
 from backend.modules.performance.corpus import PerformanceFilters, has_rated_pool, identifier
 from backend.modules.performance.evidence import SCALE
+from backend.modules.performance.phases import (
+    collect_opening,
+    collect_quality,
+    historical_metrics,
+    opening_evidence,
+    position_state,
+    quality_strata,
+)
+from backend.modules.performance.phases import window_report as phase_window_report
 from backend.modules.performance.statistics import (
     ADVANTAGE,
     DISADVANTAGE,
@@ -30,7 +40,7 @@ from backend.modules.performance.statistics import (
     verified_opportunity,
 )
 
-VERSION = "09.5.2-v2"
+VERSION = "09.5.3-v1"
 SEED = 9512
 REPLICATES = 2000
 GAME_FLOOR = 20
@@ -70,6 +80,8 @@ class GameSample:
     coverage: Counter[str] = field(default_factory=Counter)
     episodes: dict[str, Any] = field(default_factory=dict)
     moves: list[dict[str, Any]] = field(default_factory=list)
+    opening: dict[str, Any] = field(default_factory=dict)
+    phase_coverage: dict[str, Counter[str]] = field(default_factory=dict)
     rating: int | None = None
     gap: int | None = None
     band: str | None = None
@@ -183,11 +195,17 @@ def move_metrics(
                         "label",
                         "status",
                         "verified_label",
+                        "verification_reason",
+                        "verification_attempt_evidence",
                         "same_root",
                         "flags",
                     )
                 },
                 "metrics": metrics,
+                "phase": move["phase"],
+                "position_state": position_state(before),
+                "endgame_material": move["material"],
+                "phase_strata": quality_strata(move),
                 "standard_exclusion": (
                     None
                     if loss is not None
@@ -279,6 +297,11 @@ def sample_game(
         total, count = sample.units["loss"]
         sample.units["game_weighted_loss"] = (total / count, 1)
         sample.units["concentration"] = (total, count)
+    sample.opening = opening_evidence(game)
+    collect_opening(sample.opening, sample.add)
+    sample.phase_coverage = collect_quality(
+        run["moves"] if run else [], game["source_decisions"], sample.add
+    )
     episode_metrics(sample, score, ending)
     return sample
 
@@ -293,7 +316,14 @@ def metrics_for(names: tuple[str, ...]) -> tuple[str, ...]:
 
 
 def metric_value(name: str, n: float, d: int) -> float | None:
-    divisor = SCALE if name in ("loss", "game_weighted_loss") else 100 if name == "acpl" else 1
+    metric = name.rsplit(":", 1)[-1]
+    divisor = (
+        SCALE
+        if metric in ("loss", "game_weighted_loss") or metric.startswith("snapshot_")
+        else 100
+        if metric == "acpl"
+        else 1
+    )
     value = ratio(n, d)
     return value * 100 / divisor if value is not None else None
 
@@ -306,11 +336,12 @@ def bootstrap(
     session: bool = False,
 ) -> dict[str, Any]:
     rng = random.Random(SEED)
+    median_index = names.index("first_error_median") if "first_error_median" in names else None
     values: dict[str, list[float]] = {name: [] for name in names}
 
     def encode(
         samples: list[GameSample],
-    ) -> list[tuple[list[tuple[int, float, int]], Counter[int]]]:
+    ) -> list[tuple[list[tuple[int, float, int]], Counter[int], list[float]]]:
         blocks = []
         for block in session_blocks(
             samples, lambda item: item.game, SESSION_MINUTES if session else None
@@ -318,27 +349,32 @@ def bootstrap(
             totals: dict[int, float] = {}
             counts: Counter[int] = Counter()
             losses: Counter[int] = Counter()
+            opening_moves: list[float] = []
             for item in block:
                 for index, name in enumerate(names):
                     total, count = item.units.get(name, (0.0, 0))
-                    if count:
+                    if count and index == median_index:
+                        opening_moves.append(total)
+                    elif count:
                         totals[index] = totals.get(index, 0) + total
                         counts[index] += count
                 if "concentration" in names:
                     losses.update(item.losses)
-            blocks.append(([(i, totals[i], d) for i, d in counts.items()], losses))
+            blocks.append(([(i, totals[i], d) for i, d in counts.items()], losses, opening_moves))
         return blocks
 
     concentration_index = names.index("concentration") if "concentration" in names else None
 
     def draw(
-        blocks: list[tuple[list[tuple[int, float, int]], Counter[int]]],
+        blocks: list[tuple[list[tuple[int, float, int]], Counter[int], list[float]]],
     ) -> list[float | None]:
         totals = [0.0] * len(names)
         counts = [0] * len(names)
         histogram = [0] * (SCALE + 1) if concentration_index is not None else []
+        opening_moves: list[float] = []
         for index, weight in Counter(rng.choices(range(len(blocks)), k=len(blocks))).items():
-            fields, losses = blocks[index]
+            fields, losses, events = blocks[index]
+            opening_moves.extend(events * weight)
             for i, total, count in fields:
                 totals[i] += total * weight
                 counts[i] += count * weight
@@ -347,6 +383,8 @@ def bootstrap(
         estimates = [
             metric_value(name, n, d) for name, n, d in zip(names, totals, counts, strict=True)
         ]
+        if median_index is not None:
+            estimates[median_index] = median(opening_moves) if opening_moves else None
         if concentration_index is not None:
             total = totals[concentration_index]
             estimate = None
@@ -368,8 +406,8 @@ def bootstrap(
     first = encode(current)
     second = encode(previous) if previous is not None else None
     descending_losses = sorted(
-        {loss for _, histogram in first for loss in histogram}
-        | {loss for _, histogram in second or () for loss in histogram},
+        {loss for _, histogram, _ in first for loss in histogram}
+        | {loss for _, histogram, _ in second or () for loss in histogram},
         reverse=True,
     )
     for _ in range(REPLICATES):
@@ -514,7 +552,15 @@ def window_report(
             },
             "run_id": run["id"] if run else None,
             "time_forfeit_loser": sample.time_forfeit_loser,
-            "contributions": sample.units,
+            "contributions": {
+                k: v
+                for k, v in sample.units.items()
+                if not k.startswith(("phase:", "snapshot_", "first_error_"))
+            },
+            "phase_opening": sample.opening,
+            "phase_missing_replay_decisions": sample.phase_coverage.get("unknown", Counter()).get(
+                "missing_replay", 0
+            ),
             "unknown_outcomes": dict(sample.unknown),
             "coverage": dict(sample.coverage),
             "episodes": sample.episodes,
@@ -532,6 +578,9 @@ def window_report(
         "coverage": dict(coverage),
         "metrics": metrics,
         "rating": rating_summary(samples),
+        "phase_analytics": phase_window_report(
+            samples, bootstrap, metric_value, GAME_FLOOR, MOVE_FLOOR
+        ),
         "games": games,
     }
 
@@ -543,14 +592,16 @@ def difference_report(
     b: dict[str, Any],
     comparable_metadata: bool,
 ) -> dict[str, Any]:
+    current_metrics = a["metrics"] | historical_metrics(a.get("phase_analytics"))
+    prior_metrics = b["metrics"] | historical_metrics(b.get("phase_analytics"))
     names = tuple(
         name
-        for name, metric in a["metrics"].items()
+        for name, metric in current_metrics.items()
         if comparable_metadata
         and metric["supported"]
-        and b["metrics"][name]["supported"]
+        and prior_metrics[name]["supported"]
         and metric["value"] is not None
-        and b["metrics"][name]["value"] is not None
+        and prior_metrics[name]["value"] is not None
     )
     intervals = bootstrap(current, previous, names)
     sessions = bootstrap(current, previous, names, session=True)
@@ -575,8 +626,8 @@ def difference_report(
     composition_changed = any(
         fractions(mix_a, key) != fractions(mix_b, key) for key in ("color", "opponent_band")
     )
-    for name, metric in a["metrics"].items():
-        other = b["metrics"][name]
+    for name, metric in current_metrics.items():
+        other = prior_metrics[name]
         value, prior = metric["value"], other["value"]
         delta = value - prior if value is not None and prior is not None else None
         game_ci = intervals.get(name)
@@ -728,6 +779,8 @@ def render_evidence(
             for move in sample.moves
         ],
         "positions": run["position_inventory"] if run else [],
+        "standard_position_indexes": run["standard_inventory"] if run else [],
+        "phase_opening": sample.opening,
         "line_ranks": run["line_ranks"] if run else {},
         "reuse": run["reuse"] if run else {},
         "provider_results": game["provider_results"],

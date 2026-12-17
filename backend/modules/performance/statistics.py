@@ -194,3 +194,9 @@ def bootstrap_interval(values: list[float], replicates: int) -> dict[str, Any]:
         "interval": bounds,
         "degenerate": bounds is not None and bounds[0] == bounds[1],
     }
+
+
+def group_material(
+    exact: Sequence[Sequence[int]],
+) -> tuple[tuple[int, int, int, bool], ...]:
+    return tuple((q, r, b + n, p > 0) for q, r, b, n, p in exact)

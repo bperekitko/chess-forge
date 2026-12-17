@@ -87,6 +87,13 @@ def test_api_keeps_one_latest_profile_and_links_exact_move_evidence(tmp_path: Pa
     assert stats["loss"]["uncertainty"] is None
     assert not stats["loss"]["supported"]
     assert summary["current"]["games"][0]["run_id"] == run.id.hex
+    phase = summary["current"]["phase_analytics"]
+    assert phase["phases"]["opening"]["loss"]["numerator"] == 400
+    assert phase["phases"]["opening"]["preliminary_major"]["numerator"] == 1
+    assert phase["first_opening_error"]["rate"]["numerator"] == 1
+    phase_opening = summary["current"]["games"][0]["phase_opening"]
+    assert phase_opening["first_error"]["before"] == [1400, a.id.hex]
+    assert phase_opening["checkpoints"]["10"]["status"] == "ended_early"
     detail_response = route.endpoint(
         PerformanceFilters(player_id=game.profile_id, evidence_game=game.id)
     )
@@ -97,6 +104,8 @@ def test_api_keeps_one_latest_profile_and_links_exact_move_evidence(tmp_path: Pa
     assert evidence["after"] == [1000, b.id.hex]
     assert evidence["concentration_top"] is True
     assert evidence["viewer_url"] == f"/analysis/games/{game.id}?run={run.id}&ply=1"
+    assert evidence["phase"] == "opening"
+    assert evidence["phase_strata"] == ["opening", "opening/interior"]
     assert response.headers["x-performance-cache"] == "miss"
     assert (
         route.endpoint(PerformanceFilters(player_id=game.profile_id)).headers["x-performance-cache"]

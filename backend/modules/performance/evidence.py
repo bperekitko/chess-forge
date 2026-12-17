@@ -151,6 +151,7 @@ def read_run(
     *,
     diagnostic: bool = False,
     attained_depth: int | None = None,
+    phases: list[str] | None = None,
 ) -> dict[str, Any]:
     stored = {r["ply"]: r for r in rows(db, "analysis_move", run_id=run["id"])}
     linked = {
@@ -306,17 +307,28 @@ def read_run(
                 "after": a,
                 "loss": loss,
                 "cp": cp,
-                **(
-                    {"phase": phase(board), "material": material(board, color)}
-                    if diagnostic
-                    else {}
+                "phase": phases[ply - 1] if phases is not None else phase(board),
+                "material": (
+                    material(board, color)
+                    if diagnostic or (phases is not None and phases[ply - 1] == "endgame")
+                    else None
                 ),
                 "label": move["preliminary_classification"] if move and loss is not None else None,
                 "status": move["verification_status"] if move else None,
                 "verified_label": move["verified_classification"] if move else None,
                 "flags": active[ply],
                 "same_root": verification,
-                **({"verification_tier": tier} if not diagnostic else {}),
+                **(
+                    {
+                        "verification_tier": tier,
+                        "verification_reason": move["unresolved_reason"] if move else None,
+                        "verification_attempt_evidence": bool(
+                            move and (move["verification_reference_id"] or move["verification_id"])
+                        ),
+                    }
+                    if not diagnostic
+                    else {}
+                ),
                 "deeper": same_root(
                     deeper[ply].get("critical_deeper_reference"),
                     deeper[ply].get("critical_deeper_played"),
@@ -338,6 +350,16 @@ def read_run(
         "id": run["id"],
         "finished": run["completed_at_ms"],
         "trace": trace,
+        **(
+            {
+                "phases": phases,
+                "standard_inventory": [
+                    [p["position_index"], p["id"]] for p in positions if p["purpose"] == "standard"
+                ],
+            }
+            if not diagnostic
+            else {}
+        ),
         "moves": player,
         **(
             {

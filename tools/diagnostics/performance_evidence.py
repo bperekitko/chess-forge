@@ -16,10 +16,7 @@ from backend.modules.performance.evidence import SCALE as SCALE
 from backend.modules.performance.evidence import STANDARD as STANDARD
 from backend.modules.performance.evidence import profile_key, read_run, rows
 from backend.modules.performance.evidence import white_expectations as white_expectations
-
-
-def group_material(exact):
-    return tuple((q, r, b + n, p > 0) for q, r, b, n, p in exact)
+from backend.modules.performance.statistics import group_material as group_material
 
 
 def primary_profile(key):

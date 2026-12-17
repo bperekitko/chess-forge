@@ -15,6 +15,7 @@ import chess
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from backend.modules.analysis.revisions import AnalyticsStamp, game_revision
+from backend.modules.analysis.standard import phase
 from backend.modules.games.models import Color, Move, Provider
 from backend.modules.games.store import content_key
 from backend.modules.performance.evidence import STANDARD, profile_key, read_run, rows
@@ -62,6 +63,10 @@ def identifier(value: object) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
+def start_type(initial_fen: str | None) -> str | None:
+    return ("standard" if initial_fen == STANDARD else "setup") if initial_fen else None
+
+
 def source_metadata(game: Row, source: Row) -> dict[str, Any]:
     provider = source["provider"]
     metadata = json.loads(source["source_metadata"] or "{}") or {}
@@ -89,6 +94,8 @@ def source_metadata(game: Row, source: Row) -> dict[str, Any]:
         "id": game["id"],
         "fingerprint": game["content_key"],
         "source_decisions": own_moves,
+        "plies": game["plies"],
+        "start_type": start_type(game["initial_fen"]),
         "source": source["id"],
         "recorded_id": source["external_id"],
         "color": color,
@@ -129,13 +136,7 @@ def cohort_dimensions(game: Row) -> dict[str, Any]:
         ),
         "rated": None if game["rated"] is None else bool(game["rated"]),
         "variant": game["variant"],
-        "start_type": (
-            "standard"
-            if game["initial_fen"] == STANDARD
-            else "setup"
-            if game["initial_fen"]
-            else None
-        ),
+        "start_type": start_type(game["initial_fen"]),
     }
 
 
@@ -380,10 +381,14 @@ def read_selected_run(
         if not board.is_valid():
             return None
         boards = [board.copy()]
+        phases: list[str] = [phase(board)]
+        has_promotion = False
         for index, move in enumerate(moves, 1):
             if index != move.ply or move.uci == "0000":
                 return None
-            board.push_uci(move.uci)
+            played = board.push_uci(move.uci)
+            has_promotion |= played.promotion is not None
+            phases.append(phase(board, has_promotion=has_promotion))
             boards.append(board.copy(stack=index in terminal_indexes))
     except ValueError:
         return None
@@ -395,7 +400,9 @@ def read_selected_run(
     ):
         lines[line["position_id"]].append(line)
     return {
-        **read_run(db, run, game, boards, moves, lines, attained_depth=attained_depth),
+        **read_run(
+            db, run, game, boards, moves, lines, attained_depth=attained_depth, phases=phases
+        ),
         "plies": len(moves),
     }
 
