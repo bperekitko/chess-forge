@@ -13,6 +13,7 @@ import {
   accessStatuses,
   archiveResource,
   availabilityLabels,
+  effectiveAvailability,
   listResources,
   resourceTypes,
   type Resource,
@@ -20,12 +21,6 @@ import {
 import "./library.css";
 
 const normalize = (value: string) => value.trim().toLowerCase();
-
-function effectiveAvailability(resource: Resource) {
-  return resource.access_status === "no_access"
-    ? "unavailable"
-    : resource.availability;
-}
 
 const availabilityOrder = { available: 0, unknown: 1, unavailable: 2 };
 

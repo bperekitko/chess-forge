@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Resource } from "../library/resources";
+import { effectiveAvailability, type Resource } from "../library/resources";
 import { Icon } from "../ui/Icon";
 import { Button, Card } from "../ui/components";
 import { ExerciseFields } from "./ExerciseFields";
@@ -16,10 +16,12 @@ import "./templates.css";
 
 export function Templates({
   templates,
+  exerciseId,
   resources,
   onChange,
 }: {
   templates: Template[];
+  exerciseId?: string | null;
   resources: Resource[];
   onChange: (templates: Template[]) => void;
 }) {
@@ -50,6 +52,11 @@ export function Templates({
   useEffect(() => {
     if (error) errorMessage.current?.focus();
   }, [error]);
+
+  const targetHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (exerciseId) (targetHeading.current ?? heading.current)?.focus();
+  }, [exerciseId]);
 
   function open(template: Template | null) {
     returnTarget.current = template
@@ -216,6 +223,9 @@ export function Templates({
           {errorNotice}
         </Card>
       )}
+      {exerciseId && !templates.some((item) => item.id === exerciseId) && (
+        <p role="status">This exercise template is unavailable.</p>
+      )}
       {notice && (
         <p className="training-notice" data-tone="success" role="status">
           {notice}
@@ -236,6 +246,7 @@ export function Templates({
             const resource = resources.find(
               ({ id }) => id === template.resource_id,
             );
+            const targeted = template.id === exerciseId;
             return (
               <li
                 key={template.id}
@@ -244,7 +255,11 @@ export function Templates({
               >
                 <div className="template-description">
                   <div className="template-title">
-                    <h3 id={`template-${template.id}`} tabIndex={-1}>
+                    <h3
+                      id={`template-${template.id}`}
+                      tabIndex={-1}
+                      ref={targeted ? targetHeading : undefined}
+                    >
                       {template.name}
                     </h3>
                     <div className="template-status">
@@ -272,6 +287,30 @@ export function Templates({
                       </span>
                     )}
                   </div>
+                  {targeted && (
+                    <div className="training-stack">
+                      {template.instructions && <p>{template.instructions}</p>}
+                      {template.completion_criteria && (
+                        <p>{template.completion_criteria}</p>
+                      )}
+                      {resource?.url &&
+                        !template.archived &&
+                        !resource.archived &&
+                        effectiveAvailability(resource) !== "unavailable" &&
+                        /^https?:\/\//i.test(resource.url) && (
+                          <p>
+                            <a
+                              href={resource.url}
+                              className="button"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Open {resource.name}
+                            </a>
+                          </p>
+                        )}
+                    </div>
+                  )}
                 </div>
                 {!template.archived && (
                   <div className="planner-actions">

@@ -7,16 +7,14 @@ export type ShowEvidence = (measure: Measure, ratingCohort?: string) => void;
 
 export function DetailButton({
   onClick,
-  label = "Details",
   name,
 }: {
   onClick: () => void;
-  label?: string;
   name?: string;
 }) {
   return (
     <button type="button" className="performance-link" onClick={onClick}>
-      {label}
+      Understand &amp; Improve
       {name && <span className="sr-only"> for {name}</span>}
     </button>
   );
@@ -47,9 +45,7 @@ export function MetricCard({
       {result && !result.supported && (
         <p className="field-note">Insufficient evidence</p>
       )}
-      {measure.key !== "full_phase_shares" && (
-        <DetailButton name={measure.title} onClick={() => show(measure)} />
-      )}
+      <DetailButton name={measure.title} onClick={() => show(measure)} />
     </Card>
   );
 }
@@ -86,11 +82,7 @@ export function Bar({
   return (
     <div className={`performance-bar tone-${tone(measure, result)}`}>
       <div className="performance-spread">
-        {show ? (
-          <DetailButton label={measure.title} onClick={() => show(measure)} />
-        ) : (
-          <span>{measure.title}</span>
-        )}
+        <span>{measure.title}</span>
         <strong>{shownValue(measure, result)}</strong>
       </div>
       {result?.value != null && (
@@ -105,6 +97,11 @@ export function Bar({
         {sampleText(measure, result)}
         {result && !result.supported && " · Insufficient evidence"}
       </small>
+      {show && (
+        <div>
+          <DetailButton name={measure.title} onClick={() => show(measure)} />
+        </div>
+      )}
     </div>
   );
 }

@@ -48,3 +48,5 @@ These endpoints use the existing same-origin localhost protections and `Cache-Co
 | `POST /api/resources/{id}/archive` | Archive the record and return HTTP 204. |
 
 See the [SQLite schema and migration](DATA_MODEL.md#stage-0841-training-library-schema). Progress records and the extended catalogue remain future work.
+
+Performance guidance links to the existing Tactical warm-up and Endgame practice templates via `/training?exercise=<template-id>`. The link opens and focuses the saved exercise and shows its current instructions and linked library resource. Archived or unavailable resources have no launch link. See [Dashboard implementation](PERFORMANCE_SPECIFICATION.md#dashboard-implementation--0956).

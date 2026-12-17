@@ -28,6 +28,7 @@ export function App() {
   );
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const exerciseId = new URLSearchParams(search).get("exercise");
   const gameId = /^\/analysis\/games\/([^/]+)$/.exec(pathname)?.[1];
   const viewer = gameId !== undefined;
   const games = pathname === "/analysis/games";
@@ -262,7 +263,9 @@ export function App() {
               />
             )}
             {route?.key === "library" && <Library />}
-            {route?.key === "training" && <Training />}
+            {route?.key === "training" && (
+              <Training key={exerciseId} exerciseId={exerciseId} />
+            )}
           </>
         )}
       </main>

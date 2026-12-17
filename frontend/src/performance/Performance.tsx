@@ -3,7 +3,8 @@ import { SlidersHorizontal } from "lucide-react";
 import { Button, Card, EmptyState, PageHeader } from "../ui/components";
 import { message } from "../game-sources/api";
 import { readPerformance, type Report } from "./api";
-import { Evidence, ReportDialog, type OpenGame } from "./Evidence";
+import { ReportDialog, type OpenGame } from "./Evidence";
+import { MetricDialog } from "./MetricDialog";
 import { DashboardView, tabs } from "./Panels";
 import { cohortName, number, providerName, type Measure } from "./presentation";
 import "./performance.css";
@@ -353,18 +354,14 @@ export default function Performance({
             </ReportDialog>
           )}
           {detail && detail !== "method" && detail.query === query && (
-            <ReportDialog
-              title={detail.measure.title}
+            <MetricDialog
+              report={report}
+              measure={detail.measure}
+              ratingCohort={detail.ratingCohort}
+              openGame={openGame}
+              reload={reload}
               close={() => setDetail(undefined)}
-            >
-              <Evidence
-                report={report}
-                measure={detail.measure}
-                ratingCohort={detail.ratingCohort}
-                openGame={openGame}
-                reload={reload}
-              />
-            </ReportDialog>
+            />
           )}
         </>
       )}

@@ -249,8 +249,12 @@ export function DashboardView({
           <h2>{title}</h2>
           <p>{description}</p>
         </div>
-        <Button variant="primary" onClick={() => show(measure)}>
-          Explore evidence
+        <Button
+          variant="primary"
+          aria-label={`Understand & Improve for ${measure.title} review`}
+          onClick={() => show(measure)}
+        >
+          Understand &amp; Improve
         </Button>
       </div>
     </>

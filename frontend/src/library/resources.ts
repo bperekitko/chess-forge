@@ -48,6 +48,12 @@ export interface Resource extends ResourceInput {
   archived: boolean;
 }
 
+export function effectiveAvailability(resource: Resource) {
+  return resource.access_status === "no_access"
+    ? "unavailable"
+    : resource.availability;
+}
+
 export class ResourceError extends Error {
   constructor(public readonly field?: string) {
     super("Unable to save the resource.");

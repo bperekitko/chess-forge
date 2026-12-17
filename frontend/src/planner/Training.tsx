@@ -23,10 +23,12 @@ type Data = {
   resources: Resource[];
 };
 
-export function Training() {
+export function Training({ exerciseId }: { exerciseId?: string | null }) {
   const [data, setData] = useState<Data>();
   const [attempt, setAttempt] = useState(0);
-  const [view, setView] = useState<"programs" | "templates">("programs");
+  const [view, setView] = useState<"programs" | "templates">(
+    exerciseId ? "templates" : "programs",
+  );
   const [importOpen, setImportOpen] = useState(false);
   const [editorId, setEditorId] = useState<string | null>();
   const [showArchived, setShowArchived] = useState(false);
@@ -178,6 +180,7 @@ export function Training() {
       {view === "templates" ? (
         <Templates
           templates={data.templates}
+          exerciseId={exerciseId}
           resources={data.resources}
           onChange={(templates) => setData({ ...data, templates })}
         />

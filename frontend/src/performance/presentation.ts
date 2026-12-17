@@ -1,11 +1,11 @@
+import type { MeasureKey } from "./guidance";
 import type { Cohort, Metric, SourceWindow, WindowReport } from "./api";
 
 export interface Measure {
-  key: string;
+  key: MeasureKey;
   title: string;
   unit?: string;
   caption: string;
-  detail?: string;
   tone?: "adverse" | "review" | "favorable";
   count?: boolean;
   source?: boolean;
@@ -16,16 +16,12 @@ export const loss: Measure = {
   title: "Move quality",
   unit: "pp",
   caption: "Mean expected loss per move",
-  detail:
-    "Average reduction in engine-estimated outcome expectation after eligible decisions. Lower observed loss is preferable.",
 };
 export const major: Measure = {
   key: "preliminary_major",
   title: "Major errors",
   unit: "%",
   caption: "Classified decisions",
-  detail:
-    "Mistakes and blunders under the stored preliminary analysis policy. Verification is separate.",
   tone: "adverse",
 };
 export const concentration: Measure = {
@@ -33,8 +29,6 @@ export const concentration: Measure = {
   title: "Error concentration",
   unit: "%",
   caption: "Share of total expected loss",
-  detail:
-    "Expected loss contributed by the highest-loss 10% of eligible decisions.",
   tone: "review",
 };
 export const conversion: Measure = {
@@ -42,7 +36,6 @@ export const conversion: Measure = {
   title: "Advantage conversion",
   unit: "%",
   caption: "Games after advantage",
-  detail: "Share of eligible games won after the first observed advantage.",
   tone: "favorable",
 };
 export const recovery: Measure = {
@@ -50,8 +43,6 @@ export const recovery: Measure = {
   title: "Recovered from disadvantage",
   unit: "%",
   caption: "Games after disadvantage",
-  detail:
-    "Share of eligible games that returned to at least 50% expectation. Opponent decisions can contribute.",
   tone: "favorable",
 };
 export const missed: Measure = {
@@ -59,8 +50,6 @@ export const missed: Measure = {
   title: "Missed opportunities",
   unit: "%",
   caption: "Opportunities with known outcomes",
-  detail:
-    "Eligible opportunities followed by a significant loss of expectation.",
   tone: "adverse",
 };
 export const score: Measure = {
@@ -68,8 +57,6 @@ export const score: Measure = {
   title: "Game score",
   unit: "%",
   caption: "Games with a valid result",
-  detail:
-    "A win counts as one point and a draw as half a point. Games without engine analysis are included.",
   source: true,
 };
 export const first: Measure = {
@@ -77,8 +64,6 @@ export const first: Measure = {
   title: "First opening error",
   unit: "%",
   caption: "Classifiable opening games",
-  detail:
-    "First significant loss in the initial opening segment, with a complete eligible prefix.",
   tone: "adverse",
 };
 export const typical: Measure = {
@@ -109,8 +94,6 @@ export const debit: Measure = {
   title: "Average clock debit",
   unit: "s",
   caption: "Mean recorded clock decrease",
-  detail:
-    "Uses eligible pairs of archived clock readings. Recorded debit can include archive quantization, lag and correction uncertainty.",
 };
 export const clock: Measure = {
   key: "clock_coverage",
@@ -123,7 +106,6 @@ export const timeout: Measure = {
   title: "Time losses",
   count: true,
   caption: "Games with known termination",
-  detail: "Confirmed player losses on time, corroborated by source outcomes.",
   tone: "adverse",
   source: true,
 };
@@ -137,19 +119,22 @@ export const contrast: Measure = {
   title: "Rapid vs intermediate",
   unit: "pp",
   caption: "Adjusted difference in expected loss",
-  detail:
-    "Rapid minus intermediate across shared phase and position-state groups. This describes an association.",
 };
-export const results: Measure[] = [
-  { key: "win", title: "Wins", tone: "favorable" },
-  { key: "draw", title: "Draws" },
-  { key: "loss_result", title: "Losses", tone: "adverse" },
-].map((item) => ({
-  ...item,
-  count: true,
-  caption: "Share of valid results",
-  source: true,
-})) as Measure[];
+export const results = (
+  [
+    { key: "win", title: "Wins", tone: "favorable" },
+    { key: "draw", title: "Draws" },
+    { key: "loss_result", title: "Losses", tone: "adverse" },
+  ] satisfies Pick<Measure, "key" | "title" | "tone">[]
+).map(
+  (item) =>
+    ({
+      ...item,
+      count: true,
+      caption: "Share of valid results",
+      source: true,
+    }) satisfies Measure,
+);
 
 export function metric(
   window: WindowReport,

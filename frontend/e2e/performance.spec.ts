@@ -99,6 +99,15 @@ test("shows unfiltered results, filters optionally, and opens only eligible cont
       },
     }),
   );
+  await page.route("**/api/planner/context", (route) =>
+    route.fulfill({
+      json: {
+        schedule: { days: ["monday"], session_minutes: 30 },
+        campaign_id: null,
+        campaign_goal: null,
+      },
+    }),
+  );
   let expired = true;
   await page.route(`**${path}/evidence/**`, (route) => {
     expect(new URL(route.request().url()).pathname).toBe(
@@ -194,19 +203,92 @@ test("shows unfiltered results, filters optionally, and opens only eligible cont
     page.getByRole("combobox", { name: "Player color" }),
   ).toBeHidden();
 
-  await page.getByRole("button", { name: "Explore evidence" }).click();
+  await page
+    .getByRole("button", {
+      name: "Understand & Improve for Error concentration review",
+    })
+    .click();
   const dialog = page.getByRole("dialog", { name: "Error concentration" });
+  await expect(
+    dialog.getByRole("heading", { name: "What it means" }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByText("The share has no preferred direction", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByText("Hypotheses to check.", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("heading", { name: "How to improve" }),
+  ).toBeVisible();
+  await expect(dialog.locator("details[open]")).toHaveCount(0);
+  await expect(
+    dialog.getByRole("button", { name: /Inspect game/ }),
+  ).toHaveCount(0);
+  await dialog.getByText("Methodology", { exact: true }).click();
+  await expect(
+    dialog.getByText("Share of total expected loss from the highest-loss 10%", {
+      exact: false,
+    }),
+  ).toBeVisible();
+
+  await dialog.getByRole("link", { name: "Tactical warm-up" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Tactical warm-up" }),
+  ).toBeFocused();
+  await expect(
+    page.getByText("Check the opponent's best reply.", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Open Lichess Puzzles" }),
+  ).toHaveAttribute("href", "https://lichess.org/training");
+  await page.goBack();
+
+  await page
+    .getByRole("button", {
+      name: "Understand & Improve for Error concentration review",
+    })
+    .click();
+  await dialog.getByText("Supporting evidence", { exact: true }).click();
   await expect(dialog.getByText("Player vs Second opponent")).toHaveCount(0);
   await dialog.getByRole("button", { name: /Inspect game/ }).click();
   await expect(dialog.getByRole("alert")).toContainText("expired");
   expired = false;
   await dialog.getByRole("button", { name: "Reload report" }).click();
-  await page.getByRole("button", { name: "Explore evidence" }).click();
+  await page
+    .getByRole("button", {
+      name: "Understand & Improve for Error concentration review",
+    })
+    .click();
+  await dialog.getByText("Supporting evidence", { exact: true }).click();
   await dialog.getByRole("button", { name: /Inspect game/ }).click();
   await expect(dialog.getByRole("link", { name: "2.Nf3" })).toHaveCount(0);
   await dialog.getByRole("link", { name: "1.e4" }).click();
   await expect(page).toHaveURL(/run=.+&ply=1$/);
   await page.getByRole("link", { name: "Performance", exact: true }).click();
+
+  await page
+    .getByRole("button", { name: "Phase quality", exact: true })
+    .click();
+  await page
+    .locator(".performance-metric")
+    .filter({ hasText: "Endgame loss" })
+    .getByRole("button", {
+      name: "Understand & Improve for Endgame loss",
+    })
+    .click();
+  const endgameDialog = page.getByRole("dialog", { name: "Endgame loss" });
+  await expect(
+    endgameDialog.getByText("Lower loss is preferable", { exact: false }),
+  ).toBeVisible();
+  await endgameDialog.getByRole("link", { name: "Endgame practice" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Endgame practice" }),
+  ).toBeFocused();
+  await expect(
+    page.getByRole("link", { name: "Open Lichess Practice" }),
+  ).toHaveAttribute("href", "https://lichess.org/practice");
+  await page.goBack();
 
   await page.setViewportSize({ width: 390, height: 844 });
   for (const [tab, title] of [

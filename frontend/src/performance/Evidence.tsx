@@ -15,12 +15,9 @@ import {
   type Report,
 } from "./api";
 import {
-  comparisonStatus,
   metric,
   number,
   readable,
-  sampleText,
-  shownValue,
   valueText,
   type Measure,
 } from "./presentation";
@@ -116,16 +113,6 @@ export function Evidence({
     );
   const rows = measure.source || ratingCohort ? sourceGames : games;
   const result = metric(window, source, measure);
-  const current =
-    report.current &&
-    report.source_results?.current &&
-    metric(report.current, report.source_results.current, measure);
-  const baseline =
-    report.prior &&
-    report.source_results?.prior &&
-    metric(report.prior, report.source_results.prior, measure);
-  const comparison = current?.comparison;
-  const unit = measure.unit === "%" ? "pp" : measure.unit;
   const size = 8;
   const link = (href: string, label: string) => (
     <a href={href} onClick={(event) => openGame(event, href)}>
@@ -135,73 +122,16 @@ export function Evidence({
 
   return (
     <>
-      <p>{measure.detail ?? measure.caption}</p>
-      {!ratingCohort && (
-        <p>
-          <strong>{shownValue(measure, result)}</strong> ·{" "}
-          {sampleText(measure, result)}
-          {result && !result.supported && " · Insufficient evidence"}
-        </p>
-      )}
-      {result?.unknown_outcomes ? (
-        <p>
-          {number(result.unknown_outcomes)} known opportunities with unknown
-          outcomes.
-        </p>
-      ) : null}
-      {result && (result.uncertainty || result.no_observed_variation) && (
-        <p>
-          {result.no_observed_variation || result.uncertainty?.degenerate
-            ? "No observed variation"
-            : `95% game interval · ${interval(result.uncertainty?.interval, measure.count ? "%" : measure.unit)}`}
-        </p>
-      )}
-      {comparison && (
-        <details>
-          <summary>Adjacent-period comparison</summary>
-          <p>
-            Prior · {shownValue(measure, baseline ?? undefined)} ·{" "}
-            {number(baseline?.denominator ?? 0)} eligible units
-          </p>
-          <p>
-            Current minus prior · {valueText(comparison.delta, unit, true)} ·{" "}
-            {comparisonStatus[comparison.status]}
-            {comparison.direction ? ` · ${comparison.direction}` : ""}
-          </p>
-          <p>
-            95% game interval ·{" "}
-            {interval(comparison.game_uncertainty?.interval, unit)}
-            <br />
-            95% session interval ·{" "}
-            {interval(comparison.session_uncertainty?.interval, unit)}
-          </p>
-          <Button
-            onClick={() => {
-              setPrior(!prior);
-              setPage(0);
-              setGame(null);
-            }}
-          >
-            {prior ? "Show current evidence" : "Show prior evidence"}
-          </Button>
-        </details>
-      )}
-      {measure.source && !comparison && report.source_results?.prior && (
-        <details>
-          <summary>Prior source records</summary>
-          <p>
-            Source results across several game groups are descriptive. Compare
-            trends within one game group.
-          </p>
-          <Button
-            onClick={() => {
-              setPrior(!prior);
-              setPage(0);
-            }}
-          >
-            {prior ? "Show current evidence" : "Show prior evidence"}
-          </Button>
-        </details>
+      {report.prior && report.source_results?.prior && (
+        <Button
+          onClick={() => {
+            setPrior(!prior);
+            setPage(0);
+            setGame(null);
+          }}
+        >
+          {prior ? "Show current evidence" : "Show prior evidence"}
+        </Button>
       )}
       <h3>{prior ? "Prior games" : "Supporting games"}</h3>
       {measure.source && measure.count && result?.denominator ? (
@@ -275,12 +205,6 @@ export function Evidence({
       )}
     </>
   );
-}
-
-function interval(bounds: [number, number] | null | undefined, unit?: string) {
-  return bounds
-    ? bounds.map((value) => valueText(value, unit)).join(" to ")
-    : "Unavailable";
 }
 
 function Decisions({
