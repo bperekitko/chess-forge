@@ -12,13 +12,15 @@ from backend.modules.performance.phases import (
     opening_evidence,
     position_state,
 )
+from backend.modules.performance.phases import (
+    window_report as phase_window_report,
+)
 from backend.modules.performance.report import (
     GAME_FLOOR,
     MOVE_FLOOR,
     GameSample,
     bootstrap,
     metric_value,
-    phase_window_report,
 )
 
 
