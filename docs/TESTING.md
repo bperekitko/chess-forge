@@ -510,3 +510,7 @@ Run the time fixtures with the Phase Analytics, Performance API, cache and empir
 ```
 
 Fixtures exercise both player colors, consecutive raw and canonical clock endpoints, first and final moves, timeouts, abandonment, missing readings, conflicting controls, unsupported increment and lexical classification boundaries. They verify source-only evidence, invalidation of the associated manifest after a clock or PGN edit, and metric floors after common-support filtering. The [empirical check and benchmark](PERFORMANCE_API.md#time-validation-and-benchmark) use existing stored analysis on a disposable snapshot.
+
+## Stage 09.5.6 Performance Dashboard
+
+Run `npm run test:e2e -- --workers=1 e2e/performance.spec.ts e2e/analysis.spec.ts` from `frontend/` after building the frontend. The dashboard scenario covers direct routing, mixed-cohort selection, exact date filters, insufficient historical support, expired evidence, the Game Viewer link and return path, and a filter with an empty result. Browser requests use controlled fixtures. Run the Performance API, cache, Phase Analytics and Time Analytics tests to check the underlying report and evidence contracts.

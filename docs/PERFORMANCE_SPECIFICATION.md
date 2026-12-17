@@ -112,3 +112,15 @@ Every value links to the filtered sample and its numerator and denominator contr
 **Approved** — Require exact fixture eligibility and counts, derived values within specified display rounding, traceable evidence and exclusion reasons. Use deterministic descriptive explanations and distinguish engine measurements, observed outcomes and hypotheses. Apply the approved definitions, support floors and interpretation limits above.
 
 **TBD** — Additional provider and profile tolerances and compatibility bridges require matched evidence. Unsupported comparisons remain gated on eligible coverage and validation. Competency assessment methodology is a separate future decision. Downstream implementation requires separate authorization.
+
+## Dashboard UX — Approved at 09.5.5
+
+The approved reference is `ChessForge_Performance_09.5.5_v2.html` in the sibling mockups repository. The Analysis workspace contains four Performance views in this order: Overview, Phase quality, Time management and Competitive results. A shared cohort and date filter applies to every view. Primary metric cards precede the review and interpretation panels. Coverage and methodology are available beside the sample count. Evidence opens in a dialog and links to the existing Game Viewer at the selected run and relevant position. Returning from the viewer retains the dashboard filters and view.
+
+The semantic palette has five levels: green for favorable observations, neutral gray for descriptive or unavailable values, amber for review priority or uncertainty, orange for an intermediate adverse emphasis and red for observed errors or losses. The approved Performance mockup uses green, neutral, amber and red in its visible legend. Orange is reserved pending a validated use. Pair color with text and keep sample support explicit. Performance observations carry no competency grade.
+
+The future interactive Competencies radar compares the first assessed baseline with the current assessed level. Selecting an axis opens assessment history and supporting evidence. Missing assessments have their own presentation. See the [Competencies requirement](SKILL_TREE.md#competencies-module--approved-product-requirement) for the future interaction and the assessment rules, axes, level thresholds and recommendation rules that remain **TBD**.
+
+### Dashboard implementation — 09.5.6
+
+The Forge sidebar and Analysis navigation replace the prototype header. Actual date, player-color and cohort controls replace validation-period presets and preview controls. API statuses drive loading, sparse, empty and incompatible selections. A prior window uses identical filters and the immediately preceding equal-length date range. Trend labels follow API interpretation gates, with coverage, composition and sampling uncertainty available in context. Ratings and confirmed results use source data. The dashboard reads manifest-bound evidence on demand and offers a report reload when an evidence reference has expired. The dashboard stores filter and view state in its local URL. It adds no persistent Performance data.

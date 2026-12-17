@@ -542,6 +542,14 @@ export function GameViewer({
           Games
         </a>
         <span aria-hidden="true">›</span>
+        {backHref.split("?")[0] === "/analysis/performance" && (
+          <>
+            <a href={backHref} onClick={goBack}>
+              Performance
+            </a>
+            <span aria-hidden="true">›</span>
+          </>
+        )}
         <strong aria-current="page">Game review</strong>
       </nav>
       <header className="viewer-header">

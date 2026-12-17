@@ -241,6 +241,7 @@ def create_app(
             "/calendar",
             "/library",
             "/analysis",
+            "/analysis/performance",
             "/analysis/games",
             "/analysis/games/{game_id}",
             "/settings",

@@ -211,6 +211,7 @@
 }
 
 .analysis-navigation {
+  flex-wrap: wrap;
   display: flex;
   gap: 0.5rem;
   margin-block-end: 1rem;

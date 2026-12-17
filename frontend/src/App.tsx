@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { GameViewer } from "./analysis/GameViewer";
 import { GameLibrary } from "./analysis/GameLibrary";
 import { AnalysisOverview } from "./analysis/AnalysisOverview";
@@ -18,6 +18,8 @@ import { messages } from "./shell/messages";
 import { routes, useNavigation } from "./shell/navigation";
 import { Button, Card, NavigationItem, PageHeader } from "./ui/components";
 
+const Performance = lazy(() => import("./performance/Performance"));
+
 export function App() {
   const { pathname, search, settingsHref, viewerOrigin, followLink, navigate } =
     useNavigation();
@@ -30,19 +32,26 @@ export function App() {
   const viewer = gameId !== undefined;
   const games = pathname === "/analysis/games";
   const gamesSection = games || viewer;
+  const performance = pathname === "/analysis/performance";
   const backHref =
-    viewerOrigin === "/analysis" ? "/analysis" : "/analysis/games";
+    viewerOrigin === "/analysis" ||
+    viewerOrigin?.split("?")[0] === "/analysis/performance"
+      ? viewerOrigin
+      : "/analysis/games";
   const route = routes.find(
-    ({ path }) => path === (gamesSection ? "/analysis" : pathname),
+    ({ path }) =>
+      path === (gamesSection || performance ? "/analysis" : pathname),
   );
   const page = route ? messages.pages[route.key] : undefined;
   const title = viewer
     ? "Game viewer"
     : games
       ? "Game library"
-      : route?.key === "library"
-        ? "Training Library"
-        : (page?.title ?? messages.missingTitle);
+      : performance
+        ? "Performance"
+        : route?.key === "library"
+          ? "Training Library"
+          : (page?.title ?? messages.missingTitle);
   const heading = useRef<HTMLHeadingElement>(null);
   const previousPath = useRef(pathname);
   const previousSetup = useRef(false);
@@ -155,7 +164,7 @@ export function App() {
               <nav className="analysis-navigation" aria-label="Analysis">
                 <NavigationItem
                   href="/analysis"
-                  active={!gamesSection}
+                  active={!gamesSection && !performance}
                   onClick={(event) => followLink(event, "/analysis")}
                 >
                   Overview
@@ -167,21 +176,32 @@ export function App() {
                 >
                   Games
                 </NavigationItem>
+                <NavigationItem
+                  href="/analysis/performance"
+                  active={performance}
+                  onClick={(event) =>
+                    followLink(event, "/analysis/performance")
+                  }
+                >
+                  Performance
+                </NavigationItem>
               </nav>
             )}
             {route?.key !== "calendar" && !viewer && (
               <PageHeader
                 title={
-                  route?.key === "analysis" && !games
+                  route?.key === "analysis" && !games && !performance
                     ? "Analysis overview"
                     : title
                 }
                 description={
                   games
                     ? "Find, organize and analyze your imported games."
-                    : route?.key === "overview"
-                      ? saved.profile.display_name
-                      : (page?.description ?? messages.missingDescription)
+                    : performance
+                      ? "Understand your game. Find the decisions worth reviewing."
+                      : route?.key === "overview"
+                        ? saved.profile.display_name
+                        : (page?.description ?? messages.missingDescription)
                 }
                 headingRef={heading}
               />
@@ -226,7 +246,16 @@ export function App() {
                 headingRef={heading}
               />
             )}
-            {route?.key === "analysis" && !gamesSection && (
+            {performance && (
+              <Suspense fallback={<p role="status">Loading Performance…</p>}>
+                <Performance
+                  search={search}
+                  navigate={navigate}
+                  openGame={followLink}
+                />
+              </Suspense>
+            )}
+            {route?.key === "analysis" && !gamesSection && !performance && (
               <AnalysisOverview
                 openGame={followLink}
                 openGames={(event) => followLink(event, "/analysis/games")}
