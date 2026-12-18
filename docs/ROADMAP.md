@@ -10,6 +10,8 @@ See the [acceptance and verification record](UI_UX_AUDIT.md#d5--final-uiux-accep
 
 The user accepted **09.0 — Scope & Specification** and completed **09.1 — Game Database & Import** by accepting Stage 09.1.6. The user accepted **09.2.3 — Resource Configuration** after reviewing `586e9555d3c1f40bdd4bd59f899ad88f9ce4cc36` and [Quality #53](https://github.com/bperekitko/chess-forge/actions/runs/48763685224). Stage **09.2.4 — Engine UI/UX** was accepted after review of `bdee09ddcc21917806c95f8f74ec60044775e0a5` and successful CI Quality #55. Engine Foundation (09.2) is fully accepted, including manual acceptance of `f386d5ed712535b631ab8b8fbe740becacfc6dc4` after [CI Quality #58](https://github.com/bperekitko/chess-forge/actions/runs/48792585593). Stage 09.3.1 was accepted after review of `68347acffd713e7e20b4e94c569b9105dfbb19d0` and successful [CI Quality #60](https://github.com/bperekitko/chess-forge/actions/runs/48827032205). Stage 09.3.2 was accepted at `7fb2f00` after CI Quality #62 passed. See the [acceptance report](ENGINE_FOUNDATION_ACCEPTANCE.md).
 
+The user accepted and closed **09.5 — Performance & Time Analytics**. The **09.6.1 — Methodology Specification** is documented. Empirical validation is pending.
+
 Approved decisions are recorded in [Architecture](ARCHITECTURE.md), [Data Model](DATA_MODEL.md), [MVP](MVP.md), [Testing](TESTING.md), and [Decisions](DECISIONS.md). Earlier user-specific examples remain excluded; users supply their own profiles, schedules, and optional campaign goals.
 
 ## Design and Delivery Stages
@@ -71,8 +73,8 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.2 | Engine Foundation | Fully accepted, including manual acceptance after Quality #58. |
 | 09.3 | Analysis Pipeline | Accepted, including 09.3.7. |
 | 09.4 | Game Explorer | Fully accepted, including 09.4.6 and successful [Quality #88](https://github.com/bperekitko/chess-forge/actions/runs/49606457572). |
-| 09.5 | Performance & Time Analytics | 09.5.1.3 accepted and closed. The [approved methodology](PERFORMANCE_SPECIFICATION.md#methodology-acceptance) governs downstream work. The [09.5.2 Performance API](PERFORMANCE_API.md) is implemented and awaiting user acceptance. |
-| 09.6 | Weakness Detection | Awaiting implementation authorization. |
+| 09.5 | Performance & Time Analytics | **Approved** and closed. See the [acceptance report](PERFORMANCE_ACCEPTANCE_REPORT.md). |
+| 09.6 | Weakness Detection | Sequence **Approved**. [09.6.1 specification](WEAKNESS_SPECIFICATION.md) recorded. 09.6.2 pending. |
 | 09.7 | Training Position Extraction | Awaiting implementation authorization. |
 | 09.8 | Diagnostic Reports | Awaiting implementation authorization. |
 | 09.9 | Stabilization & Release | Awaiting implementation authorization. |
@@ -145,7 +147,18 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.5.4 | Time Analytics | **Approved**. See the [archive validation and benchmark](PERFORMANCE_API.md#time-analytics). |
 | 09.5.5 | UX Mockup | **Approved**. See the [dashboard UX decisions](PERFORMANCE_SPECIFICATION.md#dashboard-ux--approved-at-0955). |
 | 09.5.6 | Dashboard Implementation | **Approved** at `216c52e` with the v3 layout and Understand & Improve dialogs. See the [acceptance report](PERFORMANCE_ACCEPTANCE_REPORT.md). |
-| 09.5.7 | Final Acceptance | Verification complete. See the [acceptance report](PERFORMANCE_ACCEPTANCE_REPORT.md). Stage 09.6 awaits separate user authorization. |
+| 09.5.7 | Final Acceptance | **Approved** and closed by explicit user acceptance. See the [acceptance report](PERFORMANCE_ACCEPTANCE_REPORT.md). |
+
+### Stage 09.6 Breakdown — Approved Sequence
+
+| Item | Scope | Status |
+| --- | --- | --- |
+| 09.6.1 | Methodology Specification | Documented in the [Weakness Detection specification](WEAKNESS_SPECIFICATION.md). Operational rules remain **Proposed** pending validation. |
+| 09.6.2 | Empirical Validation | Pending. |
+| 09.6.3 | Detection Engine | Pending validation and methodology approval. |
+| 09.6.4 | UX Mockup | Pending. |
+| 09.6.5 | Weakness Dashboard | Pending approved mockup. |
+| 09.6.6 | Final Acceptance | Pending. |
 
 ## Remaining Proposed and TBD Decisions
 
@@ -155,7 +168,7 @@ The basic library, streaks, and structured plan import are part of the released 
 - Remaining packaging, graphical installation and application updater details.
 - Stage 08.8 implements the approved local backup and restore workflow for MVP. Later data types will require archive-format review when their storage is implemented.
 - Future feature boundaries/dates/acceptance criteria, advanced planning algorithms/weights, formulas outside approved methodologies, and competency thresholds remain TBD or Proposed.
-- Engine depths 14/18/24, priority scale 0–100, review days 1/3/7/14/30/90, 25% review allocation, and initial catalogue examples remain Proposed and require validation.
+- Engine depths 14/18/24, review days 1/3/7/14/30/90, 25% review allocation, and initial catalogue examples remain Proposed and require validation.
 
 ## Campaign Planning — TBD
 

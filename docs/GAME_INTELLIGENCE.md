@@ -408,9 +408,11 @@ See the [approved delivery sequence](ROADMAP.md#stage-095-breakdown--approved-se
 
 ### 09.6 — Weakness Detection
 
+See the [approved delivery sequence](ROADMAP.md#stage-096-breakdown--approved-sequence) and the [Weakness Detection methodology](WEAKNESS_SPECIFICATION.md).
+
 - **Objective** — Turn repeated, evidence-backed patterns into training priorities that users can verify.
 - **Dependencies** — 09.3 verified analysis, 09.4 evidence drill-down, 09.5 metrics and samples, and approved weakness, confidence and verification rules.
-- **Proposed deliverables** — Weaknesses view with ranked priorities across the approved diagnostic categories, explanations, sample sizes, confidence, trend and evidence links. Provide user verification of initial recommendations.
+- **Proposed deliverables** — Weaknesses view with up to three primary priorities across the approved diagnostic categories, explanations, sample sizes, confidence, trend and evidence links. Provide user verification of initial recommendations.
 - **Exclusions** — Inferring specific cognitive causes from engine values, automatic changes to mastery or XP, and automatic changes to training plans.
 - **Proposed acceptance** — Fixtures cover recurring and isolated errors, contradictory evidence, excluded games and insufficient samples. The same eligible evidence gives reproducible priorities under the agreed method. Users can inspect the supporting positions and distinguish an unverified recommendation from a reviewed one.
 
@@ -455,7 +457,7 @@ See the [approved delivery sequence](ROADMAP.md#stage-095-breakdown--approved-se
 | Analysis and job semantics (09.3) | **TBD** | Critical positions, move classifications, WDL/centipawn handling at decision boundaries, mate transitions, comparable and equivalent analysis settings, engine fingerprints, queue and result versioning, cancellation, resumable checkpoints and retry/reanalysis policies. |
 | Analysis UX (09.2, 09.4–09.8) | **TBD** | Approve navigation placement, board orientation and controls, accessible move and chart alternatives, narrow layouts, focus and status behavior, evidence links, and mockups. Decide where to show engine, sync and report states and how user verification is presented. |
 | Performance and time methods (09.5) | **Approved / TBD** | [Methodology accepted](PERFORMANCE_SPECIFICATION.md#methodology-acceptance). Clock extensions, additional provider/profile tolerances and bridges require validation. |
-| Weakness priority and review (09.6) | **Proposed / TBD** | The 0–100 priority scale is Proposed. Severity, frequency, trend, trainability and confidence formulas, sufficiency thresholds, and how verification, rejection and later reanalysis affect review state are TBD. |
+| Weakness priority and review (09.6) | **Approved / Proposed / TBD** | See the [Weakness Detection methodology](WEAKNESS_SPECIFICATION.md) for approved priority bands and verification principles, proposed operating rules, and open review lifecycle decisions. |
 | Extraction verification and handoff (09.7) | **TBD** | Define acceptable quality and line equivalence, ambiguity rules, human verification for strategic candidates, prioritization, duplicate positions, durable evidence references, and the format of a future handoff to Personal Practice. |
 | Reports and evidence lifecycle (09.8) | **TBD** | Period and cohort defaults, snapshots versus regeneration, stale evidence after exclusions or reanalysis, comparisons, schema/format versions, and which identifiers and PGN details appear in user-shared exports. Four export formats are approved. |
 | Release validation (09.9) | **TBD** | Acceptance fixtures and manual checks, target platform matrix, performance and storage budgets, long-running job and backup behavior under load, and upgrade/restore support policy. |

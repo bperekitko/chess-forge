@@ -77,7 +77,7 @@ Stage **04 — Gamification Design** is completed. [Gamification Design](GAMIFIC
 
 ## Game Analyzer Requirements — Approved
 
-Stage **05 — Game Analyzer Design** is completed. [Game Analyzer Design](GAME_ANALYZER.md) defines the functional design. [Game Intelligence](GAME_INTELLIGENCE.md) defines its approved v0.2.0 boundaries, including the split of GA-08 between verified extraction in v0.2.0 and personal practice in v0.3.0. Depth profiles and a 0–100 priority scale are **Proposed**. Exact metrics, thresholds, schemas and installation mechanisms remain **TBD**.
+Stage **05 — Game Analyzer Design** is completed. [Game Analyzer Design](GAME_ANALYZER.md) defines the functional design. [Game Intelligence](GAME_INTELLIGENCE.md) defines its approved v0.2.0 boundaries, including the split of GA-08 between verified extraction in v0.2.0 and personal practice in v0.3.0. Depth profiles are **Proposed**. See the [Weakness Detection methodology](WEAKNESS_SPECIFICATION.md) for **Approved** priority bands. Exact metrics, thresholds, schemas and installation mechanisms remain **TBD**.
 
 | ID | Area | Approved requirement |
 | --- | --- | --- |
@@ -145,7 +145,7 @@ The [roadmap](ROADMAP.md#release-plan--approved-direction) records the approved 
 
 ## Additional Roadmap Capabilities — Proposed
 
-An adaptive training program and the three planning modes (Manual, Guided, Adaptive) remain **Proposed**. The initial import/manual approach is **Approved**. The v0.2.0 delivery of diagnostics, reports and verified position extraction follows [Game Intelligence](GAME_INTELLIGENCE.md). Quick/Standard/Deep depths of 14/18/24, a 0–100 priority scale and the release acceptance criteria are **Proposed**. Detailed algorithms and analytical thresholds remain **TBD**. Training session controls, time accounting, the basic library and JSON plan import are part of the released MVP. The extended library's release assignment remains **TBD**.
+An adaptive training program and the three planning modes (Manual, Guided, Adaptive) remain **Proposed**. The initial import/manual approach is **Approved**. The v0.2.0 delivery of diagnostics, reports and verified position extraction follows [Game Intelligence](GAME_INTELLIGENCE.md). Quick/Standard/Deep depths of 14/18/24 and the release acceptance criteria are **Proposed**. Detailed algorithms and analytical thresholds remain **TBD**. Training session controls, time accounting, the basic library and JSON plan import are part of the released MVP. The extended library's release assignment remains **TBD**.
 
 ## Product Integrity — Approved
 

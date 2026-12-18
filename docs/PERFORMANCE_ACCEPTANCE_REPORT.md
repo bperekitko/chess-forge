@@ -2,7 +2,7 @@
 
 ## Result
 
-Acceptance verification passed for the approved 09.5 scope. The implementation reviewed is `216c52e`, including the v3 dashboard and **Understand & Improve** dialogs. [Quality #104](https://github.com/bperekitko/chess-forge/actions/runs/50106614113) passed on that exact revision. It ran the full backend and frontend suites, Playwright, build and static checks. [Quality #103](https://github.com/bperekitko/chess-forge/actions/runs/50067802965) covers the underlying v3 dashboard revision. Stage 09.5.6 is **Approved**. Stage 09.6 requires separate user authorization.
+Acceptance verification passed for the approved 09.5 scope. The implementation reviewed is `216c52e`, including the v3 dashboard and **Understand & Improve** dialogs. [Quality #104](https://github.com/bperekitko/chess-forge/actions/runs/50106614113) passed on that exact revision. It ran the full backend and frontend suites, Playwright, build and static checks. [Quality #103](https://github.com/bperekitko/chess-forge/actions/runs/50067802965) covers the underlying v3 dashboard revision. The user explicitly accepted Stage 09.5.7 and closed Stage 09.5. The user separately authorized the Stage 09.6.1 methodology specification.
 
 | Acceptance area | Result and verification |
 | --- | --- |

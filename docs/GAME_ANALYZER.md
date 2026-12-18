@@ -4,7 +4,7 @@
 
 Stage **05 — Game Analyzer Design** is completed. This document records approved functional and analytical concepts. Stage **06 — Skill Tree Design** is completed. See [Skill Tree Design](SKILL_TREE.md). For release boundaries and implementation stages, see [Game Intelligence](GAME_INTELLIGENCE.md) and the [roadmap](ROADMAP.md).
 
-The Quick/Standard/Deep profile depths and 0–100 priority scale are **Proposed**. Exact metrics, thresholds, formulas, installation mechanisms, and export schemas remain **TBD**. Stage 07 approves the stack and [MVP 0.1](MVP.md), which excludes game synchronization, Stockfish installation/analysis, automated diagnostics, report generation, and Puzzle Bank. The user accepted Stage 09.0 and authorized the Stage 09.1.1 data foundation. See the [approved import requirements](GAME_INTELLIGENCE.md#091--game-database--import).
+The Quick/Standard/Deep profile depths are **Proposed**. Exact metrics, thresholds, formulas, installation mechanisms, and export schemas remain **TBD**. Stage 07 approves the stack and [MVP 0.1](MVP.md), which excludes game synchronization, Stockfish installation/analysis, automated diagnostics, report generation, and Puzzle Bank. The user accepted Stage 09.0 and authorized the Stage 09.1.1 data foundation. See the [approved import requirements](GAME_INTELLIGENCE.md#091--game-database--import).
 
 ## Functional Architecture — Approved
 
@@ -176,7 +176,7 @@ Evaluate potential weaknesses using frequency, severity, confidence, trainabilit
 
 Do not infer specific cognitive weaknesses from engine evaluations alone. Initially require user verification of diagnostic recommendations. Later provide validated priorities to the Training Engine; this later integration does not approve an adaptive planning algorithm or release assignment.
 
-A **0–100 priority scale is Proposed**. Priority formulas and confidence thresholds remain **TBD**. Keep training priority scores separate from demonstrated competency levels.
+The [Weakness Detection methodology](WEAKNESS_SPECIFICATION.md) defines **Approved** high, medium and low training priorities, with at most three primary priorities. Operational thresholds and ranking rules remain **Proposed** pending empirical validation. Keep diagnostic priority separate from demonstrated competency.
 
 ## Training Extractor — Approved
 
@@ -266,7 +266,6 @@ Exact export schemas remain **TBD**. Stage 07 separately approves versioned JSON
 ## Open Decisions
 
 - **Proposed:** Quick/Standard/Deep depths of 14/18/24, subject to performance and reliability testing.
-- **Proposed:** a 0–100 training-priority scale.
 - **TBD:** classification thresholds, critical-position criteria, metric definitions, aggregation formulas, phase classification details, time-pressure thresholds, and thinking-time classifications.
 - **Approved:** competency assessment methods, mastery-level meanings, and review constraints in SKILL_TREE.md; diagnostic scores remain separate and cannot automatically reduce mastery.
 - **TBD:** priority/confidence formulas and exact competency-specific verification thresholds/evidence rules.

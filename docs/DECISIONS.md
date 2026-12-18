@@ -118,7 +118,7 @@ Stage **05 — Game Analyzer Design** is completed. Adopt the seven functional b
 
 The configurable initial import sample defaults to the latest 100 rated Rapid games. Keep import separate from analysis, preserve existing data on failure, separate statistics by time control and online/over-the-board play, and never fabricate missing data. Diagnostics require evidence, traceability, sample-size awareness, and initial user verification/approval of recommendations. Later supply validated priorities to Training Engine without approving adaptive planning algorithms.
 
-Analytical exports are Markdown, JSON, CSV, and PGN; exact schemas remain TBD. Quick/Standard/Deep depths of 14/18/24 and a 0–100 priority scale remain Proposed. Exact analytical metrics, thresholds, aggregation/priority/confidence formulas remain TBD; competency assessment concepts are now Approved in D-028, with exact verification criteria TBD. Diagnostic priorities, competence, and XP must remain distinct.
+Analytical exports are Markdown, JSON, CSV, and PGN; exact schemas remain TBD. Quick/Standard/Deep depths of 14/18/24 remain Proposed. The [Weakness Detection methodology](WEAKNESS_SPECIFICATION.md) records the approved priority bands. Exact analytical metrics, thresholds, aggregation/priority/confidence formulas remain TBD; competency assessment concepts are now Approved in D-028, with exact verification criteria TBD. Diagnostic priorities, competence, and XP must remain distinct.
 
 The subsequent completion of stage 06 and next-stage status are recorded in D-028. This approval preserves earlier UX/UI, Training Planner, and Gamification decisions and does not approve MVP boundaries, final release assignments, or the complete stack.
 
@@ -346,7 +346,7 @@ The user accepted Stage 09.1.3 after code review and CI Quality #40. The impleme
 | D-017 | MVP delivery and acceptance | Approved | The user accepted MVP stages 08.1–08.8.2 and closed D5 by manual acceptance, waiving the additional comprehensive automated audit. Stage 08.9 delivered v0.1.0 as a source release under the existing repository terms. D-047 records subsequent scope approval for v0.2.0 and requires separate implementation authorization. See the [roadmap](ROADMAP.md#stage-08-implementation-breakdown) and [D5 closeout](UI_UX_AUDIT.md#d5--final-uiux-acceptance--approved). |
 | D-022 | Planning modes and advanced adaptation | Proposed | Manual, Guided, and Adaptive modes are a proposed planning model; the initial structured import/manual approach is Approved. Detailed personalization, priority weights, review algorithms, adaptation rules, and release assignments remain TBD. |
 | D-023 | Resource catalogue and progress mechanisms | TBD | Resource types/properties, built-in/user-defined resources, free baseline resources, book/course progress tracking, and excluding unavailable resources are Approved. The basic catalogue is implemented in D-039. Future catalogue expansion and tracking mechanisms remain open. |
-| D-027 | Engine depth profiles and priority scale | Proposed | Quick 14, Standard 18, Deep 24 depths await performance/reliability testing. A 0–100 training-priority scale is Proposed; formulas and confidence thresholds remain TBD. |
+| D-027 | Engine depth profiles | Proposed | Quick 14, Standard 18, Deep 24 depths await performance/reliability testing. |
 | D-029 | Initial review defaults | Proposed | Days 1/3/7/14/30/90 relative to initial learning and a default 25% of available training time for reviews, adaptable to individual needs. Values require validation; exact scheduling, interval, forgetting-risk, and budget-adaptation algorithms remain TBD. |
 | D-030 | Initial competency catalogue examples | Proposed | Category and individual competency examples in SKILL_TREE.md illustrate the Approved eight-branch extensible structure. The final catalogue and competency-specific criteria remain TBD; historical progress must survive catalogue changes. |
 
@@ -534,3 +534,13 @@ The [Performance API](PERFORMANCE_API.md) shares local read-only evidence eligib
 ### Performance Analytics optimization before 09.5.3
 
 The [Performance API cache](PERFORMANCE_API.md#cache-and-replay) keeps bounded process-local responses and a per-game evidence index under the normalized filters, methodology version and committed SQLite generation. Drill-down validates a single selected run. The same position-evidence and aggregation foundations remain available for Phase and Time Analytics. The initial implementation treated unrelated commits as changes. Revision `0022_analytics_revision` replaces that policy with a transactional per-game ledger. Filtered scopes determine which reports can be reused. Worker snapshots validate their selected game revisions, and queue progress and unpublished evidence leave the ledger unchanged. There are no persisted report aggregates.
+
+### Stage 09.5.7 — Final Acceptance
+
+**Approved** — The user explicitly accepted and closed Stage 09.5. The [acceptance report](PERFORMANCE_ACCEPTANCE_REPORT.md) records verification of the delivered revision.
+
+## Stage 09.6 — Weakness Detection
+
+**Approved** — Follow the [approved delivery sequence](ROADMAP.md#stage-096-breakdown--approved-sequence). The [Weakness Detection methodology](WEAKNESS_SPECIFICATION.md) records the eight categories, separation of observations and inferred causes, four diagnostic states and user verification for confirmation. Evaluate frequency, severity, confidence, trainability and trend. Diagnostic cost is error frequency per eligible opportunity multiplied by mean error severity. Use high, medium and low priorities and show up to three primary priorities. Count overlapping errors once, require qualitative verification for calculation and strategy, and treat missing evidence as insufficient for establishing competence.
+
+**Proposed** — Validate category definitions, evidence and support gates, numerical thresholds, cost comparability and ranking in 09.6.2. Start from the approved Performance support floors as candidate weakness gates. Stage 09.6.1 ends with this specification. Empirical validation remains pending.
