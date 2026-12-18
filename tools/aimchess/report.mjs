@@ -32,25 +32,98 @@ function readMetric(raw, reviewed) {
   };
 }
 
-export function snapshot(body, scope, source, now = new Date()) {
-  if (!object(body)) throw new Error('Expected a report JSON object.');
-  if (source === 'manual' && body.schema_version !== 1) {
-    throw new Error('Expected manual input schema_version 1.');
-  }
+const providerCategories = new Map(categories.map((category) => [
+  category === 'endgame' ? 'ending' : category, category,
+]));
 
-  const metadata = object(body.reporting) ? body.reporting : {};
-  const reporting = {
-    days: days(metadata.days),
-    game_count: count(metadata.game_count),
-    since: date(metadata.since),
-    until: date(metadata.until),
-  };
+const oneOf = (...choices) => (value) => choices.includes(value) ? value : null;
+const codeLabel = (value) => typeof value === 'string' && /^[a-z][a-z _-]{0,31}$/i.test(value)
+  && !/token|secret|password|credential|bearer|jwt/i.test(value) ? value : null;
+const boolean = (value) => typeof value === 'boolean' ? value : null;
+const timestamp = (value) => typeof value === 'string'
+  && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)
+  && date(value.slice(0, 10)) && Number.isFinite(Date.parse(value)) ? value : null;
+const eco = (value) => typeof value === 'string' && /^[A-E]\d{2}$/.test(value) ? value : null;
+
+function project(value, schema) {
+  if (typeof schema === 'function') return schema(value);
+  if (Array.isArray(schema)) {
+    return Array.isArray(value) ? value.map((entry) => project(entry, schema[0])) : null;
+  }
+  if (!object(value)) return null;
+  return Object.fromEntries(Object.entries(schema).map(([field, rule]) => [
+    field, project(value[field], rule),
+  ]));
+}
+
+const results = {win: number, draw: number, lose: number};
+const color = oneOf('white', 'black');
+const score = {gain: number, loss: number};
+const errors = [{inaccuracies: number, mistakes: number, blunders: number}];
+const percentage = [{percentage: number}];
+const diagnosticSchemas = {
+  winrate: {wdl: [{...results, played_as: color, total: count}]},
+  opening: {
+    wdl_per_eco_code: [{data: [{...results, eco}]}],
+    opening_score_per_eco_code: [{data: [{...score, eco}]}],
+    opening_score_per_color: [{data: [{...score, color}]}],
+    opening_score_per_eco_name: [{data: [score]}],
+  },
+  advantage_capitalization: {
+    lose_games: [{'has 1.5+': number, 'has 2+': number, 'has 3+': number, 'has 4+': number}],
+  },
+  resourcefulness: {
+    won_games: [{'has -1.5': number, 'has -2': number, 'has -3': number, 'has -4': number}],
+  },
+  tactics: {
+    against_same_rating: errors,
+    against_opponents: errors,
+    per_phase: {opening: errors, middlegame: errors, endgame: errors},
+  },
+  ending: {
+    overall: percentage, equal: percentage, withAdvantage: percentage, withDisadvantage: percentage,
+  },
+  time_management: {
+    outcomes: [results],
+    long_thinking_outcome: [{You: number, Peers: number}],
+    spent_per_move: [{data: [{values: [number]}]}],
+  },
+  winrate_per_weekday: {wdl_per_day: [results]},
+};
+
+function reportingFields(metadata) {
+  const reporting = project(metadata, {days, game_count: count, since: date, until: date});
   if (reporting.since && reporting.until && reporting.since > reporting.until) {
     reporting.since = null;
     reporting.until = null;
   }
+  return reporting;
+}
+
+export function snapshot(body, scope, source, now = new Date()) {
+  if (!object(body)) throw new Error('Expected a report JSON object.');
+  const blocks = Array.isArray(body.data?.blocks) ? body.data.blocks : [];
+  const legacy = !Array.isArray(body.data?.blocks) && source === 'manual' && body.schema_version === 1 && object(body.metrics);
+  if (source === 'manual' && !Array.isArray(body.data?.blocks) && !legacy) {
+    throw new Error('Expected Aimchess data.blocks or a version 1 manual transcription.');
+  }
+  const scores = new Map();
+  const details = {};
+  for (const block of blocks) {
+    if (block?.block === 'overview' && Array.isArray(block.data)) {
+      for (const row of block.data) {
+        const category = providerCategories.get(row?.id);
+        if (category && !scores.has(category)) {
+          scores.set(category, {value: row.you, peer_benchmark: row.peers});
+        }
+      }
+    } else if (Object.hasOwn(diagnosticSchemas, block?.block) && object(block.data)) {
+      const key = providerCategories.get(block.block) ?? block.block;
+      details[key] ??= project(block.data, diagnosticSchemas[block.block]);
+    }
+  }
   const metrics = Object.fromEntries(categories.map((category) => [
-    category, readMetric(body.metrics?.[category], source === 'manual'),
+    category, readMetric(legacy ? body.metrics[category] : scores.get(category), legacy),
   ]));
   const recognized = Object.values(metrics).some((metric) => metric.value !== null
     || metric.peer_benchmark !== null);
@@ -59,9 +132,15 @@ export function snapshot(body, scope, source, now = new Date()) {
     captured_at: now.toISOString(),
     source,
     scope,
-    reporting,
-    coverage: recognized ? 'recognized_metrics' : 'unrecognized_or_missing_metrics',
+    reporting: reportingFields(legacy ? body.reporting ?? {} : {game_count: body.total_games}),
+    provider_report: legacy ? null : project(body, {
+      created_at: timestamp, version: count, status: oneOf('completed'),
+      service: oneOf('SERVICE_CHESSCOM'), time_class: oneOf('rapid'),
+    }),
+    coverage: recognized ? 'recognized_metrics'
+      : Object.keys(details).length ? 'recognized_details' : 'unrecognized_or_missing_metrics',
     metrics,
+    diagnostic_blocks: details,
   };
 }
 
@@ -83,23 +162,47 @@ export function periodEvidence(reports) {
             ? 'same_game_count_inconclusive'
             : reporting.days !== null || completeWindow
               ? 'metadata_observed'
+              : reporting.game_count !== null ? 'game_count_observed'
               : 'insufficient_metadata',
     };
   });
 }
 
-export function trainingInventory(body) {
-  if (!object(body) && !Array.isArray(body)) throw new Error('Expected plan JSON data.');
-  const fields = ['plan', 'tasks', 'exercises', 'lessons', 'recommendations'];
+export function trainingInventory(home, plan) {
   return {
-    endpoint: '/api/weekly_plan/',
-    response_shape: Array.isArray(body) ? 'array' : 'object',
-    top_level_entries: Object.keys(body).length,
-    candidate_fields: Object.fromEntries(fields.filter((key) => Object.hasOwn(body, key))
-      .map((key) => [key, Array.isArray(body[key])
-        ? {shape: 'array', entries: body[key].length}
-        : {shape: body[key] === null ? 'null' : typeof body[key]}])),
-    interpretation: 'Structural discovery only. Training data semantics are unknown.',
+    home: project(home, {
+      daily_plan: {date, lessons: [{type: count, count, attempted: count}]},
+      daily_plan_history: [{date, completed: boolean}],
+      weekly_goals: {
+        period_from: date, period_to: date,
+        goals: [{
+          type: codeLabel,
+          data: {count, current_count: count, time_class: oneOf('rapid', 'blitz', 'bullet', 'classical')},
+        }],
+      },
+    }),
+    weekly_plan: project(plan, {
+      periodFrom: date, periodTo: date, lastUpdatedAt: timestamp,
+      status: codeLabel,
+    }),
+    methodology: 'unknown',
+  };
+}
+
+const statisticSeries = {guides: [{value: number}], change: {value: number}, values: [number]};
+
+export function statisticsInventory(body, scope) {
+  return {
+    scope,
+    reporting: reportingFields({since: body?.period_from, until: body?.period_to}),
+    statistics: Object.fromEntries([
+      ['games', project(body?.widgets?.games, results)],
+      ['rating', project(body?.widgets?.rating, statisticSeries)],
+      ...Array.from(providerCategories, ([id, category]) => [
+        category, project(body?.widgets?.[id], statisticSeries),
+      ]),
+    ]),
+    methodology: 'unknown',
   };
 }
 
@@ -120,7 +223,6 @@ export function compare(aimchess, chessforge) {
     username: typeof aimchess.scope.username === 'string'
       && /^[a-z0-9_-]{1,32}$/i.test(aimchess.scope.username) ? aimchess.scope.username : null,
   };
-  const safeAimchess = snapshot(aimchess, scope, aimchess.source === 'manual' ? 'manual' : 'live');
   const phase = current.phase_analytics?.phases;
   const context = {
     opening: ['phase_analytics.phases.opening.loss', phase?.opening?.loss],
@@ -134,8 +236,8 @@ export function compare(aimchess, chessforge) {
   return {
     schema_version: 1,
     interpretation: 'Descriptive context. Metric equivalence and cohort alignment are unverified.',
-    aimchess_scope: safeAimchess.scope,
-    aimchess_reporting: safeAimchess.reporting,
+    aimchess_scope: scope,
+    aimchess_reporting: reportingFields(aimchess.reporting),
     chessforge_scope: {
       period: {since: date(chessforge.period?.since), until: date(chessforge.period?.until)},
       filters: {
@@ -152,7 +254,7 @@ export function compare(aimchess, chessforge) {
     categories: Object.fromEntries(categories.map((category) => {
       const [path, metric] = context[category];
       return [category, {
-        aimchess: safeAimchess.metrics[category],
+        aimchess: readMetric(aimchess.metrics[category], aimchess.source === 'manual'),
         chessforge: {
           path,
           value: number(metric?.value),

@@ -1,0 +1,59 @@
+{
+  "daily_plan": {
+    "date": "2026-01-15",
+    "lessons": [
+      {
+        "type": 1,
+        "count": 5,
+        "attempted": 2
+      }
+    ]
+  },
+  "daily_plan_history": [
+    {
+      "date": "2026-01-09",
+      "completed": false
+    },
+    {
+      "date": "2026-01-10",
+      "completed": true
+    },
+    {
+      "date": "2026-01-11",
+      "completed": false
+    },
+    {
+      "date": "2026-01-12",
+      "completed": true
+    },
+    {
+      "date": "2026-01-13",
+      "completed": false
+    },
+    {
+      "date": "2026-01-14",
+      "completed": true
+    },
+    {
+      "date": "2026-01-15",
+      "completed": false
+    }
+  ],
+  "weekly_goals": {
+    "period_from": "2026-01-12",
+    "period_to": "2026-01-18",
+    "goals": [
+      {
+        "type": "synthetic",
+        "data": {
+          "count": 10,
+          "current_count": 3,
+          "time_class": "rapid"
+        }
+      }
+    ]
+  },
+  "widgets": [],
+  "has_unseen_news": false,
+  "new_feed_posts": 0
+}

@@ -1,13 +1,16 @@
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
 import {parseArgs} from 'node:util';
-import {compare, object, periodEvidence, snapshot, trainingInventory} from './report.mjs';
+import {
+  compare, object, periodEvidence, snapshot, statisticsInventory, trainingInventory,
+} from './report.mjs';
 import {archive, privateDirectory, readJson, withLiveLock, writeJson} from './storage.mjs';
 import {ProviderStop, requestAimchess, withSession} from './transport.mjs';
 
 const usage = `Usage:
   node tools/aimchess/cli.mjs sync --data-dir DIR --username NAME --permitted
   node tools/aimchess/cli.mjs discover --data-dir DIR --permitted
+  node tools/aimchess/cli.mjs statistics --data-dir DIR --username NAME --permitted
   node tools/aimchess/cli.mjs periods --data-dir DIR --username NAME --days 14,30 --permitted
   node tools/aimchess/cli.mjs import --data-dir DIR --username NAME --days 14 INPUT.json
   node tools/aimchess/cli.mjs compare SNAPSHOT.json CHESSFORGE.json
@@ -24,7 +27,7 @@ function requestedDays(command, input) {
   if (!values.every((value, i) => PERIODS.includes(value) && (!i || value > values[i - 1]))
       || (command === 'periods' && (values.length < 2 || values[0] !== 14))
       || (command !== 'periods' && values.length !== 1)
-      || (command === 'sync' && values[0] !== 14)) {
+      || (['sync', 'statistics'].includes(command) && values[0] !== 14)) {
     throw new Error('Invalid reporting period selection.');
   }
   return values;
@@ -63,23 +66,40 @@ async function live(command, directory, username, days, permitted) {
         async (token) => {
           await markAttempt();
           if (command === 'discover') {
-            print(trainingInventory(await requestAimchess('plan', null, token)));
+            const home = await requestAimchess('home', null, token);
+            const inventory = trainingInventory(home, null);
+            if (!inventory.home || Object.values(inventory.home).every((field) => field === null)) {
+              throw new ProviderStop('Unexpected Aimchess home shape.');
+            }
+            const plan = await requestAimchess('plan', null, token);
+            print(trainingInventory(home, plan));
+            return;
+          }
+          if (command === 'statistics') {
+            const scope = requestScope(days[0], username);
+            const body = await requestAimchess('statistics', scope, token);
+            const inventory = statisticsInventory(body, scope);
+            if (Object.values(inventory.statistics).every((widget) => widget === null)) {
+              throw new ProviderStop('Unexpected Aimchess statistics shape.');
+            }
+            print(inventory);
             return;
           }
           for (const period of days) {
             const scope = requestScope(period, username);
             const body = await requestAimchess('report', scope, token);
-            if (!object(body)) throw new ProviderStop('Unexpected Aimchess report shape.');
+            if (!object(body) || (body.status != null && body.status !== 'completed')) {
+              throw new ProviderStop('Aimchess did not return a completed report.');
+            }
             const report = snapshot(body, scope, 'live');
             const path = await archive(directory, report);
             reports.push(report);
             print({snapshot: path, coverage: report.coverage});
-            if (report.coverage !== 'recognized_metrics' && report.reporting.days === null
-                && !(report.reporting.since && report.reporting.until)) {
+            if (report.coverage === 'unrecognized_or_missing_metrics') {
               throw new ProviderStop('Report schema unrecognized. Review before another live operation.');
             }
             if (command === 'periods' && periodEvidence(reports).at(-1).assessment
-                === 'insufficient_metadata' && report.reporting.game_count === null) {
+                === 'insufficient_metadata') {
               throw new ProviderStop('Period validation requires returned counts or reporting metadata.');
             }
             if (command === 'periods' && report.reporting.days !== null
@@ -116,7 +136,7 @@ async function main() {
     print(compare(...await Promise.all(files.map(readJson))));
     return;
   }
-  if (!['sync', 'discover', 'periods', 'import'].includes(command)
+  if (!['sync', 'discover', 'statistics', 'periods', 'import'].includes(command)
       || files.length !== (command === 'import' ? 1 : 0) || !values['data-dir']) {
     throw new Error('Invalid arguments. See --help.');
   }

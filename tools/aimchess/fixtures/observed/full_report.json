@@ -1,0 +1,665 @@
+{
+  "created_at": "2026-01-15T12:00:00Z",
+  "id": -1,
+  "status": "completed",
+  "error_code": null,
+  "username": "fixture_player",
+  "service": "SERVICE_CHESSCOM",
+  "time_class": "rapid",
+  "version": 7,
+  "gameCollectionId": 1,
+  "total_games": 20,
+  "data": {
+    "blocks": [
+      {
+        "block": "overview",
+        "data": [
+          {
+            "id": "opening",
+            "aspect": "Opening",
+            "you": 60,
+            "peers": 70
+          },
+          {
+            "id": "tactics",
+            "aspect": "Tactics",
+            "you": 61,
+            "peers": 71
+          },
+          {
+            "id": "ending",
+            "aspect": "Ending",
+            "you": 62,
+            "peers": 72
+          },
+          {
+            "id": "advantage_capitalization",
+            "aspect": "Advantage Capitalization",
+            "you": 63,
+            "peers": 73
+          },
+          {
+            "id": "resourcefulness",
+            "aspect": "Resourcefulness",
+            "you": 64,
+            "peers": 74
+          },
+          {
+            "id": "time_management",
+            "aspect": "Time Management",
+            "you": 65,
+            "peers": 75
+          }
+        ],
+        "interpretation": "",
+        "how_to_improve": ""
+      },
+      {
+        "block": "winrate",
+        "data": {
+          "wdl": [
+            {
+              "played_as": "synthetic",
+              "total": 1,
+              "win": 1,
+              "lose": 1,
+              "draw": 1
+            },
+            {
+              "played_as": "synthetic",
+              "total": 1,
+              "win": 1,
+              "lose": 1,
+              "draw": 1
+            },
+            {
+              "played_as": "synthetic",
+              "total": 1,
+              "win": 1,
+              "lose": 1,
+              "draw": 1
+            }
+          ]
+        },
+        "interpretation": "",
+        "how_to_improve": ""
+      },
+      {
+        "block": "opening",
+        "data": {
+          "wdl_per_eco_code": [
+            {
+              "id": "synthetic",
+              "data": [
+                {
+                  "eco": "synthetic",
+                  "win": 1,
+                  "draw": 1,
+                  "lose": 1
+                },
+                {
+                  "eco": "synthetic",
+                  "win": 1,
+                  "draw": 1,
+                  "lose": 1
+                },
+                {
+                  "eco": "synthetic",
+                  "win": 1,
+                  "draw": 1,
+                  "lose": 1
+                }
+              ]
+            },
+            {
+              "id": "synthetic",
+              "data": [
+                {
+                  "eco": "synthetic",
+                  "win": 1,
+                  "draw": 1,
+                  "lose": 1
+                },
+                {
+                  "eco": "synthetic",
+                  "win": 1,
+                  "draw": 1,
+                  "lose": 1
+                },
+                {
+                  "eco": "synthetic",
+                  "win": 1,
+                  "draw": 1,
+                  "lose": 1
+                }
+              ]
+            },
+            {
+              "id": "synthetic",
+              "data": [
+                {
+                  "eco": "synthetic",
+                  "win": 1,
+                  "draw": 1,
+                  "lose": 1
+                },
+                {
+                  "eco": "synthetic",
+                  "win": 1,
+                  "draw": 1,
+                  "lose": 1
+                },
+                {
+                  "eco": "synthetic",
+                  "win": 1,
+                  "draw": 1,
+                  "lose": 1
+                }
+              ]
+            }
+          ],
+          "opening_score_per_eco_code": [
+            {
+              "id": "synthetic",
+              "data": [
+                {
+                  "eco": "synthetic",
+                  "gain": 1,
+                  "loss": 1.5
+                },
+                {
+                  "eco": "synthetic",
+                  "gain": 1.5,
+                  "loss": 1
+                },
+                {
+                  "eco": "synthetic",
+                  "gain": 1,
+                  "loss": 1.5
+                }
+              ]
+            },
+            {
+              "id": "synthetic",
+              "data": [
+                {
+                  "eco": "synthetic",
+                  "gain": 1.5,
+                  "loss": 1
+                },
+                {
+                  "eco": "synthetic",
+                  "gain": 1,
+                  "loss": 1.5
+                },
+                {
+                  "eco": "synthetic",
+                  "gain": 1,
+                  "loss": 1.5
+                }
+              ]
+            },
+            {
+              "id": "synthetic",
+              "data": [
+                {
+                  "eco": "synthetic",
+                  "gain": 1,
+                  "loss": 1.5
+                },
+                {
+                  "eco": "synthetic",
+                  "gain": 1.5,
+                  "loss": 1
+                },
+                {
+                  "eco": "synthetic",
+                  "gain": 1,
+                  "loss": 1.5
+                }
+              ]
+            }
+          ],
+          "opening_score_per_color": [
+            {
+              "data": [
+                {
+                  "color": "synthetic",
+                  "gain": 1,
+                  "loss": 1.5
+                },
+                {
+                  "color": "synthetic",
+                  "gain": 1,
+                  "loss": 1.5
+                },
+                {
+                  "color": "synthetic",
+                  "gain": 1.5,
+                  "loss": 1
+                }
+              ]
+            }
+          ],
+          "opening_score_per_eco_name": [
+            {
+              "id": "synthetic",
+              "data": [
+                {
+                  "gain": 1,
+                  "loss": 1.5
+                },
+                {
+                  "gain": 1.5,
+                  "loss": 1
+                },
+                {
+                  "gain": 1.5,
+                  "loss": 1
+                }
+              ]
+            },
+            {
+              "id": "synthetic",
+              "data": [
+                {
+                  "gain": 1.5,
+                  "loss": 1
+                },
+                {
+                  "gain": 1,
+                  "loss": 1.5
+                },
+                {
+                  "gain": 1,
+                  "loss": 1.5
+                }
+              ]
+            },
+            {
+              "id": "synthetic",
+              "data": [
+                {
+                  "gain": 1,
+                  "loss": 1.5
+                },
+                {
+                  "gain": 1.5,
+                  "loss": 1
+                },
+                {
+                  "gain": 1.5,
+                  "loss": 1
+                }
+              ]
+            }
+          ]
+        },
+        "interpretation": "",
+        "how_to_improve": ""
+      },
+      {
+        "block": "advantage_capitalization",
+        "data": {
+          "lose_games": [
+            {
+              "id": "synthetic",
+              "has 1.5+": 1,
+              "has 2+": 1,
+              "has 3+": 1,
+              "has 4+": 1
+            },
+            {
+              "id": "synthetic",
+              "has 1.5+": 1,
+              "has 2+": 1,
+              "has 3+": 1,
+              "has 4+": 1
+            },
+            {
+              "id": "synthetic",
+              "has 1.5+": 1,
+              "has 2+": 1,
+              "has 3+": 1,
+              "has 4+": 1
+            }
+          ]
+        },
+        "interpretation": "",
+        "how_to_improve": ""
+      },
+      {
+        "block": "resourcefulness",
+        "data": {
+          "won_games": [
+            {
+              "id": "synthetic",
+              "has -1.5": 1,
+              "has -2": 1,
+              "has -3": 1,
+              "has -4": 1
+            },
+            {
+              "id": "synthetic",
+              "has -1.5": 1,
+              "has -2": 1,
+              "has -3": 1,
+              "has -4": 1
+            },
+            {
+              "id": "synthetic",
+              "has -1.5": 1,
+              "has -2": 1,
+              "has -3": 1,
+              "has -4": 1
+            }
+          ]
+        },
+        "interpretation": "",
+        "how_to_improve": ""
+      },
+      {
+        "block": "tactics",
+        "data": {
+          "against_same_rating": [
+            {
+              "id": "synthetic",
+              "inaccuracies": 1.5,
+              "mistakes": 1.5,
+              "blunders": 1.5
+            },
+            {
+              "id": "synthetic",
+              "inaccuracies": 1.5,
+              "mistakes": 1.5,
+              "blunders": 1.5
+            },
+            {
+              "id": "synthetic",
+              "inaccuracies": 1.5,
+              "mistakes": 1.5,
+              "blunders": 1.5
+            }
+          ],
+          "against_opponents": [
+            {
+              "id": "synthetic",
+              "inaccuracies": 1.5,
+              "mistakes": 1.5,
+              "blunders": 1.5
+            },
+            {
+              "id": "synthetic",
+              "inaccuracies": 1.5,
+              "mistakes": 1.5,
+              "blunders": 1.5
+            }
+          ],
+          "per_phase": {
+            "opening": [
+              {
+                "id": "synthetic",
+                "inaccuracies": 1.5,
+                "mistakes": 1.5,
+                "blunders": 1.5
+              },
+              {
+                "id": "synthetic",
+                "inaccuracies": 1.5,
+                "mistakes": 1.5,
+                "blunders": 1.5
+              },
+              {
+                "id": "synthetic",
+                "inaccuracies": 1.5,
+                "mistakes": 1.5,
+                "blunders": 1.5
+              }
+            ],
+            "middlegame": [
+              {
+                "id": "synthetic",
+                "inaccuracies": 1.5,
+                "mistakes": 1.5,
+                "blunders": 1.5
+              },
+              {
+                "id": "synthetic",
+                "inaccuracies": 1.5,
+                "mistakes": 1.5,
+                "blunders": 1.5
+              },
+              {
+                "id": "synthetic",
+                "inaccuracies": 1.5,
+                "mistakes": 1.5,
+                "blunders": 1.5
+              }
+            ],
+            "endgame": [
+              {
+                "id": "synthetic",
+                "inaccuracies": 1.5,
+                "mistakes": 1.5,
+                "blunders": 1.5
+              },
+              {
+                "id": "synthetic",
+                "inaccuracies": 1.5,
+                "mistakes": 1.5,
+                "blunders": 1.5
+              },
+              {
+                "id": "synthetic",
+                "inaccuracies": 1.5,
+                "mistakes": 1.5,
+                "blunders": 1.5
+              }
+            ]
+          }
+        },
+        "interpretation": "",
+        "how_to_improve": ""
+      },
+      {
+        "block": "ending",
+        "data": {
+          "overall": [
+            {
+              "id": "synthetic",
+              "percentage": 1
+            },
+            {
+              "id": "synthetic",
+              "percentage": 1
+            },
+            {
+              "id": "synthetic",
+              "percentage": 1
+            }
+          ],
+          "equal": [
+            {
+              "id": "synthetic",
+              "percentage": 1
+            },
+            {
+              "id": "synthetic",
+              "percentage": 1
+            },
+            {
+              "id": "synthetic",
+              "percentage": 1
+            }
+          ],
+          "withAdvantage": [
+            {
+              "id": "synthetic",
+              "percentage": 1
+            },
+            {
+              "id": "synthetic",
+              "percentage": 1
+            },
+            {
+              "id": "synthetic",
+              "percentage": 1
+            }
+          ],
+          "withDisadvantage": [
+            {
+              "id": "synthetic",
+              "percentage": 1
+            },
+            {
+              "id": "synthetic",
+              "percentage": 1
+            },
+            {
+              "id": "synthetic",
+              "percentage": 1
+            }
+          ]
+        },
+        "interpretation": "",
+        "how_to_improve": ""
+      },
+      {
+        "block": "time_management",
+        "data": {
+          "outcomes": [
+            {
+              "id": "synthetic",
+              "win": 1,
+              "draw": 1,
+              "lose": 1
+            },
+            {
+              "id": "synthetic",
+              "win": 1,
+              "draw": 1,
+              "lose": 1
+            },
+            {
+              "id": "synthetic",
+              "win": 1,
+              "draw": 1,
+              "lose": 1
+            }
+          ],
+          "long_thinking_outcome": [
+            {
+              "id": "synthetic",
+              "You": 1,
+              "Peers": 1
+            },
+            {
+              "id": "synthetic",
+              "You": 1,
+              "Peers": 1
+            },
+            {
+              "id": "synthetic",
+              "You": 1,
+              "Peers": 1
+            }
+          ],
+          "spent_per_move": [
+            {
+              "label": "synthetic",
+              "data": [
+                {
+                  "id": "synthetic",
+                  "values": [
+                    1,
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "id": "synthetic",
+                  "values": [
+                    1,
+                    1,
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "synthetic",
+              "data": [
+                {
+                  "id": "synthetic",
+                  "values": [
+                    1,
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "id": "synthetic",
+                  "values": [
+                    1,
+                    1,
+                    1
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "synthetic",
+              "data": [
+                {
+                  "id": "synthetic",
+                  "values": [
+                    1,
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "id": "synthetic",
+                  "values": [
+                    1,
+                    1,
+                    1
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "interpretation": "",
+        "how_to_improve": ""
+      },
+      {
+        "block": "winrate_per_weekday",
+        "data": {
+          "wdl_per_day": [
+            {
+              "id": "synthetic",
+              "win": 1,
+              "draw": 1,
+              "lose": 1
+            },
+            {
+              "id": "synthetic",
+              "win": 1,
+              "draw": 1,
+              "lose": 1
+            },
+            {
+              "id": "synthetic",
+              "win": 1,
+              "draw": 1,
+              "lose": 1
+            }
+          ]
+        },
+        "interpretation": "",
+        "how_to_improve": ""
+      }
+    ]
+  }
+}

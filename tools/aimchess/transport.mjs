@@ -1,11 +1,15 @@
 import {object} from './report.mjs';
 
 export const ORIGIN = 'https://aimchess.com';
-const REPORT = '/api/profile/dashboard/full_report/';
-const PLAN = '/api/weekly_plan/';
+const operations = new Map([
+  ['report', {path: '/api/profile/dashboard/full_report/', method: 'POST', json: true}],
+  ['statistics', {path: '/api/profile/dashboard/statistics/', method: 'POST', json: true}],
+  ['home', {path: '/api/home/', method: 'POST', json: false}],
+  ['plan', {path: '/api/weekly_plan/', method: 'GET', json: false}],
+]);
 const observed = new Set([
-  '/api/profile/', '/api/home/', PLAN, '/api/profile/dashboard/settings/',
-  '/api/profile/dashboard/statistics/', REPORT,
+  '/api/profile/', '/api/profile/dashboard/settings/',
+  ...Array.from(operations.values(), ({path}) => path),
 ]);
 export const MAX_BYTES = 8 * 1024 * 1024;
 
@@ -112,7 +116,7 @@ async function parseResponse(response) {
     throw new ProviderStop('Aimchess response is invalid JSON.');
   }
   if ((!object(body) && !Array.isArray(body))
-      || body.error || body.errors || body.restriction || body.restricted === true
+      || body.error || body.errors || body.error_code || body.restriction || body.restricted === true
       || body.success === false || body.allowed === false) {
     throw new ProviderStop('Aimchess returned a restriction, error or unexpected schema.');
   }
@@ -121,21 +125,24 @@ async function parseResponse(response) {
 
 export async function requestAimchess(kind, scope, token, send = fetch) {
   if (!usable(token)) throw new ProviderStop('Aimchess session expired or has no usable expiry.');
-  if (kind !== 'report' && kind !== 'plan') throw new Error('Unknown Aimchess operation.');
-  const report = kind === 'report';
+  const operation = operations.get(kind);
+  if (!operation) throw new Error('Unknown Aimchess operation.');
   const options = {
-    method: report ? 'POST' : 'GET',
+    method: operation.method,
     headers: {Authorization: `JWT ${token}`, Accept: 'application/json'},
     redirect: 'manual',
     signal: AbortSignal.timeout(30_000),
   };
-  if (report) {
+  if (operation.json) {
     options.headers['Content-Type'] = 'application/json';
-    options.body = JSON.stringify({...scope, userId: null});
+    options.body = JSON.stringify({
+      days: scope.days, service: scope.service, time_class: scope.time_class,
+      username: scope.username, userId: null,
+    });
   }
   let response;
   try {
-    response = await send(ORIGIN + (report ? REPORT : PLAN), options);
+    response = await send(ORIGIN + operation.path, options);
     if ([401, 403, 429].includes(response.status)) {
       await response.body?.cancel();
       throw new ProviderStop(`Aimchess stopped synchronization (HTTP ${response.status}).`);

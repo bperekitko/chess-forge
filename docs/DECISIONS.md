@@ -553,4 +553,4 @@ The [Performance API cache](PERFORMANCE_API.md#cache-and-replay) keeps bounded p
 
 **Approved** — Evaluate Aimchess in an isolated user-operated CLI with offline comparison and opt-in live validation. The adapter stores projected, versioned snapshots locally and keeps external observations separate from ChessForge diagnostic measurements.
 
-**Proposed** — Consider external observations as supplementary training context after validation. **TBD** — Provider permissions, live schemas, metric comparability, available training data and period entitlements. See the [PoC report](AIMCHESS_INTEGRATION_POC.md).
+**Proposed** — Consider external observations as supplementary training context after validation. The observed-schema fixtures support typed report, home, weekly plan and statistics projections. **TBD** — Provider permissions, live compatibility, metric comparability, permitted training data reuse and period entitlements. See the [PoC report](AIMCHESS_INTEGRATION_POC.md).

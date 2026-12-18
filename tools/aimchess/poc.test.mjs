@@ -4,7 +4,7 @@ import {mkdtemp, readFile, rm, stat, symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
-import {compare, periodEvidence, snapshot, trainingInventory} from './report.mjs';
+import {compare, periodEvidence, snapshot, statisticsInventory, trainingInventory} from './report.mjs';
 import {archive, privateDirectory, readJson, withLiveLock, writeJson} from './storage.mjs';
 import {expiry, observeToken, ORIGIN, requestAimchess, withSession} from './transport.mjs';
 
@@ -13,6 +13,12 @@ const tokenWith = (exp) => 'head.' + Buffer.from(JSON.stringify({exp})).toString
 const token = tokenWith(Math.floor(Date.now() / 1000) + 60);
 const scope = {days: 14, service: 'SERVICE_CHESSCOM', time_class: 'rapid', username: 'synthetic'};
 const fixture = JSON.parse(await readFile(new URL('./fixtures/report.json', import.meta.url)));
+
+const [observedReport, home, plan, statistics] = await Promise.all(
+  ['full_report', 'home', 'weekly_plan', 'statistics'].map(async (name) => JSON.parse(
+    await readFile(new URL(`./fixtures/observed/${name}.json`, import.meta.url)),
+  )),
+);
 
 function observed({url = ORIGIN + path, code = 200, jwt = token, redirected = false} = {}) {
   return {
@@ -98,6 +104,21 @@ test('adapter sends only fixed targets with correct auth and blocks redirects', 
     assert.equal(options.body, undefined);
     return json([]);
   });
+  await requestAimchess('home', null, token, async (url, options) => {
+    assert.equal(url, ORIGIN + '/api/home/');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.body, undefined);
+    assert.equal(options.headers['Content-Type'], undefined);
+    return json(home);
+  });
+  await requestAimchess('statistics', {...scope, ignored: token}, token, async (url, options) => {
+    assert.equal(url, ORIGIN + '/api/profile/dashboard/statistics/');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.redirect, 'manual');
+    assert.equal(options.headers.Authorization, 'JWT ' + token);
+    assert.deepEqual(JSON.parse(options.body), {...scope, userId: null});
+    return json(statistics);
+  });
   let calls = 0;
   await assert.rejects(requestAimchess('report', scope, token, async () => {
     calls++;
@@ -143,15 +164,15 @@ test('manual import and archival use an allowlist and preserve only reviewed met
     assert.throws(() => snapshot({...input, schema_version: 2}, scope, 'manual'));
     assert.equal(snapshot({unknown: 'new format'}, scope, 'live').coverage,
       'unrecognized_or_missing_metrics');
-    assert.equal(snapshot(fixture, scope, 'live').reporting.since, '2026-01-01');
+    assert.equal(snapshot(fixture, scope, 'manual').reporting.since, '2026-01-01');
   });
 });
 
 test('compares periods by evidence and keeps analytics descriptive', () => {
-  const a = snapshot(fixture, scope, 'live');
-  const b = snapshot(fixture, {...scope, days: 30}, 'live');
+  const a = snapshot(fixture, scope, 'manual');
+  const b = snapshot(fixture, {...scope, days: 30}, 'manual');
   const c = snapshot({...fixture, reporting: {...fixture.reporting, days: 90}},
-    {...scope, days: 90}, 'live');
+    {...scope, days: 90}, 'manual');
   assert.deepEqual(periodEvidence([a, b, c]).map((row) => row.assessment),
     ['metadata_observed', 'returned_days_differ', 'same_returned_window_as_baseline']);
   const output = compare(a, {version: '09.5.4-v1', status: 'ready', current: {
@@ -161,9 +182,7 @@ test('compares periods by evidence and keeps analytics descriptive', () => {
   assert.equal(output.categories.advantage_capitalization.chessforge.denominator, 17);
   assert.equal(output.categories.advantage_capitalization.aimchess.value, 75);
   assert.equal(output.categories.tactics.chessforge.value, null);
-  const discovery = trainingInventory({tasks: [{authorization: token}], html: '<img>'});
-  assert.deepEqual(discovery.candidate_fields.tasks, {shape: 'array', entries: 1});
-  assert.doesNotMatch(JSON.stringify(discovery), /fake|img|authorization/);
+
 });
 
 test('enforces a private external directory and weekly/concurrent/provider stop gates', async (t) => {
@@ -182,4 +201,56 @@ test('enforces a private external directory and weekly/concurrent/provider stop 
     await writeJson(directory, 'provider-stop.json', {recorded_at: 'synthetic'});
     await assert.rejects(withLiveLock(directory, true, () => assert.fail()), /Provider stop/);
   });
+});
+
+
+test('observed report maps scores and details without deriving denominators or a window', () => {
+  const input = structuredClone(observedReport);
+  input.data.blocks[0].interpretation = '<script>alert(1)</script>';
+  input.data.blocks[2].data.wdl_per_eco_code[0].id = token;
+  input.data.blocks.push({block: '__proto__', data: {authorization: token}});
+  const report = snapshot(input, scope, 'live');
+  const manual = snapshot(input, scope, 'manual');
+  assert.deepEqual(manual.metrics, report.metrics);
+  assert.deepEqual(manual.diagnostic_blocks, report.diagnostic_blocks);
+  assert.deepEqual(report.reporting, {game_count: 20, days: null, since: null, until: null});
+  assert.equal(report.provider_report.created_at, '2026-01-15T12:00:00Z');
+  assert.equal(report.provider_report.version, 7);
+  assert.deepEqual(Object.values(report.metrics).map(({value, peer_benchmark}) => [
+    value, peer_benchmark,
+  ]), [[60, 70], [61, 71], [62, 72], [63, 73], [64, 74], [65, 75]]);
+  assert.ok(Object.values(report.metrics).every(({denominator, methodology}) =>
+    denominator === null && methodology === 'unknown'));
+  assert.equal(report.diagnostic_blocks.opening.wdl_per_eco_code[0].data[0].win, 1);
+  assert.equal(report.diagnostic_blocks.endgame.overall[0].percentage, 1);
+  assert.equal(report.diagnostic_blocks.ending, undefined);
+  assert.equal(Object.keys(report.diagnostic_blocks).length, 8);
+  assert.doesNotMatch(JSON.stringify(report), /fake|script|authorization/);
+  const larger = snapshot({...input, total_games: 40}, {...scope, days: 30}, 'live');
+  assert.deepEqual(periodEvidence([report, larger]).map((row) => row.assessment),
+    ['game_count_observed', 'game_count_observed']);
+  const changed = snapshot({data: {blocks: [{block: 'overview', data: [
+    {id: 'ending', you: '62'}, null,
+  ]}, {block: 'ending', data: {overall: 'changed'}}]}}, scope, 'live');
+  assert.equal(changed.metrics.endgame.value, null);
+  assert.equal(changed.diagnostic_blocks.endgame.overall, null);
+});
+
+test('observed home, plan and statistics extract typed fields without unknown content', () => {
+  const discovery = trainingInventory({...home, widgets: [{authorization: token}]}, plan);
+  assert.equal(discovery.home.daily_plan.lessons[0].attempted, 2);
+  assert.deepEqual(discovery.home.daily_plan_history[1], {date: '2026-01-10', completed: true});
+  assert.equal(discovery.home.weekly_goals.goals[0].data.current_count, 3);
+  assert.equal(discovery.weekly_plan.status, 'synthetic');
+  assert.equal(discovery.weekly_plan.lastUpdatedAt, '2026-01-15T12:00:00Z');
+  assert.equal(trainingInventory({}, {...plan, status: token}).weekly_plan.status, null);
+  const inventory = statisticsInventory(statistics, scope);
+  assert.equal(inventory.reporting.since, '2026-01-01');
+  assert.equal(inventory.reporting.until, '2026-01-15');
+  assert.equal(inventory.statistics.games.lose, 8);
+  assert.deepEqual(inventory.statistics.endgame.values, [50, 51]);
+  assert.equal(inventory.statistics.endgame.change.value, 1);
+  assert.equal(inventory.statistics.endgame.change.unit, undefined);
+  assert.equal(statisticsInventory({}, scope).statistics.rating, null);
+  assert.doesNotMatch(JSON.stringify(discovery), /fake|authorization/);
 });

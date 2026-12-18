@@ -1,0 +1,123 @@
+{
+  "widgets": {
+    "games": {
+      "win": 10,
+      "draw": 2,
+      "lose": 8
+    },
+    "rating": {
+      "guides": [
+        {
+          "label": "synthetic",
+          "value": 50
+        }
+      ],
+      "change": {
+        "value": 1,
+        "unit": "synthetic"
+      },
+      "values": [
+        50,
+        51
+      ]
+    },
+    "opening": {
+      "guides": [
+        {
+          "label": "synthetic",
+          "value": 50
+        }
+      ],
+      "change": {
+        "value": 1,
+        "unit": "synthetic"
+      },
+      "values": [
+        50,
+        51
+      ]
+    },
+    "tactics": {
+      "guides": [
+        {
+          "label": "synthetic",
+          "value": 50
+        }
+      ],
+      "change": {
+        "value": 1,
+        "unit": "synthetic"
+      },
+      "values": [
+        50,
+        51
+      ]
+    },
+    "ending": {
+      "guides": [
+        {
+          "label": "synthetic",
+          "value": 50
+        }
+      ],
+      "change": {
+        "value": 1,
+        "unit": "synthetic"
+      },
+      "values": [
+        50,
+        51
+      ]
+    },
+    "advantage_capitalization": {
+      "guides": [
+        {
+          "label": "synthetic",
+          "value": 50
+        }
+      ],
+      "change": {
+        "value": 1,
+        "unit": "synthetic"
+      },
+      "values": [
+        50,
+        51
+      ]
+    },
+    "resourcefulness": {
+      "guides": [
+        {
+          "label": "synthetic",
+          "value": 50
+        }
+      ],
+      "change": {
+        "value": 1,
+        "unit": "synthetic"
+      },
+      "values": [
+        50,
+        51
+      ]
+    },
+    "time_management": {
+      "guides": [
+        {
+          "label": "synthetic",
+          "value": 50
+        }
+      ],
+      "change": {
+        "value": 1,
+        "unit": "synthetic"
+      },
+      "values": [
+        50,
+        51
+      ]
+    }
+  },
+  "period_from": "2026-01-01",
+  "period_to": "2026-01-15"
+}
