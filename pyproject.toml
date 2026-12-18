@@ -18,5 +18,6 @@ module = [
   "tools.diagnostics.performance_evidence",
   "tools.diagnostics.performance_metrics",
   "tools.diagnostics.performance_revalidation",
+  "tools.diagnostics.weakness_validation",
 ]
 follow_imports = "skip"

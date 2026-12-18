@@ -2,11 +2,11 @@
 
 ## Scope and status
 
-**Approved** — The [09.6 delivery sequence](ROADMAP.md#stage-096-breakdown--approved-sequence), eight diagnostic categories and methodology principles below extend the [Game Analyzer functional concept](GAME_ANALYZER.md#weakness-detector--approved-functional-concept). The [Performance specification](PERFORMANCE_SPECIFICATION.md) governs reuse of its existing measurements and evidence gates.
+**Approved** — The user accepted the 09.6.1 methodology specification and authorized 09.6.2. The [09.6 delivery sequence](ROADMAP.md#stage-096-breakdown--approved-sequence), eight diagnostic categories and methodology principles below extend the [Game Analyzer functional concept](GAME_ANALYZER.md#weakness-detector--approved-functional-concept). The [Performance specification](PERFORMANCE_SPECIFICATION.md) governs reuse of its existing measurements and evidence gates.
 
 **Proposed** — The operational rules, numerical cutoffs and sample floors for weakness detection, severity measures, cross-category cost comparability and ranking rules require 09.6.2 empirical validation. Existing Performance definitions remain Approved for their original use.
 
-**TBD** — Calibrated classification and priority boundaries, supported automation by category, and the persistence and lifecycle of reviews after reanalysis or rule changes. This specification is the 09.6.1 deliverable. Validation, detection, mockups and dashboard delivery are subsequent stages.
+**TBD** — Calibrated classification and priority boundaries, supported automation by category, and the persistence and lifecycle of reviews after reanalysis or rule changes. This specification is the 09.6.1 deliverable. The [09.6.2 report](WEAKNESS_VALIDATION_REPORT.md) records execution and proposals for approval before detection, mockups and dashboard delivery.
 
 ## Diagnostic interpretation — Approved
 

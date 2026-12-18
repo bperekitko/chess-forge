@@ -518,3 +518,15 @@ Run `npm run test:e2e -- --workers=1 e2e/performance.spec.ts e2e/analysis.spec.t
 The v3 browser check used a disposable SQLite backup of the existing local database with provider synchronization and analysis execution disabled. The unfiltered view used 215 source results across the selected population and 209 analyzed games out of 211 games in the automatically selected engine group, covering 7,329 eligible moves. The check opened all four tabs at 1440 px and 390 px, verified the closed filter state and lack of horizontal overflow, filtered to 109 White games, reset to the full population and followed a highest-loss move to its Game Viewer position.
 
 The Performance browser scenario also checks metric-specific guidance, hypothesis wording, initially collapsed methodology and evidence, and direct links to both seeded exercise templates and their saved Training Library resources. It expands supporting evidence before checking the existing manifest and Game Viewer flow.
+
+## Stage 09.6.2 Weakness Detection empirical validation
+
+Run the offline weakness experiment fixtures with the inherited Performance validation, clock, phase and time fixtures.
+
+```bash
+.venv/bin/python -m pytest -q tests/test_weakness_validation.py \
+  tests/test_performance_validation.py tests/test_performance_revalidation.py \
+  tests/test_chess_com_clock_validation.py tests/test_phase_analytics.py tests/test_time_analytics.py
+```
+
+The [report](WEAKNESS_VALIDATION_REPORT.md) records the frozen private inputs, reproduction commands, evidence limits and observed holdout behavior. The fixtures cover eligibility before tactical outcomes, denominator and severity arithmetic, shared errors, support gates and ties.

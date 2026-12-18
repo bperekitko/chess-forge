@@ -1,0 +1,13 @@
+{
+  "loss_pp": [10, 5, 15],
+  "conversion_before_pct": [80, 75, 85],
+  "defense_before_pct": [20, 15, 25],
+  "move_floors": [[20, 100], [10, 50], [30, 150]],
+  "minimum_error_games": [5, 3, 10],
+  "minimum_known_fraction": 0.95,
+  "priority_cutoffs": [[10, 30, 20], [5, 25, 15], [20, 40, 25]],
+  "calculation_alternatives": [22, 3, 3],
+  "bootstrap_seed": 9512,
+  "bootstrap_replicates": 2000,
+  "session_minutes": 60
+}
