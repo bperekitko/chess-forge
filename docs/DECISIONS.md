@@ -548,3 +548,9 @@ The [Performance API cache](PERFORMANCE_API.md#cache-and-replay) keeps bounded p
 ### Training orchestration and external chess resources
 
 **Approved** — ChessForge prioritizes training orchestration, consistency, progress tracking and integration of external resources over rebuilding existing chess tools. The user authorized [09.6.2b](LICHESS_CLASSIFIER_POC.md) to evaluate tactical tagging on existing stored analysis. Production integration and 09.6.3 require separate authorization.
+
+### Stage 09.6.2c — Aimchess Integration PoC
+
+**Approved** — Evaluate Aimchess in an isolated user-operated CLI with offline comparison and opt-in live validation. The adapter stores projected, versioned snapshots locally and keeps external observations separate from ChessForge diagnostic measurements.
+
+**Proposed** — Consider external observations as supplementary training context after validation. **TBD** — Provider permissions, live schemas, metric comparability, available training data and period entitlements. See the [PoC report](AIMCHESS_INTEGRATION_POC.md).

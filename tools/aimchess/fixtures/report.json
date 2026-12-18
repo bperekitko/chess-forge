@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "reporting": {"days": 14, "game_count": 24, "since": "2026-01-01", "until": "2026-01-15"},
+  "metrics": {
+    "opening": {"value": 55, "peer_benchmark": 50, "denominator": 24, "unit": "percent"},
+    "tactics": {"value": 44},
+    "endgame": {"value": 60},
+    "advantage_capitalization": {"value": 75, "denominator": 12},
+    "resourcefulness": {"value": 26},
+    "time_management": {"value": 71}
+  }
+}

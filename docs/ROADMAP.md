@@ -156,6 +156,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.6.1 | Methodology Specification | Accepted by the user. See the [Weakness Detection specification](WEAKNESS_SPECIFICATION.md). |
 | 09.6.2 | Empirical Validation | **Approved** after [Quality #107](https://github.com/bperekitko/chess-forge/actions/runs/50259609114) passed on `37a70d2`. See the [validation report](WEAKNESS_VALIDATION_REPORT.md). Operational rules remain **Proposed**. |
 | 09.6.2b | Lichess Tactical Classifier PoC | [Completed on 100 stored positions](LICHESS_CLASSIFIER_POC.md). Adaptation for review is **Proposed**. |
+| 09.6.2c | Aimchess Integration PoC | [Adapter and offline validation](AIMCHESS_INTEGRATION_POC.md) implemented. User-operated live validation is **TBD**. |
 | 09.6.3 | Detection Engine | Pending validation and methodology approval. |
 | 09.6.4 | UX Mockup | Pending. |
 | 09.6.5 | Weakness Dashboard | Pending approved mockup. |
