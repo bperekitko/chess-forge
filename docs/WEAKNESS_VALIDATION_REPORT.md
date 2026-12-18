@@ -1,6 +1,6 @@
 # Weakness Detection empirical validation — 09.6.2
 
-**Approved** — The user accepted [09.6.1](WEAKNESS_SPECIFICATION.md) and authorized this empirical validation on stored evidence. The operational rules below are **Proposed**. The report awaits user acceptance. Detection implementation remains pending.
+**Approved** — The user accepted [09.6.1](WEAKNESS_SPECIFICATION.md) and authorized this empirical validation on stored evidence. The operational rules below are **Proposed**. The user accepted and closed 09.6.2 after [Quality #107](https://github.com/bperekitko/chess-forge/actions/runs/50259609114) passed on `37a70d2`. The separately authorized [09.6.2b PoC](LICHESS_CLASSIFIER_POC.md) evaluates stored-line tactical tagging. Detection implementation remains pending.
 
 ## Frozen evidence and reproduction
 

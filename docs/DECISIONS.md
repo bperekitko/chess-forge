@@ -543,4 +543,8 @@ The [Performance API cache](PERFORMANCE_API.md#cache-and-replay) keeps bounded p
 
 **Approved** — Follow the [approved delivery sequence](ROADMAP.md#stage-096-breakdown--approved-sequence). The [Weakness Detection methodology](WEAKNESS_SPECIFICATION.md) records the eight categories, separation of observations and inferred causes, four diagnostic states and user verification for confirmation. Evaluate frequency, severity, confidence, trainability and trend. Diagnostic cost is error frequency per eligible opportunity multiplied by mean error severity. Use high, medium and low priorities and show up to three primary priorities. Count overlapping errors once, require qualitative verification for calculation and strategy, and treat missing evidence as insufficient for establishing competence.
 
-**Proposed** — Validate category definitions, evidence and support gates, numerical thresholds, cost comparability and ranking in 09.6.2. Start from the approved Performance support floors as candidate weakness gates. Stage 09.6.1 ends with this specification. Empirical validation remains pending.
+**Proposed** — Validate category definitions, evidence and support gates, numerical thresholds, cost comparability and ranking in 09.6.2. Start from the approved Performance support floors as candidate weakness gates. The user accepted 09.6.2 after [Quality #107](https://github.com/bperekitko/chess-forge/actions/runs/50259609114) passed. The [operational rules](WEAKNESS_VALIDATION_REPORT.md) remain Proposed.
+
+### Training orchestration and external chess resources
+
+**Approved** — ChessForge prioritizes training orchestration, consistency, progress tracking and integration of external resources over rebuilding existing chess tools. The user authorized [09.6.2b](LICHESS_CLASSIFIER_POC.md) to evaluate tactical tagging on existing stored analysis. Production integration and 09.6.3 require separate authorization.
