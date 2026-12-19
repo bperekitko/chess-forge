@@ -489,7 +489,7 @@ def test_migration_legacy_gate_transaction_and_restore(tmp_path: Path) -> None:
     original = reviews.history(anchor)
     populated = backups.create("manual")
     exported = backups.export(engine)
-    assert exported["schema_revision"] == "0025_diagnostic_review"
+    assert exported["schema_revision"] == "0026_weakness_refresh"
     preview = backups.prepare(backups.location / old.filename, lambda _: None)
     backups.restore(preview.token, engine)
     assert reviews.history((1, 1)) == {"diagnostic_validation": [], "training_intervention": []}

@@ -57,6 +57,8 @@ from backend.modules.planner.service import TrainingPlanner
 from backend.modules.planner.transfer import PlanTransfer
 from backend.modules.profile.store import ProfileStore
 from backend.modules.session.service import TrainingSessions
+from backend.modules.weakness.priorities import PriorityStore
+from backend.modules.weakness.refresh import EvidenceRefresh, RefreshConflict
 
 logger = logging.getLogger(__name__)
 
@@ -114,6 +116,25 @@ async def run_backup_check(gate: RestoreGate, backups: BackupService) -> None:
                 logger.exception("Could not check scheduled backups")
 
 
+async def refresh_weakness_evidence(
+    stop: asyncio.Event, gate: RestoreGate, refresh: EvidenceRefresh
+) -> None:
+    while not stop.is_set():
+        async with gate.enter() as granted:
+            if granted:
+                try:
+                    await to_thread.run_sync(refresh.refresh)
+                except RefreshConflict:
+                    # An analysis/input transaction won the race. Retry against its committed data.
+                    pass
+                except (SQLAlchemyError, ValueError, *ERRORS):
+                    logger.exception("Could not refresh weakness evidence")
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=5)
+        except TimeoutError:
+            pass
+
+
 def create_app(
     database: Path,
     port: int = DEFAULT_PORT,
@@ -124,6 +145,7 @@ def create_app(
     engine = create_database_engine(database)
     gate = RestoreGate()
     performance_cache = PerformanceCache(database)
+    weakness_refresh = EvidenceRefresh(engine, database)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -166,12 +188,17 @@ def create_app(
             lichess = Lichess(LichessRepository(games, profiles), LichessClient(), gate)
             app.state.lichess = lichess
             app.state.training_sessions = sessions
+            app.state.weakness_refresh = weakness_refresh
+            app.state.priority_store = PriorityStore(engine)
             backups.installed()
             stop = asyncio.Event()
             periodic = asyncio.create_task(maintenance(stop, gate, sessions, backups))
             startup = asyncio.create_task(run_backup_check(gate, backups))
             game_sync = asyncio.gather(chess_com.serve(stop), lichess.serve(stop))
             analysis_task = asyncio.create_task(worker.serve())
+            weakness_task = asyncio.create_task(
+                refresh_weakness_evidence(stop, gate, weakness_refresh)
+            )
             try:
                 yield
             finally:
@@ -182,6 +209,7 @@ def create_app(
                 await periodic
                 await startup
                 await game_sync
+                await weakness_task
                 sessions.checkpoint(pause=True)
         finally:
             performance_cache.close()
@@ -202,6 +230,7 @@ def create_app(
 
     def after_restore() -> None:
         performance_cache.reset()
+        weakness_refresh.last_revision = None
         app.state.game_sources_revision = uuid4()
         app.state.pgn_import.clear()
         app.state.chess_com.invalidate()

@@ -356,3 +356,25 @@ Pre-Update backup, ZIP restore and JSON export include the new storage. Restorin
 a 0024 backup migrates it with empty review tables. Existing confirmed snapshots
 remain in history and require independent validation for current confirmation.
 Downgrade refuses to discard review records or confirmation provenance.
+
+
+## Stage 09.6.3e — Continuous Evidence Refresh and Priority Proposals
+
+Revision `0026_weakness_refresh` adds three tables. Existing hypothesis and
+validation data stays in place. Earlier hypothesis-level priority values are
+authored context and do not populate approved slots.
+
+| Storage | Contract |
+| --- | --- |
+| `weakness_refresh` | Append-only snapshots by canonical filter JSON and source signature. The newest signature is the durable checkpoint for that scope. Content includes evidence versions, compatible metric summaries, factual observations, objective candidates and changes. |
+| `training_priority_proposal` | UUID keyed author request, exact hypothesis revision foreign key, optional refresh snapshot reference, evidence and limitation snapshot, optional immutable user review and unique approval generation. |
+| `active_training_priority` | One approved slot per hypothesis, referencing the approving proposal generation. SQLite constrains slots to the integers 1–3. |
+
+The refresh computation reads outside the write transaction and commits only
+against the same analytics high-water mark. Scope comparison is repeated under
+the writer lock before inserting. Approval reserves the SQLite writer before
+checking its generation and records the user review and slot change atomically.
+Rejection records a review without allocating a slot or incrementing the
+generation. ZIP backup, restore and JSON export include the new tables. Old
+snapshots migrate with empty refresh and priority history. Downgrade refuses to
+discard persisted records.

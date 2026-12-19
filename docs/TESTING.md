@@ -546,3 +546,14 @@ and formation leakage, source freshness, qualitative verification, legacy
 confirmation, immutable protocol history, a failed transactional write, migration
 from 0024, and restoring snapshots with and without review records. Fixture
 criterion values are for exercising the state transitions.
+
+
+## Stage 09.6.3e Continuous Evidence Refresh and Priority Proposals
+
+Run `pytest tests/test_weakness_refresh.py tests/test_weakness_engine.py
+tests/test_diagnostic_review.py tests/test_hypotheses.py` with the database and
+backup regressions. Fixtures exercise the app refresh loop, committed analysis
+and reanalysis, eligibility changes, source deletion, scope deduplication,
+contradictory observations, validation history, concurrent evidence writes,
+priority races, rejection, transaction rollback, the three-slot limit and
+migration and restore. Local fixtures require no production integration.

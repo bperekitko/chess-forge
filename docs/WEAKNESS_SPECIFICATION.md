@@ -104,9 +104,59 @@ game contribute to opportunity counts with a separate distinct-game count.
 Retrospective selection of intervention follow-up or transfer games can bias
 findings. Scheduling remains deferred to v0.3.
 
-### Continuous evidence updates
+### Stage 09.6.3e — Continuous Evidence Updates and Priority Proposals
 
-Refresh evidence automatically as eligible local evidence becomes available or changes, including after completed analysis, reanalysis or a change in diagnostic eligibility. Retain prior findings, reviews and decisions in history and show when the evidence basis has changed. Propose priority changes with their evidence and rationale. Require user approval before activating, changing or retiring priorities. Evidence refresh does not grant confirmation, apply priority changes, change mastery or XP, or modify training plans. Refresh triggers, reconciliation and stale proposal handling are **TBD** at the implementation level.
+**Approved** scope. The local refresh worker starts with the app and checks the
+committed analytics revision ledger every five seconds. Analysis completion,
+reanalysis, changes to diagnostic eligibility and game deletion use the same
+ledger. It groups eligible games by compatible Performance cohort and retains
+any explicitly tracked cohort and period filters. Changed scope signatures
+enqueue recomputation on the next pass. Results from a conflicting source
+transaction are retried. The worker remains recoverable from the latest stored
+scope signatures after a restart or restore.
+
+Each refresh snapshot preserves scope provenance, versioned metrics and factual
+observations, plus support, counterexamples and exact board witnesses for the two
+objective mate rules. Snapshot differences show added, changed, contradictory,
+stale and unavailable facts. The comparison treats a reversal at the same board
+and decision as contradictory. Earlier snapshots, authored hypothesis revisions,
+reviews and validation outcomes remain available. Arbitrary authored hypotheses
+can look up factual observations by linked game and ply. The authored evidence
+role and the currently observed measurement remain distinct.
+
+Only missed mate in one and allowing avoidable mate in one qualify for automatic
+objective creation or revision candidates in this stage. Their stable identities
+use tactical awareness, canonical observation filters and the exact rule.
+Candidate evidence can be supplied to an explicit hypothesis write. Lack of
+coverage leaves a review item. Calculation, strategy and other causal
+interpretations require separate authored evidence. Refresh leaves all existing
+diagnostic confidence and approval decisions intact.
+
+Priority review uses the exact hypothesis revision and, when matched by identity,
+an observation snapshot. It carries frequency, severity, diagnostic confidence
+and its current confirmation basis, trainability, counterevidence, shared support
+and limitations. Descriptive trend requires comparable explicit periods,
+supported denominators, disjoint game rosters and a directional separation of
+the existing missing-outcome bounds. These bounds cannot establish statistical
+significance. Frequency and severity retain their own units. Shared game/ply
+support and ambiguous game-level overlap receive no independent corroboration
+credit. No pooled rank is calculated.
+
+Active priorities start empty. A reviewer can propose activation, modification
+or retirement with a rationale. Levels remain unassigned for automatic review
+candidates. Manual proposals record a requested level and can proceed with
+disclosed limitations only after an affirmative review. Disagreement records
+rejection, including for stale proposals. The approval transaction checks the
+global approval generation, hypothesis revision, current validation and overlap
+state, analytics revision and linked snapshot. Three global slots allow an empty
+set and prevent a fourth activation. Reviews leave intervention effectiveness
+independent.
+
+**TBD** — Category-specific priority boundaries and attribution precedence,
+equivalence beyond exact game/ply or ambiguous game-level overlaps, matching
+cohort composition across periods, and calibrated uncertainty. Explicitly
+tracked periods are fixed until another scope is supplied. Analytics changes in
+another cohort can conservatively stale a pending priority proposal.
 
 ## Measurement and prioritization
 

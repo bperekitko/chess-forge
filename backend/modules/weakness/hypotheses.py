@@ -337,15 +337,22 @@ class HypothesisStore:
                         "SELECT game_revision, snapshot FROM hypothesis_evidence WHERE id=?",
                         (evidence_id,),
                     ).one()
+                    snapshot = json.loads(record.snapshot)
+                    status = source_status(db, game_id, record.game_revision)
                     evidence.append(
                         {
                             "id": evidence_id,
                             "game_id": game_id,
                             "ply": ply,
                             "game_revision": record.game_revision,
-                            "snapshot": json.loads(record.snapshot),
+                            "snapshot": snapshot,
                             "role": role,
-                            "source_status": source_status(db, game_id, record.game_revision),
+                            "source_status": status,
+                            "basis_current": status == "current"
+                            and all(
+                                source_status(db, source, version) == "current"
+                                for source, version in snapshot.get("cohort_revisions", {}).items()
+                            ),
                             "superseded": latest.get((game_id, ply)) != (evidence_id, role),
                         }
                     )
@@ -359,7 +366,7 @@ class HypothesisStore:
                         "confirmation_current": (
                             row.number == revisions[-1].number
                             and self._confirmation_current(db, identity, row.number, proposal)
-                            and all(item["source_status"] == "current" for item in evidence)
+                            and all(item["basis_current"] for item in evidence)
                         ),
                     }
                 )

@@ -594,8 +594,36 @@ Evidence snapshots preserve the observation contract and local provenance. A gam
 
 **Approved** scope — Local validation and effectiveness review with independent samples, explicit user review, historical evidence and separate diagnostic confidence, training priority and intervention effectiveness. Detailed scheduling remains deferred to v0.3.
 
-Implementation pending user review. Freeze a diagnostic protocol and its roster on an exact hypothesis revision before accepting measurements. A confirmation revision must identify a supported validation of the immediately preceding revision, carry its user review, and retain the same statement, methodology, rationale, evidence IDs and alternatives. Current confirmation depends on live source revisions. Legacy and superseded confirmations remain readable as historical decisions.
+The implementation freezes a diagnostic protocol and its roster on an exact hypothesis revision before accepting measurements. A confirmation revision must identify a supported validation of the immediately preceding revision, carry its user review, and retain the same statement, methodology, rationale, evidence IDs and alternatives. Current confirmation depends on live source revisions. Legacy and superseded confirmations remain readable as historical decisions.
 
 Interventions freeze the definition and baseline rosters at approval. Follow-up and transfer rosters can be supplied when reviewing the intervention so that future games can be included. Preserve practice and real-game measurements and their comparisons independently. Only the real-game comparison can establish the final effectiveness result, subject to practice coverage, integrity, review conditions and explicit review.
 
-**TBD** — Validated criteria and cutoffs by category, comparable-stratum construction and statistical uncertainty, reliable exposure inventories, controls for concurrent training and evidence attribution across scopes. Continuous refresh and priority proposals belong to 09.6.3e. See the [operational contract](WEAKNESS_SPECIFICATION.md#stage-0963d--diagnostic-validation-and-intervention-review).
+**TBD** — Validated criteria and cutoffs by category, comparable-stratum construction and statistical uncertainty, reliable exposure inventories, controls for concurrent training and evidence attribution across scopes. See the [operational contract](WEAKNESS_SPECIFICATION.md#stage-0963d--diagnostic-validation-and-intervention-review).
+
+
+**Approved** — The user accepted 09.6.3d at `ef36b11` after
+[CI Quality](https://github.com/bperekitko/chess-forge/actions/runs/50489995846) passed.
+
+### Stage 09.6.3e — Continuous Evidence Refresh and Priority Proposals
+
+**Approved** scope. The local worker reads the existing committed analytics
+ledger and recomputes changed compatible observation scopes. Reuse the board
+rules for missed mate in one and allowing avoidable mate in one to propose an
+objective hypothesis for review. Stable identity uses category, canonical
+observation filters and objective rule. For authored hypotheses, reconcile
+factual observations by canonical game and ply while retaining their authored
+interpretations and roles.
+
+Store proposed levels and approval decisions separately from active slots.
+Allocate one of three database-constrained slots in the same transaction that
+commits approval. A generation detects intervening approvals even after all
+three slots have been retired. Snapshot and evidence provenance, current
+hypothesis revision and validation state inform the approval review. Changes in
+the global analytics revision conservatively stale unreviewed priority proposals.
+Stale proposals retain an explicit rejection path. Refresh never writes
+hypothesis confidence or approved priorities.
+
+**TBD** — Calibrated priority-level boundaries, equivalence and attribution
+across distinct observations, inference for cognitive explanations, and
+controlled trend or causality estimates. Implementation pending user review.
+See the [operational contract](WEAKNESS_SPECIFICATION.md#stage-0963e--continuous-evidence-updates-and-priority-proposals).
