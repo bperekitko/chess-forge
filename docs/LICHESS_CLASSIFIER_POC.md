@@ -82,4 +82,6 @@ Two classification runs produced identical tags. A separate replay check verifie
 
 ## Recommendation
 
+Under the [09.6.3a methodology](WEAKNESS_SPECIFICATION.md#evidence-based-training-hypotheses--approved-methodology), a continuation tag is potential review context tied to a specific stored line. Tags on two lines for the same decision can inform competing hypotheses but cannot establish independent corroboration. Keep missing or inapplicable lines explicit. The enriched, partly overlapping sample supplies neither an independent diagnostic test set nor a basis for assessing intervention effectiveness.
+
 **Proposed — Adapt.** Keep exact mate findings grounded in legal move enumeration. Consider the Lichess tags as navigation aids for reviewing evidence and finding drills in external training resources. Any future adapter would need the solver, root, motif ply and consequence, with an explicit unsupported outcome when the available evidence ends. Test against a blinded, independently annotated set with positive and negative examples before using material motifs to select diagnostic priorities. Licensing and production authorization remain **TBD**.

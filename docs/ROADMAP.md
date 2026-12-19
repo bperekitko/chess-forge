@@ -157,10 +157,21 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.6.2 | Empirical Validation | **Approved** after [Quality #107](https://github.com/bperekitko/chess-forge/actions/runs/50259609114) passed on `37a70d2`. See the [validation report](WEAKNESS_VALIDATION_REPORT.md). Operational rules remain **Proposed**. |
 | 09.6.2b | Lichess Tactical Classifier PoC | [Completed on 100 stored positions](LICHESS_CLASSIFIER_POC.md). Adaptation for review is **Proposed**. |
 | 09.6.2c | Aimchess Integration PoC | **Approved** and closed by user acceptance. User-operated live authentication and sync, offline validation of Full Report, Statistics and Home using real provider responses, and period mappings (7, 14, 30, 90, 180, 365 and 0) passed. Local tests and [Quality #112](https://github.com/bperekitko/chess-forge/actions/runs/50469665623) passed. The [acceptance record](AIMCHESS_INTEGRATION_POC.md#acceptance-and-limitations) documents the sandbox read denial, limits on field validation and date alignment, and **TBD** provider methodology and production automation permission. Direct Full Report links are **Proposed** for a future integration. |
-| 09.6.3 | Detection Engine | Pending validation and methodology approval. |
-| 09.6.4 | UX Mockup | Pending. |
-| 09.6.5 | Weakness Dashboard | Pending approved mockup. |
+| 09.6.3 | Evidence-Based Training Hypotheses | 09.6.3a consolidates the **Approved** methodology and is ready for user review. The [09.6.3b–e sequence](#stage-0963-proposed-implementation-sequence) is **Proposed**. |
+| 09.6.4 | Weaknesses UI | Exclusive UI stage, based on separately approved interactive HTML mockups. Pending mockup approval and implementation authorization. |
+| 09.6.5 | Former Weakness Dashboard stage | **TBD** whether to retire this milestone or assign a separate non-UI scope. UI work belongs to 09.6.4. |
 | 09.6.6 | Final Acceptance | Pending. |
+
+### Stage 09.6.3 Proposed Implementation Sequence
+
+The [09.6.3a methodology](WEAKNESS_SPECIFICATION.md#evidence-based-training-hypotheses--approved-methodology) governs all four proposed stages. Each requires separate authorization for implementation. Category rules require evidence and approval before any production use. UI work belongs to 09.6.4, and detailed practice scheduling belongs to v0.3.
+
+| Item | Proposed scope | Proposed exit evidence |
+| --- | --- | --- |
+| 09.6.3b | Define the local evidence contract and implement approved observation and pattern rules over existing committed inputs. Preserve provenance, units, denominators, overlap, contradictions and explicit gaps. Select the first supported categories only after reviewing and approving the applicable rules. | Controlled fixtures and replay demonstrate traceability, deterministic counts, deduplication, separate measurement units and explicit unsupported outcomes. Empirical claims remain bounded by the validated cohorts. |
+| 09.6.3c | Define and implement local hypothesis persistence with stable identity, competing explanations, evidence links, history and review provenance. Resolve equivalence, revision handling, evidence invalidation and deletion before schema or migration work. | Fixtures demonstrate equivalent inputs are idempotent, alternatives remain distinct, and revisions, interrupted writes, backup and restore preserve consistent history. |
+| 09.6.3d | Implement diagnostic validation records, experimental intervention definitions and effectiveness reviews. Define measurable criteria and independent test samples. Record real-game transfer separately and retain user verification. | Fixtures distinguish all confidence states, pending validation, validated need and intervention outcomes. Independent-position and comparable-cohort checks detect leakage and gaps. |
+| 09.6.3e | Implement continuous evidence refresh and explainable priority proposals with user-approved activation and changes. Enforce the global limit of three active priorities and validate the backend workflow with controlled fixtures. | Refresh and retries preserve history, expose changes and contradictions, and leave the approved set intact pending user action. Verify zero to three active priorities, approval races and stale proposals without relying on candidate ranking thresholds. |
 
 ## Remaining Proposed and TBD Decisions
 

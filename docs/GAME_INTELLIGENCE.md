@@ -410,11 +410,11 @@ See the [approved delivery sequence](ROADMAP.md#stage-095-breakdown--approved-se
 
 See the [approved delivery sequence](ROADMAP.md#stage-096-breakdown--approved-sequence) and the [Weakness Detection methodology](WEAKNESS_SPECIFICATION.md).
 
-- **Objective** — Turn repeated, evidence-backed patterns into training priorities that users can verify.
+- **Objective** — Turn traceable observations and recurring patterns into testable training hypotheses, validated training needs and user-approved priorities.
 - **Dependencies** — 09.3 verified analysis, 09.4 evidence drill-down, 09.5 metrics and samples, and approved weakness, confidence and verification rules.
-- **Proposed deliverables** — Weaknesses view with up to three primary priorities across the approved diagnostic categories, explanations, sample sizes, confidence, trend and evidence links. Provide user verification of initial recommendations.
-- **Exclusions** — Inferring specific cognitive causes from engine values, automatic changes to mastery or XP, and automatic changes to training plans.
-- **Proposed acceptance** — Fixtures cover recurring and isolated errors, contradictory evidence, excluded games and insufficient samples. The same eligible evidence gives reproducible priorities under the agreed method. Users can inspect the supporting positions and distinguish an unverified recommendation from a reviewed one.
+- **Proposed deliverables** — Follow the [09.6.3b–e sequence](ROADMAP.md#stage-0963-proposed-implementation-sequence) for evidence, persistence, validation and intervention review, and priority proposals. Weaknesses UI belongs to 09.6.4 and requires separately approved interactive HTML mockups.
+- **Exclusions** — Inferring specific cognitive causes from engine values, automatic changes to active priorities, mastery, XP or training plans, and detailed scheduling, which is deferred to v0.3.
+- **Proposed acceptance** — Fixtures cover recurring and isolated errors, contradictory evidence, excluded games and insufficient samples. Equivalent eligible evidence yields reproducible findings under the approved rules. Users can inspect evidence, distinguish diagnostic validation from intervention effectiveness and approve up to three active priorities.
 
 ### 09.7 — Training Position Extraction
 

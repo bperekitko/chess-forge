@@ -172,11 +172,11 @@ Diagnostic categories:
 - Advantage conversion.
 - Defensive play.
 
-Evaluate potential weaknesses using frequency, severity, confidence, trainability, trend, and supporting evidence. Provide ranked training priorities with explanations, sample sizes, confidence indicators, and links to supporting positions.
+Evaluate training hypotheses using frequency, severity, confidence, trainability, trend and supporting evidence. Explain proposed priorities with sample sizes, confidence indicators and links to supporting positions. Order comparisons only on a validated basis.
 
 Do not infer specific cognitive weaknesses from engine evaluations alone. Initially require user verification of diagnostic recommendations. Later provide validated priorities to the Training Engine; this later integration does not approve an adaptive planning algorithm or release assignment.
 
-The [Weakness Detection methodology](WEAKNESS_SPECIFICATION.md) defines **Approved** high, medium and low training priorities, with at most three primary priorities. Operational thresholds and ranking rules remain **Proposed** pending empirical validation. Keep diagnostic priority separate from demonstrated competency.
+The [Weakness Detection methodology](WEAKNESS_SPECIFICATION.md) defines **Approved** high, medium and low priority bands and up to three user-approved active priorities. It separates diagnostic confidence, priority and intervention effectiveness from demonstrated competency. Operational rules and cutoffs retain their **Proposed** or **TBD** status.
 
 ## Training Extractor — Approved
 

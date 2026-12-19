@@ -547,7 +547,7 @@ The [Performance API cache](PERFORMANCE_API.md#cache-and-replay) keeps bounded p
 
 ### Training orchestration and external chess resources
 
-**Approved** — ChessForge prioritizes training orchestration, consistency, progress tracking and integration of external resources over rebuilding existing chess tools. The user authorized [09.6.2b](LICHESS_CLASSIFIER_POC.md) to evaluate tactical tagging on existing stored analysis. Production integration and 09.6.3 require separate authorization.
+**Approved** — ChessForge prioritizes training orchestration, consistency, progress tracking and integration of external resources over rebuilding existing chess tools. The user authorized [09.6.2b](LICHESS_CLASSIFIER_POC.md) to evaluate tactical tagging on existing stored analysis. Production integration requires separate authorization.
 
 ### Stage 09.6.2c — Aimchess Integration PoC
 
@@ -560,3 +560,13 @@ The [Performance API cache](PERFORMANCE_API.md#cache-and-replay) keeps bounded p
 **Proposed** — Consider provider diagnostics as supplementary training evidence subject to review of comparability and permitted reuse. Consider direct links that open Full Report in Aimchess as a future integration option.
 
 **TBD** — Field-level validation is partial, provider metric methodology and historical calculation windows are unknown, and Statistics daily date alignment is inferred where the series length matches the reported daily window. Production automation permission, retention terms and account entitlements remain unverified.
+
+### Stage 09.6.3a — Evidence-Based Training Hypotheses
+
+**Approved** — Use Observation → Pattern → Training Hypothesis → Validated Training Need. Persist traceable hypotheses, competing explanations and decision history. Keep diagnostic confidence, training priority and intervention effectiveness independent. A probable hypothesis can support a user-approved experiment. Diagnostic validation uses measurable criteria, independent test positions, comparable samples and user verification. Evaluate intervention effectiveness separately, with real-game transfer as the ultimate outcome.
+
+**Approved** — Refresh evidence automatically while preserving provenance, overlap, contradictions and missing data. Require user approval for priority changes, with zero to three active priorities, no arbitrary scores and no unvalidated cross-category ranking. Record intervention objective, method, resource, dose, success criteria and review. Detailed scheduling is deferred to v0.3. UI work belongs exclusively to 09.6.4 and requires separately approved interactive HTML mockups.
+
+**Proposed** — The implementation sequence covers evidence, persistence, validation and intervention review, then refresh and priority proposals. The 09.6.2 operational rules and both PoCs retain their existing status and limits. [Methodology](WEAKNESS_SPECIFICATION.md#evidence-based-training-hypotheses--approved-methodology) · [Implementation sequence](ROADMAP.md#stage-0963-proposed-implementation-sequence)
+
+**TBD** — Production category coverage and thresholds, hypothesis identity and review revisions, validation criteria and independent samples, refresh mechanics, and evidence attribution. External production integrations retain their existing licensing, permission and evidence gates.

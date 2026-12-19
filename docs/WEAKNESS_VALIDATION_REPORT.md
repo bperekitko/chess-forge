@@ -152,6 +152,8 @@ This sensitivity shows a stable high rate of nonconversion in both cohorts and u
 
 ## Decisions for approval before 09.6.3
 
+The [09.6.3a methodology](WEAKNESS_SPECIFICATION.md#evidence-based-training-hypotheses--approved-methodology) governs how these findings can inform hypotheses and validation. The shadow ranking and all candidate gates and cutoffs below retain their experimental status. The single-player chronological holdout with prior aggregate exposure provides no independent player replication, diagnosis validation or evidence of training transfer. The approved limit of three active priorities, with user approval and no forced quota, supersedes the earlier open question about empty slots. The remaining operational decisions keep their original status.
+
 | Status | Operational rule |
 | --- | --- |
 | **Proposed** | Reuse the canonical and compatible-run gates and publish known eligible successes, errors, unknown triggers/outcomes, distinct games, distinct error games and position links. Retain the 10 pp standard move screen and separate targeted verification. In comparable move strata use pp per opportunity for cost. Publish binary game rates in their own units. |
@@ -162,7 +164,7 @@ This sensitivity shows a stable high rate of nonconversion in both cohorts and u
 | **Proposed** | Report first-trigger conversion outcomes and ending sensitivity, including wins and failed episodes with traceable losses. Report supported low-state quality and recovery separately with crossing mover and gaps. Defer missed practical defenses until candidate alternatives and reference judgments support an opportunity denominator. |
 | **Proposed** | Offer calculation and strategy positions for qualitative review only. Collect the player's considered replies or plan, competing explanations and disconfirming examples. Use a second annotator for validation if available. |
 | **Proposed** | Preserve secondary labels and metric-specific denominators, group move evidence once by game/ply, and link episodes only with corroborated evidence. Withhold shared priority credit when attribution is uncertain. Offer conversion episodes as review candidates. |
-| **TBD** | Cross-category ordering, final high/medium/low cutoffs, minimum recurring-error confidence, review lifecycle and trackable technique labels. Leave empty primary slots when no supported actionable diagnosis exists. Revisit after independent qualitative evidence and a separately authorized validation sample. |
+| **TBD** | Cross-category ordering, final high/medium/low cutoffs, minimum recurring-error confidence, review lifecycle and trackable technique labels. Revisit after independent qualitative evidence and a separately authorized validation sample. |
 
 ## Verification
 

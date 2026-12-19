@@ -1,12 +1,12 @@
-# Weakness Detection Methodology — 09.6.1
+# Weakness Detection Methodology — 09.6.1 and 09.6.3a
 
 ## Scope and status
 
 **Approved** — The user accepted the 09.6.1 methodology specification and authorized 09.6.2. The [09.6 delivery sequence](ROADMAP.md#stage-096-breakdown--approved-sequence), eight diagnostic categories and methodology principles below extend the [Game Analyzer functional concept](GAME_ANALYZER.md#weakness-detector--approved-functional-concept). The [Performance specification](PERFORMANCE_SPECIFICATION.md) governs reuse of its existing measurements and evidence gates.
 
-**Proposed** — The operational rules, numerical cutoffs and sample floors for weakness detection, severity measures, cross-category cost comparability and ranking rules require 09.6.2 empirical validation. Existing Performance definitions remain Approved for their original use.
+**Proposed** — The [09.6.2 empirical report](WEAKNESS_VALIDATION_REPORT.md#decisions-for-approval-before-0963) records candidate operational rules, cutoffs, sample floors, severity measures and selection rules. Existing Performance definitions remain Approved for their original use.
 
-**TBD** — Calibrated classification and priority boundaries, supported automation by category, and the persistence and lifecycle of reviews after reanalysis or rule changes. This specification is the 09.6.1 deliverable. The [09.6.2 report](WEAKNESS_VALIDATION_REPORT.md) records execution and proposals for approval before detection, mockups and dashboard delivery.
+**TBD** — Calibrated classification and priority boundaries, supported automation by category, physical persistence and deduplication rules, and the detailed lifecycle of reviews after reanalysis or rule changes. The [roadmap](ROADMAP.md#stage-0963-proposed-implementation-sequence) records the proposed follow-on work.
 
 ## Diagnostic interpretation — Approved
 
@@ -21,9 +21,36 @@ Record what happened at the board or on the clock, the engine measurement or heu
 
 A review records agreement, disagreement or uncertainty with its supporting positions and rationale. Keep disconfirming examples visible. User agreement alone cannot supply absent evidence. **Proposed** — Bind confirmation to the reviewed diagnosis, scope, methodology and evidence revision. Reassess it when material evidence changes. Retain the prior review as historical context and require user verification for any revised confirmation.
 
+## Evidence-Based Training Hypotheses — Approved methodology
+
+The diagnostic progression is **Observation → Pattern → Training Hypothesis → Validated Training Need**. These stages describe the type of conclusion. The four diagnostic confidence states above apply independently of priority and intervention effectiveness.
+
+| Stage | Meaning |
+| --- | --- |
+| Observation | A traceable board, clock, game outcome, review or provider finding with its measurement basis and scope. |
+| Pattern | Recurring compatible observations with eligible successes, counterexamples and coverage identified. Overlapping observations contribute once to the same inference. |
+| Training Hypothesis | A testable explanation or skill gap for a pattern, with competing explanations and an actionable training target where supported. |
+| Validated Training Need | A specific training need supported by the documented diagnostic criteria and user verification. Calculation and strategy still require qualitative verification. |
+
+### Evidence and persistent records
+
+Preserve source identity and provenance, methodology and version where known, units and denominators, cohort and period, sample sizes, and limitations. Keep observations, heuristics and inferred explanations distinguishable. Record contradictory evidence and known gaps with reasons, including unknown outcomes or unavailable definitions. Preserve source-specific results and count shared evidence only once toward the same inference. When independence or comparability is unknown, withhold pooled estimates and independent corroboration credit.
+
+Each persisted hypothesis has a stable identity, category, statement, supporting evidence, counterevidence, alternatives, confidence, priority, diagnostic validation, intervention, intervention effectiveness and history. Evidence links and history must let a reviewer recover which findings and criteria informed a decision. A pattern may support competing hypotheses that share evidence. Deduplicate equivalent hypotheses and repeated evidence without erasing distinct explanations, contradictory findings or earlier decisions. Physical schema, equivalence rules, revision and merge semantics, and handling of unavailable historical evidence are **TBD**.
+
+### Diagnostic validation and intervention review
+
+Define measurable diagnostic criteria, including the target behavior, eligible opportunities, expected result and evidence required for review. Test on independent positions held out from hypothesis formation and practice, guarding against repeated positions and overlap through the same games. Compare samples with compatible opportunity definitions, units, cohorts and analysis settings. Record sample size, uncertainty, contrary results and limited coverage. Preserve user review and reasoning. Category-specific criteria, independent-sample protocols and thresholds remain **TBD**.
+
+A probable hypothesis may support a user-approved experimental intervention while its diagnostic validation is pending. Record the intervention objective, method, resource, dose, success criteria and review. Dose describes the practice amount and conditions. Detailed scheduling is deferred to v0.3. Keep the diagnostic decision separate from the effectiveness review. Evaluate effectiveness against comparable baseline and follow-up evidence, including performance on unfamiliar positions. Improvement on practice tasks is an intermediate outcome. Transfer to comparable real games is the ultimate outcome, and lack of comparable real-game evidence leaves transfer unverified.
+
+### Continuous evidence updates
+
+Refresh evidence automatically as eligible local evidence becomes available or changes, including after completed analysis, reanalysis or a change in diagnostic eligibility. Retain prior findings, reviews and decisions in history and show when the evidence basis has changed. Propose priority changes with their evidence and rationale. Require user approval before activating, changing or retiring priorities. Evidence refresh does not grant confirmation, apply priority changes, change mastery or XP, or modify training plans. Refresh triggers, reconciliation and stale proposal handling are **TBD** at the implementation level.
+
 ## Measurement and prioritization
 
-**Approved** — Evaluate frequency (how often the error occurs per eligible opportunity), severity (impact when it occurs), confidence (support, consistency and evidence quality), trainability (whether an actionable exercise or practice target follows), and trend (change across comparable supported samples). Use high, medium and low training priorities and present at most three primary priorities. A category may have no actionable priority.
+**Approved** — Evaluate frequency (how often the error occurs per eligible opportunity), severity (impact when it occurs), confidence (support, consistency and evidence quality), trainability (whether an actionable exercise or practice target follows), and trend (change across comparable supported samples). Use high, medium and low training priorities. Allow zero to three active priorities across categories, each requiring user approval. Keep the reasons and evidence visible, with unresolved trade-offs available for review. Arbitrary composite scores, forced quotas and unvalidated cross-category rankings are excluded.
 
 **Approved** — Diagnostic cost = error frequency per eligible opportunity × mean error severity. For a single defined metric, let N be eligible opportunities with known outcomes and M the counted errors among them. Frequency is M/N, and mean severity is the sum of severity over those M errors divided by M. Both factors refer to the same attributed error set. For N > 0 and M = 0, cost is zero and mean error severity is unavailable. For N = 0, cost is unavailable. Report known opportunities with unknown outcomes separately.
 
@@ -44,6 +71,8 @@ Identify each move event by canonical game and player ply with the selected run 
 ## External diagnostic evidence — Proposed
 
 Aimchess Full Report and Statistics may provide supplementary context for reviewing training priorities. Retain the source, requested period, returned metadata, and capture time for each observation. The sources can disagree even for the same requested period. Calculation methods and historical windows are **TBD**, so provider values cannot establish equivalent ChessForge measurements, independent evidence from overlapping windows, or mastery changes. Home completion, exercise counts and weekly goals describe training activity only. They provide no basis for inferring duration, accuracy or diagnostic priority. [Aimchess PoC](AIMCHESS_INTEGRATION_POC.md)
+
+Lichess continuation tags may help locate review evidence or training resources. A tag alone supplies no decision-level error or opportunity denominator. Keep solver, root, motif location, consequence and unavailable coverage explicit in any proposed reuse. The licensing and production authorization gates remain open. [Lichess classifier PoC](LICHESS_CLASSIFIER_POC.md#recommendation)
 
 ## Category definitions and validation — Proposed
 

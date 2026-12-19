@@ -16,6 +16,8 @@ Field-level validation remains partial. Provider metric methodology is unknown. 
 
 **Proposed** — Consider direct links that open Full Report in Aimchess as a future integration option.
 
+Under the [09.6.3a methodology](WEAKNESS_SPECIFICATION.md#evidence-based-training-hypotheses--approved-methodology), any future reuse of provider diagnostics as supplementary context remains **Proposed**. Preserve separate source provenance, sample sizes, units and period metadata. Conflicting values and unknown cohort overlap prevent pooling or counting independent corroboration. Home activity describes reported participation. Validation of a training need or of intervention effectiveness requires separate evidence.
+
 ## Validated research findings
 
 | Source | All Available Games observation |
