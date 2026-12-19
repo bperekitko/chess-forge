@@ -316,20 +316,43 @@ within a revision. `hypothesis_alternative` links a revision to other hypotheses
 identity, revision and all links together. It returns the existing revision for an
 identical current submission. Changed submissions need the expected revision.
 Review IDs are single-use per hypothesis. Historical confirmation remains stored on
-its exact revision. Current confirmation also depends on evidence freshness and
-archive state. Live callers use the existing restore admission gate.
+its exact revision. The original confirmation rule used source freshness and archive state. The 09.6.3d schema and confirmation contract below supersede that rule. Live callers use the existing restore admission gate.
 
 `observation_reference` captures the engine contract, cohort, window, denominators,
 findings and game provenance. The source game ID is a historical reference.
 Deleting a game leaves the hypothesis snapshot readable with source status
 `unavailable`. Source edits and reanalysis invalidate conservatively through the
 game analytics revision ledger. A newer hypothesis revision can supersede an
-evidence slot independently of source status. The repository does not infer
-semantic equivalence or independence between game and decision findings, recompute
-observations, or enforce diagnostic validation criteria.
+evidence slot independently of source status. The 09.6.3c repository does not infer semantic equivalence, recompute observations, or enforce validation criteria.
 
 Startup takes the existing Pre-Update backup. Downgrade refuses to discard
 hypothesis history. ZIP snapshots and JSON exports include the five tables. Restore
 checks the release schema, SQLite integrity and foreign keys, and migrates older
 snapshots with an empty hypothesis store. See the
 [decision record](DECISIONS.md#stage-0963c--hypothesis-persistence).
+
+
+## Stage 09.6.3d — Diagnostic Validation and Intervention Review
+
+Revision `0025_diagnostic_review` adds two local tables and an optional position
+inventory on `hypothesis_evidence`. It preserves existing proposal JSON and IDs.
+
+| Storage | Contract |
+| --- | --- |
+| `diagnostic_validation` | UUID record ID and composite foreign key to the exact hypothesis revision. JSON definition captures the protocol, frozen samples, exposure, evidence IDs and competing revision references. Optional final assessment stores individual measurements, aggregates, coverage, integrity findings, user and qualitative review, and outcome. |
+| `training_intervention` | Same revision and record structure. Definition includes approval, dose and separate practice and transfer criteria. Assessment retains the delivered dose, follow-up rosters, measurements, reviews and both comparisons. |
+| `hypothesis_evidence.position_inventory` | Optional canonical pre-move position keys recovered by legal replay while the exact linked game revision is current. Game-level links capture the game's pre-move positions. Existing observations can supply historical decision positions where available. |
+| `hypothesis_revision.content.validation_id` | Optional UUID of the supported validation used for the confirmation revision. The write path checks the link, reviewed basis and source freshness in the same transaction. Older proposal JSON reads with a null reference. |
+
+The composite foreign keys protect the anchored hypothesis revisions. The
+repository validates nested references and stores definition and assessment
+payloads in the shared SQLite write transaction. The assessment and its timestamp
+are committed together. Reusing an ID with the same definition or repeating an
+identical review is idempotent. A changed assessment requires a new record.
+History returns persisted outcomes and separately computes current source status.
+Canonical local game IDs and their analytics revisions are historical references.
+
+Pre-Update backup, ZIP restore and JSON export include the new storage. Restoring
+a 0024 backup migrates it with empty review tables. Existing confirmed snapshots
+remain in history and require independent validation for current confirmation.
+Downgrade refuses to discard review records or confirmation provenance.

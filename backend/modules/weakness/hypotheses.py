@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import Connection, Engine
 
 from backend.database.connection import write_transaction
+from backend.modules.weakness.evidence_positions import game_positions
 
 NonBlank = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Confidence = Literal["confirmed", "probable", "suspected", "insufficient_evidence"]
@@ -53,6 +54,10 @@ def observation_reference(
             "window": window,
             "metrics": selected["metrics"],
             "coverage": selected["coverage"],
+            "cohort_revisions": {
+                identity: item["analytics_revision"]
+                for identity, item in selected["evidence"].items()
+            },
             "provenance": {key: value for key, value in game.items() if key != "moves"},
             "finding": finding,
         },
@@ -72,6 +77,7 @@ class Proposal(Record):
     methodology: NonBlank
     rationale: NonBlank
     confidence: Confidence
+    validation_id: UUID | None = None
     priority: Literal["high", "medium", "low"] | None = None
     effectiveness: NonBlank | None = None
     archived: bool = False
@@ -115,6 +121,37 @@ def source_status(db: Connection, game_id: str, revision: int) -> str:
     if live[0] != revision or not live[1]:
         return "stale"
     return "current"
+
+
+def validation_current(db: Connection, definition: dict[str, Any]) -> bool:
+    refs = {
+        (item["game_id"], item["game_revision"])
+        for item in definition["samples"]
+        + definition.get("competing_sources", [])
+        + definition.get("cohort_sources", [])
+        if item["game_id"] is not None
+    }
+    return all(source_status(db, game, version) == "current" for game, version in refs)
+
+
+def supporting_validation(
+    db: Connection, identity: int, validation_id: UUID | None
+) -> tuple[int, Review] | None:
+    if validation_id is None:
+        return None
+    record = db.exec_driver_sql(
+        """SELECT number, definition, assessment FROM diagnostic_validation
+           WHERE id=? AND hypothesis_id=? AND assessment IS NOT NULL""",
+        (str(validation_id), identity),
+    ).first()
+    if record is None:
+        return None
+    assessment = json.loads(record.assessment)
+    if assessment["outcome"] != "supported" or not validation_current(
+        db, json.loads(record.definition)
+    ):
+        return None
+    return int(record.number), Review.model_validate(assessment["review"]["user"])
 
 
 class HypothesisStore:
@@ -174,31 +211,63 @@ class HypothesisStore:
                        VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING""",
                     reference,
                 )
-                evidence_id = db.exec_driver_sql(
-                    """SELECT id FROM hypothesis_evidence WHERE game_id=? AND ply=?
-                       AND game_revision=? AND snapshot=?""",
+                record = db.exec_driver_sql(
+                    """SELECT id, position_inventory FROM hypothesis_evidence WHERE game_id=?
+                       AND ply=? AND game_revision=? AND snapshot=?""",
                     reference,
-                ).scalar_one()
-                linked.append((game_id, ply, evidence_id, role))
+                ).one()
+                if (
+                    record.position_inventory is None
+                    and source_status(db, game_id, version) == "current"
+                ):
+                    try:
+                        inventory = sorted(game_positions(db, game_id, ply))
+                    except ValueError:
+                        inventory = None
+                    if inventory is not None:
+                        db.exec_driver_sql(
+                            "UPDATE hypothesis_evidence SET position_inventory=? WHERE id=?",
+                            (canonical(inventory), record.id),
+                        )
+                linked.append((game_id, ply, record.id, role))
+            evidence_current = all(
+                source_status(db, game_id, value[0]) == "current"
+                for (game_id, _), value in by_slot.items()
+            )
             if (
                 previous is not None
-                and previous.content == content
+                and Proposal.model_validate_json(previous.content) == proposal
                 and links(db, hypothesis_id, current) == linked
                 and alternatives(db, hypothesis_id, current) == competing_ids
             ):
+                if proposal.confidence == "confirmed" and (
+                    not evidence_current
+                    or not self._confirmation_current(db, hypothesis_id, current, proposal)
+                ):
+                    raise ValueError("The stored confirmation is historical or stale.")
                 return hypothesis_id, current
             if current != expected_revision:
                 raise ValueError("The hypothesis revision has changed.")
-            if proposal.confidence == "confirmed" and (
-                review is None
-                or review.decision != "agree"
-                or not any(value[2] == "support" for value in by_slot.values())
-                or any(
-                    source_status(db, game_id, value[0]) != "current"
-                    for (game_id, _), value in by_slot.items()
-                )
-            ):
-                raise ValueError("Confirmation requires a fresh agreement on current evidence.")
+            if proposal.confidence == "confirmed":
+                validated = supporting_validation(db, hypothesis_id, proposal.validation_id)
+                if (
+                    validated != (current, review)
+                    or previous is None
+                    or proposal.archived
+                    or not evidence_current
+                ):
+                    raise ValueError("Confirmation requires supported independent validation.")
+                basis = Proposal.model_validate_json(previous.content)
+                if (
+                    basis.archived
+                    or (proposal.statement, proposal.methodology, proposal.rationale)
+                    != (basis.statement, basis.methodology, basis.rationale)
+                    or links(db, hypothesis_id, current) != linked
+                    or alternatives(db, hypothesis_id, current) != competing_ids
+                ):
+                    raise ValueError("Confirmation must preserve the validated diagnostic basis.")
+            elif proposal.validation_id is not None:
+                raise ValueError("A validation reference is reserved for confirmation.")
             if (
                 review
                 and db.exec_driver_sql(
@@ -224,6 +293,17 @@ class HypothesisStore:
                     (hypothesis_id, number, alternative_id),
                 )
             return hypothesis_id, number
+
+    @staticmethod
+    def _confirmation_current(
+        db: Connection, identity: int, number: int, proposal: Proposal
+    ) -> bool:
+        return (
+            proposal.confidence == "confirmed"
+            and not proposal.archived
+            and supporting_validation(db, identity, proposal.validation_id)
+            == (number - 1, proposal.review)
+        )
 
     def identities(self) -> dict[int, tuple[str, str, str]]:
         with self.engine.connect() as db:
@@ -278,8 +358,7 @@ class HypothesisStore:
                         "evidence": evidence,
                         "confirmation_current": (
                             row.number == revisions[-1].number
-                            and not proposal.archived
-                            and proposal.confidence == "confirmed"
+                            and self._confirmation_current(db, identity, row.number, proposal)
                             and all(item["source_status"] == "current" for item in evidence)
                         ),
                     }

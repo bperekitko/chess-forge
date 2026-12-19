@@ -14,12 +14,12 @@ Record what happened at the board or on the clock, the engine measurement or heu
 
 | State | Meaning |
 | --- | --- |
-| Confirmed | The user verifies an adequately supported diagnosis after inspecting the relevant evidence. For calculation and strategy, review must substantiate the specific proposed explanation. |
+| Confirmed | The user verifies an adequately supported diagnosis after inspecting the relevant evidence. Confirmation requires a supported independent validation. For calculation and strategy, review must substantiate the specific proposed explanation. |
 | Probable | Repeated compatible observations support a diagnosis with reasonable confidence, pending user verification. |
 | Suspected | An interpretable signal supports a hypothesis, with limited corroboration, plausible alternatives or unresolved contradictions. |
 | Insufficient evidence | Eligibility, support or evidence quality is inadequate to assess the proposed pattern. Report the reason and any available descriptive counts. |
 
-A review records agreement, disagreement or uncertainty with its supporting positions and rationale. Keep disconfirming examples visible. User agreement alone cannot supply absent evidence. **Proposed** — Bind confirmation to the reviewed diagnosis, scope, methodology and evidence revision. Reassess it when material evidence changes. Retain the prior review as historical context and require user verification for any revised confirmation.
+A review records agreement, disagreement or uncertainty with its supporting positions and rationale. Keep disconfirming examples visible. User agreement alone cannot supply absent evidence. Bind confirmation to the reviewed diagnosis, scope, methodology and evidence revision. Preserve prior decisions when source evidence changes and require independent validation and user verification for a revised confirmation.
 
 ## Evidence-Based Training Hypotheses — Approved methodology
 
@@ -43,6 +43,66 @@ Each persisted hypothesis has a stable identity, category, statement, supporting
 Define measurable diagnostic criteria, including the target behavior, eligible opportunities, expected result and evidence required for review. Test on independent positions held out from hypothesis formation and practice, guarding against repeated positions and overlap through the same games. Compare samples with compatible opportunity definitions, units, cohorts and analysis settings. Record sample size, uncertainty, contrary results and limited coverage. Preserve user review and reasoning. Category-specific criteria, independent-sample protocols and thresholds remain **TBD**.
 
 A probable hypothesis may support a user-approved experimental intervention while its diagnostic validation is pending. Record the intervention objective, method, resource, dose, success criteria and review. Dose describes the practice amount and conditions. Detailed scheduling is deferred to v0.3. Keep the diagnostic decision separate from the effectiveness review. Evaluate effectiveness against comparable baseline and follow-up evidence, including performance on unfamiliar positions. Improvement on practice tasks is an intermediate outcome. Transfer to comparable real games is the ultimate outcome, and lack of comparable real-game evidence leaves transfer unverified.
+
+### Stage 09.6.3d — Diagnostic Validation and Intervention Review
+
+**Approved** scope. `DiagnosticReviewStore` implements the local review workflow.
+
+1. For a diagnostic protocol, record the target behavior, eligible opportunity,
+   measurement unit, required evidence, sampling method, limitations and practice
+   exposure. Freeze the test roster before submitting results. A cohort comparison
+   requires the same declared population, opportunity, unit, analysis settings and
+   matching rules on both arms. Record evidence or an unknown reason for each
+   reported sample. Unsubmitted measurements also contribute to missingness.
+2. Choose a direction and separate support and rejection boundaries for the test
+   mean or the test-minus-reference mean. Declare a minimum known count and
+   fraction and, where needed, a minimum number of distinct contributing games
+   per arm. Coverage failure produces an inconclusive result. Record each arm's
+   eligible, known and distinct-game counts, mean and the resulting difference
+   where available. The interval between the boundaries is inconclusive.
+3. Review the measurements, formative counterevidence and competing explanations
+   against their pinned revisions. A result becomes supported when it meets the
+   criterion and the user agrees, or rejected when the rejection criterion is
+   met and the user disagrees. Conflicting signals and uncertainty are
+   inconclusive. Calculation and strategy require a qualitative conclusion with
+   independent test-position citations and a rationale. A new review must use a
+   new protocol record. Confirmation remains an explicit hypothesis write.
+4. A probable hypothesis with no current decisive validation can have a
+   user-approved experimental intervention. Record objective, method, resource
+   reference, dose, success criteria, conditions and baseline rosters. Capture
+   delivered dose, follow-up measurements on unfamiliar positions and the
+   separate real-game baseline and transfer measurements. Use dated local games
+   in strictly ordered transfer cohorts. Effectiveness requires comparable,
+   sufficient practice and real-game evidence and satisfied review conditions.
+   The real-game result and user review establish effective, ineffective or
+   inconclusive. Practice gains remain visible when transfer is unverified.
+   Reviews leave hypothesis confidence and priority unchanged.
+
+Integrity checks compare canonical pre-move positions, ignoring move counters,
+and track canonical game IDs and available game-content identities. They flag
+repeated positions, shared games across arms, links to formative evidence or
+declared practice, and sources that have changed, disappeared or been excluded.
+Known formative positions from earlier revisions remain in the leakage check.
+Observation-backed evidence carries the full contributing window roster and its
+source revisions. Those games are ineligible as holdouts even when only one game
+was linked directly to the hypothesis. Position matching uses the directly
+linked formative positions and the declared practice inventory.
+Unrecoverable formative or practice positions withhold independent credit.
+Historical outcomes remain stored after source changes. The
+[data model](DATA_MODEL.md#stage-0963d--diagnostic-validation-and-intervention-review)
+defines persistence.
+
+**TBD** — Category-specific metrics, defensible thresholds and coverage floors,
+sample representativeness, inter-reviewer agreement, causal attribution and
+uncertainty estimates for clustered game data. The implementation uses explicitly
+configured descriptive means and coverage checks. It relies on authored
+provenance, exposure disclosures, declared cohort matching and claimed review
+conditions. It detects exact board overlap and known game overlap. Near-duplicate
+positions, undeclared prior exposure, differences in cohort composition and
+concurrent practice still require reviewer judgment. Multiple samples from one
+game contribute to opportunity counts with a separate distinct-game count.
+Retrospective selection of intervention follow-up or transfer games can bias
+findings. Scheduling remains deferred to v0.3.
 
 ### Continuous evidence updates
 

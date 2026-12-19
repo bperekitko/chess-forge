@@ -535,3 +535,14 @@ The [report](WEAKNESS_VALIDATION_REPORT.md) records the frozen private inputs, r
 ## Stage 09.6.3b Evidence & Observation Engine
 
 Run `pytest tests/test_weakness_engine.py` with the 09.6.2 tests and Performance API/cache regressions. The fixtures cover a committed read-only report, replay determinism, one canonical game across multiple imports, profile incompatibility and diagnostic exclusion, position links, the inclusive 10 pp boundary, move deduplication, exact board evidence, invalid history, gaps in recovery, and known-outcome arithmetic. The [archive comparison](WEAKNESS_VALIDATION_REPORT.md#0963b-comparison) records the empirical check separately from fixtures.
+
+
+## Stage 09.6.3d Diagnostic Validation and Intervention Review
+
+Run `pytest tests/test_diagnostic_review.py tests/test_hypotheses.py` with the
+database and backup regressions. The fixtures cover all confidence states and
+outcomes, independent and comparable cohorts, unknown measurements, practice
+and formation leakage, source freshness, qualitative verification, legacy
+confirmation, immutable protocol history, a failed transactional write, migration
+from 0024, and restoring snapshots with and without review records. Fixture
+criterion values are for exercising the state transitions.

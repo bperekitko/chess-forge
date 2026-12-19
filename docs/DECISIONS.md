@@ -584,8 +584,18 @@ The [Performance API cache](PERFORMANCE_API.md#cache-and-replay) keeps bounded p
 
 Identity uses an immutable category, scope key and explanation key. Keys are normalized for case and whitespace. The caller supplies semantic equivalence through these keys. Different explanations in the same scope remain separate even with identical evidence. Changing the scope or explanation creates a separate identity. Statement edits and changes to methodology or evidence create revisions.
 
-A revision is a full replacement of the current proposal with optional explicit user review. Equal current content is an idempotent retry. Changed content requires the expected current revision. Confirmation requires explicit agreement and rationale for the exact revision with current supporting evidence. Previous confirmation remains historical. Priority and effectiveness are independent fields.
+A revision is a full replacement of the current proposal with optional explicit user review. Equal current content is an idempotent retry. Changed content requires the expected current revision. The original confirmation rule in 09.6.3c required explicit agreement and rationale with current supporting evidence. The 09.6.3d rule below supersedes it and retains previous confirmation in history. Priority and effectiveness are independent fields.
 
 Evidence snapshots preserve the observation contract and local provenance. A game or game-ply is linked once per revision. References to competing hypotheses are directional and resolve to stable identities. Evidence is stale when its game input revision changes, unavailable when its game is deleted, and superseded when a later hypothesis revision replaces that slot. History retains the snapshot and review. Archive is a reversible hypothesis revision. Physical deletion and automatic merging are outside this repository contract.
 
-**TBD** — Independent diagnostic validation and intervention review in 09.6.3d, and continuous refresh and evidence attribution across scopes in 09.6.3e.
+**Approved** — The user accepted 09.6.3c at `0f86ceb` after [CI Quality](https://github.com/bperekitko/chess-forge/actions/runs/50484924894) passed.
+
+### Stage 09.6.3d — Diagnostic Validation and Intervention Review
+
+**Approved** scope — Local validation and effectiveness review with independent samples, explicit user review, historical evidence and separate diagnostic confidence, training priority and intervention effectiveness. Detailed scheduling remains deferred to v0.3.
+
+Implementation pending user review. Freeze a diagnostic protocol and its roster on an exact hypothesis revision before accepting measurements. A confirmation revision must identify a supported validation of the immediately preceding revision, carry its user review, and retain the same statement, methodology, rationale, evidence IDs and alternatives. Current confirmation depends on live source revisions. Legacy and superseded confirmations remain readable as historical decisions.
+
+Interventions freeze the definition and baseline rosters at approval. Follow-up and transfer rosters can be supplied when reviewing the intervention so that future games can be included. Preserve practice and real-game measurements and their comparisons independently. Only the real-game comparison can establish the final effectiveness result, subject to practice coverage, integrity, review conditions and explicit review.
+
+**TBD** — Validated criteria and cutoffs by category, comparable-stratum construction and statistical uncertainty, reliable exposure inventories, controls for concurrent training and evidence attribution across scopes. Continuous refresh and priority proposals belong to 09.6.3e. See the [operational contract](WEAKNESS_SPECIFICATION.md#stage-0963d--diagnostic-validation-and-intervention-review).

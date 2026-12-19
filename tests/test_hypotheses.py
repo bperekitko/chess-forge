@@ -65,8 +65,11 @@ def test_hypothesis_history_and_observation_invalidation(tmp_path: Path) -> None
             ),
         }
     )
-    hypotheses.save(KEY, confirmed, expected_revision=rev, evidence=(supporting, counter))
-    assert hypotheses.history(identity)[-1]["confirmation_current"]
+    with pytest.raises(ValueError, match="independent validation"):
+        hypotheses.save(KEY, confirmed, expected_revision=rev, evidence=(supporting, counter))
+    reviewed = confirmed.model_copy(update={"confidence": "probable"})
+    hypotheses.save(KEY, reviewed, expected_revision=rev, evidence=(supporting, counter))
+    assert not hypotheses.history(identity)[-1]["confirmation_current"]
     run = queue.store.create_run(spec(game))
     queue.store.append(
         run.id, EvidenceBatch(lifecycle=Lifecycle(status="completed", completed_at_ms=200))
@@ -77,14 +80,14 @@ def test_hypothesis_history_and_observation_invalidation(tmp_path: Path) -> None
 
     refreshed = observation_reference(report(), "current", game.id.hex, 1, "support")
     with pytest.raises(ValueError, match="earlier revision"):
-        hypotheses.save(KEY, confirmed, expected_revision=2, evidence=(refreshed,))
+        hypotheses.save(KEY, reviewed, expected_revision=2, evidence=(refreshed,))
     with pytest.raises(ValueError, match="revision has changed"):
         hypotheses.save(KEY, PROPOSAL, expected_revision=1, evidence=(refreshed,))
     hypotheses.save(KEY, PROPOSAL, expected_revision=2, evidence=(refreshed,))
     queue.store.games.delete(game.id)
     history = hypotheses.history(identity)
     assert history[1]["proposal"].review == confirmed.review
-    assert history[1]["proposal"].confidence == "confirmed"
+    assert history[1]["proposal"].confidence == "probable"
     assert history[1]["evidence"][1]["superseded"]
     assert history[2]["evidence"][0]["source_status"] == "unavailable"
     assert history[2]["proposal"].priority == "low"
@@ -113,7 +116,7 @@ def test_interrupted_write_migration_and_backup_restore(tmp_path: Path) -> None:
     identity, _ = store.save(KEY, PROPOSAL, evidence=(evidence,))
     populated = service.create("manual")
     original = store.history(identity)
-    assert service.export(engine)["schema_revision"] == "0024_hypotheses"
+    assert service.export(engine)["schema_revision"] == "0025_diagnostic_review"
     preview = service.prepare(service.location / old.filename, lambda _: None)
     service.restore(preview.token, engine)
     assert store.history(identity) == []
