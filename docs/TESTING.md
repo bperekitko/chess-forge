@@ -530,3 +530,8 @@ Run the offline weakness experiment fixtures with the inherited Performance vali
 ```
 
 The [report](WEAKNESS_VALIDATION_REPORT.md) records the frozen private inputs, reproduction commands, evidence limits and observed holdout behavior. The fixtures cover eligibility before tactical outcomes, denominator and severity arithmetic, shared errors, support gates and ties.
+
+
+## Stage 09.6.3b Evidence & Observation Engine
+
+Run `pytest tests/test_weakness_engine.py` with the 09.6.2 tests and Performance API/cache regressions. The fixtures cover a committed read-only report, replay determinism, one canonical game across multiple imports, profile incompatibility and diagnostic exclusion, position links, the inclusive 10 pp boundary, move deduplication, exact board evidence, invalid history, gaps in recovery, and known-outcome arithmetic. The [archive comparison](WEAKNESS_VALIDATION_REPORT.md#0963b-comparison) records the empirical check separately from fixtures.

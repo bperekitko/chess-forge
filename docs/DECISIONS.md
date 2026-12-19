@@ -543,7 +543,7 @@ The [Performance API cache](PERFORMANCE_API.md#cache-and-replay) keeps bounded p
 
 **Approved** — Follow the [approved delivery sequence](ROADMAP.md#stage-096-breakdown--approved-sequence). The [Weakness Detection methodology](WEAKNESS_SPECIFICATION.md) records the eight categories, separation of observations and inferred causes, four diagnostic states and user verification for confirmation. Evaluate frequency, severity, confidence, trainability and trend. Diagnostic cost is error frequency per eligible opportunity multiplied by mean error severity. Use high, medium and low priorities and show up to three primary priorities. Count overlapping errors once, require qualitative verification for calculation and strategy, and treat missing evidence as insufficient for establishing competence.
 
-**Proposed** — Validate category definitions, evidence and support gates, numerical thresholds, cost comparability and ranking in 09.6.2. Start from the approved Performance support floors as candidate weakness gates. The user accepted 09.6.2 after [Quality #107](https://github.com/bperekitko/chess-forge/actions/runs/50259609114) passed. The [operational rules](WEAKNESS_VALIDATION_REPORT.md) remain Proposed.
+**Proposed** — Validate category definitions, evidence and support gates, numerical thresholds, cost comparability and ranking in 09.6.2. Start from the approved Performance support floors as candidate weakness gates. The user accepted 09.6.2 after [Quality #107](https://github.com/bperekitko/chess-forge/actions/runs/50259609114) passed. The [operational rules](WEAKNESS_VALIDATION_REPORT.md) were subsequently approved for the limited 09.6.3b scope.
 
 ### Training orchestration and external chess resources
 
@@ -565,8 +565,15 @@ The [Performance API cache](PERFORMANCE_API.md#cache-and-replay) keeps bounded p
 
 **Approved** — Use Observation → Pattern → Training Hypothesis → Validated Training Need. Persist traceable hypotheses, competing explanations and decision history. Keep diagnostic confidence, training priority and intervention effectiveness independent. A probable hypothesis can support a user-approved experiment. Diagnostic validation uses measurable criteria, independent test positions, comparable samples and user verification. Evaluate intervention effectiveness separately, with real-game transfer as the ultimate outcome.
 
-**Approved** — Refresh evidence automatically while preserving provenance, overlap, contradictions and missing data. Require user approval for priority changes, with zero to three active priorities, no arbitrary scores and no unvalidated cross-category ranking. Record intervention objective, method, resource, dose, success criteria and review. Detailed scheduling is deferred to v0.3. UI work belongs exclusively to 09.6.4 and requires separately approved interactive HTML mockups.
+**Approved** — Refresh evidence automatically while preserving provenance, overlap, contradictions and missing data. Require user approval for priority changes, with zero to three active priorities, no arbitrary scores and no unvalidated cross-category ranking. Record intervention objective, method, resource, dose, success criteria and review. Detailed scheduling is deferred to v0.3. 09.6.4 covers interactive HTML mockups. 09.6.5 implements the dashboard from those mockups after separate approval.
 
-**Proposed** — The implementation sequence covers evidence, persistence, validation and intervention review, then refresh and priority proposals. The 09.6.2 operational rules and both PoCs retain their existing status and limits. [Methodology](WEAKNESS_SPECIFICATION.md#evidence-based-training-hypotheses--approved-methodology) · [Implementation sequence](ROADMAP.md#stage-0963-proposed-implementation-sequence)
+**Proposed** — The implementation sequence covers evidence, persistence, validation and intervention review, then refresh and priority proposals. Both PoCs retain their existing status and limits. [Methodology](WEAKNESS_SPECIFICATION.md#evidence-based-training-hypotheses--approved-methodology) · [Implementation sequence](ROADMAP.md#stage-0963-proposed-implementation-sequence)
 
 **TBD** — Production category coverage and thresholds, hypothesis identity and review revisions, validation criteria and independent samples, refresh mechanics, and evidence attribution. External production integrations retain their existing licensing, permission and evidence gates.
+
+
+### Stage 09.6.3b — Evidence & Observation Engine
+
+**Approved** — Apply the 09.6.2 operational decisions to traceable observations, descriptive reporting and qualitative review candidates. The experiment's ranking, recurrence, missingness and diagnostic thresholds remain experimental. The local engine reads the selected Performance snapshot and returns versioned evidence in memory. Move observations share canonical game and player ply keys. Metric-specific denominators and game episode outcomes have independent units. No database migration or write is required. [Evidence contract](WEAKNESS_SPECIFICATION.md#evidence--observation-engine--0963b)
+
+**TBD** — Hypothesis identity, evidence invalidation, review history, independent diagnostic validation and attribution of shared evidence. Review 09.6.3b before starting 09.6.3c.

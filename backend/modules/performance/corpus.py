@@ -233,6 +233,7 @@ def read_corpus(
     *,
     prepare: Callable[[dict[str, Any], dict[str, Any]], Any] | None = None,
     defer_replay_at: int | None = None,
+    include_observation_inputs: bool = False,
     capture: Callable[[Connection], AnalyticsStamp] | None = None,
 ) -> dict[str, Any]:
     groups: dict[str, Any] = {}
@@ -333,7 +334,8 @@ def read_corpus(
             not time_only or depth not in depths
         )
         deferred = (
-            defer_replay_at is not None
+            not include_observation_inputs
+            and defer_replay_at is not None
             and available.get(profile, {}).get("games", 0) >= defer_replay_at
             and not invalid_depth
             and not (time_only and depth is None)
@@ -349,8 +351,15 @@ def read_corpus(
             # Finish source replay in the worker when engine replay is also deferred.
             clock_scope = archive_scope(game, source)
             moves = None
-            if clock_scope and not deferred:
+            if include_observation_inputs or (clock_scope and not deferred):
                 moves = game_moves(db, game["id"])
+            if include_observation_inputs and moves is not None:
+                record["initial_fen"] = game["initial_fen"]
+                record["source_moves"] = [(move.ply, move.uci) for move in moves]
+                record["replay_fingerprint_valid"] = (
+                    content_key(game["initial_fen"], moves) == game["content_key"]
+                )
+            if clock_scope and moves is not None:
                 record["clock"] = observations(game, source, moves)
             selected_run = profiles.get(profile) if profile is not None else None
             if deferred and (clock_scope or selected_run is not None):
@@ -380,6 +389,7 @@ def read_corpus(
                     moves if moves is not None else game_moves(db, game["id"]),
                     depth,
                     include_clock=clock_scope,
+                    include_review=include_observation_inputs,
                 )
                 if evidence is None:
                     reason = "invalid_game_history"
@@ -415,6 +425,7 @@ def read_selected_run(
     attained_depth: int | None,
     *,
     include_clock: bool = False,
+    include_review: bool = False,
 ) -> dict[str, Any] | None:
     if content_key(game["initial_fen"], moves) != run["game_fingerprint"]:
         return None
@@ -460,6 +471,7 @@ def read_selected_run(
             attained_depth=attained_depth,
             phases=phases,
             include_clock=include_clock,
+            include_review=include_review,
         ),
         "plies": len(moves),
     }

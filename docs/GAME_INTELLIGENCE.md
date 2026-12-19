@@ -412,7 +412,7 @@ See the [approved delivery sequence](ROADMAP.md#stage-096-breakdown--approved-se
 
 - **Objective** — Turn traceable observations and recurring patterns into testable training hypotheses, validated training needs and user-approved priorities.
 - **Dependencies** — 09.3 verified analysis, 09.4 evidence drill-down, 09.5 metrics and samples, and approved weakness, confidence and verification rules.
-- **Proposed deliverables** — Follow the [09.6.3b–e sequence](ROADMAP.md#stage-0963-proposed-implementation-sequence) for evidence, persistence, validation and intervention review, and priority proposals. Weaknesses UI belongs to 09.6.4 and requires separately approved interactive HTML mockups.
+- **Proposed deliverables** — Follow the [09.6.3b–e sequence](ROADMAP.md#stage-0963-proposed-implementation-sequence) for evidence, persistence, validation and intervention review, and priority proposals. 09.6.4 covers interactive HTML mockups. 09.6.5 implements the dashboard after separate mockup approval.
 - **Exclusions** — Inferring specific cognitive causes from engine values, automatic changes to active priorities, mastery, XP or training plans, and detailed scheduling, which is deferred to v0.3.
 - **Proposed acceptance** — Fixtures cover recurring and isolated errors, contradictory evidence, excluded games and insufficient samples. Equivalent eligible evidence yields reproducible findings under the approved rules. Users can inspect evidence, distinguish diagnostic validation from intervention effectiveness and approve up to three active priorities.
 

@@ -151,6 +151,7 @@ def read_run(
     *,
     diagnostic: bool = False,
     include_clock: bool = False,
+    include_review: bool = False,
     attained_depth: int | None = None,
     phases: list[str] | None = None,
 ) -> dict[str, Any]:
@@ -173,12 +174,14 @@ def read_run(
     root_fen = boards[0].fen(en_passant="fen")
     for p in sorted(positions, key=lambda row: row["position_index"]):
         index = p["position_index"]
-        clock_alternatives = include_clock and p["purpose"] == "critical_alternatives"
+        review_alternatives = (include_clock or include_review) and p[
+            "purpose"
+        ] == "critical_alternatives"
         if not 0 <= index < len(boards) or (
             not diagnostic
             and p["purpose"] != "standard"
             and p["id"] not in linked
-            and not clock_alternatives
+            and not review_alternatives
         ):
             continue
         raw_configuration = p["configuration"]
@@ -197,7 +200,7 @@ def read_run(
         ):
             continue
         if not diagnostic:
-            if clock_alternatives and (
+            if review_alternatives and (
                 not compatible_configs[raw_configuration]
                 or p["search_protocol"] != "uci-newgame-critical-v1"
                 or p["root_move"] is not None
@@ -238,7 +241,7 @@ def read_run(
     deeper: dict[int, dict[str, str]] = defaultdict(dict)
     alternatives: dict[int, list[str]] = defaultdict(list)
     for p in positions:
-        if not (diagnostic or include_clock) or p["id"] not in values:
+        if not (diagnostic or include_clock or include_review) or p["id"] not in values:
             continue
         ply = p["position_index"] + 1
         if diagnostic and p["purpose"] in ("critical_deeper_reference", "critical_deeper_played"):
@@ -289,9 +292,22 @@ def read_run(
             ]
             if cps[0] is not None and cps[1] is not None:
                 cp = max(0, (cps[0] - cps[1]) * (1 if color else -1))
-        chosen = None
-        if alternatives[ply]:
-            chosen = max(alternatives[ply], key=lambda pid: (by_id[pid]["attained_depth"], pid))
+        choices = sorted(alternatives[ply], key=lambda pid: (by_id[pid]["attained_depth"], pid))
+        chosen = choices[-1] if choices else None
+        review = (
+            next(
+                (
+                    pid
+                    for pid in reversed(choices)
+                    if by_id[pid]["requested_depth"] == 22
+                    and by_id[pid]["multipv"] == len(values[pid]) == 3
+                    and all(len(json.loads(line["pv"])) >= 2 for line in lines_by_position[pid])
+                ),
+                None,
+            )
+            if include_review
+            else None
+        )
         verification = (
             same_root(move["verification_reference_id"], move["verification_id"], ply)
             if move
@@ -356,6 +372,14 @@ def read_run(
                     if chosen and include_clock
                     else None
                 ),
+                **(
+                    {
+                        "calculation_position": review,
+                        "calculation_full_root": board.legal_moves.count() == len(values[review]),
+                    }
+                    if review
+                    else {}
+                ),
                 "deeper": same_root(
                     deeper[ply].get("critical_deeper_reference"),
                     deeper[ply].get("critical_deeper_played"),
@@ -388,6 +412,20 @@ def read_run(
             else {}
         ),
         "moves": player,
+        **(
+            {
+                "review_lines": {
+                    pid: [
+                        {"rank": line["rank"], "pv": json.loads(line["pv"])}
+                        for line in sorted(lines_by_position[pid], key=lambda line: line["rank"])
+                    ]
+                    for pid in sorted(values)
+                    if pid in lines_by_position
+                }
+            }
+            if include_review
+            else {}
+        ),
         **(
             {
                 "line_ranks": {

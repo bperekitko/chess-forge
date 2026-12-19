@@ -24,44 +24,13 @@ from backend.modules.performance.statistics import (
     termination,
     trigger,
 )
+from backend.modules.weakness.tactics import tactical_opportunities as tactical_opportunities
 
 from .performance_metrics import SCALE, first_opening, historical, select_run, verification
 from .performance_revalidation import band_groups, join_games, sha, timing_window
 from .performance_validation import inventory, write_private
 
 PROTOCOL = Path(__file__).with_name("weakness_protocol.json")
-
-
-def mate_moves(board):
-    mates = []
-    for move in list(board.legal_moves):
-        board.push(move)
-        if board.is_checkmate():
-            mates.append(move)
-        board.pop()
-    return mates
-
-
-def tactical_opportunities(board, played):
-    if board.outcome(claim_draw=False) is not None:
-        return {}
-    immediate_mates = mate_moves(board)
-    if immediate_mates:
-        return {"missed_mate_in_one": played not in immediate_mates}
-
-    # Count both sides of the outcome using all legal replies to candidate moves.
-    response = {}
-    for move in list(board.legal_moves):
-        board.push(move)
-        response[move] = (
-            bool(mate_moves(board))
-            and not board.is_seventyfive_moves()
-            and not board.is_fivefold_repetition()
-        )
-        board.pop()
-    if any(response.values()) and not all(response.values()):
-        return {"allowed_mate_in_one": response[played]}
-    return {}
 
 
 def observation(game, run, move, error, severity, **extra):

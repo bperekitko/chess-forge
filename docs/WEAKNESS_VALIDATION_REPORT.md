@@ -1,6 +1,6 @@
 # Weakness Detection empirical validation — 09.6.2
 
-**Approved** — The user accepted [09.6.1](WEAKNESS_SPECIFICATION.md) and authorized this empirical validation on stored evidence. The operational rules below are **Proposed**. The user accepted and closed 09.6.2 after [Quality #107](https://github.com/bperekitko/chess-forge/actions/runs/50259609114) passed on `37a70d2`. The separately authorized [09.6.2b PoC](LICHESS_CLASSIFIER_POC.md) evaluates stored-line tactical tagging. Detection implementation remains pending.
+**Approved** — The user accepted [09.6.1](WEAKNESS_SPECIFICATION.md) and authorized this empirical validation on stored evidence. The operational rules below were approved for the limited 09.6.3b scope. The user accepted and closed 09.6.2 after [Quality #107](https://github.com/bperekitko/chess-forge/actions/runs/50259609114) passed on `37a70d2`. The separately authorized [09.6.2b PoC](LICHESS_CLASSIFIER_POC.md) evaluates stored-line tactical tagging. The [observation replay](#0963b-comparison) records implementation results.
 
 ## Frozen evidence and reproduction
 
@@ -16,7 +16,7 @@ The Performance frame is diagnostic-included rated Chess.com Rapid 10+0 with sta
 | `development.json` | `ac9fb21f55e849e46fbd8939c53a8cb951e26b2217e290bc9f2c2be725ee7563` |
 | `holdout.json` | `25de7df1ddad5c74faa5f0babfb057dea6c3f4815d10598ffddf6436b738175f` |
 | [Protocol](../tools/diagnostics/weakness_protocol.json) | `ce629e3d98a74dcacd622c9cb8550dc5aaf4b9f551ce268d4c529b4ba55c9e8c` |
-| [Evaluator](../tools/diagnostics/weakness_validation.py) | `56d897c653963f77c4214574e2854c76a28c768ae484aa769e16a13df6f48901` |
+| [Evaluator at validation revision](https://github.com/bperekitko/chess-forge/blob/37a70d2/tools/diagnostics/weakness_validation.py) | `56d897c653963f77c4214574e2854c76a28c768ae484aa769e16a13df6f48901` |
 | `development-results.json` | `780246ff228518554e9654c31d4c5fca23bd796dffc3255fb50377ded1a9d9d7` |
 | `holdout-results.json` | `90910e4dc81d6d25b029f1aa013787b04cc3db718e9e7a9ce50d2389b691db45` |
 
@@ -152,20 +152,38 @@ This sensitivity shows a stable high rate of nonconversion in both cohorts and u
 
 ## Decisions for approval before 09.6.3
 
-The [09.6.3a methodology](WEAKNESS_SPECIFICATION.md#evidence-based-training-hypotheses--approved-methodology) governs how these findings can inform hypotheses and validation. The shadow ranking and all candidate gates and cutoffs below retain their experimental status. The single-player chronological holdout with prior aggregate exposure provides no independent player replication, diagnosis validation or evidence of training transfer. The approved limit of three active priorities, with user approval and no forced quota, supersedes the earlier open question about empty slots. The remaining operational decisions keep their original status.
+The [09.6.3a methodology](WEAKNESS_SPECIFICATION.md#evidence-based-training-hypotheses--approved-methodology) governs how these findings can inform hypotheses and validation. The shadow ranking and all candidate ranking gates and cutoffs retain their experimental status. The known-outcome and recurrence screens have no diagnostic role in 09.6.3b. The single-player chronological holdout with prior aggregate exposure provides no independent player replication, diagnosis validation or evidence of training transfer. The approved limit of three active priorities, with user approval and no forced quota, supersedes the earlier open question about empty slots. The user approved the operational rules for 09.6.3b observation, descriptive reporting and review-candidate selection.
 
 | Status | Operational rule |
 | --- | --- |
-| **Proposed** | Reuse the canonical and compatible-run gates and publish known eligible successes, errors, unknown triggers/outcomes, distinct games, distinct error games and position links. Retain the 10 pp standard move screen and separate targeted verification. In comparable move strata use pp per opportunity for cost. Publish binary game rates in their own units. |
-| **Proposed** | Use 20 games / 100 decisions and 20 known opportunity games as quantitative display floors. Keep slim strata as drill-down with explicit counts. Treat numerical recurrence and missingness thresholds in this experiment as screening settings. Require corroborated recurring evidence and a specific practice target for an actionable priority. |
-| **Proposed** | Surface deterministic immediate-mate findings as board observations with separate strata for missed mates and avoidable allowed mates. Keep the impact in standard WDL alongside the board outcome. Defer broader tactics prevalence and automatic motif diagnoses pending positive/negative adjudicated samples and opportunity-recall validation. |
-| **Proposed** | Permit descriptive Opening loss and first-error timing, with position/color links and no preparation labels. Permit supported Endgame phase and grouped material summaries, retaining exact tuples. Defer branch and material recurrence labels where the floors fail, and ask for review of opening preparation or specific technique before diagnosing them. |
-| **Proposed** | Surface rapid/intermediate archived-clock associations only where both bands have common phase/state support and keep source forfeits separate. Defer pressure, prolonged and full-game phase-share contrasts. Interpret running out of time and measured clock debit as separate observations. |
-| **Proposed** | Report first-trigger conversion outcomes and ending sensitivity, including wins and failed episodes with traceable losses. Report supported low-state quality and recovery separately with crossing mover and gaps. Defer missed practical defenses until candidate alternatives and reference judgments support an opportunity denominator. |
-| **Proposed** | Offer calculation and strategy positions for qualitative review only. Collect the player's considered replies or plan, competing explanations and disconfirming examples. Use a second annotator for validation if available. |
-| **Proposed** | Preserve secondary labels and metric-specific denominators, group move evidence once by game/ply, and link episodes only with corroborated evidence. Withhold shared priority credit when attribution is uncertain. Offer conversion episodes as review candidates. |
+| **Approved** | Reuse the canonical and compatible-run gates and publish known eligible successes, errors, unknown triggers/outcomes, distinct games, distinct error games and position links. Retain the 10 pp standard move screen and separate targeted verification. In comparable move strata use pp per opportunity for cost. Publish binary game rates in their own units. |
+| **Approved** | Use 20 games / 100 decisions and 20 known opportunity games as quantitative display floors. Keep slim strata as drill-down with explicit counts. Treat numerical recurrence and missingness thresholds in this experiment as screening settings. Require corroborated recurring evidence and a specific practice target for an actionable priority. |
+| **Approved** | Surface deterministic immediate-mate findings as board observations with separate strata for missed mates and avoidable allowed mates. Keep the impact in standard WDL alongside the board outcome. Defer broader tactics prevalence and automatic motif diagnoses pending positive/negative adjudicated samples and opportunity-recall validation. |
+| **Approved** | Permit descriptive Opening loss and first-error timing, with position/color links and no preparation labels. Permit supported Endgame phase and grouped material summaries, retaining exact tuples. Defer branch and material recurrence labels where the floors fail, and ask for review of opening preparation or specific technique before diagnosing them. |
+| **Approved** | Surface rapid/intermediate archived-clock associations only where both bands have common phase/state support and keep source forfeits separate. Defer pressure, prolonged and full-game phase-share contrasts. Interpret running out of time and measured clock debit as separate observations. |
+| **Approved** | Report first-trigger conversion outcomes and ending sensitivity, including wins and failed episodes with traceable losses. Report supported low-state quality and recovery separately with crossing mover and gaps. Defer missed practical defenses until candidate alternatives and reference judgments support an opportunity denominator. |
+| **Approved** | Offer calculation and strategy positions for qualitative review only. Collect the player's considered replies or plan, competing explanations and disconfirming examples. Use a second annotator for validation if available. |
+| **Approved** | Preserve secondary labels and metric-specific denominators, group move evidence once by game/ply, and link episodes only with corroborated evidence. Withhold shared priority credit when attribution is uncertain. Offer conversion episodes as review candidates. |
 | **TBD** | Cross-category ordering, final high/medium/low cutoffs, minimum recurring-error confidence, review lifecycle and trackable technique labels. Revisit after independent qualitative evidence and a separately authorized validation sample. |
 
 ## Verification
 
 The targeted Weakness, Performance validation/revalidation, archive clock, Phase Analytics and Time Analytics tests passed (44 tests). Ruff check and format and the targeted mypy check passed. The private snapshot and manifests are required for reproduction of the corpus results. Ordinary fixture tests require no user data or engine process.
+
+
+## 09.6.3b comparison
+
+The private frozen snapshot and manifests were unavailable at the documented path. The observation engine used a read-only transaction on the available local archive with the same rated Chess.com Rapid 10+0 cohort, standard start, profile and October 13 split. This compares aggregate results against the report. Exact snapshot and membership hashes could not be verified.
+
+| Check | Development | Holdout |
+| --- | ---: | ---: |
+| Source games / compatible games | 176 / 176 | 36 / 33 |
+| Source decisions / compatible pairs | 6,193 / 6,193 | 1,279 / 1,136 |
+| Immediate mates missed / avoidable mates allowed | 11 / 6 | 0 / 2 |
+| Nonconversions / known opportunities | 61 / 143 | 11 / 25 |
+| Nonconversions excluding time and administrative finishes | 60 / 134 | 10 / 24 |
+| No recovery / known recovery opportunities | 51 / 106 | 7 / 19 |
+| Rapid minus intermediate adjusted loss in pp | −3.56 | −5.41 |
+| Calculation / strategy review candidates | 417 / 3,860 | 65 / 791 |
+
+Success, error and unknown counts matched for all 12 implemented summaries, including opening timing, endgame and low-state quality, and forfeits. The mate, opening, endgame and defense error screens produced 220 labels at 214 distinct decisions in development and 32 labels at 32 decisions in holdout. Both cohorts supported the middlegame clock contrast. Development also supported Endgame, and both Opening contrasts fell below the floors. The regular Performance phase-prefix rule can stop earlier than the frozen experiment's player-ply-only opening check if the phase leaves Opening between player turns and returns. There was no aggregate discrepancy in this archive. Recorded forfeits use Performance's provider corroboration gate. The archive had 43 raw ambiguous debit bands in holdout, of which 40 joined a compatible standard pair, matching the experimental joined denominator. Clock uncertainty in the engine uses the existing game-cluster bootstrap. The experimental session-block intervals remain in this report.
