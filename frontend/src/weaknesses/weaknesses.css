@@ -1,0 +1,59 @@
+.weaknesses {
+  display: grid;
+  gap: 1rem;
+}
+
+.weakness-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+}
+
+.weakness-tabs a[aria-current="page"] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}
+
+.weakness-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+}
+
+.weaknesses pre {
+  max-height: 22rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.weaknesses details {
+  margin-block: 0.65rem;
+}
+
+.weaknesses article {
+  margin-block: 1rem;
+}
+
+.weakness-form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 48rem;
+  margin-block: 0.75rem;
+}
+
+.weakness-form fieldset,
+.weakness-form label {
+  display: grid;
+  gap: 0.45rem;
+  min-inline-size: 0;
+}
+
+.weakness-form label.performance-check {
+  display: flex;
+}
+
+.weakness-form :is(input, select, textarea) {
+  max-width: 100%;
+}

@@ -29,6 +29,7 @@ from backend.api.plan_transfer import plan_transfer_router
 from backend.api.planner import planner_router
 from backend.api.profile import configuration_router
 from backend.api.session import session_router
+from backend.api.weaknesses import weaknesses_router
 from backend.core.config import DEFAULT_PORT
 from backend.core.restore_gate import RestoreGate, RestoreMiddleware
 from backend.core.security import local_requests_only
@@ -258,6 +259,7 @@ def create_app(
     app.include_router(analysis_queue_router())
     app.include_router(analysis_evidence_router())
     app.include_router(performance_router(database, performance_cache))
+    app.include_router(weaknesses_router(engine, weakness_refresh))
     if frontend is not None:
 
         async def app_shell() -> FileResponse:
@@ -271,6 +273,7 @@ def create_app(
             "/library",
             "/analysis",
             "/analysis/performance",
+            "/analysis/weaknesses",
             "/analysis/games",
             "/analysis/games/{game_id}",
             "/settings",

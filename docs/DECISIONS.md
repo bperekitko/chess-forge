@@ -625,5 +625,25 @@ hypothesis confidence or approved priorities.
 
 **TBD** — Calibrated priority-level boundaries, equivalence and attribution
 across distinct observations, inference for cognitive explanations, and
-controlled trend or causality estimates. Implementation pending user review.
+controlled trend or causality estimates.
 See the [operational contract](WEAKNESS_SPECIFICATION.md#stage-0963e--continuous-evidence-updates-and-priority-proposals).
+
+**Approved** — The user accepted 09.6.3e at `de8615c`.
+
+### Stage 09.6.4 — Weaknesses UX Mockup
+
+**Approved** — Stage 09.6.4 is complete. The user approved the dashboard and
+four detailed review mockups as the design references for 09.6.5.
+See the [UX review](WEAKNESSES_UX.md).
+
+### Stage 09.6.5 — Weaknesses Dashboard
+
+**Approved** scope. Use the existing Analysis shell, Performance filters and
+Game Viewer. Keep the scope and selected review in the URL. The local dashboard
+API delegates reviews to the existing revision-bound services under the
+loopback and restore middleware. Confirmation explicitly creates a new
+hypothesis revision using the supported validation's reviewed basis. The
+database remains the authority for priority approval and the global slot limit.
+
+**Proposed** — Review the [interaction deviations and remaining decisions](WEAKNESSES_UX.md#stage-0965-dashboard-implementation)
+before 09.6.6.

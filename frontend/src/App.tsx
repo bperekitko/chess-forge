@@ -18,6 +18,7 @@ import { messages } from "./shell/messages";
 import { routes, useNavigation } from "./shell/navigation";
 import { Button, Card, NavigationItem, PageHeader } from "./ui/components";
 
+const Weaknesses = lazy(() => import("./weaknesses/Weaknesses"));
 const Performance = lazy(() => import("./performance/Performance"));
 
 export function App() {
@@ -34,25 +35,31 @@ export function App() {
   const games = pathname === "/analysis/games";
   const gamesSection = games || viewer;
   const performance = pathname === "/analysis/performance";
+  const weaknesses = pathname === "/analysis/weaknesses";
   const backHref =
     viewerOrigin === "/analysis" ||
-    viewerOrigin?.split("?")[0] === "/analysis/performance"
-      ? viewerOrigin
+    ["/analysis/performance", "/analysis/weaknesses"].includes(
+      viewerOrigin?.split("?")[0] ?? "",
+    )
+      ? (viewerOrigin ?? "/analysis/games")
       : "/analysis/games";
   const route = routes.find(
     ({ path }) =>
-      path === (gamesSection || performance ? "/analysis" : pathname),
+      path ===
+      (gamesSection || performance || weaknesses ? "/analysis" : pathname),
   );
   const page = route ? messages.pages[route.key] : undefined;
   const title = viewer
     ? "Game viewer"
-    : games
-      ? "Game library"
-      : performance
-        ? "Performance"
-        : route?.key === "library"
-          ? "Training Library"
-          : (page?.title ?? messages.missingTitle);
+    : weaknesses
+      ? "Weaknesses"
+      : games
+        ? "Game library"
+        : performance
+          ? "Performance"
+          : route?.key === "library"
+            ? "Training Library"
+            : (page?.title ?? messages.missingTitle);
   const heading = useRef<HTMLHeadingElement>(null);
   const previousPath = useRef(pathname);
   const previousSetup = useRef(false);
@@ -165,7 +172,7 @@ export function App() {
               <nav className="analysis-navigation" aria-label="Analysis">
                 <NavigationItem
                   href="/analysis"
-                  active={!gamesSection && !performance}
+                  active={!gamesSection && !performance && !weaknesses}
                   onClick={(event) => followLink(event, "/analysis")}
                 >
                   Overview
@@ -186,25 +193,35 @@ export function App() {
                 >
                   Performance
                 </NavigationItem>
+                <NavigationItem
+                  href="/analysis/weaknesses"
+                  active={weaknesses}
+                  onClick={(event) => followLink(event, "/analysis/weaknesses")}
+                >
+                  Weaknesses
+                </NavigationItem>
               </nav>
             )}
-            {route?.key !== "calendar" && !viewer && !performance && (
-              <PageHeader
-                title={
-                  route?.key === "analysis" && !games
-                    ? "Analysis overview"
-                    : title
-                }
-                description={
-                  games
-                    ? "Find, organize and analyze your imported games."
-                    : route?.key === "overview"
-                      ? saved.profile.display_name
-                      : (page?.description ?? messages.missingDescription)
-                }
-                headingRef={heading}
-              />
-            )}
+            {route?.key !== "calendar" &&
+              !viewer &&
+              !performance &&
+              !weaknesses && (
+                <PageHeader
+                  title={
+                    route?.key === "analysis" && !games
+                      ? "Analysis overview"
+                      : title
+                  }
+                  description={
+                    games
+                      ? "Find, organize and analyze your imported games."
+                      : route?.key === "overview"
+                        ? saved.profile.display_name
+                        : (page?.description ?? messages.missingDescription)
+                  }
+                  headingRef={heading}
+                />
+              )}
             <SettingsWorkspace
               saved={saved}
               onSaved={setSaved}
@@ -245,6 +262,16 @@ export function App() {
                 headingRef={heading}
               />
             )}
+            {weaknesses && (
+              <Suspense fallback={<p role="status">Loading Weaknesses…</p>}>
+                <Weaknesses
+                  search={search}
+                  navigate={navigate}
+                  openGame={followLink}
+                  headingRef={heading}
+                />
+              </Suspense>
+            )}
             {performance && (
               <Suspense fallback={<p role="status">Loading Performance…</p>}>
                 <Performance
@@ -255,13 +282,18 @@ export function App() {
                 />
               </Suspense>
             )}
-            {route?.key === "analysis" && !gamesSection && !performance && (
-              <AnalysisOverview
-                openGame={followLink}
-                openGames={(event) => followLink(event, "/analysis/games")}
-                openSettings={(section) => navigate(`/settings?tab=${section}`)}
-              />
-            )}
+            {route?.key === "analysis" &&
+              !gamesSection &&
+              !performance &&
+              !weaknesses && (
+                <AnalysisOverview
+                  openGame={followLink}
+                  openGames={(event) => followLink(event, "/analysis/games")}
+                  openSettings={(section) =>
+                    navigate(`/settings?tab=${section}`)
+                  }
+                />
+              )}
             {route?.key === "library" && <Library />}
             {route?.key === "training" && (
               <Training key={exerciseId} exerciseId={exerciseId} />

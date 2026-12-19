@@ -11,7 +11,7 @@ import "./performance.css";
 
 const route = "/analysis/performance";
 
-function Filters({
+export function Filters({
   params,
   report,
   apply,

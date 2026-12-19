@@ -542,10 +542,14 @@ export function GameViewer({
           Games
         </a>
         <span aria-hidden="true">›</span>
-        {backHref.split("?")[0] === "/analysis/performance" && (
+        {["/analysis/performance", "/analysis/weaknesses"].includes(
+          backHref.split("?")[0],
+        ) && (
           <>
             <a href={backHref} onClick={goBack}>
-              Performance
+              {backHref.startsWith("/analysis/weaknesses")
+                ? "Weaknesses"
+                : "Performance"}
             </a>
             <span aria-hidden="true">›</span>
           </>
