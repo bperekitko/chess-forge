@@ -6,7 +6,8 @@ export const object = (value) => value !== null && typeof value === 'object'
   && !Array.isArray(value);
 const number = (value) => Number.isFinite(value) ? value : null;
 const count = (value) => Number.isSafeInteger(value) && value >= 0 ? value : null;
-const days = (value) => Number.isSafeInteger(value) && value > 0 ? value : null;
+export const REPORT_PERIODS = Object.freeze([7, 14, 30, 90, 180, 365, 0]);
+const DAY_MS = 86_400_000;
 const date = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && Number.isFinite(Date.parse(value))
   && new Date(value).toISOString().slice(0, 10) === value ? value : null;
@@ -40,9 +41,14 @@ const oneOf = (...choices) => (value) => choices.includes(value) ? value : null;
 const codeLabel = (value) => typeof value === 'string' && /^[a-z][a-z _-]{0,31}$/i.test(value)
   && !/token|secret|password|credential|bearer|jwt/i.test(value) ? value : null;
 const boolean = (value) => typeof value === 'boolean' ? value : null;
+function label(value) {
+  // Comparison operators occur in provider labels, including time and rating bands.
+  return typeof value === 'string' && value.length <= 500
+    && reviewedText(value.replace(/(?:<=?|>=?)(?=\s*[-+]?\d)/g, '=')) ? value : null;
+}
 const timestamp = (value) => typeof value === 'string'
-  && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)
-  && date(value.slice(0, 10)) && Number.isFinite(Date.parse(value)) ? value : null;
+  && /^\d{4}-\d{2}-\d{2}[T ](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?$/.test(value)
+  && date(value.slice(0, 10)) ? value : null;
 const eco = (value) => typeof value === 'string' && /^[A-E]\d{2}$/.test(value) ? value : null;
 
 function project(value, schema) {
@@ -57,23 +63,23 @@ function project(value, schema) {
 }
 
 const results = {win: number, draw: number, lose: number};
-const color = oneOf('white', 'black');
+const color = oneOf('white', 'black', 'White', 'Black', 'all', 'All');
 const score = {gain: number, loss: number};
-const errors = [{inaccuracies: number, mistakes: number, blunders: number}];
-const percentage = [{percentage: number}];
+const errors = [{id: label, inaccuracies: number, mistakes: number, blunders: number}];
+const percentage = [{id: label, percentage: number}];
 const diagnosticSchemas = {
   winrate: {wdl: [{...results, played_as: color, total: count}]},
   opening: {
-    wdl_per_eco_code: [{data: [{...results, eco}]}],
-    opening_score_per_eco_code: [{data: [{...score, eco}]}],
-    opening_score_per_color: [{data: [{...score, color}]}],
-    opening_score_per_eco_name: [{data: [score]}],
+    wdl_per_eco_code: [{id: label, data: [{...results, eco}]}],
+    opening_score_per_eco_code: [{id: label, data: [{...score, eco}]}],
+    opening_score_per_color: [{id: label, data: [{...score, color}]}],
+    opening_score_per_eco_name: [{id: label, data: [{...score, eco, name: label}]}],
   },
   advantage_capitalization: {
-    lose_games: [{'has 1.5+': number, 'has 2+': number, 'has 3+': number, 'has 4+': number}],
+    lose_games: [{id: label, 'has 1.5+': number, 'has 2+': number, 'has 3+': number, 'has 4+': number}],
   },
   resourcefulness: {
-    won_games: [{'has -1.5': number, 'has -2': number, 'has -3': number, 'has -4': number}],
+    won_games: [{id: label, 'has -1.5': number, 'has -2': number, 'has -3': number, 'has -4': number}],
   },
   tactics: {
     against_same_rating: errors,
@@ -84,15 +90,15 @@ const diagnosticSchemas = {
     overall: percentage, equal: percentage, withAdvantage: percentage, withDisadvantage: percentage,
   },
   time_management: {
-    outcomes: [results],
-    long_thinking_outcome: [{You: number, Peers: number}],
-    spent_per_move: [{data: [{values: [number]}]}],
+    outcomes: [{id: label, ...results}],
+    long_thinking_outcome: [{id: label, You: number, Peers: number}],
+    spent_per_move: [{label, data: [{id: label, values: [number]}]}],
   },
-  winrate_per_weekday: {wdl_per_day: [results]},
+  winrate_per_weekday: {wdl_per_day: [{id: label, ...results}]},
 };
 
 function reportingFields(metadata) {
-  const reporting = project(metadata, {days, game_count: count, since: date, until: date});
+  const reporting = project(metadata, {days: count, game_count: count, since: date, until: date});
   if (reporting.since && reporting.until && reporting.since > reporting.until) {
     reporting.since = null;
     reporting.until = null;
@@ -130,9 +136,13 @@ export function snapshot(body, scope, source, now = new Date()) {
   return {
     schema_version: 1,
     captured_at: now.toISOString(),
+    dataset: 'full_report',
+    requested_period_mapping: scope.days === 0 ? 'all_available_games' : 'provisional',
     source,
     scope,
-    reporting: reportingFields(legacy ? body.reporting ?? {} : {game_count: body.total_games}),
+    reporting: reportingFields(legacy ? body.reporting ?? {} : {
+      game_count: body.total_games, days: body.days, since: body.period_from, until: body.period_to,
+    }),
     provider_report: legacy ? null : project(body, {
       created_at: timestamp, version: count, status: oneOf('completed'),
       service: oneOf('SERVICE_CHESSCOM'), time_class: oneOf('rapid'),
@@ -171,7 +181,10 @@ export function periodEvidence(reports) {
 export function trainingInventory(home, plan) {
   return {
     home: project(home, {
-      daily_plan: {date, lessons: [{type: count, count, attempted: count}]},
+      daily_plan: {
+        date, completed: boolean,
+        lessons: [{type: count, count, attempted: count, completed: boolean}],
+      },
       daily_plan_history: [{date, completed: boolean}],
       weekly_goals: {
         period_from: date, period_to: date,
@@ -189,18 +202,52 @@ export function trainingInventory(home, plan) {
   };
 }
 
-const statisticSeries = {guides: [{value: number}], change: {value: number}, values: [number]};
+const statisticSeries = {
+  guides: [{label, value: number}], change: {value: number, unit: label}, values: [number],
+};
 
-export function statisticsInventory(body, scope) {
+function datedSeries(widget, period, axis) {
+  const series = project(widget, statisticSeries);
+  if (!series) return null;
+  const {since, until} = period;
+  const dates = project(axis, [date]);
+  const start = Date.parse(since);
+  const end = Date.parse(until);
+  const size = series.values?.length;
+  let alignedDates = null;
+  let dateAlignment = 'unverified';
+  if (size && axis !== undefined && dates?.length === size && dates.every((day, index) =>
+    day && (!index || day > dates[index - 1]) && (!since || day >= since) && (!until || day <= until))) {
+    alignedDates = dates;
+    dateAlignment = 'provided_dates';
+  } else if (size && axis === undefined && size === (end - start) / DAY_MS + 1) {
+    alignedDates = Array.from({length: size}, (_, index) =>
+      new Date(start + index * DAY_MS).toISOString().slice(0, 10));
+    dateAlignment = 'inclusive_daily_period';
+  }
+  return {...series, reported_dates: dates, dates: alignedDates, date_alignment: dateAlignment};
+}
+
+export function statisticsInventory(body, scope, source = 'manual', now = new Date()) {
+  const period = {since: date(body?.period_from), until: date(body?.period_to)};
+  const reporting = reportingFields({...period, days: body?.days, game_count: body?.total_games});
   return {
+    schema_version: 1,
+    dataset: 'statistics',
+    captured_at: now.toISOString(),
+    source,
     scope,
-    reporting: reportingFields({since: body?.period_from, until: body?.period_to}),
+    reporting,
+    provider_statistics: project(body, {
+      created_at: timestamp, version: count, period_from: date, period_to: date,
+    }),
     statistics: Object.fromEntries([
       ['games', project(body?.widgets?.games, results)],
-      ['rating', project(body?.widgets?.rating, statisticSeries)],
-      ...Array.from(providerCategories, ([id, category]) => [
-        category, project(body?.widgets?.[id], statisticSeries),
-      ]),
+      ...[['rating', 'rating'], ...providerCategories].map(([id, category]) => {
+        const widget = body?.widgets?.[id];
+        const axis = object(widget) && Object.hasOwn(widget, 'dates') ? widget.dates : body?.dates;
+        return [category, datedSeries(widget, period, axis)];
+      }),
     ]),
     methodology: 'unknown',
   };
@@ -217,7 +264,7 @@ export function compare(aimchess, chessforge) {
   }
   const current = chessforge.current;
   const scope = {
-    days: days(aimchess.scope.days),
+    days: count(aimchess.scope.days),
     service: aimchess.scope.service === 'SERVICE_CHESSCOM' ? 'SERVICE_CHESSCOM' : null,
     time_class: aimchess.scope.time_class === 'rapid' ? 'rapid' : null,
     username: typeof aimchess.scope.username === 'string'

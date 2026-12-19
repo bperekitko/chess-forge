@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "24"
+      - run: node --test --test-isolation=none tools/aimchess/poc.test.mjs
       - run: bash scripts/install.sh
       - run: .venv/bin/python -m pip check
       - run: .venv/bin/ruff check

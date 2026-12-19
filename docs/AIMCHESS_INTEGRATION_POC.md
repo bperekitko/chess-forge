@@ -2,18 +2,29 @@
 
 **Approved** — Evaluate Aimchess as an external diagnostic benchmark and potential training-data provider through a user-operated PoC. Scope includes local snapshots, manual import, descriptive comparison and controlled reporting-period tests.
 
-**Proposed** — Use provider observations as supplementary context for training review after user validation of access, report definitions, cohorts and reproducibility. Keep ChessForge's approved measurement and confirmation rules authoritative. Defer automation and training-data ingestion until access terms, schemas, permitted reuse and training value are established. [Weakness Detection methodology](WEAKNESS_SPECIFICATION.md)
+**Proposed** — Use provider observations as supplementary context for training review after validation of access, report definitions, cohorts and reproducibility. ChessForge measurement and confirmation rules remain authoritative. [Weakness Detection methodology](WEAKNESS_SPECIFICATION.md)
 
-**TBD** — Live authorization, entitlement by period, provider metric units and populations, and permitted storage or reuse. The supplied [observed-schema fixtures](../tools/aimchess/fixtures/observed/README.md) contain synthetic values, replaced labels and shortened arrays. They establish response shapes only.
+**TBD** — Provider permissions and retention terms, account entitlements, metric calculation methodology, historical calculation windows, units, denominators and cohort equivalence. The [observed-schema fixtures](../tools/aimchess/fixtures/observed/README.md) contain synthetic values, replaced labels and shortened arrays.
+
+## Validated research findings
+
+| Source | All Available Games observation |
+| --- | --- |
+| Full Report | 476 games |
+| Statistics | 955 games, 1,606 points per series from 2022-07-28 through 2026-12-19 |
+
+Statistics and Full Report can return different metric values for identical requested periods. The counts above describe a single validation and are not defaults, expectations or interchangeable sample sizes. Weekly Plan provides metadata only. Scouting returns separate 40-game reports. Neither requires regular synchronization.
 
 ## Adapter and report format
 
-The standalone Node.js CLI uses the existing optional frontend development pin for Playwright 1.65.2 (Apache-2.0, Node.js 20+ support). Offline commands use Node.js standard-library modules only. Run development tests with Node.js 24.
+The standalone Node.js 24 CLI uses the optional frontend development pin for Playwright 1.65.2 (Apache-2.0). Offline commands use Node.js standard-library modules only.
 
-- `sync` sends the 14-day Chess.com rapid payload to `POST /api/profile/dashboard/full_report/`. It extracts `total_games` and the overview scores (`you`, `peers`) from `data.blocks`, together with allowlisted detailed diagnostic data. Both overview and details map `ending` to `endgame`. The report creation timestamp and provider version are metadata. The observed full report supplies no returned window boundaries, so they remain null in its snapshot.
-- `discover` sends an empty-body `POST /api/home/` and then `GET /api/weekly_plan/`. It prints the daily plan and lesson counts, dated completion history, weekly goals and plan status. It preserves reported completion flags and attempted counts without deriving completion. `statistics` sends `POST /api/profile/dashboard/statistics/` using the same JSON keys as the full report. It prints returned dates, game results and the numeric widget series, guides and changes, with methodology unknown. The profile and dashboard settings endpoints are observed only for session discovery.
-- Each `report-<uuid>.json` is a private snapshot with schema version, UTC capture time, source, requested scope, returned metadata, overview scores and projected diagnostic blocks. The game count is kept separate from metric denominators, which remain null in provider reports. Unknown definitions and units remain unavailable. Raw bodies, headers, HTML, free-form report labels and unknown fields are discarded. The snapshot can contain the configured chess username. Keep these files private.
-- `import` accepts official full-report JSON directly and applies the same projection offline. The [manual transcription format](../tools/aimchess/fixtures/report.json) also remains supported. Use it when you have copied only visible values and verified text definitions. Keep credentials and unrelated personal information out of input files.
+- `sync` defaults to 14 days and accepts the Full Report UI periods of 7, 14, 30, 90, 180 and 365 days plus `0` for All Available Games. Finite numeric request-to-window mappings are provisional until individually confirmed. Explicit returned metadata, when supplied, stays separate from the requested scope. The known report shape supplies no returned date boundaries.
+- `sync` and `import` archive Full Report overview scores and detailed diagnostics in `report-<uuid>.json`. The projection preserves ECO codes, opening names, colors, peer rating and threshold labels, time-management and weekday categories, and provider timestamps as supplied. Timestamp strings without a timezone retain that form. Game count is separate from metric denominators, which remain unknown unless explicitly documented in a supported manual transcription. The [version 1 manual transcription](../tools/aimchess/fixtures/report.json) remains supported.
+- `statistics` and `import-statistics` archive the rating and six metric series with benchmark guides, reported changes, game results and period metadata in `statistics-<uuid>.json`. Use `--days 0` for the historical baseline. Later imports or permitted live calls append observations with their own scope and capture time. Each archive keeps the original series order and nulls. Assign dates per series only when an explicit axis matches the values, is strictly increasing, and falls within the reported bounds when supplied, or when the value count exactly matches the inclusive daily period. The alignment basis is recorded. Keep overlapping snapshots together to retain conflicting observations, including differences from different requested periods. No observation overwrites another.
+- `home` and `import-home` archive reported daily completion, exercise availability and attempt counts, dated completion history and weekly goal progress in `home-<uuid>.json`. These fields support activity tracking. Training duration and exercise accuracy remain unknown. `discover` also prints Weekly Plan metadata as a separate optional inspection.
+- Each snapshot carries a schema version, dataset, UTC capture time and acquisition source. Full Report and Statistics retain independent provenance and projections. Raw bodies, HTTP metadata and fields outside the typed projections are discarded. Keep snapshots and source files private. A dedicated data directory identifies the Home account.
+
 - `compare` takes one Aimchess snapshot and one saved ready ChessForge Performance JSON response (`09.5.4-v1`). It displays provider observations alongside ChessForge phase loss, preliminary major errors, conversion, recovery and archived clock debit metrics, with scope, denominators and support status. Preliminary major errors are broad context for tactics. Equal dates or counts cannot establish cohort equivalence.
 
 ## Authentication and isolation
@@ -22,7 +33,7 @@ Run the browser and CLI in a dedicated OS user account or isolated VM that other
 
 Playwright opens the official site in the dedicated persistent Chromium profile. Complete login in that window. The adapter watches for a successful direct request to a known path on the exact Aimchess HTTPS origin. It checks the JWT's decoded expiry locally without verifying the claims. It closes the browser before explicit API work and holds the token only in process memory until work ends. The adapter does not write credentials into browser storage. The official site and Chromium may persist their own session artifacts in the profile. Treat the entire profile as sensitive. The adapter performs requests to fixed HTTPS endpoints with `Authorization: JWT <token>` and rejects redirects, including same-origin redirects.
 
-Normal `sync`, `discover` and `statistics` share a rolling seven-day gate after an attempted adapter request. The CLI serializes live operations within the data directory. Explicit `periods` tests can run within that interval and honor a shared stop marker. Expired JWTs, HTTP 401/403/429, unexpected response content and recognizable provider restrictions stop further calls. A stop record contains its timestamp. Before removing `provider-stop.json`, resolve the issue with the provider or in the official UI and observe any required waiting period. A hard-killed process can leave `live.lock`; remove the empty directory only after verifying that no other PoC process is active. Keep one data directory per operator and account. The CLI runs only on demand.
+Normal `sync`, `home`, `discover` and `statistics` share a rolling seven-day gate after an attempted adapter request. The CLI serializes live operations within the data directory. Explicit `periods` tests can run within that interval and honor a shared stop marker. Expired JWTs, HTTP 401/403/429, unexpected response content and recognizable provider restrictions stop further calls. A stop record contains its timestamp. Before removing `provider-stop.json`, resolve the issue with the provider or in the official UI and observe any required waiting period. A hard-killed process can leave `live.lock`; remove the empty directory only after verifying that no other PoC process is active. Keep one data directory per operator and account. The CLI runs only on demand.
 
 ## Provider access and user validation
 
@@ -42,18 +53,18 @@ node tools/aimchess/cli.mjs sync --data-dir "$AIMCHESS_DATA" --username "$AIMCHE
 Sign in on the official site and open an authenticated report if needed. Verify the 14-day snapshot's game count, date scope, metric values, units, denominators and peer values against the official UI. A sparse snapshot calls for a manual import and subsequent review of the schema. For discovery and statistics, space normal live commands at least seven days apart, including from the last sync or period test:
 
 ```bash
-node tools/aimchess/cli.mjs discover --data-dir "$AIMCHESS_DATA" --permitted
+node tools/aimchess/cli.mjs home --data-dir "$AIMCHESS_DATA" --permitted
 # Run on a separate week.
 node tools/aimchess/cli.mjs statistics --data-dir "$AIMCHESS_DATA" --username "$AIMCHESS_USERNAME" --permitted
 ```
 
-Run the following only if all listed periods are permitted. For narrower permission, include 14 and only the permitted larger periods in increasing order.
+Run the following only if all listed periods are permitted. A permitted subset of two or more periods uses the same order, with All Available Games last.
 
 ```bash
-node tools/aimchess/cli.mjs periods --data-dir "$AIMCHESS_DATA" --username "$AIMCHESS_USERNAME" --days 14,30,90,180,365 --permitted
+node tools/aimchess/cli.mjs periods --data-dir "$AIMCHESS_DATA" --username "$AIMCHESS_USERNAME" --days 7,14,30,90,180,365,0 --permitted
 ```
 
-Compare returned counts, days and dates for each requested period against the 14-day baseline. A returned period mismatch stops the run. Identical windows suggest the parameter may be ignored. Identical counts alone can reflect inactive periods. Overlapping windows are repeated views of related games and must never be treated as independent observations.
+Compare returned counts, days and dates for each requested period against the first requested period. A returned period mismatch stops the run. Identical windows suggest the parameter may be ignored. Identical counts alone can reflect inactive periods. Overlapping windows are repeated views of related games and must never be treated as independent observations.
 
 For offline validation, save the official full-report JSON body or a manual transcription as `$AIMCHESS_DATA/manual.json`. In your local ChessForge Performance view, select the relevant dates and cohort, then save the response body of the corresponding `GET /api/analysis/performance` request from the browser's Network panel to `$AIMCHESS_DATA/chessforge.json`. Keep both files private and avoid exporting any headers or session information.
 
@@ -61,6 +72,13 @@ For offline validation, save the official full-report JSON body or a manual tran
 node tools/aimchess/cli.mjs import --data-dir "$AIMCHESS_DATA" --username "$AIMCHESS_USERNAME" --days 14 "$AIMCHESS_DATA/manual.json"
 read -r -p 'Path to the archived report from the previous command: ' AIMCHESS_SNAPSHOT
 node tools/aimchess/cli.mjs compare "$AIMCHESS_SNAPSHOT" "$AIMCHESS_DATA/chessforge.json"
+```
+
+For offline Statistics and Home validation, import permitted JSON bodies from private files. Repeat the Statistics import with each subsequent observation and its actual requested period.
+
+```bash
+node tools/aimchess/cli.mjs import-statistics --data-dir "$AIMCHESS_DATA" --username "$AIMCHESS_USERNAME" --days 0 "$AIMCHESS_DATA/statistics.json"
+node tools/aimchess/cli.mjs import-home --data-dir "$AIMCHESS_DATA" "$AIMCHESS_DATA/home.json"
 ```
 
 Share only a credential-free summary of validation findings. Keep the browser profile and real report inputs under operator control.

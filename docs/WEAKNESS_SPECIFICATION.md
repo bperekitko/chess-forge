@@ -41,6 +41,10 @@ A review records agreement, disagreement or uncertainty with its supporting posi
 
 Identify each move event by canonical game and player ply with the selected run as provenance. Identify each game outcome by canonical game and episode type. Link episode outcomes to contributing move events only when evidence supports the connection. Preserve category-specific descriptive rates and original opportunity denominators. For cross-category priority selection, group linked evidence from the same error and credit it once to a primary training target. For example, an opening move that hangs material can illustrate opening context and tactical awareness while contributing one actionable error. A failed conversion linked to that move remains a descriptive episode outcome and supplies no additional independent weight for the same loss. Unresolved attribution retains its evidence with shared weight withheld. Specific attribution precedence is **TBD** pending validation.
 
+## External diagnostic evidence — Proposed
+
+Aimchess Full Report and Statistics may provide supplementary context for reviewing training priorities. Retain the source, requested period, returned metadata, and capture time for each observation. The sources can disagree even for the same requested period. Calculation methods and historical windows are **TBD**, so provider values cannot establish equivalent ChessForge measurements, independent evidence from overlapping windows, or mastery changes. Home completion, exercise counts and weekly goals describe training activity only. They provide no basis for inferring duration, accuracy or diagnostic priority. [Aimchess PoC](AIMCHESS_INTEGRATION_POC.md)
+
 ## Category definitions and validation — Proposed
 
 A decision is eligible when its opportunity can be established and the relevant outcome can be assessed under the stated evidence gate. Count assessable successes as well as errors. Use the existing Performance significant loss screen (L ≥ 0.10) and versioned Mistake/Blunder labels as separate candidate screens for move quality where applicable. These screens measure impact and are not category labels.

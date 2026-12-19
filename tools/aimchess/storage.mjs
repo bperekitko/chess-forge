@@ -64,8 +64,9 @@ export async function writeJson(directory, name, data) {
   return target;
 }
 
-export function archive(directory, report) {
-  return writeJson(directory, `report-${randomUUID()}.json`, report);
+export function archive(directory, snapshot) {
+  const prefix = snapshot.dataset === 'full_report' ? 'report' : snapshot.dataset;
+  return writeJson(directory, `${prefix}-${randomUUID()}.json`, snapshot);
 }
 
 async function optionalJson(path) {

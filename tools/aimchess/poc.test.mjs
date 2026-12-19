@@ -4,6 +4,7 @@ import {mkdtemp, readFile, rm, stat, symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
+import {main} from './cli.mjs';
 import {compare, periodEvidence, snapshot, statisticsInventory, trainingInventory} from './report.mjs';
 import {archive, privateDirectory, readJson, withLiveLock, writeJson} from './storage.mjs';
 import {expiry, observeToken, ORIGIN, requestAimchess, withSession} from './transport.mjs';
@@ -207,14 +208,27 @@ test('enforces a private external directory and weekly/concurrent/provider stop 
 test('observed report maps scores and details without deriving denominators or a window', () => {
   const input = structuredClone(observedReport);
   input.data.blocks[0].interpretation = '<script>alert(1)</script>';
-  input.data.blocks[2].data.wdl_per_eco_code[0].id = token;
+  input.created_at = '2026-01-15T12:00:00.123456';
+  const opening = input.data.blocks[2].data;
+  opening.wdl_per_eco_code[0].id = 'White';
+  opening.wdl_per_eco_code[0].data[0].eco = 'B12';
+  opening.wdl_per_eco_code[1].id = token;
+  opening.opening_score_per_color[0].data[0].color = 'Black';
+  opening.opening_score_per_eco_name[0].id = "Queen's Gambit: Declined";
+  input.data.blocks[3].data.lose_games[0].id = 'Peers 1200–1399';
+  input.data.blocks[5].data.against_same_rating[0].id = 'Peers 1200–1399';
+  input.data.blocks[7].data.outcomes[0].id = 'Time trouble';
+  input.data.blocks[7].data.spent_per_move[0].label = '< 10 seconds';
+  input.data.blocks[8].data.wdl_per_day[0].id = 'Monday';
   input.data.blocks.push({block: '__proto__', data: {authorization: token}});
   const report = snapshot(input, scope, 'live');
   const manual = snapshot(input, scope, 'manual');
   assert.deepEqual(manual.metrics, report.metrics);
   assert.deepEqual(manual.diagnostic_blocks, report.diagnostic_blocks);
   assert.deepEqual(report.reporting, {game_count: 20, days: null, since: null, until: null});
-  assert.equal(report.provider_report.created_at, '2026-01-15T12:00:00Z');
+  assert.equal(report.provider_report.created_at, input.created_at);
+  assert.equal(snapshot({...input, created_at: '2026-01-15T12:00:00+05:30'},
+    scope, 'live').provider_report.created_at, '2026-01-15T12:00:00+05:30');
   assert.equal(report.provider_report.version, 7);
   assert.deepEqual(Object.values(report.metrics).map(({value, peer_benchmark}) => [
     value, peer_benchmark,
@@ -222,6 +236,16 @@ test('observed report maps scores and details without deriving denominators or a
   assert.ok(Object.values(report.metrics).every(({denominator, methodology}) =>
     denominator === null && methodology === 'unknown'));
   assert.equal(report.diagnostic_blocks.opening.wdl_per_eco_code[0].data[0].win, 1);
+  assert.equal(report.diagnostic_blocks.opening.wdl_per_eco_code[0].data[0].eco, 'B12');
+  assert.equal(report.diagnostic_blocks.opening.wdl_per_eco_code[0].id, 'White');
+  assert.equal(report.diagnostic_blocks.opening.opening_score_per_color[0].data[0].color, 'Black');
+  assert.equal(report.diagnostic_blocks.opening.opening_score_per_eco_name[0].id, "Queen's Gambit: Declined");
+  assert.equal(report.diagnostic_blocks.advantage_capitalization.lose_games[0].id, 'Peers 1200–1399');
+  assert.equal(report.diagnostic_blocks.advantage_capitalization.lose_games[0]['has 1.5+'], 1);
+  assert.equal(report.diagnostic_blocks.tactics.against_same_rating[0].id, 'Peers 1200–1399');
+  assert.equal(report.diagnostic_blocks.time_management.outcomes[0].id, 'Time trouble');
+  assert.equal(report.diagnostic_blocks.time_management.spent_per_move[0].label, '< 10 seconds');
+  assert.equal(report.diagnostic_blocks.winrate_per_weekday.wdl_per_day[0].id, 'Monday');
   assert.equal(report.diagnostic_blocks.endgame.overall[0].percentage, 1);
   assert.equal(report.diagnostic_blocks.ending, undefined);
   assert.equal(Object.keys(report.diagnostic_blocks).length, 8);
@@ -250,7 +274,82 @@ test('observed home, plan and statistics extract typed fields without unknown co
   assert.equal(inventory.statistics.games.lose, 8);
   assert.deepEqual(inventory.statistics.endgame.values, [50, 51]);
   assert.equal(inventory.statistics.endgame.change.value, 1);
-  assert.equal(inventory.statistics.endgame.change.unit, undefined);
+  assert.equal(inventory.statistics.endgame.change.unit, 'synthetic');
+  assert.deepEqual(inventory.statistics.endgame.guides, [{label: 'synthetic', value: 50}]);
+  assert.equal(inventory.statistics.endgame.dates, null);
   assert.equal(statisticsInventory({}, scope).statistics.rating, null);
   assert.doesNotMatch(JSON.stringify(discovery), /fake|authorization/);
+});
+
+test('statistics validates dates independently for rating and each metric', () => {
+  const input = structuredClone(statistics);
+  input.days = 0;
+  input.total_games = 70;
+  input.period_from = '2024-02-28';
+  input.period_to = '2024-03-01';
+  input.widgets.rating.values = [1300, null, 1301];
+  input.widgets.opening.dates = ['2024-02-29', '2024-03-01'];
+  input.widgets.tactics.dates = ['2024-02-29', '2024-02-29'];
+  input.widgets.ending.dates = ['2024-02-29', '2024-03-02'];
+  input.widgets.resourcefulness.dates = ['2024-02-30', '2024-03-01'];
+  input.widgets.time_management.dates = ['2024-03-01', '2024-02-29'];
+  const archive = statisticsInventory(input, {...scope, days: 0});
+  assert.equal(archive.dataset, 'statistics');
+  assert.deepEqual(archive.reporting, {
+    days: 0, game_count: 70, since: '2024-02-28', until: '2024-03-01',
+  });
+  assert.deepEqual(archive.statistics.rating.dates, ['2024-02-28', '2024-02-29', '2024-03-01']);
+  assert.deepEqual(archive.statistics.rating.values, [1300, null, 1301]);
+  assert.deepEqual(archive.statistics.opening.dates, input.widgets.opening.dates);
+  for (const key of ['tactics', 'endgame', 'resourcefulness', 'time_management', 'advantage_capitalization']) {
+    assert.equal(archive.statistics[key].dates, null);
+    assert.deepEqual(archive.statistics[key].values, [50, 51]);
+  }
+});
+
+test('offline CLI archives historical and incremental conflicts with independent provenance', async (t) => {
+  await temporary(t, async (directory) => {
+    const run = async (...args) => {
+      let output;
+      await main([...args, '--data-dir', directory], (value) => { output = value; });
+      return output;
+    };
+    const input = structuredClone(statistics);
+    input.period_to = '2026-01-02';
+    const original = await writeJson(directory, 'historical.json', input);
+    input.period_from = '2026-01-02';
+    input.period_to = '2026-01-03';
+    input.widgets.opening.values = [99, null];
+    const update = await writeJson(directory, 'update.json', input);
+    const history = await run('import-statistics', '--username', 'synthetic', '--days', '0', original);
+    const recent = await run('import-statistics', '--username', 'synthetic', '--days', '7', update);
+    const historyRecord = await readJson(history.snapshot);
+    const recentRecord = await readJson(recent.snapshot);
+    assert.equal(historyRecord.source, 'manual');
+    assert.equal(historyRecord.scope.days, 0);
+    assert.equal(recentRecord.scope.days, 7);
+    assert.equal(historyRecord.statistics.opening.dates[1], recentRecord.statistics.opening.dates[0]);
+    assert.deepEqual(historyRecord.statistics.opening.values, [50, 51]);
+    assert.deepEqual(recentRecord.statistics.opening.values, [99, null]);
+
+    const reportFile = 'tools/aimchess/fixtures/observed/full_report.json';
+    for (const days of [7, 14, 30, 90, 180, 365, 0]) {
+      const report = await readJson((await run('import', '--username', 'synthetic', '--days',
+        String(days), reportFile)).snapshot);
+      assert.equal(report.dataset, 'full_report');
+      assert.equal(report.scope.days, days);
+      assert.equal(report.requested_period_mapping, days === 0 ? 'all_available_games' : 'provisional');
+    }
+    await assert.rejects(run('import', '--username', 'synthetic', '--days', '', reportFile),
+      /Invalid reporting period/);
+    const homeInput = await writeJson(directory, 'home-input.json', {
+      ...home, daily_plan: {...home.daily_plan, completed: false, accuracy: 80, seconds: 400},
+    });
+    const homeRecord = await readJson((await run('import-home', homeInput)).snapshot);
+    assert.equal(homeRecord.dataset, 'home');
+    assert.equal(homeRecord.home.daily_plan.completed, false);
+    assert.equal(homeRecord.home.daily_plan.lessons[0].count, 5);
+    assert.equal(homeRecord.home.daily_plan.accuracy, undefined);
+    assert.equal(homeRecord.home.daily_plan.seconds, undefined);
+  });
 });
