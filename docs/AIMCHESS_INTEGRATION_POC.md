@@ -6,6 +6,16 @@
 
 **TBD** — Provider permissions and retention terms, account entitlements, metric calculation methodology, historical calculation windows, units, denominators and cohort equivalence. The [observed-schema fixtures](../tools/aimchess/fixtures/observed/README.md) contain synthetic values, replaced labels and shortened arrays.
 
+## Acceptance and limitations
+
+**Approved** — The user accepted and closed Stage 09.6.2c. The user successfully authenticated and synchronized live, then validated Full Report, Statistics and Home offline using real provider responses. The PoC confirmed request mappings for 7, 14, 30, 90, 180 and 365 days and for `0` (All Available Games).
+
+The Codex sandbox denied read access to the private PoC directory. This finding applies to the tested sandbox profile. Full OS isolation remains unverified. All 14 PoC tests passed locally, and CI passed on `ea36675`. [Quality #112](https://github.com/bperekitko/chess-forge/actions/runs/50469665623)
+
+Field-level validation remains partial. Provider metric methodology is unknown. Where Statistics supplies no matching explicit date axis, daily alignment is inferred when the series length exactly matches the inclusive reported period. Permission for production automation remains unverified.
+
+**Proposed** — Consider direct links that open Full Report in Aimchess as a future integration option.
+
 ## Validated research findings
 
 | Source | All Available Games observation |
@@ -19,7 +29,7 @@ Statistics and Full Report can return different metric values for identical requ
 
 The standalone Node.js 24 CLI uses the optional frontend development pin for Playwright 1.65.2 (Apache-2.0). Offline commands use Node.js standard-library modules only.
 
-- `sync` defaults to 14 days and accepts the Full Report UI periods of 7, 14, 30, 90, 180 and 365 days plus `0` for All Available Games. Finite numeric request-to-window mappings are provisional until individually confirmed. Explicit returned metadata, when supplied, stays separate from the requested scope. The known report shape supplies no returned date boundaries.
+- `sync` defaults to 14 days and accepts the confirmed Full Report UI periods of 7, 14, 30, 90, 180 and 365 days plus `0` for All Available Games. Explicit returned metadata, when supplied, stays separate from the requested scope. The known report shape supplies no returned date boundaries.
 - `sync` and `import` archive Full Report overview scores and detailed diagnostics in `report-<uuid>.json`. The projection preserves ECO labels such as `C53 (5)` as supplied, with the code and reported sample count available separately. It also retains opening names, colors (including `Both` and `both`), peer rating and threshold labels, time-management and weekday categories, and provider timestamps. Timestamp strings without a timezone retain that form. Game count is separate from metric denominators, which remain unknown unless explicitly documented in a supported manual transcription. The [version 1 manual transcription](../tools/aimchess/fixtures/report.json) remains supported.
 - `statistics` and `import-statistics` archive the rating and six metric series with benchmark guides, reported changes, game results and period metadata in `statistics-<uuid>.json`. Use `--days 0` for the historical baseline. Later imports or permitted live calls append observations with their own scope and capture time. Each archive keeps the original series order and nulls. Assign dates per series only when an explicit axis matches the values, is strictly increasing, and falls within the reported bounds when supplied, or when the value count exactly matches the inclusive daily period. The alignment basis is recorded. Statistics accepts ISO calendar dates and English provider dates such as `05 Dec 2026`. The archive retains the original date strings alongside the ISO calendar dates used for alignment. Keep overlapping snapshots together to retain conflicting observations, including differences from different requested periods. No observation overwrites another.
 - `home` and `import-home` archive reported daily completion, exercise availability and attempt counts, dated completion history and weekly goal progress in `home-<uuid>.json`. These fields support activity tracking. Home date fields preserve input dates and ISO timestamps verbatim, including any supplied offset. Training duration and exercise accuracy remain unknown. `discover` also prints Weekly Plan metadata as a separate optional inspection.

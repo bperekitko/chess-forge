@@ -156,7 +156,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.6.1 | Methodology Specification | Accepted by the user. See the [Weakness Detection specification](WEAKNESS_SPECIFICATION.md). |
 | 09.6.2 | Empirical Validation | **Approved** after [Quality #107](https://github.com/bperekitko/chess-forge/actions/runs/50259609114) passed on `37a70d2`. See the [validation report](WEAKNESS_VALIDATION_REPORT.md). Operational rules remain **Proposed**. |
 | 09.6.2b | Lichess Tactical Classifier PoC | [Completed on 100 stored positions](LICHESS_CLASSIFIER_POC.md). Adaptation for review is **Proposed**. |
-| 09.6.2c | Aimchess Integration PoC | [Standalone PoC](AIMCHESS_INTEGRATION_POC.md) implemented with supplied validation findings and synthetic regression tests. Provider permissions and metric methodology remain **TBD**. |
+| 09.6.2c | Aimchess Integration PoC | **Approved** and closed by user acceptance. User-operated live authentication and sync, offline validation of Full Report, Statistics and Home using real provider responses, and period mappings (7, 14, 30, 90, 180, 365 and 0) passed. Local tests and [Quality #112](https://github.com/bperekitko/chess-forge/actions/runs/50469665623) passed. The [acceptance record](AIMCHESS_INTEGRATION_POC.md#acceptance-and-limitations) documents the sandbox read denial, limits on field validation and date alignment, and **TBD** provider methodology and production automation permission. Direct Full Report links are **Proposed** for a future integration. |
 | 09.6.3 | Detection Engine | Pending validation and methodology approval. |
 | 09.6.4 | UX Mockup | Pending. |
 | 09.6.5 | Weakness Dashboard | Pending approved mockup. |
