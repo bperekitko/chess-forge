@@ -1,1 +1,3 @@
 Synthetic schema fixtures derived from observed response structures. No original account values, headers, cookies, HTML or HAR. Nested arrays truncated; arbitrary string labels replaced; numeric values synthetic and not internally consistent. Home widgets omitted. Home POST observed with no JSON payload. Statistics POST uses same keys as full_report. Not evidence of metric semantics or live authorization.
+
+The offline regressions also construct synthetic responses using the observed `eco`, `played_as`, `color`, `id`, `label`, `period_from`, `period_to`, `dates` and Home `date` fields. They cover counted ECO labels, English calendar dates, ISO timestamps and a generated 1,606-point history with null values.

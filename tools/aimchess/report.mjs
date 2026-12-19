@@ -12,6 +12,18 @@ const date = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(
   && Number.isFinite(Date.parse(value))
   && new Date(value).toISOString().slice(0, 10) === value ? value : null;
 
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function statisticsDate(value) {
+  const match = typeof value === 'string' && /^(\d{2}) ([A-Z][a-z]{2}|Sept) (\d{4})$/.exec(value);
+  if (!match) return date(value);
+  const [, day, month, year] = match;
+  const monthNumber = months.indexOf(month === 'Sept' ? 'Sep' : month) + 1;
+  return date(`${year}-${String(monthNumber).padStart(2, '0')}-${day}`);
+}
+
+const reportedStatisticsDate = (value) => statisticsDate(value) ? value : null;
+
 function reviewedText(value) {
   if (typeof value !== 'string' || value.length > 500) return null;
   if (/[<>\x00-\x1f\x7f]|(?:authorization|\b(?:jwt|bearer)\s|token\s*[:=])|[\w-]+\.[\w-]+\.[\w-]+/i.test(value)) {
@@ -49,7 +61,18 @@ function label(value) {
 const timestamp = (value) => typeof value === 'string'
   && /^\d{4}-\d{2}-\d{2}[T ](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?$/.test(value)
   && date(value.slice(0, 10)) ? value : null;
-const eco = (value) => typeof value === 'string' && /^[A-E]\d{2}$/.test(value) ? value : null;
+const dateOrTimestamp = (value) => date(value) ?? timestamp(value);
+
+function openingEcoRow(row, fields) {
+  if (!object(row)) return null;
+  const match = typeof row.eco === 'string' && /^([A-E]\d{2})(?: \((\d+)\))?$/.exec(row.eco);
+  return {
+    ...project(row, fields),
+    eco: match ? row.eco : null,
+    eco_code: match ? match[1] : null,
+    sample_count: match?.[2] === undefined ? null : count(Number(match[2])),
+  };
+}
 
 function project(value, schema) {
   if (typeof schema === 'function') return schema(value);
@@ -63,17 +86,17 @@ function project(value, schema) {
 }
 
 const results = {win: number, draw: number, lose: number};
-const color = oneOf('white', 'black', 'White', 'Black', 'all', 'All');
+const color = oneOf('white', 'black', 'White', 'Black', 'all', 'All', 'both', 'Both');
 const score = {gain: number, loss: number};
 const errors = [{id: label, inaccuracies: number, mistakes: number, blunders: number}];
 const percentage = [{id: label, percentage: number}];
 const diagnosticSchemas = {
   winrate: {wdl: [{...results, played_as: color, total: count}]},
   opening: {
-    wdl_per_eco_code: [{id: label, data: [{...results, eco}]}],
-    opening_score_per_eco_code: [{id: label, data: [{...score, eco}]}],
+    wdl_per_eco_code: [{id: label, data: [(row) => openingEcoRow(row, results)]}],
+    opening_score_per_eco_code: [{id: label, data: [(row) => openingEcoRow(row, score)]}],
     opening_score_per_color: [{id: label, data: [{...score, color}]}],
-    opening_score_per_eco_name: [{id: label, data: [{...score, eco, name: label}]}],
+    opening_score_per_eco_name: [{id: label, data: [(row) => openingEcoRow(row, {...score, name: label})]}],
   },
   advantage_capitalization: {
     lose_games: [{id: label, 'has 1.5+': number, 'has 2+': number, 'has 3+': number, 'has 4+': number}],
@@ -182,12 +205,12 @@ export function trainingInventory(home, plan) {
   return {
     home: project(home, {
       daily_plan: {
-        date, completed: boolean,
+        date: dateOrTimestamp, completed: boolean,
         lessons: [{type: count, count, attempted: count, completed: boolean}],
       },
-      daily_plan_history: [{date, completed: boolean}],
+      daily_plan_history: [{date: dateOrTimestamp, completed: boolean}],
       weekly_goals: {
-        period_from: date, period_to: date,
+        period_from: dateOrTimestamp, period_to: dateOrTimestamp,
         goals: [{
           type: codeLabel,
           data: {count, current_count: count, time_class: oneOf('rapid', 'blitz', 'bullet', 'classical')},
@@ -209,14 +232,18 @@ const statisticSeries = {
 function datedSeries(widget, period, axis) {
   const series = project(widget, statisticSeries);
   if (!series) return null;
-  const {since, until} = period;
-  const dates = project(axis, [date]);
+  const {period_from, period_to} = period;
+  const since = statisticsDate(period_from);
+  const until = statisticsDate(period_to);
+  const validBounds = (period_from == null || since !== null) && (period_to == null || until !== null);
+  const reportedDates = project(axis, [reportedStatisticsDate]);
+  const dates = reportedDates?.map(statisticsDate);
   const start = Date.parse(since);
   const end = Date.parse(until);
   const size = series.values?.length;
   let alignedDates = null;
   let dateAlignment = 'unverified';
-  if (size && axis !== undefined && dates?.length === size && dates.every((day, index) =>
+  if (size && validBounds && axis !== undefined && dates?.length === size && dates.every((day, index) =>
     day && (!index || day > dates[index - 1]) && (!since || day >= since) && (!until || day <= until))) {
     alignedDates = dates;
     dateAlignment = 'provided_dates';
@@ -225,12 +252,15 @@ function datedSeries(widget, period, axis) {
       new Date(start + index * DAY_MS).toISOString().slice(0, 10));
     dateAlignment = 'inclusive_daily_period';
   }
-  return {...series, reported_dates: dates, dates: alignedDates, date_alignment: dateAlignment};
+  return {...series, reported_dates: reportedDates, dates: alignedDates, date_alignment: dateAlignment};
 }
 
 export function statisticsInventory(body, scope, source = 'manual', now = new Date()) {
-  const period = {since: date(body?.period_from), until: date(body?.period_to)};
-  const reporting = reportingFields({...period, days: body?.days, game_count: body?.total_games});
+  const period = {period_from: body?.period_from, period_to: body?.period_to};
+  const reporting = reportingFields({
+    since: statisticsDate(period.period_from), until: statisticsDate(period.period_to),
+    days: body?.days, game_count: body?.total_games,
+  });
   return {
     schema_version: 1,
     dataset: 'statistics',
@@ -239,7 +269,8 @@ export function statisticsInventory(body, scope, source = 'manual', now = new Da
     scope,
     reporting,
     provider_statistics: project(body, {
-      created_at: timestamp, version: count, period_from: date, period_to: date,
+      created_at: timestamp, version: count,
+      period_from: reportedStatisticsDate, period_to: reportedStatisticsDate,
     }),
     statistics: Object.fromEntries([
       ['games', project(body?.widgets?.games, results)],

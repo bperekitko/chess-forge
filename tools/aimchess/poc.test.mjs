@@ -353,3 +353,125 @@ test('offline CLI archives historical and incremental conflicts with independent
     assert.equal(homeRecord.home.daily_plan.seconds, undefined);
   });
 });
+
+test('Full Report keeps counted ECO labels and adjacent diagnostic labels', () => {
+  const input = {
+    data: {blocks: [
+      {block: 'winrate', data: {wdl: [{played_as: 'Both', total: 5}]}},
+      {block: 'opening', data: {
+        wdl_per_eco_code: [{id: 'Both', data: [
+          {eco: 'C53 (5)', win: 3, draw: 0, lose: 2},
+          {eco: 'B12', win: 1},
+          {eco: 'D02 (0)', win: 0},
+          {eco: '<script>C53 (5)</script>'},
+        ]}],
+        opening_score_per_eco_code: [{id: 'both', data: [{eco: 'C53 (5)', gain: 0.4, loss: null}]}],
+        opening_score_per_color: [{data: [{color: 'both'}, {color: 'Both'}, {color: 'white'}]}],
+        opening_score_per_eco_name: [{id: 'Black', data: [
+          {name: "Italian Game: Giuoco Piano (5)", gain: 0.4},
+          {name: token, gain: 0.2},
+        ]}],
+      }},
+      {block: 'tactics', data: {against_same_rating: [{id: 'Peers (1200–1399)', mistakes: 2}]}},
+      {block: 'time_management', data: {spent_per_move: [
+        {label: '< 10 seconds', data: [{id: 'Peers (1200–1399)', values: [null, 1]}]},
+      ]}},
+    ]},
+  };
+  const {opening, winrate, tactics, time_management: timeManagement} =
+    snapshot(input, scope, 'manual').diagnostic_blocks;
+  assert.equal(winrate.wdl[0].played_as, 'Both');
+  assert.equal(opening.wdl_per_eco_code[0].id, 'Both');
+  assert.deepEqual(opening.wdl_per_eco_code[0].data[0], {
+    eco: 'C53 (5)', eco_code: 'C53', sample_count: 5, win: 3, draw: 0, lose: 2,
+  });
+  assert.equal(opening.wdl_per_eco_code[0].data[1].eco_code, 'B12');
+  assert.equal(opening.wdl_per_eco_code[0].data[1].sample_count, null);
+  assert.equal(opening.wdl_per_eco_code[0].data[2].sample_count, 0);
+  assert.equal(opening.wdl_per_eco_code[0].data[3].eco, null);
+  assert.equal(opening.opening_score_per_eco_code[0].id, 'both');
+  assert.equal(opening.opening_score_per_eco_code[0].data[0].sample_count, 5);
+  assert.deepEqual(opening.opening_score_per_color[0].data.map((row) => row.color), ['both', 'Both', 'white']);
+  assert.equal(opening.opening_score_per_eco_name[0].id, 'Black');
+  assert.deepEqual(opening.opening_score_per_eco_name[0].data.map((row) => row.name),
+    ['Italian Game: Giuoco Piano (5)', null]);
+  assert.equal(tactics.against_same_rating[0].id, 'Peers (1200–1399)');
+  assert.deepEqual(timeManagement.spent_per_move[0], {
+    label: '< 10 seconds', data: [{id: 'Peers (1200–1399)', values: [null, 1]}],
+  });
+});
+
+test('Statistics aligns 1,606 provider-formatted calendar dates and retains null values', () => {
+  const format = new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC',
+  });
+  const start = Date.UTC(2022, 6, 28);
+  const dates = Array.from({length: 1606}, (_, i) => format.format(start + i * 86_400_000));
+  const values = dates.map((_, i) => i % 2 ? null : i % 100);
+  const input = {
+    period_from: '28 Jul 2022', period_to: '19 Dec 2026', days: 0, dates,
+    widgets: Object.fromEntries([
+      'rating', 'opening', 'tactics', 'ending', 'advantage_capitalization', 'resourcefulness', 'time_management',
+    ].map((id) => [id, {
+      values,
+      guides: [{label: 'Peers (1200–1399)', value: 60}, {label: 'You', value: null}],
+      change: {value: null, unit: 'percentage points'},
+    }])),
+  };
+  const inventory = statisticsInventory(input, {...scope, days: 0});
+  assert.equal(inventory.reporting.since, '2022-07-28');
+  assert.equal(inventory.reporting.until, '2026-12-19');
+  assert.equal(inventory.provider_statistics.period_from, '28 Jul 2022');
+  assert.equal(inventory.provider_statistics.period_to, '19 Dec 2026');
+  const index = dates.indexOf('05 Dec 2026');
+  assert.ok(index >= 0);
+  for (const [id, series] of Object.entries(inventory.statistics)) {
+    if (id === 'games') continue;
+    assert.equal(series.date_alignment, 'provided_dates');
+    assert.equal(series.dates.length, 1606);
+    assert.equal(series.dates[index], '2026-12-05');
+    assert.equal(series.reported_dates[index], '05 Dec 2026');
+    assert.deepEqual(series.values, values);
+    assert.deepEqual(series.guides, input.widgets.rating.guides);
+    assert.deepEqual(series.change, input.widgets.rating.change);
+  }
+
+  const {dates: axis, ...periodOnly} = input;
+  const inferred = statisticsInventory(periodOnly, scope).statistics.rating;
+  assert.equal(inferred.date_alignment, 'inclusive_daily_period');
+  assert.deepEqual(inferred.dates, inventory.statistics.rating.dates);
+
+  const corruptAxis = axis.with(0, '31 Feb 2024');
+  const invalidDate = statisticsInventory({...input, dates: corruptAxis}, scope).statistics.rating;
+  assert.equal(invalidDate.reported_dates[0], null);
+  assert.equal(invalidDate.dates, null);
+  assert.deepEqual(invalidDate.values, values);
+
+  const invalidBound = statisticsInventory({...input, period_from: '32 Jul 2022'}, scope);
+  assert.equal(invalidBound.reporting.since, null);
+  assert.equal(invalidBound.statistics.rating.dates, null);
+});
+
+test('Home keeps original zoned and unzoned timestamps in observed date fields', () => {
+  const input = {
+    daily_plan: {date: '2026-12-18T23:00:00Z', completed: true},
+    daily_plan_history: [
+      {date: '2026-12-18T23:00:00Z', completed: true},
+      {date: '2026-12-19T23:00:00', completed: false},
+      {date: '2026-12-20T23:00:00+01:00', completed: false},
+      {date: '2026-11-31T23:00:00Z', completed: false},
+    ],
+    weekly_goals: {
+      period_from: '2026-12-13T23:00:00Z',
+      period_to: '2026-12-20T23:00:00Z',
+      goals: [{type: 'synthetic', data: {count: 5, current_count: 2}}],
+    },
+  };
+  const {home: record} = trainingInventory(input, null);
+  assert.equal(record.daily_plan.date, input.daily_plan.date);
+  assert.deepEqual(record.daily_plan_history, [
+    ...input.daily_plan_history.slice(0, 3), {date: null, completed: false},
+  ]);
+  assert.equal(record.weekly_goals.period_from, input.weekly_goals.period_from);
+  assert.equal(record.weekly_goals.period_to, input.weekly_goals.period_to);
+});
