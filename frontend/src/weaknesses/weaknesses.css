@@ -57,3 +57,25 @@
 .weakness-form :is(input, select, textarea) {
   max-width: 100%;
 }
+
+.weakness-picker {
+  display: grid;
+  gap: 0.5rem;
+  padding-block: 0.75rem;
+  justify-items: start;
+}
+
+.weakness-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+  margin-block: 0.75rem;
+}
+
+.weakness-facts dt {
+  font-weight: 650;
+}
+
+.weakness-facts dd {
+  margin-inline-start: 0;
+}

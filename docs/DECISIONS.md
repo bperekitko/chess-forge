@@ -647,3 +647,12 @@ database remains the authority for priority approval and the global slot limit.
 
 **Proposed** — Review the [interaction deviations and remaining decisions](WEAKNESSES_UX.md#stage-0965-dashboard-implementation)
 before 09.6.6.
+
+**Approved** correction scope — Use structured authoring and review forms with
+local game and position selection. Evidence selection carries the displayed
+source revision internally. Authored revisions retain the prior proposal and
+decision history. A diagnostic preview uses the same assessment as recording
+under a consistent read transaction. It creates no assessment or confirmation
+record. The committed review still checks the current state in its write
+transaction. Compare objective snapshot findings only within the same stored
+scope and report current source availability separately.

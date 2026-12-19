@@ -55,25 +55,49 @@ hypothesis revision. Priority proposals and their separate approval or rejection
 use the store's revision and global generation checks. Intervention reviews
 display practice and real-game transfer findings separately.
 
-**Proposed** — Accept the following interaction deviations during user review.
+### Review workflow
 
-- Hypothesis details use a URL-addressable page within Analysis. The approved
-  prototype illustrates a dialog. Priorities are also accessible from a
-  dedicated tab.
-- Protocol and measurement editing share one form derived from the existing
-  backend schemas. Frozen rosters and historical review records are shown in
-  expandable panels. Complex review references can be entered as JSON and game
-  samples use the existing IDs and revisions. The dedicated roster picker and
-  pre-submission outcome preview illustrated in the mockups are pending.
-- Skill Profile presents available coverage and qualitative limitations.
-  No categorical scores, inferred mastery or calibrated rank are available.
-- Priority history and intervention history are accessed per hypothesis.
-  Scope snapshot history shows timestamps and IDs, with the current snapshot's
-  provenance and change feed. Historical snapshots do not have a dedicated
-  comparison view.
+- **Overview.** The global approved-priority count precedes scoped evidence.
+  Compare two persisted snapshots of the same scope in date order. The
+  comparison uses the refresh worker's objective finding classifications and
+  separately reports current stale and unavailable sources for both snapshots.
+- **Hypotheses.** Open a URL-addressable evidence dialog or create a free-form
+  hypothesis. Search and select a local game and move, describe the evidence,
+  and assign it to support or counterevidence. Link existing hypotheses as
+  competing explanations. Saving edits adds a revision with explicitly retained
+  evidence. Objective candidates can import the latest factual basis when
+  creating or revising a hypothesis. The writer checks the expected revision and
+  source freshness before committing. Confirmation still requires a separate
+  supported validation.
+- **Diagnostic validation.** Declare the criterion, sample cohort and exposure.
+  Pick stored game positions or supply a standalone position. Check roster
+  integrity to see known overlaps, formative or practice exposure, availability
+  and verified-position coverage. Freeze the roster, record measurements against
+  the frozen positions, then preview the outcome. Preview and recording call
+  the same assessment function. Preview leaves the protocol pending and cannot
+  confirm a hypothesis. Recording recalculates inside the existing write transaction.
+- **Priorities.** Review active slots globally. Review proposals, their
+  supporting basis and decisions within a hypothesis. Activation, modification
+  and retirement require a separate approval. The existing store enforces
+  freshness, concurrency and the three-slot cap.
+- **Effectiveness.** Record the approved intervention and its baseline, then
+  record follow-up samples and measurements. The review shows practice and
+  real-game transfer separately and retains each revision's historical reviews.
 
-**TBD** — Authoring free-form hypotheses and revising objective candidates from
-changed or contradictory evidence through the dashboard are pending. The
-dashboard preserves and exposes stored alternate explanations and revision
-history. Methodology questions in the [specification](WEAKNESS_SPECIFICATION.md)
-remain open.
+### Remaining deviations and limitations
+
+**Proposed** — The validated forms share an implementation derived from the
+existing API schemas and use expandable sections in the Analysis workspace.
+The validation and intervention mockups illustrate a wizard with discrete
+navigation steps. A single form freezes the definition and roster together
+before measurement entry. Complex provenance remains available in expandable
+details.
+
+**TBD** — Snapshot comparison classifies objective mate findings and reports
+aggregate metric changes and source freshness. Within a hypothesis, the
+reconciliation view shows linked descriptive observations. Scope history does
+not infer contradiction for descriptive aggregates. Roster checks detect the
+overlap defined in the existing methodology. Independence also depends on the
+reviewer's declared exposure and comparable sample selection. Standalone
+positions use standard FEN. Methodology questions in the
+[specification](WEAKNESS_SPECIFICATION.md) remain open.

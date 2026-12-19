@@ -19,7 +19,7 @@ const hypothesis = {
   category: "tactical awareness",
   created_at: "2026-12-01",
   confirmation_current: false,
-  alternatives: [],
+  alternatives: [] as number[],
   evidence: [evidence],
   proposal: {
     statement: "Check opposing mating replies",
@@ -189,4 +189,373 @@ test("reviews all Weaknesses views, restores scope from the viewer and requires 
   await expect(
     page.getByText("Real-game transfer", { exact: true }),
   ).toBeVisible();
+});
+
+test("authors and revises structured evidence, checks the roster and previews without saving", async ({
+  page,
+}, testInfo) => {
+  const alternate = {
+    ...hypothesis,
+    id: 2,
+    proposal: { ...hypothesis.proposal, statement: "Alternative explanation" },
+  };
+  let history: (typeof hypothesis)[] = [];
+  let frozen: { id: string; arm: string; provenance: string }[] = [];
+  let savedReview = false;
+  let previews = 0;
+  let snapshotCompared = false;
+  await page.route("**/api/configuration", (request) =>
+    request.fulfill({
+      json: {
+        configuration: {
+          profile: {
+            display_name: "Player",
+            chess_com_username: null,
+            rating: null,
+          },
+          schedule: { days: ["monday"], session_minutes: 30 },
+          campaign: null,
+          revision: 1,
+        },
+      },
+    }),
+  );
+  await page.route("**/api/analysis/performance?*", (request) =>
+    request.fulfill({ json: { cohorts: {} } }),
+  );
+  await page.route(`**${api}**`, async (request) => {
+    const path = new URL(request.request().url()).pathname.slice(api.length);
+    if (path === "/forms") return request.continue();
+    if (path === "/games")
+      return request.fulfill({
+        json: [
+          {
+            id: game,
+            white_name: "White",
+            black_name: "Black",
+            played_on: "2026-12-01",
+            included_in_diagnostics: true,
+          },
+        ],
+      });
+    if (path.startsWith("/games/"))
+      return request.fulfill({
+        json: {
+          revision: 7,
+          current: true,
+          positions: [
+            { ply: 1, san: "f3" },
+            { ply: 3, san: "g4" },
+          ],
+        },
+      });
+    if (path === "/snapshots/1/2") {
+      snapshotCompared = true;
+      return request.fulfill({
+        json: {
+          changes: {
+            allowed_mate_in_one: [
+              {
+                status: "contradictory",
+                before: { ...evidence, error: false },
+                after: { ...evidence, error: true },
+              },
+            ],
+          },
+          sources: [{ game_id: game, status: "stale", snapshot: 2 }],
+          metrics: [{}, {}],
+        },
+      });
+    }
+    if (request.request().method() === "POST") {
+      const body = request.request().postDataJSON();
+      if (path === "/hypotheses" || path === "/hypotheses/1/1") {
+        if (path === "/hypotheses") {
+          expect(body.evidence[0]).toMatchObject({
+            game_id: game,
+            game_revision: 7,
+            ply: 3,
+            role: "support",
+          });
+          expect(body.competing).toEqual([2]);
+        } else {
+          expect(body.retained).toEqual({ "1": "counter" });
+        }
+        history = [
+          ...history,
+          {
+            ...hypothesis,
+            number: history.length + 1,
+            in_scope: true,
+            proposal: {
+              ...hypothesis.proposal,
+              statement: body.statement,
+              rationale: body.rationale,
+              methodology: body.methodology,
+            },
+            alternatives: [2],
+            evidence: [
+              {
+                ...evidence,
+                role: path === "/hypotheses" ? "support" : "counter",
+                source_status: path === "/hypotheses" ? "current" : "stale",
+              },
+            ],
+          } as typeof hypothesis,
+        ];
+        return request.fulfill({ json: [1, history.length] });
+      }
+      if (path.endsWith("/roster")) {
+        expect(body.samples[0]).toMatchObject({
+          game_id: game,
+          game_revision: 7,
+          ply: 1,
+        });
+        return request.fulfill({
+          json: {
+            issues: [`formation_leakage:${body.samples[0].id}`],
+            samples: [
+              {
+                id: body.samples[0].id,
+                arm: "test",
+                status: "current",
+                verified: true,
+              },
+            ],
+          },
+        });
+      }
+      if (path.includes("/validation/") && path.startsWith("/hypotheses/")) {
+        frozen = body.samples;
+        return request.fulfill({ json: null });
+      }
+      if (path === "/validation/test/preview") {
+        previews++;
+        expect(body.measurements[0].sample_id).toBe(frozen[0].id);
+        expect(body.counterevidence).toEqual({
+          "1": "The move was from a changed source.",
+        });
+        expect(savedReview).toBe(false);
+        return request.fulfill({
+          json: {
+            outcome: "inconclusive",
+            integrity_issues: ["stale_evidence"],
+            samples: frozen,
+            measurement: {
+              finding: "meets",
+              issues: [],
+              cohorts: { test: { eligible: 1, known: 1, games: 1 } },
+            },
+          },
+        });
+      }
+      if (path === "/validation/test") {
+        expect(previews).toBeGreaterThan(0);
+        savedReview = true;
+        return request.fulfill({ json: {} });
+      }
+    }
+    if (path === "/hypotheses/1")
+      return request.fulfill({
+        json: {
+          history,
+          reconciled: [],
+          priorities: [],
+          reviews: {
+            1: { diagnostic_validation: [], training_intervention: [] },
+            2: {
+              training_intervention: [],
+              diagnostic_validation: frozen.length
+                ? [
+                    {
+                      id: "test",
+                      outcome: savedReview ? "inconclusive" : "pending",
+                      definition: { samples: frozen, competing: [[2, 1]] },
+                      created_at: "2026-12-01",
+                      sources_current: false,
+                      hypothesis_current: true,
+                      assessment: savedReview
+                        ? {
+                            outcome: "inconclusive",
+                            integrity_issues: ["stale_evidence"],
+                            samples: frozen,
+                            measurement: {
+                              finding: "meets",
+                              issues: [],
+                              cohorts: {},
+                            },
+                          }
+                        : null,
+                    },
+                  ]
+                : [],
+            },
+          },
+        },
+      });
+    return request.fulfill({
+      json: {
+        snapshot: null,
+        snapshots: [
+          { id: 1, created_at: "2026-12-01" },
+          { id: 2, created_at: "2026-12-02" },
+        ],
+        candidates: [],
+        active: [],
+        hypotheses: [...history.slice(-1), alternate],
+      },
+    });
+  });
+  await page.goto(`${route}?view=Hypotheses`);
+  await page.getByRole("button", { name: "Create hypothesis" }).click();
+  await page.getByLabel("Category").selectOption("tactical awareness");
+  await page
+    .getByLabel("Hypothesis statement")
+    .fill("A reviewable explanation");
+  await page
+    .getByLabel("Rationale and limitations")
+    .fill("One decision invites further review.");
+  await page.getByText("Add evidence from a game", { exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "Local game", exact: true })
+    .selectOption(game);
+  await page
+    .getByRole("combobox", { name: "Position", exact: true })
+    .selectOption("3");
+  await page.getByRole("button", { name: "Use position" }).click();
+  await page.getByLabel("Evidence note").fill("The reply was available.");
+  await page.getByLabel("Alternative explanation").check();
+  await page
+    .getByRole("button", { name: "Save hypothesis", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: "Revise hypothesis" }).click();
+  await page.getByLabel("Hypothesis statement").fill("A revised explanation");
+  await page.getByLabel(/Position 1 · ply 3/).selectOption("counter");
+  await page.getByRole("button", { name: "Save new revision" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "A revised explanation" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Counterevidence · stale", { exact: false }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath("hypothesis-revision.png"),
+  });
+  await page.getByRole("button", { name: "Diagnostic validation" }).click();
+  await page.getByText("Define protocol", { exact: true }).click();
+  const criterion = page.getByRole("group", { name: "criterion", exact: true });
+  for (const [label, value] of Object.entries({
+    behavior: "Name the threat",
+    opportunity: "Forcing replies",
+    unit: "observed result",
+    "evidence required": "Annotated reply",
+    "support boundary": "1",
+    "rejection boundary": "0",
+    "min known": "1",
+    "min known fraction": "1",
+  })) {
+    await criterion.getByLabel(label, { exact: true }).fill(value);
+  }
+  await criterion
+    .getByRole("combobox", { name: "direction", exact: true })
+    .selectOption("higher");
+  await page
+    .getByLabel("selection", { exact: true })
+    .fill("Review a separate game.");
+  await page.getByLabel("limitations", { exact: true }).fill("Small sample.");
+  await page
+    .getByRole("group", { name: "exposure", exact: true })
+    .getByLabel("rationale", { exact: true })
+    .fill("Known exposure reviewed.");
+  await page.getByText("Choose from local games", { exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "Local game", exact: true })
+    .selectOption(game);
+  await page
+    .getByRole("combobox", { name: "Position", exact: true })
+    .selectOption("1");
+  await page.getByRole("button", { name: "Use position" }).click();
+  const cohort = page.getByRole("group", { name: "cohort", exact: true });
+  for (const [label, value] of Object.entries({
+    population: "Local games",
+    opportunity: "Forcing replies",
+    unit: "observed result",
+    "analysis settings": "Manual board review",
+    "matching rules": "Same opportunity",
+  })) {
+    await cohort.getByLabel(label, { exact: true }).fill(value);
+  }
+  await page.getByRole("button", { name: "Check sample independence" }).click();
+  await expect(page.getByText(/formation leakage/)).toBeVisible();
+  await page.getByRole("button", { name: "Freeze protocol" }).click();
+  await page
+    .getByText("Record measurements and review", { exact: true })
+    .click();
+  const review = page.getByRole("group", {
+    name: "Record review",
+    exact: true,
+  });
+  await review
+    .getByRole("group", { name: "user", exact: true })
+    .getByLabel("reviewer", { exact: true })
+    .fill("Player");
+  await review
+    .getByRole("group", { name: "user", exact: true })
+    .getByRole("combobox", { name: "decision", exact: true })
+    .selectOption("agree");
+  await review
+    .getByRole("group", { name: "user", exact: true })
+    .getByLabel("rationale", { exact: true })
+    .fill("Reviewed the reply.");
+  await review
+    .getByRole("group", { name: "exposure", exact: true })
+    .getByLabel("rationale", { exact: true })
+    .fill("No further exposure.");
+  await review
+    .getByLabel(/Counterexample 1/)
+    .fill("The move was from a changed source.");
+  await review
+    .getByLabel("Alternative explanation", { exact: true })
+    .fill("Needs further checking.");
+  await review.getByLabel("Observed value").fill("1");
+  await review
+    .getByLabel(/Measurement evidence/)
+    .fill("Annotated the forcing reply.");
+  await expect(
+    page.getByRole("button", { name: "Record review", exact: true }),
+  ).toBeDisabled();
+  await page
+    .getByRole("button", { name: "Preview diagnostic outcome" })
+    .click();
+  await expect(page.getByText("Proposed diagnostic outcome")).toBeVisible();
+  await expect(page.getByText("stale evidence", { exact: true })).toBeVisible();
+  expect(savedReview).toBe(false);
+  await review.getByLabel("Observed value").fill("0");
+  await expect(
+    page.getByRole("button", { name: "Record review", exact: true }),
+  ).toBeDisabled();
+  await review.getByLabel("Observed value").fill("1");
+  await page
+    .getByRole("button", { name: "Preview diagnostic outcome" })
+    .click();
+  await expect(page.getByText("Proposed diagnostic outcome")).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath("validation-preview.png"),
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: "Record review", exact: true })
+    .click();
+  await expect.poll(() => savedReview).toBe(true);
+  await page.goto(route);
+  await page.getByText("Compare historical snapshots", { exact: true }).click();
+  await page.getByRole("button", { name: "Compare evidence" }).click();
+  await expect(page.getByText("contradictory", { exact: true })).toBeVisible();
+  await expect(page.getByText("stale: 1 source games")).toBeVisible();
+  expect(snapshotCompared).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath("snapshot-comparison.png"),
+    fullPage: true,
+  });
 });

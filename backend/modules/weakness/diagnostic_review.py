@@ -393,35 +393,8 @@ class DiagnosticReviewStore:
                 if assessment["review"] == payload:
                     return assessment
                 raise ValueError("A completed review is immutable.")
-            revision = (record.hypothesis_id, record.number)
-            definition = json.loads(record.definition)
-            samples = definition["samples"].copy()
-            if isinstance(review, InterventionReview):
-                if any(item.arm not in {"follow_up", "transfer"} for item in review.follow_up):
-                    raise ValueError("Only follow-up and transfer samples can be added at review.")
-                samples.extend(freeze_samples(db, review.follow_up))
-            sample_ids = {item["id"] for item in samples}
-            measurements = {str(item.sample_id): item for item in review.measurements}
-            if len(sample_ids) != len(samples):
-                raise ValueError("Sample IDs must be unique.")
-            if (
-                len(measurements) != len(review.measurements)
-                or not measurements.keys() <= sample_ids
-            ):
-                raise ValueError("Each measurement must address a distinct protocol sample.")
-            practice_exposure = freeze_exposure(db, review.exposure)
-            issues = integrity_issues(db, revision, definition, samples, practice_exposure)
-            if isinstance(review, ValidationReview):
-                assessment = self._validation(
-                    db, revision, definition, review, samples, measurements, issues
-                )
-            else:
-                assessment = self._intervention(definition, review, samples, measurements, issues)
-            assessment.update(
-                review=payload,
-                samples=samples,
-                integrity_issues=issues,
-                practice_exposure=practice_exposure,
+            assessment = self._assess(
+                db, (record.hypothesis_id, record.number), json.loads(record.definition), review
             )
             encoded = canonical(assessment)
             db.exec_driver_sql(
@@ -429,6 +402,53 @@ class DiagnosticReviewStore:
                 (encoded, str(record_id)),
             )
             return assessment
+
+    def preview_validation(self, record_id: UUID, review: ValidationReview) -> dict[str, Any]:
+        with self.engine.connect() as db:
+            row = db.exec_driver_sql(
+                """SELECT hypothesis_id, number, definition FROM diagnostic_validation
+                   WHERE id=? AND assessment IS NULL""",
+                (str(record_id),),
+            ).one_or_none()
+            if row is None:
+                raise ValueError("A preview requires a pending diagnostic protocol.")
+            return self._assess(
+                db, (row.hypothesis_id, row.number), json.loads(row.definition), review
+            )
+
+    def _assess(
+        self,
+        db: Connection,
+        revision: Revision,
+        definition: dict[str, Any],
+        review: ValidationReview | InterventionReview,
+    ) -> dict[str, Any]:
+        samples = definition["samples"].copy()
+        if isinstance(review, InterventionReview):
+            if any(item.arm not in {"follow_up", "transfer"} for item in review.follow_up):
+                raise ValueError("Only follow-up and transfer samples can be added at review.")
+            samples.extend(freeze_samples(db, review.follow_up))
+        sample_ids = {item["id"] for item in samples}
+        measurements = {str(item.sample_id): item for item in review.measurements}
+        if len(sample_ids) != len(samples):
+            raise ValueError("Sample IDs must be unique.")
+        if len(measurements) != len(review.measurements) or not measurements.keys() <= sample_ids:
+            raise ValueError("Each measurement must address a distinct protocol sample.")
+        practice_exposure = freeze_exposure(db, review.exposure)
+        issues = integrity_issues(db, revision, definition, samples, practice_exposure)
+        if isinstance(review, ValidationReview):
+            assessment = self._validation(
+                db, revision, definition, review, samples, measurements, issues
+            )
+        else:
+            assessment = self._intervention(definition, review, samples, measurements, issues)
+        assessment.update(
+            review=review.model_dump(mode="json"),
+            samples=samples,
+            integrity_issues=issues,
+            practice_exposure=practice_exposure,
+        )
+        return assessment
 
     @staticmethod
     def _validation(

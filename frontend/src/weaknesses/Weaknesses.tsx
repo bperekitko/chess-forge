@@ -3,8 +3,17 @@ import { Button, Card, PageHeader } from "../ui/components";
 import { message, request } from "../game-sources/api";
 import { Filters } from "../performance/Performance";
 import { readPerformance, type Report } from "../performance/api";
-import type { OpenGame } from "../performance/Evidence";
-import { ProtocolForm, type Schema } from "./ProtocolForm";
+import { cohortName } from "../performance/presentation";
+import { ReportDialog, type OpenGame } from "../performance/Evidence";
+import {
+  AssessmentSummary,
+  ProtocolForm,
+  type Assessment,
+  type Sample,
+  type Schema,
+} from "./ProtocolForm";
+import { HypothesisEditor } from "./HypothesisEditor";
+import { SnapshotComparison } from "./SnapshotComparison";
 import "./weaknesses.css";
 
 const route = "/analysis/weaknesses";
@@ -59,6 +68,7 @@ interface Revision {
   proposal: {
     statement: string;
     rationale: string;
+    methodology: string;
     confidence: string;
     archived: boolean;
   };
@@ -69,6 +79,7 @@ interface Revision {
 interface Hypothesis extends Revision {
   id: number;
   category: string;
+  in_scope?: boolean;
 }
 interface Dashboard {
   snapshot: null | {
@@ -88,7 +99,18 @@ interface Dashboard {
 interface ReviewRecord {
   id: string;
   outcome: string;
-  definition: Json;
+  definition: Json & {
+    protocol?: {
+      objective?: string;
+      method?: string;
+      resource?: string;
+      dose?: string;
+      review_conditions?: string;
+      criterion?: { behavior?: string; opportunity?: string; unit?: string };
+    };
+    samples?: Sample[];
+    competing?: [number, number][];
+  };
   created_at: string;
   sources_current: boolean;
   hypothesis_current: boolean;
@@ -159,7 +181,8 @@ export default function Weaknesses({
   const identity = Number(params.get("hypothesis")) || undefined;
   const candidateRule = params.get("candidate");
   const validation = params.get("review") === "validation";
-  for (const key of ["view", "hypothesis", "candidate", "review"])
+  const editing = params.get("edit") === "true";
+  for (const key of ["view", "hypothesis", "candidate", "review", "edit"])
     params.delete(key);
   const query = params.toString();
   const [report, setReport] = useState<{ query: string; data: Report }>();
@@ -177,6 +200,7 @@ export default function Weaknesses({
     (item) => item.rule === candidateRule,
   );
   const snapshot = dashboard?.snapshot;
+  const cohort = performance?.cohorts[params.get("cohort") ?? ""];
   const changes = snapshot?.changes as
     Record<string, { status: string }[]> | undefined;
   const contradictory = Object.values(changes ?? {})
@@ -257,8 +281,10 @@ export default function Weaknesses({
       {item.proposal.statement}
     </Button>
   );
-  const scopedHypotheses = dashboard?.hypotheses.filter((item) =>
-    dashboard.candidates.some((entry) => entry.hypothesis_id === item.id),
+  const scopedHypotheses = dashboard?.hypotheses.filter(
+    (item) =>
+      item.in_scope ||
+      dashboard.candidates.some((entry) => entry.hypothesis_id === item.id),
   );
   const hypothesisList = params.has("cohort")
     ? scopedHypotheses
@@ -269,6 +295,34 @@ export default function Weaknesses({
   const revisionPath = hypothesis
     ? `/hypotheses/${hypothesis.id}/${hypothesis.number}`
     : "";
+
+  const isEvidenceDialog = view === "Hypotheses" && !validation;
+  const closeDetails = () => show("Hypotheses");
+  const DetailsPanel = isEvidenceDialog ? ReportDialog : Card;
+  const alternatives =
+    dashboard?.hypotheses
+      .filter((item) => item.id !== identity)
+      .map((item) => ({ id: item.id, statement: item.proposal.statement })) ??
+    [];
+  const objective =
+    candidate ??
+    dashboard?.candidates.find((item) => item.hypothesis_id === identity);
+  function saveHypothesis(
+    body: Record<string, unknown>,
+    useCandidate: boolean,
+  ) {
+    void save(
+      identity ? revisionPath : "/hypotheses",
+      {
+        ...body,
+        filters: Object.fromEntries(params),
+        ...(useCandidate && snapshot && objective
+          ? { candidate_snapshot: snapshot.id, candidate_rule: objective.rule }
+          : {}),
+      },
+      ([id]) => show("Hypotheses", { hypothesis: String(id) }),
+    );
+  }
 
   function reviewForm(
     event: FormEvent<HTMLFormElement>,
@@ -343,6 +397,31 @@ export default function Weaknesses({
       {!dashboard && !error && <p role="status">Loading Weaknesses…</p>}
       {dashboard && (
         <>
+          {(view === "Overview" || view === "Priorities") && (
+            <Card>
+              <h2>
+                Active training priorities <small>{active.length} / 3</small>
+              </h2>
+              {!active.length && <p>No approved priorities.</p>}
+              {active.map((slot) => {
+                const item = dashboard.hypotheses.find(
+                  (entry) => entry.id === slot.hypothesis_id,
+                );
+                return (
+                  item && (
+                    <p key={slot.slot}>
+                      {linkHypothesis(item, "Priorities")} · {slot.level}
+                    </p>
+                  )
+                );
+              })}
+              {view === "Overview" && (
+                <Button onClick={() => show("Hypotheses")}>
+                  Review hypotheses
+                </Button>
+              )}
+            </Card>
+          )}
           {(view === "Overview" ||
             view === "Hypotheses" ||
             view === "Skill Profile") &&
@@ -354,7 +433,8 @@ export default function Weaknesses({
                     <h2>Observation scope</h2>
                     {snapshot ? (
                       <p>
-                        Snapshot {snapshot.id} · {snapshot.created_at}
+                        {cohort ? cohortName(cohort) : "Selected game group"} ·{" "}
+                        {snapshot.created_at}
                       </p>
                     ) : (
                       <p>
@@ -394,31 +474,6 @@ export default function Weaknesses({
                 )}
               </Card>
             )}
-          {(view === "Overview" || view === "Priorities") && (
-            <Card>
-              <h2>
-                Active training priorities <small>{active.length} / 3</small>
-              </h2>
-              {!active.length && <p>No approved priorities.</p>}
-              {active.map((slot) => {
-                const item = dashboard.hypotheses.find(
-                  (entry) => entry.id === slot.hypothesis_id,
-                );
-                return (
-                  item && (
-                    <p key={slot.slot}>
-                      {linkHypothesis(item, "Priorities")} · {slot.level}
-                    </p>
-                  )
-                );
-              })}
-              {view === "Overview" && (
-                <Button onClick={() => show("Hypotheses")}>
-                  Review hypotheses
-                </Button>
-              )}
-            </Card>
-          )}
           {view === "Overview" && (
             <>
               {snapshot && (
@@ -475,6 +530,13 @@ export default function Weaknesses({
                   />
                 )}
               </Card>
+              {dashboard.snapshots.length > 0 && (
+                <SnapshotComparison
+                  key={`${query}:${snapshot?.id}`}
+                  snapshots={dashboard.snapshots}
+                  openGame={openGame}
+                />
+              )}
               <Card>
                 <h2>Training effectiveness</h2>
                 <Button onClick={() => show("Effectiveness")}>
@@ -498,10 +560,23 @@ export default function Weaknesses({
               )}
             </Card>
           )}
-          {view === "Hypotheses" && !identity && !candidateRule && (
+          {view === "Hypotheses" && !identity && !candidateRule && editing && (
+            <HypothesisEditor
+              alternatives={alternatives}
+              busy={busy}
+              onSave={saveHypothesis}
+              onCancel={() => show("Hypotheses")}
+            />
+          )}
+          {view === "Hypotheses" && !identity && !candidateRule && !editing && (
             <>
               <Card>
-                <h2>Review candidates</h2>
+                <div className="performance-spread">
+                  <h2>Review candidates</h2>
+                  <Button onClick={() => show("Hypotheses", { edit: "true" })}>
+                    Create hypothesis
+                  </Button>
+                </div>
                 {dashboard.candidates
                   .filter((item) => item.review_needed)
                   .map((item) => (
@@ -592,54 +667,103 @@ export default function Weaknesses({
                       Open persisted hypothesis
                     </Button>
                   )}
-                  {candidate.hypothesis_proposal === "create" && snapshot && (
-                    <form
-                      className="weakness-form"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        const fields = new FormData(event.currentTarget);
-                        void save(
-                          `/snapshots/${snapshot.id}/candidates/${candidate.rule}`,
-                          {
-                            statement: candidate.statement,
-                            confidence: candidate.suggested_confidence,
-                            methodology: candidate.rule,
-                            rationale: fields.get("rationale"),
-                          },
-                          ([id]) =>
-                            show("Hypotheses", { hypothesis: String(id) }),
-                        );
-                      }}
-                    >
-                      <label>
-                        Review rationale
-                        <textarea name="rationale" required />
-                      </label>
-                      <Button type="submit" disabled={busy}>
-                        Save hypothesis for review
+                  {candidate.hypothesis_proposal === "create" &&
+                    snapshot &&
+                    !editing && (
+                      <Button
+                        onClick={() =>
+                          show("Hypotheses", {
+                            candidate: candidate.rule,
+                            edit: "true",
+                          })
+                        }
+                      >
+                        Review and save candidate
                       </Button>
-                    </form>
-                  )}
+                    )}
+                  {candidate.hypothesis_id &&
+                    candidate.fresh &&
+                    candidate.hypothesis_proposal && (
+                      <Button
+                        onClick={() =>
+                          show("Hypotheses", {
+                            hypothesis: String(candidate.hypothesis_id),
+                            edit: "true",
+                          })
+                        }
+                      >
+                        Review candidate revision
+                      </Button>
+                    )}
                 </>
               ) : (
                 <p>Candidate unavailable in this scope.</p>
               )}
             </Card>
           )}
+          {editing &&
+            candidate &&
+            candidate.hypothesis_proposal === "create" &&
+            snapshot && (
+              <HypothesisEditor
+                initial={{
+                  category: "tactical awareness",
+                  statement: candidate.statement,
+                  methodology: label(candidate.rule),
+                  rationale: "",
+                  confidence: candidate.suggested_confidence,
+                }}
+                objectiveLabel="Include the observed errors and counterexamples in this snapshot"
+                alternatives={alternatives}
+                busy={busy}
+                onSave={saveHypothesis}
+                onCancel={() =>
+                  show("Hypotheses", { candidate: candidate.rule })
+                }
+              />
+            )}
+          {editing && hypothesis && selected && (
+            <HypothesisEditor
+              key={`${identity}:${hypothesis.number}`}
+              revision
+              initial={{
+                category: hypothesis.category,
+                ...hypothesis.proposal,
+                alternatives: hypothesis.alternatives,
+                evidence: hypothesis.evidence,
+              }}
+              objectiveLabel={
+                objective?.fresh && objective.hypothesis_proposal
+                  ? "Apply the current objective evidence to this revision"
+                  : undefined
+              }
+              alternatives={alternatives}
+              busy={busy}
+              onSave={saveHypothesis}
+              onCancel={() =>
+                show("Hypotheses", { hypothesis: String(identity) })
+              }
+            />
+          )}
           {identity && !selected && !error && (
             <p role="status">Loading hypothesis…</p>
           )}
-          {identity && hypothesis && selected && (
+          {identity && hypothesis && selected && !editing && (
             <>
-              <Card>
+              <DetailsPanel
+                title={hypothesis.proposal.statement}
+                close={closeDetails}
+              >
                 <Button onClick={() => show(view)}>
                   Back to {view.toLowerCase()}
                 </Button>
-                <h2>
-                  {validation
-                    ? "Diagnostic validation"
-                    : hypothesis.proposal.statement}
-                </h2>
+                {!isEvidenceDialog && (
+                  <h2>
+                    {validation
+                      ? "Diagnostic validation"
+                      : hypothesis.proposal.statement}
+                  </h2>
+                )}
                 {validation && <p>{hypothesis.proposal.statement}</p>}
                 <p>
                   Diagnostic confidence ·{" "}
@@ -702,13 +826,25 @@ export default function Weaknesses({
                               show("Hypotheses", { hypothesis: String(id) })
                             }
                           >
-                            Open hypothesis {id}
+                            {dashboard.hypotheses.find((item) => item.id === id)
+                              ?.proposal.statement ??
+                              "Open competing explanation"}
                           </Button>
                         </p>
                       ))
                     ) : (
                       <p>No competing explanations recorded.</p>
                     )}
+                    <Button
+                      onClick={() =>
+                        show("Hypotheses", {
+                          hypothesis: String(identity),
+                          edit: "true",
+                        })
+                      }
+                    >
+                      Revise hypothesis
+                    </Button>
                     <Provenance
                       title="Hypothesis revision history"
                       data={selected.history}
@@ -739,13 +875,39 @@ export default function Weaknesses({
                     </Button>
                   </>
                 )}
-              </Card>
+              </DetailsPanel>
               {view === "Priorities" && (
                 <Card>
-                  <h2>Priority proposals and decisions</h2>
+                  <h2>Review proposals and decision history</h2>
+                  {!selected.priorities.length && (
+                    <p>No proposals or decisions for this hypothesis.</p>
+                  )}
                   {selected.priorities.map((item) => (
                     <article key={item.id}>
                       <h3>{label(item.status)}</h3>
+                      {item.content.request &&
+                      typeof item.content.request === "object"
+                        ? (() => {
+                            const proposal = item.content.request as {
+                              action: string;
+                              level?: string;
+                              rationale: string;
+                              training_action?: string;
+                            };
+                            return (
+                              <>
+                                <p>
+                                  {label(proposal.action)}
+                                  {proposal.level && ` · ${proposal.level}`}
+                                </p>
+                                <p>{proposal.rationale}</p>
+                                {proposal.training_action && (
+                                  <p>{proposal.training_action}</p>
+                                )}
+                              </>
+                            );
+                          })()
+                        : null}
                       <Provenance
                         title="Proposal rationale, evidence and limitations"
                         data={item.content}
@@ -790,7 +952,15 @@ export default function Weaknesses({
                               className="button"
                               type="submit"
                               value="agree"
-                              disabled={busy || item.status === "stale"}
+                              disabled={
+                                busy ||
+                                item.status === "stale" ||
+                                (active.length >= 3 &&
+                                  (
+                                    item.content.request as
+                                      { action?: string } | undefined
+                                  )?.action === "activate")
+                              }
                             >
                               Approve proposal
                             </button>
@@ -877,6 +1047,13 @@ export default function Weaknesses({
                         {validation ? "Define protocol" : "Define intervention"}
                       </summary>
                       <ProtocolForm
+                        key={
+                          records?.[
+                            validation
+                              ? "diagnostic_validation"
+                              : "training_intervention"
+                          ].length
+                        }
                         schema={
                           schemas[
                             validation ? "ValidationProtocol" : "Intervention"
@@ -887,10 +1064,14 @@ export default function Weaknesses({
                             ? "Freeze protocol"
                             : "Record approved intervention"
                         }
+                        context={{
+                          kind: validation ? "validation" : "intervention",
+                        }}
+                        rosterPath={`${revisionPath}/roster`}
                         disabled={busy}
-                        submit={(body) =>
+                        submit={(body, operationId) =>
                           void save(
-                            `${revisionPath}/${validation ? "validation" : "intervention"}/${crypto.randomUUID()}`,
+                            `${revisionPath}/${validation ? "validation" : "intervention"}/${operationId}`,
                             body,
                           )
                         }
@@ -924,6 +1105,75 @@ export default function Weaknesses({
                             {!item.hypothesis_current &&
                               " · Historical revision"}
                           </p>
+                          {item.definition.protocol && (
+                            <dl className="weakness-facts">
+                              {Object.entries(
+                                validation
+                                  ? {
+                                      "Observed behavior":
+                                        item.definition.protocol.criterion
+                                          ?.behavior,
+                                      "Eligible opportunity":
+                                        item.definition.protocol.criterion
+                                          ?.opportunity,
+                                      "Measurement unit":
+                                        item.definition.protocol.criterion
+                                          ?.unit,
+                                    }
+                                  : {
+                                      Objective:
+                                        item.definition.protocol.objective,
+                                      Method: item.definition.protocol.method,
+                                      Resource:
+                                        item.definition.protocol.resource,
+                                      Dose: item.definition.protocol.dose,
+                                      "Review conditions":
+                                        item.definition.protocol
+                                          .review_conditions,
+                                    },
+                              )
+                                .filter(([, value]) => value)
+                                .map(([field, value]) => (
+                                  <div key={field}>
+                                    <dt>{field}</dt>
+                                    <dd>{value}</dd>
+                                  </div>
+                                ))}
+                            </dl>
+                          )}
+                          {item.definition.samples?.length ? (
+                            <details>
+                              <summary>
+                                Frozen roster · {item.definition.samples.length}{" "}
+                                positions
+                              </summary>
+                              <ul>
+                                {item.definition.samples.map(
+                                  (sample, index) => (
+                                    <li key={sample.id}>
+                                      {label(sample.arm)} ·{" "}
+                                      {sample.provenance ??
+                                        `Position ${index + 1}`}
+                                      {item.sources_current &&
+                                      sample.game_id &&
+                                      sample.ply ? (
+                                        <>
+                                          {" · "}
+                                          <EvidenceLink
+                                            openGame={openGame}
+                                            finding={{
+                                              game_id: sample.game_id,
+                                              ply: sample.ply,
+                                            }}
+                                          />
+                                        </>
+                                      ) : null}
+                                    </li>
+                                  ),
+                                )}
+                              </ul>
+                            </details>
+                          ) : null}
                           <Provenance
                             title="Protocol, roster and provenance"
                             data={item.definition}
@@ -977,6 +1227,14 @@ export default function Weaknesses({
                                 Confirm training need
                               </Button>
                             )}
+                          {validation &&
+                            Boolean(item.assessment?.measurement) && (
+                              <AssessmentSummary
+                                assessment={
+                                  item.assessment as unknown as Assessment
+                                }
+                              />
+                            )}
                           {item.assessment ? (
                             <Provenance
                               title="Recorded measurements, integrity and decision"
@@ -1001,6 +1259,39 @@ export default function Weaknesses({
                                     ]
                                   }
                                   label="Record review"
+                                  context={{
+                                    kind: validation
+                                      ? "validation"
+                                      : "intervention",
+                                    review: true,
+                                    samples: item.definition.samples,
+                                    counterevidence: selected.history
+                                      .find(
+                                        (row) => row.number === Number(number),
+                                      )
+                                      ?.evidence.filter(
+                                        (entry) => entry.role === "counter",
+                                      )
+                                      .map((entry, index) => ({
+                                        id: entry.id,
+                                        label: `Counterexample ${index + 1} · ply ${entry.ply} · ${entry.source_status}`,
+                                      })),
+                                    competing: item.definition.competing?.map(
+                                      ([id], index) => ({
+                                        id,
+                                        label:
+                                          dashboard.hypotheses.find(
+                                            (entry) => entry.id === id,
+                                          )?.proposal.statement ??
+                                          `Competing explanation ${index + 1}`,
+                                      }),
+                                    ),
+                                  }}
+                                  previewPath={
+                                    validation
+                                      ? `/validation/${item.id}/preview`
+                                      : undefined
+                                  }
                                   disabled={busy}
                                   submit={(body) =>
                                     void save(

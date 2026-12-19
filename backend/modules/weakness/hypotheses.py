@@ -168,6 +168,8 @@ class HypothesisStore:
         expected_revision: int = 0,
         evidence: tuple[Evidence, ...] = (),
         competing: tuple[int, ...] = (),
+        require_current: tuple[tuple[str, int], ...] = (),
+        expected_analytics_revision: int | None = None,
     ) -> tuple[int, int]:
         keys = tuple(" ".join(key.casefold().split()) for key in identity)
         if not all(keys):
@@ -185,6 +187,16 @@ class HypothesisStore:
         content = canonical(proposal.model_dump(mode="json"))
         competing_ids = sorted(set(competing))
         with write_transaction(self.engine) as db:
+            if expected_analytics_revision is not None and expected_analytics_revision != (
+                db.exec_driver_sql(
+                    "SELECT revision FROM analytics_revision WHERE game_id=''"
+                ).scalar_one()
+            ):
+                raise ValueError("Observation sources changed before saving. Refresh evidence.")
+            if any(
+                source_status(db, game, version) != "current" for game, version in require_current
+            ):
+                raise ValueError("Selected evidence changed before saving.")
             db.exec_driver_sql(
                 """INSERT INTO training_hypothesis(category, scope_key, explanation_key)
                    VALUES (?, ?, ?) ON CONFLICT DO NOTHING""",
