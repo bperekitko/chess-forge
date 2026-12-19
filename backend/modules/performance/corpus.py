@@ -355,6 +355,7 @@ def read_corpus(
                 moves = game_moves(db, game["id"])
             if include_observation_inputs and moves is not None:
                 record["initial_fen"] = game["initial_fen"]
+                record["analytics_revision"] = game_revision(db, game["id"])
                 record["source_moves"] = [(move.ply, move.uci) for move in moves]
                 record["replay_fingerprint_valid"] = (
                     content_key(game["initial_fen"], moves) == game["content_key"]

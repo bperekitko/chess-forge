@@ -576,4 +576,16 @@ The [Performance API cache](PERFORMANCE_API.md#cache-and-replay) keeps bounded p
 
 **Approved** — Apply the 09.6.2 operational decisions to traceable observations, descriptive reporting and qualitative review candidates. The experiment's ranking, recurrence, missingness and diagnostic thresholds remain experimental. The local engine reads the selected Performance snapshot and returns versioned evidence in memory. Move observations share canonical game and player ply keys. Metric-specific denominators and game episode outcomes have independent units. No database migration or write is required. [Evidence contract](WEAKNESS_SPECIFICATION.md#evidence--observation-engine--0963b)
 
-**TBD** — Hypothesis identity, evidence invalidation, review history, independent diagnostic validation and attribution of shared evidence. Review 09.6.3b before starting 09.6.3c.
+**Approved** — The user accepted 09.6.3b at `7f728c2` after CI Quality passed.
+
+### Stage 09.6.3c — Hypothesis Persistence
+
+**Approved** scope — Local persistence with explicit evidence and review history.
+
+Identity uses an immutable category, scope key and explanation key. Keys are normalized for case and whitespace. The caller supplies semantic equivalence through these keys. Different explanations in the same scope remain separate even with identical evidence. Changing the scope or explanation creates a separate identity. Statement edits and changes to methodology or evidence create revisions.
+
+A revision is a full replacement of the current proposal with optional explicit user review. Equal current content is an idempotent retry. Changed content requires the expected current revision. Confirmation requires explicit agreement and rationale for the exact revision with current supporting evidence. Previous confirmation remains historical. Priority and effectiveness are independent fields.
+
+Evidence snapshots preserve the observation contract and local provenance. A game or game-ply is linked once per revision. References to competing hypotheses are directional and resolve to stable identities. Evidence is stale when its game input revision changes, unavailable when its game is deleted, and superseded when a later hypothesis revision replaces that slot. History retains the snapshot and review. Archive is a reversible hypothesis revision. Physical deletion and automatic merging are outside this repository contract.
+
+**TBD** — Independent diagnostic validation and intervention review in 09.6.3d, and continuous refresh and evidence attribution across scopes in 09.6.3e.

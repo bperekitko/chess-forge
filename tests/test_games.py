@@ -24,7 +24,7 @@ from backend.modules.planner.models import TrainingPlan
 from backend.modules.profile.schema import Configuration
 from backend.modules.session.models import ExerciseCommand, ExerciseRecord, StartSession
 
-HEAD_REVISION = "0023_clock_revisions"
+HEAD_REVISION = "0024_hypotheses"
 PREVIOUS_REVISION = "0009_bonus_sessions"
 INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 PGN = '[White "Test Player"]\r\n[Black "?"]\r\n\r\n1. e4 {[%clk 0:15:00]} e5 *\r\n'
@@ -329,6 +329,11 @@ async def test_v010_training_data_survives_upgrade_and_older_backup_restore(tmp_
                 "analysis_job": [],
                 "analysis_queue_control": [{"id": 1, "paused": False}],
                 "analytics_revision": [{"game_id": "", "revision": 0}],
+                "training_hypothesis": [],
+                "hypothesis_revision": [],
+                "hypothesis_evidence": [],
+                "hypothesis_revision_evidence": [],
+                "hypothesis_alternative": [],
                 "game": [],
                 "game_source": [],
                 "chess_com_account": [],

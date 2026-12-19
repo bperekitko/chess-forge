@@ -301,3 +301,35 @@ SQLite backup and restore carry the ledger with the source records. During resto
 ## Stage 09.5.4 Clock Input Revisions
 
 Migration `0023_clock_revisions` extends the existing ledger triggers to track changes to the primary source's original PGN and the canonical per-move remaining clock. These fields determine whether recorded-debit endpoints are usable. The report derives clock metrics and evidence from the same revision-checked source and analysis snapshots. The migration preserves existing records and ledger values.
+
+## Stage 09.6.3c — Hypothesis Persistence
+
+Revision `0024_hypotheses` adds five tables without rewriting existing data.
+`training_hypothesis` stores the immutable identity. `hypothesis_revision` stores
+ordered proposal snapshots with methodology, confidence, rationale, optional user
+review, priority, effectiveness and archive state. `hypothesis_evidence` deduplicates
+canonical JSON snapshots by game, ply and source revision. Ply zero denotes the
+game. `hypothesis_revision_evidence` enforces one role per game or decision slot
+within a revision. `hypothesis_alternative` links a revision to other hypotheses.
+
+`HypothesisStore.save` serializes writes through the shared engine and commits the
+identity, revision and all links together. It returns the existing revision for an
+identical current submission. Changed submissions need the expected revision.
+Review IDs are single-use per hypothesis. Historical confirmation remains stored on
+its exact revision. Current confirmation also depends on evidence freshness and
+archive state. Live callers use the existing restore admission gate.
+
+`observation_reference` captures the engine contract, cohort, window, denominators,
+findings and game provenance. The source game ID is a historical reference.
+Deleting a game leaves the hypothesis snapshot readable with source status
+`unavailable`. Source edits and reanalysis invalidate conservatively through the
+game analytics revision ledger. A newer hypothesis revision can supersede an
+evidence slot independently of source status. The repository does not infer
+semantic equivalence or independence between game and decision findings, recompute
+observations, or enforce diagnostic validation criteria.
+
+Startup takes the existing Pre-Update backup. Downgrade refuses to discard
+hypothesis history. ZIP snapshots and JSON exports include the five tables. Restore
+checks the release schema, SQLite integrity and foreign keys, and migrates older
+snapshots with an empty hypothesis store. See the
+[decision record](DECISIONS.md#stage-0963c--hypothesis-persistence).
