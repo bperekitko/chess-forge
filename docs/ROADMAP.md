@@ -160,7 +160,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.6.3 | Evidence-Based Training Hypotheses | 09.6.3a methodology is **Approved** and passed [Quality #114](https://github.com/bperekitko/chess-forge/actions/runs/50480646740). 09.6.3b is **Approved** after user acceptance and passing CI Quality on `7f728c2`. 09.6.3c is **Approved** after user acceptance and [CI Quality](https://github.com/bperekitko/chess-forge/actions/runs/50484924894) passed on `0f86ceb`. 09.6.3d is **Approved** after user acceptance and [CI Quality](https://github.com/bperekitko/chess-forge/actions/runs/50489995846) passed on `ef36b11`. 09.6.3e is **Approved** after user acceptance at `de8615c`. |
 | 09.6.4 | UX Mockup | Completed. All five UX references are **Approved**. See the [UX review](WEAKNESSES_UX.md). |
 | 09.6.5 | Dashboard Implementation | **Approved** scope. The user requested corrections after 56c11fe passed CI Quality. The revised dashboard is pending user review. See the [implementation notes](WEAKNESSES_UX.md#stage-0965-dashboard-implementation) for deviations and open decisions. |
-| 09.6.6 | Final Acceptance | Pending. |
+| 09.6.6 | Final Acceptance | Open pending Weaknesses overview UX corrections and final user acceptance. The current overview was rejected. The adaptive v3 design direction is **Approved**. See the [UX decision](DECISIONS.md#stage-096--weaknesses-overview-ux-review). |
 
 ### Stage 09.6.3 Proposed Implementation Sequence
 

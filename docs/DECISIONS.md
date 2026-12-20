@@ -656,3 +656,13 @@ under a consistent read transaction. It creates no assessment or confirmation
 record. The committed review still checks the current state in its write
 transaction. Compare objective snapshot findings only within the same stored
 scope and report current source availability separately.
+
+### Stage 09.6 — Weaknesses Overview UX Review
+
+**Approved** — The user rejected the current Weaknesses overview UX and
+approved the adaptive v3 design direction. Apply the mandatory
+[UX Principles](UX_PRINCIPLES.md) to the corrected overview and its review.
+
+[Stage 09.6.6](ROADMAP.md#stage-096-breakdown--approved-sequence) remains open
+pending UX corrections and final user acceptance. Implementation requires
+separate instruction.

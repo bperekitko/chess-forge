@@ -11,6 +11,7 @@
 
 - Read the relevant documentation before starting a task.
 - Treat approved documentation as the source of truth.
+- Apply the [UX Principles](docs/UX_PRINCIPLES.md) as the mandatory design standard for all future UI implementations and reviews.
 - Distinguish approved requirements, proposals, and open decisions. Use **Approved**, **Proposed**, and **TBD** consistently.
 - Before each UI implementation stage, inspect the relevant approved mockup in the sibling directory `../chess-forge-mockups/`. Use it for layout, typography, colors, spacing and hierarchy. Follow approved documentation for functionality, preserve shared components and design tokens, and keep illustrative values, unapproved features and mockup files out of the application repository.
 - Do not independently expand the scope of a task.
