@@ -110,20 +110,25 @@ def weaknesses_router(engine: Engine, refresh: EvidenceRefresh) -> APIRouter:
     def dashboard(filters: Annotated[PerformanceFilters, Query()]) -> dict[str, Any]:
         history = refresh.history(filters) if filters.cohort else []
         snapshot = history[-1] if history else None
+        current_hypotheses = []
+        selected_scope = scope_key(filters)
+        for identity, key in hypotheses.identities().items():
+            revision = hypotheses.history(identity)[-1]
+            current_hypotheses.append(
+                {
+                    "id": identity,
+                    "category": key[0],
+                    "in_scope": key[1] == selected_scope,
+                    **revision,
+                    "workflow": reviews.dashboard_state((identity, revision["number"])),
+                }
+            )
         return {
             "snapshot": snapshot,
             "snapshots": [{"id": row["id"], "created_at": row["created_at"]} for row in history],
             "candidates": refresh.candidates(snapshot["id"]) if snapshot else [],
             "active": priorities.active(),
-            "hypotheses": [
-                {
-                    "id": identity,
-                    "category": key[0],
-                    "in_scope": key[1] == scope_key(filters),
-                    **hypotheses.history(identity)[-1],
-                }
-                for identity, key in hypotheses.identities().items()
-            ],
+            "hypotheses": current_hypotheses,
         }
 
     @router.post("/refresh")

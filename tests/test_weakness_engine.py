@@ -20,6 +20,10 @@ def test_local_report_uses_canonical_game_and_compatible_run(tmp_path: Path) -> 
     engine, queue, canonical = setup_database(db)
     store = queue.store
     store.games.add_source(canonical.id, local_source())
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "UPDATE game SET result = ? WHERE id = ?", ("0-1", canonical.id.hex)
+        )
     filters = PerformanceFilters()
     absent = observation_report(db, filters)
     source = absent["windows"]["current"]
@@ -68,6 +72,32 @@ def test_local_report_uses_canonical_game_and_compatible_run(tmp_path: Path) -> 
     assert report["metrics"]["opening"]["errors"] == 1
     assert report["metrics"]["opening"]["rate"] is None
     assert report["observations"]["conversion"][0]["later_crossings"] == [1]
+
+    # A cohort-only snapshot cannot use engine results when profiles are ambiguous.
+    # An explicit compatible profile restores the measured denominator.
+    alternate = store.create_run(spec(canonical, engine_version="18"))
+    store.append(
+        alternate.id,
+        EvidenceBatch(
+            positions=[
+                position(0, "e2e4"),
+                position(1, "e7e5"),
+            ],
+            lifecycle=Lifecycle(status="completed", completed_at_ms=200),
+        ),
+    )
+    cohort_id = results["cohort"]
+    ambiguous = observation_report(db, PerformanceFilters(cohort=cohort_id))
+    ambiguous_window = ambiguous["windows"]["current"]
+    assert ambiguous_window["metrics"]["conversion"]["known"] == 0
+    assert ambiguous_window["coverage"]["conversion_trigger_unknown"] == 1
+    explicit = observation_report(
+        db, PerformanceFilters(cohort=cohort_id, analysis_profile=results["analysis_profile"])
+    )
+    assert (
+        explicit["windows"]["current"]["metrics"]["conversion"] == report["metrics"]["conversion"]
+    )
+    assert report["metrics"]["conversion"]["known"] == 1
 
     incompatible = observation_report(db, PerformanceFilters(analysis_profile="0" * 64))
     selected = incompatible["windows"]["current"]["evidence"][canonical.id.hex]

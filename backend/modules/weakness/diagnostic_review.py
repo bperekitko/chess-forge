@@ -355,8 +355,16 @@ class DiagnosticReviewStore:
     ) -> None:
         if protocol.approval.decision != "agree":
             raise ValueError("An intervention requires explicit user approval.")
+        issue = DiagnosticReviewStore._intervention_basis_issue(db, revision, proposal)
+        if issue is not None:
+            raise ValueError(issue)
+
+    @staticmethod
+    def _intervention_basis_issue(
+        db: Connection, revision: Revision, proposal: Proposal
+    ) -> str | None:
         if not sources_current(db, revision, []):
-            raise ValueError("An intervention requires current formative sources.")
+            return "An intervention requires current formative sources."
         if proposal.confidence == "probable":
             decided = db.exec_driver_sql(
                 """SELECT definition, assessment FROM diagnostic_validation
@@ -365,11 +373,10 @@ class DiagnosticReviewStore:
                 revision,
             )
             if any(validation_current(db, json.loads(row.definition)) for row in decided):
-                raise ValueError("Experimental interventions require an unresolved diagnosis.")
+                return "Experimental interventions require an unresolved diagnosis."
         elif not HypothesisStore._confirmation_current(db, *revision, proposal):
-            raise ValueError(
-                "An intervention requires a probable or currently confirmed hypothesis."
-            )
+            return "An intervention requires a probable or currently confirmed hypothesis."
+        return None
 
     def review_validation(self, record_id: UUID, review: ValidationReview) -> dict[str, Any]:
         return self._review("diagnostic_validation", record_id, review)
@@ -555,6 +562,53 @@ class DiagnosticReviewStore:
             elif transfer["finding"] == "fails" and review.user.decision == "disagree":
                 outcome = "ineffective"
         return {"outcome": outcome, "practice": practice, "real_game_transfer": transfer}
+
+    def dashboard_state(self, revision: Revision) -> dict[str, Any]:
+        with self.engine.connect() as db:
+            _, proposal, latest = hypothesis(db, revision)
+            can_start = (
+                latest
+                and not proposal.archived
+                and self._intervention_basis_issue(db, revision, proposal) is None
+            )
+        history = self.history(revision)
+        diagnostics = [
+            row
+            for row in history["diagnostic_validation"]
+            if row["sources_current"] and row["hypothesis_current"]
+        ]
+        interventions = [
+            row
+            for row in history["training_intervention"]
+            if row["sources_current"] and row["hypothesis_current"]
+        ]
+        decision = next(
+            (row for row in reversed(diagnostics) if row["outcome"] in ("supported", "rejected")),
+            None,
+        )
+        intervention = next(
+            (row for row in reversed(interventions) if row["outcome"] == "pending"),
+            interventions[-1] if interventions else None,
+        )
+        return {
+            "pending_validation": next(
+                (row["id"] for row in reversed(diagnostics) if row["outcome"] == "pending"), None
+            ),
+            "supported_validation": decision["id"]
+            if decision and decision["outcome"] == "supported"
+            else None,
+            "rejected_validation": decision["id"]
+            if decision and decision["outcome"] == "rejected"
+            else None,
+            "intervention": {
+                "id": intervention["id"],
+                "outcome": intervention["outcome"],
+                "mode": intervention["definition"]["mode"],
+            }
+            if intervention
+            else None,
+            "can_start_intervention": can_start,
+        }
 
     def history(self, revision: Revision) -> dict[str, list[dict[str, Any]]]:
         with self.engine.connect() as db:

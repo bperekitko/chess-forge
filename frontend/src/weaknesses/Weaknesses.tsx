@@ -13,6 +13,8 @@ import {
   type Schema,
 } from "./ProtocolForm";
 import { HypothesisEditor } from "./HypothesisEditor";
+import { AdaptiveWeaknesses } from "./AdaptiveWeaknesses";
+import { useDocumentVisible } from "../engines/queries";
 import { SnapshotComparison } from "./SnapshotComparison";
 import "./weaknesses.css";
 
@@ -20,29 +22,33 @@ const route = "/analysis/weaknesses";
 const api = "/api/analysis/weaknesses";
 const views = [
   "Overview",
+  "Insights",
+  "Adaptive Card",
   "Hypotheses",
   "Skill Profile",
   "Priorities",
   "Effectiveness",
 ] as const;
-type View = (typeof views)[number];
+export type View = (typeof views)[number];
 type Json = Record<string, unknown>;
-interface Finding {
+export interface Finding {
   game_id: string;
   ply: number;
   viewer?: string;
   error?: boolean;
+  position?: string;
 }
-interface Metric {
+export interface Metric {
   errors?: number;
   known?: number;
   unknown?: number;
   unit?: string;
   supported?: boolean;
 }
-interface Candidate {
+export interface Candidate {
   rule: string;
   statement: string;
+  training_action?: string;
   fresh: boolean;
   review_needed: boolean;
   hypothesis_id: number | null;
@@ -76,12 +82,19 @@ interface Revision {
   evidence: Evidence[];
   alternatives: number[];
 }
-interface Hypothesis extends Revision {
+export interface Hypothesis extends Revision {
   id: number;
   category: string;
   in_scope?: boolean;
+  workflow?: {
+    pending_validation: string | null;
+    supported_validation: string | null;
+    rejected_validation: string | null;
+    intervention: { id: string; outcome: string; mode: string } | null;
+    can_start_intervention: boolean;
+  };
 }
-interface Dashboard {
+export interface Dashboard {
   snapshot: null | {
     id: number;
     created_at: string;
@@ -182,9 +195,26 @@ export default function Weaknesses({
   const candidateRule = params.get("candidate");
   const validation = params.get("review") === "validation";
   const editing = params.get("edit") === "true";
-  for (const key of ["view", "hypothesis", "candidate", "review", "edit"])
+  const reviewRecord = params.get("record");
+  const insight = params.get("insight");
+  const automatic = params.get("automatic") === "true" || !params.has("cohort");
+  for (const key of [
+    "view",
+    "hypothesis",
+    "candidate",
+    "review",
+    "edit",
+    "record",
+    "automatic",
+    "insight",
+  ])
     params.delete(key);
-  const query = params.toString();
+  const filterQuery = params.toString();
+  const filterValues = new URLSearchParams(params);
+  if (automatic) {
+    for (const key of ["cohort", "analysis_profile", "attained_depth"])
+      filterValues.delete(key);
+  }
   const [report, setReport] = useState<{ query: string; data: Report }>();
   const [data, setData] = useState<{ query: string; data: Dashboard }>();
   const [detail, setDetail] = useState<{ id: number; data: Detail }>();
@@ -192,39 +222,133 @@ export default function Weaknesses({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const dashboard = data?.query === query ? data.data : undefined;
-  const performance = report?.query === query ? report.data : undefined;
+  const [preparingQuery, setPreparingQuery] = useState<string>();
+  const [scopeError, setScopeError] = useState("");
+  const [dashboardError, setDashboardError] = useState("");
+  const visible = useDocumentVisible();
+  const performance = report?.query === filterQuery ? report?.data : undefined;
+  const scope = new URLSearchParams(params);
+  const group = params.get("cohort") ?? performance?.selected_cohort;
+  const cohort = group ? performance?.cohorts[group] : undefined;
+  if (group) scope.set("cohort", group);
+  if (
+    !scope.has("analysis_profile") &&
+    performance?.selected_profile &&
+    cohort &&
+    Object.keys(cohort.profiles).length > 1
+  )
+    scope.set("analysis_profile", performance.selected_profile);
+  if (!scope.has("attained_depth") && performance?.selected_depth != null)
+    scope.set("attained_depth", String(performance.selected_depth));
+  const query = scope.toString();
+  const dashboard = data?.query === query ? data?.data : undefined;
+  const waitingForScope =
+    (view === "Overview" || view === "Insights") &&
+    !params.has("cohort") &&
+    !performance &&
+    !scopeError;
   const selected = detail?.id === identity ? detail?.data : undefined;
   const hypothesis = dashboard?.hypotheses.find((item) => item.id === identity);
   const candidate = dashboard?.candidates.find(
     (item) => item.rule === candidateRule,
   );
   const snapshot = dashboard?.snapshot;
-  const cohort = performance?.cohorts[params.get("cohort") ?? ""];
-  const changes = snapshot?.changes as
-    Record<string, { status: string }[]> | undefined;
-  const contradictory = Object.values(changes ?? {})
-    .flat()
-    .filter((item) => item.status === "contradictory").length;
+  const sourceGameCount = snapshot && Object.keys(snapshot.sources).length;
+  const showRevisionEditor =
+    editing && !validation && view === "Hypotheses" && hypothesis && selected;
+  const adaptive =
+    view === "Overview" || view === "Insights" || view === "Adaptive Card";
+  const showRevisionDetails =
+    !adaptive &&
+    identity &&
+    hypothesis &&
+    selected &&
+    (!editing || validation || view === "Effectiveness");
 
   useEffect(() => {
     const controller = new AbortController();
-    const signal = controller.signal;
-    const failed = (reason: unknown) => {
-      if (!signal.aborted) setError(message(reason));
+    let pending = false;
+    const update = () => {
+      if (pending) return;
+      pending = true;
+      void readPerformance(filterQuery, controller.signal)
+        .then(
+          (result) => {
+            if (!controller.signal.aborted) {
+              setReport({ query: filterQuery, data: result });
+              setScopeError("");
+            }
+          },
+          (reason: unknown) => {
+            if (!controller.signal.aborted) setScopeError(message(reason));
+          },
+        )
+        .finally(() => {
+          pending = false;
+        });
     };
-    void readPerformance(query, signal).then(
-      (result) => setReport({ query, data: result }),
-      failed,
-    );
-    void request<Dashboard>(`${api}?${query}`, { signal }).then(
-      (result) => setData({ query, data: result }),
-      failed,
-    );
-    return () => controller.abort();
-  }, [query, attempt]);
+    update();
+    const interval =
+      visible && adaptive && !filterQuery
+        ? window.setInterval(update, 30_000)
+        : undefined;
+    window.addEventListener("focus", update);
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+      window.removeEventListener("focus", update);
+    };
+  }, [filterQuery, attempt, visible, adaptive]);
+
   useEffect(() => {
-    if (!identity) return;
+    if (waitingForScope) return;
+    const controller = new AbortController();
+    const signal = controller.signal;
+    let pending = false;
+    let prepared = false;
+    async function update() {
+      if (pending) return;
+      pending = true;
+      try {
+        let result = await request<Dashboard>(`${api}?${query}`, { signal });
+        if (group && !result.snapshot && !prepared && !signal.aborted) {
+          setPreparingQuery(query);
+          try {
+            await request(`${api}/refresh`, {
+              method: "POST",
+              body: Object.fromEntries(new URLSearchParams(query)),
+              signal,
+              timeoutMs: 120_000,
+            });
+            prepared = true;
+            result = await request<Dashboard>(`${api}?${query}`, { signal });
+          } finally {
+            if (!signal.aborted) setPreparingQuery(undefined);
+          }
+        }
+        if (!signal.aborted) {
+          setData({ query, data: result });
+          setDashboardError("");
+        }
+      } catch (reason) {
+        if (!signal.aborted) setDashboardError(message(reason));
+      } finally {
+        pending = false;
+      }
+    }
+    void update();
+    const interval =
+      visible && adaptive ? window.setInterval(update, 15_000) : undefined;
+    if (adaptive) window.addEventListener("focus", update);
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+      window.removeEventListener("focus", update);
+    };
+  }, [query, group, attempt, visible, adaptive, waitingForScope]);
+
+  useEffect(() => {
+    if (!identity || adaptive) return;
     const controller = new AbortController();
     const signal = controller.signal;
     const failed = (reason: unknown) => {
@@ -239,14 +363,22 @@ export default function Weaknesses({
       failed,
     );
     return () => controller.abort();
-  }, [identity, attempt]);
+  }, [identity, attempt, adaptive]);
+
+  useEffect(() => {
+    if (!reviewRecord || !selected || adaptive) return;
+    document
+      .getElementById(`review-${reviewRecord}`)
+      ?.scrollIntoView({ block: "start" });
+  }, [reviewRecord, selected, adaptive]);
 
   function address(
     target: View,
     fields: Record<string, string> = {},
-    filters = params,
+    filters = scope,
   ) {
     const next = new URLSearchParams(filters);
+    if (filters === scope && automatic && group) next.set("automatic", "true");
     if (target !== "Overview") next.set("view", target);
     for (const [key, value] of Object.entries(fields)) next.set(key, value);
     return next.size ? `${route}?${next}` : route;
@@ -297,7 +429,17 @@ export default function Weaknesses({
     : "";
 
   const isEvidenceDialog = view === "Hypotheses" && !validation;
-  const closeDetails = () => show("Hypotheses");
+  function backToFocus() {
+    show(
+      "Adaptive Card",
+      identity
+        ? { hypothesis: String(identity) }
+        : candidateRule
+          ? { candidate: candidateRule }
+          : {},
+    );
+  }
+  const closeDetails = backToFocus;
   const DetailsPanel = isEvidenceDialog ? ReportDialog : Card;
   const alternatives =
     dashboard?.hypotheses
@@ -315,7 +457,7 @@ export default function Weaknesses({
       identity ? revisionPath : "/hypotheses",
       {
         ...body,
-        filters: Object.fromEntries(params),
+        filters: Object.fromEntries(scope),
         ...(useCandidate && snapshot && objective
           ? { candidate_snapshot: snapshot.id, candidate_rule: objective.rule }
           : {}),
@@ -341,52 +483,90 @@ export default function Weaknesses({
 
   return (
     <section
-      className="performance weaknesses"
+      className={`performance weaknesses${adaptive ? " weakness-adaptive" : ""}`}
       aria-label="Weaknesses dashboard"
     >
+      {view !== "Overview" && (
+        <button
+          className="performance-link weakness-link"
+          onClick={() => {
+            if (view === "Insights") show("Overview");
+            else if (adaptive || (!identity && !candidateRule))
+              show("Insights");
+            else backToFocus();
+          }}
+        >
+          {view === "Insights"
+            ? "← Weaknesses"
+            : adaptive || (!identity && !candidateRule)
+              ? "← Back to insights"
+              : "← Back to training focus"}
+        </button>
+      )}
       <div className="performance-heading">
         <PageHeader
-          title="Weaknesses"
-          description="Review game evidence and decide what to train."
+          title={
+            view === "Overview"
+              ? "Weaknesses"
+              : view === "Insights"
+                ? "What your games reveal"
+                : view === "Adaptive Card"
+                  ? (hypothesis?.category.replace(/^./, (letter) =>
+                      letter.toUpperCase(),
+                    ) ?? "Tactical awareness")
+                  : view
+          }
+          description={
+            view === "Insights"
+              ? "Understand the patterns behind your decisions."
+              : view === "Adaptive Card"
+                ? (hypothesis?.proposal.statement ?? candidate?.statement ?? "")
+                : ""
+          }
           headingRef={headingRef}
         />
-        <Filters
-          params={params}
-          report={performance}
-          apply={(filters) => {
-            setError("");
-            navigate(address(view, {}, filters));
-          }}
-        />
-      </div>
-      <nav className="weakness-tabs" aria-label="Weaknesses views">
-        {views.map((tab) => (
-          <a
-            key={tab}
-            href={address(tab)}
-            aria-current={tab === view ? "page" : undefined}
-            onClick={(event) => {
-              if (
-                !event.ctrlKey &&
-                !event.metaKey &&
-                !event.shiftKey &&
-                !event.altKey
-              ) {
-                event.preventDefault();
-                show(tab);
-              }
+        {(view === "Overview" || view === "Insights") && (
+          <Filters
+            params={filterValues}
+            report={performance}
+            apply={(filters) => {
+              setError("");
+              navigate(address(view, {}, filters));
             }}
-          >
-            {tab}
-          </a>
-        ))}
-      </nav>
-      {error && (
+          />
+        )}
+      </div>
+      {(view === "Overview" || view === "Insights") && (
+        <p className="weakness-scope" role="status">
+          {automatic ? "Automatic scope" : "Selected scope"}
+          {cohort && ` · ${cohortName(cohort)}`}
+          {sourceGameCount !== undefined &&
+            ` · ${sourceGameCount} source ${sourceGameCount === 1 ? "game" : "games"}`}
+          {preparingQuery === query && !snapshot
+            ? " · Preparing evidence…"
+            : dashboard?.candidates.some((entry) => !entry.fresh)
+              ? " · Evidence changed. Updating findings…"
+              : snapshot &&
+                  Object.values(
+                    (snapshot.changes as Record<
+                      string,
+                      { status: string }[]
+                    >) ?? {},
+                  )
+                    .flat()
+                    .some((entry) => entry.status === "contradictory")
+                ? " · New evidence conflicts with earlier findings. Review evidence history."
+                : ""}
+        </p>
+      )}
+      {(error || dashboardError || scopeError) && (
         <Card>
-          <p role="alert">{error}</p>
+          <p role="alert">{error || dashboardError || scopeError}</p>
           <Button
             onClick={() => {
               setError("");
+              setDashboardError("");
+              setScopeError("");
               setAttempt((value) => value + 1);
             }}
           >
@@ -394,10 +574,12 @@ export default function Weaknesses({
           </Button>
         </Card>
       )}
-      {!dashboard && !error && <p role="status">Loading Weaknesses…</p>}
-      {dashboard && (
+      {!dashboard && !error && !dashboardError && (
+        <p role="status">Loading Weaknesses…</p>
+      )}
+      {dashboard && !waitingForScope && (
         <>
-          {(view === "Overview" || view === "Priorities") && (
+          {view === "Priorities" && (
             <Card>
               <h2>
                 Active training priorities <small>{active.length} / 3</small>
@@ -415,135 +597,57 @@ export default function Weaknesses({
                   )
                 );
               })}
-              {view === "Overview" && (
-                <Button onClick={() => show("Hypotheses")}>
-                  Review hypotheses
-                </Button>
-              )}
             </Card>
           )}
-          {(view === "Overview" ||
-            view === "Hypotheses" ||
-            view === "Skill Profile") &&
-            !identity &&
-            !candidateRule && (
-              <Card>
-                <div className="performance-spread">
-                  <div>
-                    <h2>Observation scope</h2>
-                    {snapshot ? (
-                      <p>
-                        {cohort ? cohortName(cohort) : "Selected game group"} ·{" "}
-                        {snapshot.created_at}
-                      </p>
-                    ) : (
-                      <p>
-                        {params.has("cohort")
-                          ? "No evidence snapshot for these filters."
-                          : "Choose a compatible game group in Filters to review observations."}
-                      </p>
-                    )}
-                    {dashboard.candidates.some((item) => !item.fresh) && (
-                      <p role="status">
-                        Evidence has changed. Refresh the scope before using
-                        these observations.
-                      </p>
-                    )}
-                  </div>
-                  {params.has("cohort") && (
-                    <Button
-                      disabled={busy}
-                      onClick={() => {
-                        const filters = Object.fromEntries(params);
-                        void save("/refresh", filters);
-                      }}
-                    >
-                      {busy ? "Refreshing…" : "Refresh evidence"}
-                    </Button>
-                  )}
-                </div>
-                {snapshot && (
-                  <Provenance
-                    title="Scope provenance and previous snapshots"
-                    data={{
-                      context: snapshot.context,
-                      coverage: snapshot.coverage,
-                      history: dashboard.snapshots,
-                    }}
-                  />
-                )}
-              </Card>
-            )}
-          {view === "Overview" && (
-            <>
-              {snapshot && (
-                <div className="weakness-grid">
-                  <Card>
-                    <h2>Source games</h2>
-                    <strong>{Object.keys(snapshot.sources).length}</strong>
-                  </Card>
-                  {Object.entries(snapshot.metrics)
-                    .filter(
-                      ([key]) => key === "conversion" || key.includes("mate"),
-                    )
-                    .map(([key, metric]) => (
-                      <Card key={key}>
-                        <h2>
-                          {key === "conversion"
-                            ? "Conversion failures"
-                            : label(key)}
-                        </h2>
-                        <strong>{metric.errors ?? "Unavailable"}</strong>
-                        {metric.known !== undefined && (
-                          <p>
-                            {metric.known}{" "}
-                            {metric.unit === "game" ? "games" : "decisions"}{" "}
-                            with known outcomes · {metric.unknown} unknown
-                          </p>
-                        )}
-                        {metric.supported === false && (
-                          <p>Insufficient evidence</p>
-                        )}
-                        <Provenance title="Units and coverage" data={metric} />
-                      </Card>
-                    ))}
-                </div>
+          {adaptive && (
+            <AdaptiveWeaknesses
+              view={view}
+              dashboard={dashboard}
+              hypothesis={hypothesis}
+              candidate={candidate}
+              show={show}
+              preparing={preparingQuery === query}
+              insight={insight}
+              positionLink={(finding) => (
+                <EvidenceLink finding={finding} openGame={openGame} />
               )}
-              <Card>
-                <h2>Evidence requiring review</h2>
-                <p>
-                  {
-                    dashboard.candidates.filter((item) => item.review_needed)
-                      .length
-                  }{" "}
-                  objective candidates in this scope.
-                </p>
-                {contradictory > 0 && (
-                  <p role="status">
-                    {contradictory} contradictory observations in this refresh.
-                  </p>
-                )}
-                {snapshot?.changes !== undefined && (
-                  <Provenance
-                    title="Changes and contradictions"
-                    data={snapshot.changes}
-                  />
-                )}
-              </Card>
-              {dashboard.snapshots.length > 0 && (
-                <SnapshotComparison
-                  key={`${query}:${snapshot?.id}`}
-                  snapshots={dashboard.snapshots}
-                  openGame={openGame}
-                />
-              )}
-              <Card>
-                <h2>Training effectiveness</h2>
-                <Button onClick={() => show("Effectiveness")}>
-                  Review effectiveness
-                </Button>
-              </Card>
-            </>
+              history={
+                (snapshot || hypothesis) && (
+                  <details className="weakness-disclosure">
+                    <summary>History and methodology</summary>
+                    {hypothesis && (
+                      <button
+                        className="performance-link"
+                        onClick={() =>
+                          show("Hypotheses", {
+                            hypothesis: String(hypothesis.id),
+                          })
+                        }
+                      >
+                        Open hypothesis history and evidence →
+                      </button>
+                    )}
+                    {snapshot && (
+                      <>
+                        <p>Evidence snapshot recorded {snapshot.created_at}.</p>
+                        <Provenance
+                          title="Scope, analysis settings and coverage"
+                          data={{
+                            context: snapshot.context,
+                            coverage: snapshot.coverage,
+                          }}
+                        />
+                        <SnapshotComparison
+                          key={`${query}:${snapshot.id}`}
+                          snapshots={dashboard.snapshots}
+                          openGame={openGame}
+                        />
+                      </>
+                    )}
+                  </details>
+                )
+              }
+            />
           )}
           {view === "Skill Profile" && (
             <Card>
@@ -620,11 +724,8 @@ export default function Weaknesses({
               </Card>
             </>
           )}
-          {candidateRule && (
+          {!adaptive && candidateRule && (
             <Card>
-              <Button onClick={() => show("Hypotheses")}>
-                Back to hypotheses
-              </Button>
               {candidate ? (
                 <>
                   <h2>{candidate.statement}</h2>
@@ -706,11 +807,12 @@ export default function Weaknesses({
             candidate.hypothesis_proposal === "create" &&
             snapshot && (
               <HypothesisEditor
+                key={`${snapshot.id}:${candidate.rule}`}
                 initial={{
                   category: "tactical awareness",
                   statement: candidate.statement,
                   methodology: label(candidate.rule),
-                  rationale: "",
+                  rationale: candidate.training_action ?? "",
                   confidence: candidate.suggested_confidence,
                 }}
                 objectiveLabel="Include the observed errors and counterexamples in this snapshot"
@@ -722,7 +824,7 @@ export default function Weaknesses({
                 }
               />
             )}
-          {editing && hypothesis && selected && (
+          {showRevisionEditor && (
             <HypothesisEditor
               key={`${identity}:${hypothesis.number}`}
               revision
@@ -745,18 +847,15 @@ export default function Weaknesses({
               }
             />
           )}
-          {identity && !selected && !error && (
+          {!adaptive && identity && !selected && !error && (
             <p role="status">Loading hypothesis…</p>
           )}
-          {identity && hypothesis && selected && !editing && (
+          {showRevisionDetails && (
             <>
               <DetailsPanel
                 title={hypothesis.proposal.statement}
                 close={closeDetails}
               >
-                <Button onClick={() => show(view)}>
-                  Back to {view.toLowerCase()}
-                </Button>
                 {!isEvidenceDialog && (
                   <h2>
                     {validation
@@ -868,7 +967,9 @@ export default function Weaknesses({
                     </Button>{" "}
                     <Button
                       onClick={() =>
-                        show("Effectiveness", { hypothesis: String(identity) })
+                        show("Effectiveness", {
+                          hypothesis: String(identity),
+                        })
                       }
                     >
                       Training effectiveness
@@ -1039,45 +1140,57 @@ export default function Weaknesses({
                       ? "Set the criteria and freeze independent samples before recording measurements."
                       : "Define the method, dose, review conditions and separate transfer criteria."}
                   </p>
-                  {schemas[
-                    validation ? "ValidationProtocol" : "Intervention"
-                  ] && (
-                    <details>
-                      <summary>
-                        {validation ? "Define protocol" : "Define intervention"}
-                      </summary>
-                      <ProtocolForm
-                        key={
-                          records?.[
+                  {!validation &&
+                    !hypothesis.workflow?.can_start_intervention && (
+                      <p>
+                        A new intervention requires a probable hypothesis with
+                        unresolved diagnosis or a current confirmed training
+                        need, with current evidence.
+                      </p>
+                    )}
+                  {(validation ||
+                    hypothesis.workflow?.can_start_intervention) &&
+                    schemas[
+                      validation ? "ValidationProtocol" : "Intervention"
+                    ] && (
+                      <details open={editing || undefined}>
+                        <summary>
+                          {validation
+                            ? "Define protocol"
+                            : "Define intervention"}
+                        </summary>
+                        <ProtocolForm
+                          key={
+                            records?.[
+                              validation
+                                ? "diagnostic_validation"
+                                : "training_intervention"
+                            ].length
+                          }
+                          schema={
+                            schemas[
+                              validation ? "ValidationProtocol" : "Intervention"
+                            ]
+                          }
+                          label={
                             validation
-                              ? "diagnostic_validation"
-                              : "training_intervention"
-                          ].length
-                        }
-                        schema={
-                          schemas[
-                            validation ? "ValidationProtocol" : "Intervention"
-                          ]
-                        }
-                        label={
-                          validation
-                            ? "Freeze protocol"
-                            : "Record approved intervention"
-                        }
-                        context={{
-                          kind: validation ? "validation" : "intervention",
-                        }}
-                        rosterPath={`${revisionPath}/roster`}
-                        disabled={busy}
-                        submit={(body, operationId) =>
-                          void save(
-                            `${revisionPath}/${validation ? "validation" : "intervention"}/${operationId}`,
-                            body,
-                          )
-                        }
-                      />
-                    </details>
-                  )}
+                              ? "Freeze protocol"
+                              : "Record approved intervention"
+                          }
+                          context={{
+                            kind: validation ? "validation" : "intervention",
+                          }}
+                          rosterPath={`${revisionPath}/roster`}
+                          disabled={busy}
+                          submit={(body, operationId) =>
+                            void save(
+                              `${revisionPath}/${validation ? "validation" : "intervention"}/${operationId}`,
+                              body,
+                            )
+                          }
+                        />
+                      </details>
+                    )}
                   <h2>
                     {validation
                       ? "Validation review history"
@@ -1095,7 +1208,7 @@ export default function Weaknesses({
                           ? "diagnostic_validation"
                           : "training_intervention"
                       ].map((item) => (
-                        <article key={item.id}>
+                        <article key={item.id} id={`review-${item.id}`}>
                           <h3>
                             {label(item.outcome)} · Revision {number}
                           </h3>
@@ -1246,7 +1359,9 @@ export default function Weaknesses({
                                 ? "ValidationReview"
                                 : "InterventionReview"
                             ] && (
-                              <details>
+                              <details
+                                open={reviewRecord === item.id || undefined}
+                              >
                                 <summary>
                                   Record measurements and review
                                 </summary>

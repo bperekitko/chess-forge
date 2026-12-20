@@ -2,6 +2,13 @@
 
 **Approved** — This is the mandatory design standard for all future ChessForge UI implementations and reviews. Apply it alongside the relevant approved mockup and functional requirements.
 
+## Organizer-first design
+
+**Approved** — ChessForge organizes chess development. Put orchestration before
+implementation. ChessForge remembers progress, prepares available evidence and
+guides the next step so users can play, learn and decide. Keep technical
+details available at the point where they help users verify or act on a finding.
+
 ## Core UX principles
 
 - Insight before data.

@@ -1,6 +1,6 @@
-# Stage 09.6.4 — Weaknesses UX Mockup
+# Weaknesses UX
 
-## Status
+## Stage 09.6.4 — Historical mockup approval
 
 **Approved** — The user authorized 09.6.4 and confirmed that
 `ChessForge_Weaknesses_Mockup_v1.html` in the sibling `chess-forge-mockups`
@@ -16,7 +16,7 @@ The sample counts, labels and cohort selections illustrate the layout.
 `ChessForge_Weaknesses_09.6.4_Effectiveness_v1.html`. The user authorized
 Stage 09.6.5 separately. See the [roadmap](ROADMAP.md#stage-096-breakdown--approved-sequence).
 
-## Approved main dashboard UX
+### Original dashboard design
 
 | View | Approved design |
 | --- | --- |
@@ -41,8 +41,9 @@ intervention effectiveness.
 
 ## Stage 09.6.5 dashboard implementation
 
-Open **Analysis → Weaknesses**. Choose a compatible game group using the shared
-Performance filters. Refresh registers an explicit filtered scope and retrieves
+In the previous dashboard, users chose a compatible game group in
+**Analysis → Weaknesses** using the shared Performance filters. Refresh
+registered an explicit filtered scope and retrieved
 its persisted snapshot. The background worker continues to refresh tracked
 scopes. Existing snapshots supply counts, eligible populations, coverage and
 objective candidates. Global approved priorities remain visible independently of
@@ -101,3 +102,56 @@ overlap defined in the existing methodology. Independence also depends on the
 reviewer's declared exposure and comparable sample selection. Standalone
 positions use standard FEN. Methodology questions in the
 [specification](WEAKNESS_SPECIFICATION.md) remain open.
+
+## Stage 09.6.6 — Adaptive Weaknesses UX
+
+**Approved** — The user rejected the previous Overview and approved the
+organizer-first direction in `ChessForge_Weaknesses_Adaptive_UX_v3.html`
+in the sibling mockups repository. Follow the [mandatory UX standard](UX_PRINCIPLES.md).
+Final acceptance is open.
+
+| Level | Default experience |
+| --- | --- |
+| Overview | Show the current training focus in one primary panel and at most one related section. Suggest the next step from current stored reviews, active priorities, hypotheses and observations. |
+| Insights | Interpret current observations in plain language, show known opportunity counts and link representative positions to the existing Game Viewer. Reveal conversion, skill coverage, hypotheses and scope history on demand. |
+| Adaptive Card | Keep status, what we know, what remains open and the next step in the same order as the evidence changes. Open existing diagnostic forms, priority decisions and effectiveness reviews when relevant. |
+
+Weaknesses uses the compatible cohort selected by Performance and carries the
+selected engine profile and attained depth into evidence preparation where
+needed. Optional filters can override the group and date scope. The background
+worker refreshes tracked snapshots, and the dashboard checks for updates while
+visible. Navigation carries the resolved scope and selected finding or
+hypothesis so Game Viewer return and review links can restore context.
+
+A frozen diagnostic protocol with current evidence can be resumed from the
+training focus. A probable hypothesis can open the experimental intervention
+form while diagnosis is unresolved, subject to the same current-evidence and
+explicit approval checks as before. Practice outcomes and real-game transfer
+retain separate reviews. Priority approval and diagnostic confirmation remain
+explicit, separate decisions.
+
+### Conversion discrepancy and coverage
+
+The former Overview displayed the raw error count even with zero known
+outcomes. A cohort-only snapshot cannot select a compatible analysis profile
+when several exist. A time-only analysis also needs an attained depth. Both
+cases can leave conversion evidence unknown even when analyzed games exist.
+A controlled regression test reproduces the ambiguous-profile case and verifies
+that an explicit compatible profile restores the measured denominator.
+
+Insights shows the current snapshot's failed conversions and known qualifying
+games, unknown advantage triggers and unknown results. It also shows the
+time and administrative ending sensitivity when its denominator is available.
+A zero count requires known opportunities. The
+[frozen validation report](WEAKNESS_VALIDATION_REPORT.md) used specific historical
+cohorts and remains a separate reference. The earlier live discrepancy cannot be
+attributed to one cause without the original cohort, profile, depth and input
+revisions. Historical values are never used as a fallback.
+
+### Review limits
+
+Frozen protocols and interventions resume from persisted records. Unsubmitted
+measurements and personal observation drafts are temporary. Preparing a review
+reuses current evidence and the existing position picker. Independent diagnostic
+samples still require user selection and roster integrity checks. Detailed forms
+retain the structured controls introduced in 09.6.5.

@@ -35,6 +35,9 @@ test("reviews all Weaknesses views, restores scope from the viewer and requires 
   let proposed = false;
   let approved = false;
   let fail = false;
+  let pendingValidation = false;
+  let knownConversion = 0;
+  let scopePrepared = false;
   await page.route("**/api/configuration", (request) =>
     request.fulfill({
       json: {
@@ -52,7 +55,27 @@ test("reviews all Weaknesses views, restores scope from the viewer and requires 
     }),
   );
   await page.route("**/api/analysis/performance?*", (request) =>
-    request.fulfill({ json: { cohorts: {} } }),
+    request.fulfill({
+      json: {
+        selected_cohort: "rapid",
+        selected_profile: "current",
+        selected_depth: 16,
+        cohorts: {
+          rapid: {
+            id: "rapid",
+            profiles: { current: {}, older: {} },
+            dimensions: {
+              category: "rapid",
+              control: "600",
+              rated: true,
+              provider: "chess_com",
+              variant: "standard",
+              setting: "online",
+            },
+          },
+        },
+      },
+    }),
   );
   await page.route(`**${api}**`, async (request) => {
     const path = new URL(request.request().url()).pathname;
@@ -64,27 +87,73 @@ test("reviews all Weaknesses views, restores scope from the viewer and requires 
         });
       return request.fulfill({
         json: {
-          snapshot: {
-            id: 1,
-            created_at: "2026-12-01",
-            sources: { [game]: 1 },
-            metrics: { conversion: { errors: 1, supported: false } },
-            coverage: {},
-            context: {},
-            changes: { missed_mate_in_one: [{ status: "contradictory" }] },
-          },
+          snapshot: scopePrepared
+            ? {
+                id: 1,
+                created_at: "2026-12-01",
+                sources: { [game]: 1 },
+                metrics: {
+                  conversion: {
+                    errors: 0,
+                    known: knownConversion,
+                    unknown: 0,
+                    supported: false,
+                  },
+                  missed_mate_in_one: { errors: 0, known: 0 },
+                  allowed_mate_in_one: { errors: 1, known: 3 },
+                },
+                coverage: {},
+                context: {},
+                changes: { missed_mate_in_one: [{ status: "contradictory" }] },
+              }
+            : null,
           snapshots: [],
-          candidates: [],
-          hypotheses: [hypothesis],
+          candidates: [
+            {
+              rule: "allowed_mate_in_one",
+              statement: "Allowed avoidable mate in one",
+              fresh: true,
+              review_needed: true,
+              hypothesis_id: null,
+              hypothesis_proposal: "create",
+              limitations: ["Exact board outcome"],
+              findings: [
+                {
+                  ...evidence,
+                  viewer,
+                  error: true,
+                  position: "8/8/8/8/8/8/1k6/K7 w - -",
+                },
+              ],
+              metric: { errors: 1, known: 3 },
+            },
+          ],
+          hypotheses: [
+            {
+              ...hypothesis,
+              workflow: {
+                can_start_intervention: true,
+                pending_validation: pendingValidation ? "validation" : null,
+              },
+            },
+          ],
           active: approved
             ? [{ slot: 1, hypothesis_id: 1, level: "medium" }]
             : [],
         },
       });
     }
-    if (path.endsWith("/forms")) return request.fulfill({ json: {} });
+    if (path.endsWith("/forms")) return request.continue();
+    if (path === `${api}/games`) return request.fulfill({ json: [] });
     if (request.request().method() === "POST") {
-      if (path === `${api}/priorities/proposal`) {
+      if (path === `${api}/refresh`) {
+        expect(request.request().postDataJSON()).toEqual({
+          cohort: "rapid",
+          analysis_profile: "current",
+          attained_depth: "16",
+        });
+        scopePrepared = true;
+      } else if (path === `${api}/priorities/proposal`) {
         expect(request.request().postDataJSON().decision).toBe("agree");
         approved = true;
       } else {
@@ -112,12 +181,14 @@ test("reviews all Weaknesses views, restores scope from the viewer and requires 
             diagnostic_validation: [
               {
                 id: "validation",
-                outcome: "inconclusive",
+                outcome: pendingValidation ? "pending" : "inconclusive",
                 definition: {},
                 created_at: "2026-12-01",
-                sources_current: false,
+                sources_current: pendingValidation,
                 hypothesis_current: true,
-                assessment: { integrity_issues: ["stale_evidence"] },
+                assessment: pendingValidation
+                  ? null
+                  : { integrity_issues: ["stale_evidence"] },
               },
             ],
             training_intervention: [
@@ -144,9 +215,62 @@ test("reviews all Weaknesses views, restores scope from the viewer and requires 
       path: testInfo.outputPath(`${name}.png`),
       fullPage: true,
     });
-  await page.goto(`${route}?cohort=rapid`);
-  await expect(page.getByText("Insufficient evidence")).toBeVisible();
+  const scopedRequest = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return (
+      url.pathname === api &&
+      url.searchParams.get("cohort") === "rapid" &&
+      url.searchParams.get("analysis_profile") === "current" &&
+      url.searchParams.get("attained_depth") === "16"
+    );
+  });
+  await page.goto(route);
+  await scopedRequest;
+  await expect(page.getByText("Automatic scope")).toContainText(
+    "1 source game",
+  );
+  await expect(
+    page.getByRole("navigation", { name: "Weaknesses views" }),
+  ).toHaveCount(0);
+  await expect(
+    page.locator(".weakness-adaptive .button-primary:visible"),
+  ).toHaveCount(1);
   await screenshot("overview");
+  await page.getByRole("button", { name: "Review findings" }).click();
+  await expect(
+    page.getByRole("heading", { name: "What your games reveal" }),
+  ).toBeVisible();
+  await expect(page.getByText("No known opportunities yet")).toBeVisible();
+  await expect(page.getByText("Across 3 known opportunities")).toBeVisible();
+  await page.getByText("Converting advantages", { exact: true }).click();
+  await expect(page.getByText("No known outcomes yet.")).toBeVisible();
+  await expect(
+    page.getByText("Insufficient evidence for a reliable rate."),
+  ).toBeVisible();
+  await screenshot("insights");
+  await page.getByRole("button", { name: "Investigate this pattern" }).click();
+  await expect(
+    page.getByRole("heading", { name: "What we know" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "What remains open" }),
+  ).toBeVisible();
+  await expect(
+    page.locator(".weakness-adaptive .button-primary:visible"),
+  ).toHaveCount(1);
+  await screenshot("adaptive-card");
+  await page.getByText("View supporting details").click();
+  await page.getByRole("link", { name: "Open position at ply 3" }).click();
+  await page.getByRole("link", { name: "Weaknesses" }).click();
+  await expect(page).toHaveURL(
+    /cohort=rapid.*view=Adaptive\+Card&candidate=allowed_mate_in_one/,
+  );
+  await page.goto(`${route}?view=Adaptive+Card&hypothesis=1`);
+  await page.getByText("More training and review options").click();
+  await page
+    .getByRole("button", { name: "Review experimental training" })
+    .click();
+  await expect(page).toHaveURL(/view=Effectiveness&hypothesis=1&edit=true/);
   await page.goto(`${route}?cohort=rapid&view=Hypotheses&hypothesis=1`);
   await expect(
     page.getByText("Supporting evidence and counterevidence"),
@@ -155,10 +279,27 @@ test("reviews all Weaknesses views, restores scope from the viewer and requires 
   await page.getByRole("link", { name: "Open position at ply 3" }).click();
   await expect(page).toHaveURL(new RegExp(`/analysis/games/${game}\\?ply=3`));
   await page.getByRole("link", { name: "Weaknesses" }).click();
-  await expect(page).toHaveURL(/cohort=rapid&view=Hypotheses&hypothesis=1/);
+  await expect(page).toHaveURL(/cohort=rapid.*view=Hypotheses&hypothesis=1/);
   await page.getByRole("button", { name: "Diagnostic validation" }).click();
   await expect(page.getByText("Stale evidence")).toBeVisible();
   await screenshot("validation");
+
+  pendingValidation = true;
+  await page.goto(route);
+  await page
+    .getByRole("button", { name: "Continue diagnostic review" })
+    .click();
+  await page.getByRole("button", { name: "Resume validation" }).click();
+  await expect(page).toHaveURL(/review=validation&record=validation/);
+  await expect(page.locator("#review-validation details[open]")).toContainText(
+    "Record measurements and review",
+  );
+  pendingValidation = false;
+  knownConversion = 3;
+  await page.goto(`${route}?view=Insights&insight=conversion`);
+  await expect(
+    page.getByText("0 of 3 games with a known result", { exact: false }),
+  ).toBeVisible();
 
   await page.goto(`${route}?view=Priorities&hypothesis=1`);
   await page.getByLabel("Proposed level").selectOption("medium");
@@ -395,7 +536,14 @@ test("authors and revises structured evidence, checks the roster and previews wi
       });
     return request.fulfill({
       json: {
-        snapshot: null,
+        snapshot: {
+          id: 2,
+          created_at: "2026-12-02",
+          sources: { [game]: 7 },
+          metrics: {},
+          coverage: {},
+          context: {},
+        },
         snapshots: [
           { id: 1, created_at: "2026-12-01" },
           { id: 2, created_at: "2026-12-02" },
@@ -548,7 +696,8 @@ test("authors and revises structured evidence, checks the roster and previews wi
     .getByRole("button", { name: "Record review", exact: true })
     .click();
   await expect.poll(() => savedReview).toBe(true);
-  await page.goto(route);
+  await page.goto(`${route}?view=Insights`);
+  await page.getByText("History and methodology", { exact: true }).click();
   await page.getByText("Compare historical snapshots", { exact: true }).click();
   await page.getByRole("button", { name: "Compare evidence" }).click();
   await expect(page.getByText("contradictory", { exact: true })).toBeVisible();

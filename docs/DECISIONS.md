@@ -664,5 +664,12 @@ approved the adaptive v3 design direction. Apply the mandatory
 [UX Principles](UX_PRINCIPLES.md) to the corrected overview and its review.
 
 [Stage 09.6.6](ROADMAP.md#stage-096-breakdown--approved-sequence) remains open
-pending UX corrections and final user acceptance. Implementation requires
-separate instruction.
+pending UX corrections and final user acceptance. The initial approval covered
+design direction. The user subsequently authorized implementation in 09.6.6.
+
+**Approved** — ChessForge organizes chess development. The adaptive design
+uses Overview, Insights and an Adaptive Card to move from training focus to
+evidence to a contextual next action. Use stored reviews and compatible scope
+selection to prepare the experience. Retain the approved evidence, validation,
+experimental intervention and explicit decision rules. See the
+[adaptive UX contract](WEAKNESSES_UX.md#stage-0966--adaptive-weaknesses-ux).

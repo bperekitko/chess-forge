@@ -38,14 +38,15 @@ const pieceNames: Record<string, string> = {
   p: "pawn",
 };
 
-function Board({
+export function Board({
   position,
   flipped,
   lastMove,
   arrow,
   ply,
 }: {
-  position: ReplayPosition;
+  position: Pick<ReplayPosition, "placement" | "turn"> &
+    Partial<Pick<ReplayPosition, "check_square" | "mate">>;
   flipped: boolean;
   lastMove?: string;
   arrow?: string;

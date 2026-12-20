@@ -48,6 +48,9 @@ def test_dashboard_review_flow_persists_across_app_restart(tmp_path: Path) -> No
         anchor = f"{hypothesis}/{revision}"
         evidence = client.get(hypothesis).json()["history"][0]["evidence"][0]
         assert evidence["snapshot"]["finding"]["viewer"].endswith("ply=3")
+        workflow = client.get(root).json()["hypotheses"][0]["workflow"]
+        assert workflow["can_start_intervention"]
+        assert workflow["intervention"] is None
         baseline, follow = standalone("baseline", "c4"), standalone("follow_up", "Nf3")
         intervention_id = uuid4()
         planned = client.post(
@@ -55,6 +58,13 @@ def test_dashboard_review_flow_persists_across_app_restart(tmp_path: Path) -> No
             json=intervention(baseline).model_dump(mode="json"),
         )
         assert planned.is_success, planned.text
+        workflow = client.get(root).json()["hypotheses"][0]["workflow"]
+        assert workflow["intervention"] == {
+            "id": str(intervention_id),
+            "outcome": "pending",
+            "mode": "experimental",
+        }
+        assert client.get(root).json()["active"] == []
         intervention_review = InterventionReview(
             user=user(),
             measurements=(
@@ -78,6 +88,9 @@ def test_dashboard_review_flow_persists_across_app_restart(tmp_path: Path) -> No
         assert client.post(
             f"{anchor}/validation/{validation_id}", json=protocol(sample).model_dump(mode="json")
         ).is_success
+        assert client.get(root).json()["hypotheses"][0]["workflow"]["pending_validation"] == str(
+            validation_id
+        )
         review = submission((sample,)).model_dump(mode="json")
         preview = client.post(f"{root}/validation/{validation_id}/preview", json=review)
         assert preview.is_success, preview.text
@@ -90,6 +103,10 @@ def test_dashboard_review_flow_persists_across_app_restart(tmp_path: Path) -> No
         result = client.post(f"{root}/validation/{validation_id}", json=review)
         assert result.json() == preview.json()
         assert result.json()["outcome"] == "supported"
+        workflow = client.get(root).json()["hypotheses"][0]["workflow"]
+        assert workflow["pending_validation"] is None
+        assert workflow["supported_validation"] == str(validation_id)
+        assert not workflow["can_start_intervention"]
         assert client.post(f"{anchor}/confirm/{validation_id}").json() == [identity, 2]
         proposal_id = uuid4()
         assert client.post(
