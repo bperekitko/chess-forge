@@ -6,6 +6,7 @@ import re
 from collections import OrderedDict, defaultdict
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from pathlib import Path
 from threading import Lock
 from time import monotonic
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -14,17 +15,22 @@ from uuid import UUID, uuid4
 import sqlalchemy as sa
 from sqlalchemy.dialects.sqlite import insert
 
+from backend.modules.calendar.service import TrainingCalendar
 from backend.modules.library.models import Resource
+from backend.modules.planner.context_analytics import export_analytics
 from backend.modules.planner.interchange import (
     Eligibility,
     ExportedCampaign,
+    ExportedExecution,
     ExportedProfile,
     ExportedResource,
     ExportedSchedule,
+    ExportedSession,
     ExportedTemplate,
     PhaseSummary,
     PlanSummary,
     TrainingContext,
+    TrainingContextV2,
 )
 from backend.modules.planner.models import Model, SavedPlan, Template, TrainingPlan
 from backend.modules.planner.rules import (
@@ -143,8 +149,12 @@ def export_template(template: Template, resources: dict[UUID, Resource]) -> Expo
 
 
 class PlanTransfer:
-    def __init__(self, planner: TrainingPlanner) -> None:
+    def __init__(
+        self, planner: TrainingPlanner, calendar: TrainingCalendar, database: Path
+    ) -> None:
         self.planner = planner
+        self.calendar = calendar
+        self.database = database
         self.pending: OrderedDict[UUID, Pending] = OrderedDict()
         self.lock = Lock()
         self.receipts = sa.Table(
@@ -155,88 +165,136 @@ class PlanTransfer:
             autoload_with=planner.engine,
         )
 
-    def export_context(self) -> TrainingContext:
-        planner = self.planner
-        with planner.engine.connect() as connection:
-            context = planner._context(connection)
-            config = planner.profiles.read(connection)
-            assert config is not None
-            resources = planner.library.read_active(connection)
-            resource_by_id = {resource.id: resource for resource in resources}
-            templates = planner.store.template_rows(connection)
-            heads = planner.store.plans
-            active = connection.execute(heads.select().where(heads.c.status == "active")).first()
-            summary = None
-            if active:
-                plan = planner.store.read(connection, active.id, active.revision, active.status)
-                summary = PlanSummary(
-                    id=active.id,
-                    revision=active.revision,
-                    name=export_text(plan.name),
-                    objective=export_text(plan.objective),
-                    rationale=export_text(plan.rationale),
-                    campaign_id=plan.campaign_id,
-                    start_date=plan.starts_on,
-                    end_date=plan.ends_on,
-                    phases=[
-                        PhaseSummary(
-                            name=export_text(phase.name),
-                            objective=export_text(phase.objective),
-                            start_date=phase.starts_on,
-                            end_date=phase.ends_on,
-                        )
-                        for phase in plan.phases
-                    ],
-                )
-            campaign = config.campaign
-            return TrainingContext(
-                exported_at=datetime.now(UTC),
-                profile=ExportedProfile(rating=config.profile.rating),
-                schedule=ExportedSchedule(
-                    **context.schedule.model_dump(),
-                    weekly_budget_minutes=len(context.schedule.days)
-                    * context.schedule.session_minutes,
-                ),
-                campaign=ExportedCampaign(
-                    id=context.campaign_id,
-                    goal=export_text(campaign.goal),
-                    target_date=campaign.target_date,
-                    time_control=export_text(campaign.time_control),
-                )
-                if campaign and context.campaign_id
-                else None,
-                resources=[
-                    ExportedResource(
-                        id=item.id,
-                        name=export_text(item.name),
-                        description=export_text(item.description)
-                        if item.description is not None
-                        else None,
-                        resource_type=item.resource_type,
-                        category=export_text(item.category) if item.category is not None else None,
-                        competency_labels=[export_text(label) for label in item.competency_labels],
-                        recommended_level=export_text(item.recommended_level)
-                        if item.recommended_level is not None
-                        else None,
-                        difficulty=export_text(item.difficulty)
-                        if item.difficulty is not None
-                        else None,
-                        url=export_url(item.url),
-                        reference=export_reference(item.reference),
-                        availability=item.availability,
-                        access_status=item.access_status,
-                        access_model=item.access_model,
-                        eligibility=eligibility(item),
+    def export_context(self) -> TrainingContextV2:
+        with self.planner.engine.connect() as connection:
+            context = self._saved_context(connection)
+            history = self._export_history(connection)
+        performance, provenance = export_analytics(self.database, export_text)
+        return TrainingContextV2(
+            **context.model_dump(exclude={"schema_version"}),
+            training_history=history,
+            game_performance=performance,
+            analytical_provenance=provenance,
+        )
+
+    def _export_history(self, connection: sa.Connection) -> list[ExportedSession]:
+        history = self.calendar._history(connection, date.min, date.max)
+        return [
+            ExportedSession(
+                id=session.id,
+                version_id=session.version_id,
+                mission_id=session.mission_id,
+                day=session.day,
+                kind=session.kind,
+                status=session.status,
+                manual=item.manual,
+                corrected=bool(item.changes[1:] if item.manual else item.changes),
+                budget_minutes=session.budget_minutes,
+                planned_minutes=session.planned_minutes,
+                active_ms=session.active_ms,
+                completion_percentage=session.completion_percentage,
+                exercises=[
+                    ExportedExecution(
+                        exercise_id=exercise.exercise_id,
+                        template_id=exercise.definition.template_id,
+                        name=export_text(exercise.definition.name),
+                        exercise_type=exercise.definition.exercise_type,
+                        status=exercise.status,
+                        planned_minutes=exercise.planned_minutes,
+                        active_ms=exercise.active_ms,
+                        planned_difficulty=export_text(exercise.definition.difficulty) or None,
+                        difficulty=exercise.difficulty,
+                        result=export_text(exercise.result) or None,
+                        notes=export_text(exercise.notes) or None,
                     )
-                    for item in resources
+                    for exercise in session.exercises
                 ],
-                exercise_templates=[
-                    export_template(template, resource_by_id)
-                    for template in templates
-                    if not template.archived
-                ],
-                active_plan=summary,
             )
+            for day in sorted(history)
+            for item in history[day]
+            if (session := item.session).status != "in_progress"
+        ]
+
+    def _saved_context(self, connection: sa.Connection) -> TrainingContext:
+        planner = self.planner
+        context = planner._context(connection)
+        config = planner.profiles.read(connection)
+        assert config is not None
+        resources = planner.library.read_active(connection)
+        resource_by_id = {resource.id: resource for resource in resources}
+        templates = planner.store.template_rows(connection)
+        heads = planner.store.plans
+        active = connection.execute(heads.select().where(heads.c.status == "active")).first()
+        summary = None
+        if active:
+            plan = planner.store.read(connection, active.id, active.revision, active.status)
+            summary = PlanSummary(
+                id=active.id,
+                revision=active.revision,
+                name=export_text(plan.name),
+                objective=export_text(plan.objective),
+                rationale=export_text(plan.rationale),
+                campaign_id=plan.campaign_id,
+                start_date=plan.starts_on,
+                end_date=plan.ends_on,
+                phases=[
+                    PhaseSummary(
+                        name=export_text(phase.name),
+                        objective=export_text(phase.objective),
+                        start_date=phase.starts_on,
+                        end_date=phase.ends_on,
+                    )
+                    for phase in plan.phases
+                ],
+            )
+        campaign = config.campaign
+        return TrainingContext(
+            exported_at=datetime.now(UTC),
+            profile=ExportedProfile(rating=config.profile.rating),
+            schedule=ExportedSchedule(
+                **context.schedule.model_dump(),
+                weekly_budget_minutes=len(context.schedule.days) * context.schedule.session_minutes,
+            ),
+            campaign=ExportedCampaign(
+                id=context.campaign_id,
+                goal=export_text(campaign.goal),
+                target_date=campaign.target_date,
+                time_control=export_text(campaign.time_control),
+            )
+            if campaign and context.campaign_id
+            else None,
+            resources=[
+                ExportedResource(
+                    id=item.id,
+                    name=export_text(item.name),
+                    description=export_text(item.description)
+                    if item.description is not None
+                    else None,
+                    resource_type=item.resource_type,
+                    category=export_text(item.category) if item.category is not None else None,
+                    competency_labels=[export_text(label) for label in item.competency_labels],
+                    recommended_level=export_text(item.recommended_level)
+                    if item.recommended_level is not None
+                    else None,
+                    difficulty=export_text(item.difficulty)
+                    if item.difficulty is not None
+                    else None,
+                    url=export_url(item.url),
+                    reference=export_reference(item.reference),
+                    availability=item.availability,
+                    access_status=item.access_status,
+                    access_model=item.access_model,
+                    eligibility=eligibility(item),
+                )
+                for item in resources
+            ],
+            exercise_templates=[
+                export_template(template, resource_by_id)
+                for template in templates
+                if not template.archived
+            ],
+            active_plan=summary,
+        )
 
     def _assignment_context(
         self, connection: sa.Connection, plan: TrainingPlan

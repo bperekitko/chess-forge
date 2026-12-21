@@ -1,0 +1,1294 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "AnalyticalProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Scope",
+          "type": "object"
+        },
+        "selection_exclusions": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Selection Exclusions",
+          "type": "object"
+        },
+        "cohorts": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Cohorts",
+          "type": "object"
+        },
+        "selected_cohort": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Selected Cohort"
+        },
+        "selected_profile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Selected Profile"
+        },
+        "attained_depth": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Attained Depth"
+        },
+        "performance_method": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Performance Method",
+          "type": "object"
+        },
+        "weakness_method": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Weakness Method",
+          "type": "object"
+        },
+        "verification_tiers": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Verification Tiers",
+          "type": "object"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "scope",
+        "selection_exclusions",
+        "cohorts",
+        "selected_cohort",
+        "selected_profile",
+        "attained_depth",
+        "performance_method",
+        "weakness_method",
+        "verification_tiers",
+        "limitations"
+      ],
+      "title": "AnalyticalProvenance",
+      "type": "object"
+    },
+    "ExportedCampaign": {
+      "additionalProperties": false,
+      "properties": {
+        "goal": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Goal",
+          "type": "string"
+        },
+        "target_date": {
+          "format": "date",
+          "title": "Target Date",
+          "type": "string"
+        },
+        "time_control": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Time Control",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "goal",
+        "target_date",
+        "time_control",
+        "id"
+      ],
+      "title": "ExportedCampaign",
+      "type": "object"
+    },
+    "ExportedCohortResults": {
+      "additionalProperties": false,
+      "properties": {
+        "population": {
+          "minimum": 0,
+          "title": "Population",
+          "type": "integer"
+        },
+        "analyzed_games": {
+          "minimum": 0,
+          "title": "Analyzed Games",
+          "type": "integer"
+        },
+        "coverage": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Coverage",
+          "type": "object"
+        },
+        "metrics": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ExportedMetric"
+          },
+          "title": "Metrics",
+          "type": "object"
+        },
+        "rating": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Rating",
+          "type": "object"
+        },
+        "phase_analytics": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Phase Analytics",
+          "type": "object"
+        },
+        "time_analytics": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Time Analytics",
+          "type": "object"
+        }
+      },
+      "required": [
+        "population",
+        "analyzed_games",
+        "coverage",
+        "metrics",
+        "rating",
+        "phase_analytics",
+        "time_analytics"
+      ],
+      "title": "ExportedCohortResults",
+      "type": "object"
+    },
+    "ExportedExecution": {
+      "additionalProperties": false,
+      "properties": {
+        "exercise_id": {
+          "format": "uuid",
+          "title": "Exercise Id",
+          "type": "string"
+        },
+        "template_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Template Id"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "exercise_type": {
+          "enum": [
+            "time",
+            "quantity",
+            "mastery",
+            "study",
+            "analysis",
+            "review",
+            "assessment"
+          ],
+          "title": "Exercise Type",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "unfinished",
+            "completed",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "planned_minutes": {
+          "minimum": 1,
+          "title": "Planned Minutes",
+          "type": "integer"
+        },
+        "active_ms": {
+          "minimum": 0,
+          "title": "Active Ms",
+          "type": "integer"
+        },
+        "planned_difficulty": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Planned Difficulty"
+        },
+        "difficulty": {
+          "anyOf": [
+            {
+              "maximum": 5,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Difficulty"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Result"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Notes"
+        }
+      },
+      "required": [
+        "exercise_id",
+        "template_id",
+        "name",
+        "exercise_type",
+        "status",
+        "planned_minutes",
+        "active_ms",
+        "planned_difficulty",
+        "difficulty",
+        "result",
+        "notes"
+      ],
+      "title": "ExportedExecution",
+      "type": "object"
+    },
+    "ExportedMetric": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "numerator": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Numerator"
+        },
+        "denominator": {
+          "minimum": 0,
+          "title": "Denominator",
+          "type": "integer"
+        },
+        "games": {
+          "minimum": 0,
+          "title": "Games",
+          "type": "integer"
+        },
+        "supported": {
+          "title": "Supported",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "value",
+        "numerator",
+        "denominator",
+        "games",
+        "supported"
+      ],
+      "title": "ExportedMetric",
+      "type": "object"
+    },
+    "ExportedObservations": {
+      "additionalProperties": false,
+      "properties": {
+        "coverage": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Coverage",
+          "type": "object"
+        },
+        "metrics": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "$ref": "#/$defs/JsonValue"
+            },
+            "type": "object"
+          },
+          "title": "Metrics",
+          "type": "object"
+        },
+        "observations": {
+          "additionalProperties": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "title": "Observations",
+          "type": "object"
+        }
+      },
+      "required": [
+        "coverage",
+        "metrics",
+        "observations"
+      ],
+      "title": "ExportedObservations",
+      "type": "object"
+    },
+    "ExportedPerformance": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "source_results": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExportedSourceResults"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Existing outcome metrics and cohort-local ratings for all eligible games."
+        },
+        "selected_cohort_results": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExportedCohortResults"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Existing Performance metrics, coverage, Phase Analytics and Time Analytics."
+        },
+        "weakness_observations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExportedObservations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Descriptive counts, rates and observation rows for the selected cohort."
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/GameReference"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "source_results",
+        "selected_cohort_results",
+        "weakness_observations",
+        "evidence"
+      ],
+      "title": "ExportedPerformance",
+      "type": "object"
+    },
+    "ExportedProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "rating": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rating"
+        }
+      },
+      "required": [
+        "rating"
+      ],
+      "title": "ExportedProfile",
+      "type": "object"
+    },
+    "ExportedResource": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Description"
+        },
+        "resource_type": {
+          "enum": [
+            "platform",
+            "book",
+            "course",
+            "material",
+            "position",
+            "tool",
+            "video"
+          ],
+          "title": "Resource Type",
+          "type": "string"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Category"
+        },
+        "competency_labels": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Competency Labels",
+          "type": "array"
+        },
+        "recommended_level": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recommended Level"
+        },
+        "difficulty": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Difficulty"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Url"
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reference"
+        },
+        "access_model": {
+          "anyOf": [
+            {
+              "enum": [
+                "free",
+                "partial",
+                "paid"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Access Model"
+        },
+        "availability": {
+          "enum": [
+            "unknown",
+            "available",
+            "unavailable"
+          ],
+          "title": "Availability",
+          "type": "string"
+        },
+        "access_status": {
+          "enum": [
+            "unknown",
+            "has_access",
+            "owned",
+            "no_access"
+          ],
+          "title": "Access Status",
+          "type": "string"
+        },
+        "eligibility": {
+          "enum": [
+            "allowed",
+            "confirmation_required",
+            "blocked"
+          ],
+          "title": "Eligibility",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "resource_type",
+        "category",
+        "competency_labels",
+        "recommended_level",
+        "difficulty",
+        "url",
+        "reference",
+        "access_model",
+        "availability",
+        "access_status",
+        "eligibility"
+      ],
+      "title": "ExportedResource",
+      "type": "object"
+    },
+    "ExportedSchedule": {
+      "additionalProperties": false,
+      "properties": {
+        "days": {
+          "items": {
+            "enum": [
+              "monday",
+              "tuesday",
+              "wednesday",
+              "thursday",
+              "friday",
+              "saturday",
+              "sunday"
+            ],
+            "type": "string"
+          },
+          "maxItems": 7,
+          "minItems": 1,
+          "title": "Days",
+          "type": "array"
+        },
+        "session_minutes": {
+          "maximum": 1440,
+          "minimum": 1,
+          "title": "Session Minutes",
+          "type": "integer"
+        },
+        "weekly_budget_minutes": {
+          "title": "Weekly Budget Minutes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "days",
+        "session_minutes",
+        "weekly_budget_minutes"
+      ],
+      "title": "ExportedSchedule",
+      "type": "object"
+    },
+    "ExportedSession": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "version_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version Id"
+        },
+        "mission_id": {
+          "format": "uuid",
+          "title": "Mission Id",
+          "type": "string"
+        },
+        "day": {
+          "format": "date",
+          "title": "Day",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "regular",
+            "bonus"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "completed",
+            "partial"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "manual": {
+          "title": "Manual",
+          "type": "boolean"
+        },
+        "corrected": {
+          "title": "Corrected",
+          "type": "boolean"
+        },
+        "budget_minutes": {
+          "minimum": 1,
+          "title": "Budget Minutes",
+          "type": "integer"
+        },
+        "planned_minutes": {
+          "minimum": 1,
+          "title": "Planned Minutes",
+          "type": "integer"
+        },
+        "active_ms": {
+          "minimum": 0,
+          "title": "Active Ms",
+          "type": "integer"
+        },
+        "completion_percentage": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Completion Percentage",
+          "type": "number"
+        },
+        "exercises": {
+          "items": {
+            "$ref": "#/$defs/ExportedExecution"
+          },
+          "title": "Exercises",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "version_id",
+        "mission_id",
+        "day",
+        "kind",
+        "status",
+        "manual",
+        "corrected",
+        "budget_minutes",
+        "planned_minutes",
+        "active_ms",
+        "completion_percentage",
+        "exercises"
+      ],
+      "title": "ExportedSession",
+      "type": "object"
+    },
+    "ExportedSourceResults": {
+      "additionalProperties": false,
+      "properties": {
+        "population": {
+          "minimum": 0,
+          "title": "Population",
+          "type": "integer"
+        },
+        "metrics": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ExportedMetric"
+          },
+          "title": "Metrics",
+          "type": "object"
+        },
+        "ratings": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Ratings",
+          "type": "object"
+        }
+      },
+      "required": [
+        "population",
+        "metrics",
+        "ratings"
+      ],
+      "title": "ExportedSourceResults",
+      "type": "object"
+    },
+    "ExportedTemplate": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "exercise_type": {
+          "enum": [
+            "time",
+            "quantity",
+            "mastery",
+            "study",
+            "analysis",
+            "review",
+            "assessment"
+          ],
+          "title": "Exercise Type",
+          "type": "string"
+        },
+        "minutes": {
+          "maximum": 1440,
+          "minimum": 1,
+          "title": "Minutes",
+          "type": "integer"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "pattern": "^[^,]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Category"
+        },
+        "competency_labels": {
+          "items": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[^,]+$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Competency Labels",
+          "type": "array"
+        },
+        "difficulty": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "pattern": "^[^,]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Difficulty"
+        },
+        "tool": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "pattern": "^[^,]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool"
+        },
+        "resource_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resource Id"
+        },
+        "instructions": {
+          "default": "",
+          "maxLength": 4000,
+          "title": "Instructions",
+          "type": "string"
+        },
+        "completion_criteria": {
+          "default": "",
+          "maxLength": 4000,
+          "title": "Completion Criteria",
+          "type": "string"
+        },
+        "result_metrics": {
+          "default": "",
+          "maxLength": 4000,
+          "title": "Result Metrics",
+          "type": "string"
+        },
+        "repetition_rules": {
+          "default": "",
+          "maxLength": 4000,
+          "title": "Repetition Rules",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "eligibility": {
+          "enum": [
+            "allowed",
+            "confirmation_required",
+            "blocked"
+          ],
+          "title": "Eligibility",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "exercise_type",
+        "minutes",
+        "id",
+        "revision",
+        "eligibility"
+      ],
+      "title": "ExportedTemplate",
+      "type": "object"
+    },
+    "GameReference": {
+      "additionalProperties": false,
+      "properties": {
+        "game_id": {
+          "format": "uuid",
+          "title": "Game Id",
+          "type": "string"
+        },
+        "source_id": {
+          "format": "uuid",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "cohort_id": {
+          "title": "Cohort Id",
+          "type": "string"
+        },
+        "played_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Played On"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "enum": [
+                "white",
+                "black"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Color"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Result"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Run Id"
+        },
+        "analysis_exclusion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Analysis Exclusion"
+        },
+        "positions": {
+          "items": {
+            "$ref": "#/$defs/PositionReference"
+          },
+          "title": "Positions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "game_id",
+        "source_id",
+        "cohort_id",
+        "played_on",
+        "color",
+        "result",
+        "run_id",
+        "analysis_exclusion",
+        "positions"
+      ],
+      "title": "GameReference",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "PhaseSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "objective": {
+          "title": "Objective",
+          "type": "string"
+        },
+        "start_date": {
+          "format": "date",
+          "title": "Start Date",
+          "type": "string"
+        },
+        "end_date": {
+          "format": "date",
+          "title": "End Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "objective",
+        "start_date",
+        "end_date"
+      ],
+      "title": "PhaseSummary",
+      "type": "object"
+    },
+    "PlanSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "objective": {
+          "title": "Objective",
+          "type": "string"
+        },
+        "start_date": {
+          "format": "date",
+          "title": "Start Date",
+          "type": "string"
+        },
+        "end_date": {
+          "format": "date",
+          "title": "End Date",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string"
+        },
+        "campaign_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Campaign Id"
+        },
+        "phases": {
+          "items": {
+            "$ref": "#/$defs/PhaseSummary"
+          },
+          "title": "Phases",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "objective",
+        "start_date",
+        "end_date",
+        "id",
+        "revision",
+        "rationale",
+        "campaign_id",
+        "phases"
+      ],
+      "title": "PlanSummary",
+      "type": "object"
+    },
+    "PositionReference": {
+      "additionalProperties": false,
+      "properties": {
+        "position_id": {
+          "format": "uuid",
+          "title": "Position Id",
+          "type": "string"
+        },
+        "position_index": {
+          "minimum": 0,
+          "title": "Position Index",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "position_id",
+        "position_index"
+      ],
+      "title": "PositionReference",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "document_type": {
+      "const": "chessforge.training_context",
+      "default": "chessforge.training_context",
+      "title": "Document Type",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "exported_at": {
+      "format": "date-time",
+      "title": "Exported At",
+      "type": "string"
+    },
+    "profile": {
+      "$ref": "#/$defs/ExportedProfile"
+    },
+    "schedule": {
+      "$ref": "#/$defs/ExportedSchedule"
+    },
+    "campaign": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ExportedCampaign"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "resources": {
+      "items": {
+        "$ref": "#/$defs/ExportedResource"
+      },
+      "title": "Resources",
+      "type": "array"
+    },
+    "exercise_templates": {
+      "items": {
+        "$ref": "#/$defs/ExportedTemplate"
+      },
+      "title": "Exercise Templates",
+      "type": "array"
+    },
+    "active_plan": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PlanSummary"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "training_history": {
+      "items": {
+        "$ref": "#/$defs/ExportedSession"
+      },
+      "title": "Training History",
+      "type": "array"
+    },
+    "game_performance": {
+      "$ref": "#/$defs/ExportedPerformance"
+    },
+    "analytical_provenance": {
+      "$ref": "#/$defs/AnalyticalProvenance"
+    }
+  },
+  "required": [
+    "document_type",
+    "schema_version",
+    "exported_at",
+    "profile",
+    "schedule",
+    "campaign",
+    "resources",
+    "exercise_templates",
+    "active_plan",
+    "training_history",
+    "game_performance",
+    "analytical_provenance"
+  ],
+  "title": "TrainingContextV2",
+  "type": "object"
+}

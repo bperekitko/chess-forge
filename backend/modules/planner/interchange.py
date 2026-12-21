@@ -1,16 +1,17 @@
-"""Version 1 file contracts. Domain rules remain in the Training Planner."""
+"""Versioned file contracts. Domain rules remain in the Training Planner."""
 
 import json
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BeforeValidator, ConfigDict, Field, ValidationError
+from pydantic import BeforeValidator, ConfigDict, Field, JsonValue, ValidationError
 
 from backend.modules.library.models import AccessModel, AccessStatus, Availability, ResourceType
 from backend.modules.planner.models import (
     CalendarDate,
     ExerciseDefinition,
+    ExerciseType,
     Model,
     Name,
     Notes,
@@ -124,11 +125,11 @@ class PlanSummary(PhaseSummary):
     phases: list[PhaseSummary]
 
 
-class TrainingContext(Model):
+class ContextFields(Model):
     model_config = ConfigDict(json_schema_serialization_defaults_required=True)
 
     document_type: Literal["chessforge.training_context"] = "chessforge.training_context"
-    schema_version: Version = 1
+    schema_version: int
     exported_at: datetime
     profile: ExportedProfile
     schedule: ExportedSchedule
@@ -136,6 +137,124 @@ class TrainingContext(Model):
     resources: list[ExportedResource]
     exercise_templates: list[ExportedTemplate]
     active_plan: PlanSummary | None
+
+
+class TrainingContext(ContextFields):
+    schema_version: Version = 1
+
+
+class ExportedExecution(Model):
+    exercise_id: UUID
+    template_id: UUID | None
+    name: str
+    exercise_type: ExerciseType
+    status: Literal["unfinished", "completed", "skipped"]
+    planned_minutes: int = Field(ge=1)
+    active_ms: int = Field(ge=0)
+    planned_difficulty: str | None
+    difficulty: int | None = Field(ge=1, le=5)
+    result: str | None
+    notes: str | None
+
+
+class ExportedSession(Model):
+    id: UUID
+    version_id: UUID | None
+    mission_id: UUID
+    day: date
+    kind: Literal["regular", "bonus"]
+    status: Literal["completed", "partial"]
+    manual: bool
+    corrected: bool
+    budget_minutes: int = Field(ge=1)
+    planned_minutes: int = Field(ge=1)
+    active_ms: int = Field(ge=0)
+    completion_percentage: float = Field(ge=0, le=100)
+    exercises: list[ExportedExecution]
+
+
+class PositionReference(Model):
+    position_id: UUID
+    position_index: int = Field(ge=0)
+
+
+class GameReference(Model):
+    game_id: UUID
+    source_id: UUID
+    cohort_id: str
+    played_on: date | None
+    color: Literal["white", "black"] | None
+    result: str | None
+    run_id: UUID | None
+    analysis_exclusion: str | None
+    positions: list[PositionReference]
+
+
+class ExportedMetric(Model):
+    model_config = ConfigDict(extra="allow")
+    __pydantic_extra__: dict[str, JsonValue] = Field(init=False)
+
+    value: int | float | None
+    numerator: int | float
+    denominator: int = Field(ge=0)
+    games: int = Field(ge=0)
+    supported: bool
+
+
+class ExportedSourceResults(Model):
+    population: int = Field(ge=0)
+    metrics: dict[str, ExportedMetric]
+    ratings: dict[str, JsonValue]
+
+
+class ExportedCohortResults(Model):
+    population: int = Field(ge=0)
+    analyzed_games: int = Field(ge=0)
+    coverage: dict[str, int]
+    metrics: dict[str, ExportedMetric]
+    rating: dict[str, JsonValue]
+    phase_analytics: dict[str, JsonValue]
+    time_analytics: dict[str, JsonValue]
+
+
+class ExportedObservations(Model):
+    coverage: dict[str, int]
+    metrics: dict[str, dict[str, JsonValue]]
+    observations: dict[str, list[dict[str, JsonValue]]]
+
+
+class ExportedPerformance(Model):
+    status: str
+    source_results: ExportedSourceResults | None = Field(
+        description="Existing outcome metrics and cohort-local ratings for all eligible games."
+    )
+    selected_cohort_results: ExportedCohortResults | None = Field(
+        description="Existing Performance metrics, coverage, Phase Analytics and Time Analytics."
+    )
+    weakness_observations: ExportedObservations | None = Field(
+        description="Descriptive counts, rates and observation rows for the selected cohort."
+    )
+    evidence: list[GameReference]
+
+
+class AnalyticalProvenance(Model):
+    scope: dict[str, JsonValue]
+    selection_exclusions: dict[str, int]
+    cohorts: dict[str, JsonValue]
+    selected_cohort: str | None
+    selected_profile: str | None
+    attained_depth: int | None
+    performance_method: dict[str, JsonValue]
+    weakness_method: dict[str, JsonValue]
+    verification_tiers: dict[str, JsonValue]
+    limitations: list[str]
+
+
+class TrainingContextV2(ContextFields):
+    schema_version: Literal[2] = 2
+    training_history: list[ExportedSession]
+    game_performance: ExportedPerformance
+    analytical_provenance: AnalyticalProvenance
 
 
 class Issue(Model):
@@ -197,5 +316,7 @@ def file_schemas() -> dict[str, dict[str, Any]]:
     return {
         "training-context-v1.schema.json": dialect
         | TrainingContext.model_json_schema(mode="serialization"),
+        "training-context-v2.schema.json": dialect
+        | TrainingContextV2.model_json_schema(mode="serialization"),
         "training-plan-v1.schema.json": dialect | ImportedPlan.model_json_schema(),
     }

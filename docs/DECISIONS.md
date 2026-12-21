@@ -663,9 +663,9 @@ scope and report current source availability separately.
 approved the adaptive v3 design direction. Apply the mandatory
 [UX Principles](UX_PRINCIPLES.md) to the corrected overview and its review.
 
-[Stage 09.6.6](ROADMAP.md#stage-096-breakdown--approved-sequence) remains open
-pending UX corrections and final user acceptance. The initial approval covered
-design direction. The user subsequently authorized implementation in 09.6.6.
+The initial approval covered design direction. The user subsequently authorized
+implementation in [Stage 09.6.6](ROADMAP.md#stage-096-breakdown--approved-sequence).
+The later acceptance decision is recorded below.
 
 **Approved** — ChessForge organizes chess development. The adaptive design
 uses Overview, Insights and an Adaptive Card to move from training focus to
@@ -673,3 +673,9 @@ evidence to a contextual next action. Use stored reviews and compatible scope
 selection to prepare the experience. Retain the approved evidence, validation,
 experimental intervention and explicit decision rules. See the
 [adaptive UX contract](WEAKNESSES_UX.md#stage-0966--adaptive-weaknesses-ux).
+
+## Coach-assisted training and Training Context Export v2
+
+**Approved** — The user rejected the implemented 09.6.6 UX and suspended further Weaknesses development. Existing functionality remains available. Prioritize a file-based coach-assisted training loop in the existing Training workspace.
+
+The version 2 context combines effective finalized training history with existing Performance and descriptive weakness observations. The analytics share one local corpus and use the established Performance dashboard selection rules. Evidence is identified by local game, source, run and position IDs. The [interchange contract](TRAINING_PLAN_IMPORT.md#context-contract) preserves the version 1 context fields, privacy filtering and training-plan version 1 import.

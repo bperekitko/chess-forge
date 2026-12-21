@@ -41,6 +41,7 @@ from backend.modules.analysis.store import AnalysisStore
 from backend.modules.analysis.worker import Executor, Worker
 from backend.modules.backup.archive import APP_VERSION
 from backend.modules.backup.service import ERRORS, BackupService
+from backend.modules.calendar.service import TrainingCalendar
 from backend.modules.engines.releases import Releases
 from backend.modules.engines.service import Engines
 from backend.modules.engines.store import EngineStore
@@ -168,7 +169,7 @@ def create_app(
             app.state.profile_store = profiles
             app.state.resource_store = resources
             app.state.training_planner = planner
-            app.state.plan_transfer = PlanTransfer(planner)
+            app.state.plan_transfer = PlanTransfer(planner, TrainingCalendar(sessions), database)
             games = GameStore(engine)
             app.state.analysis_store = AnalysisStore(games, gate)
             app.state.game_sources_revision = uuid4()

@@ -361,6 +361,11 @@ def window_observations(games: list[dict[str, Any]], variant: str) -> dict[str, 
 def observation_report(database: Path, filters: PerformanceFilters) -> dict[str, Any]:
     """Evaluate the selected cohort and analysis profile in a consistent read-only snapshot."""
     corpus = read_corpus(database, filters, include_observation_inputs=True)
+    return describe_observations(corpus, filters)
+
+
+def describe_observations(corpus: dict[str, Any], filters: PerformanceFilters) -> dict[str, Any]:
+    """Apply the existing descriptive rules to an already selected corpus."""
     cohort = corpus.get("selected_cohort")
     group = corpus["cohorts"].get(cohort, {})
     profile = corpus["selected_profile"]

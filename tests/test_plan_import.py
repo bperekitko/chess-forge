@@ -18,6 +18,7 @@ from backend.database.connection import create_database_engine
 from backend.modules.planner.interchange import (
     MAX_FILE_BYTES,
     TrainingContext,
+    TrainingContextV2,
     file_schemas,
     parse_plan,
 )
@@ -60,6 +61,10 @@ def test_committed_schemas_match_models_and_examples() -> None:
     assert parse_plan(PLAN.read_bytes()).rationale
     example = PLAN.with_name("training-context-v1.json").read_bytes()
     assert TrainingContext.model_validate_json(example).profile.rating is None
+    upgraded = TrainingContextV2.model_validate_json(
+        PLAN.with_name("training-context-v2.json").read_bytes()
+    )
+    assert upgraded.training_history and upgraded.game_performance.evidence
 
 
 @pytest.mark.anyio
@@ -84,7 +89,18 @@ async def test_saved_context_eligibility_and_privacy(tmp_path: Path) -> None:
         result = await client.get(f"{ROOT}/training-context")
         assert result.status_code == 200
         assert "attachment; filename=" in result.headers["content-disposition"]
-        data = TrainingContext.model_validate_json(result.content)
+        data = TrainingContextV2.model_validate_json(result.content)
+        assert data.training_history == []
+        assert data.game_performance.status == "empty"
+        assert data.game_performance.source_results is None
+        assert data.game_performance.selected_cohort_results is None
+        assert data.game_performance.weakness_observations is None
+        assert data.analytical_provenance.selected_profile is None
+        assert data.analytical_provenance.attained_depth is None
+        assert data.game_performance.evidence == []
+        # Every v1 field is still present and conforms to its original contract.
+        original = {key: result.json()[key] for key in TrainingContext.model_fields}
+        TrainingContext.model_validate(original | {"schema_version": 1})
         assert data.profile.rating is None
         assert data.schedule.weekly_budget_minutes == 60
         assert data.campaign and data.campaign.goal == "Practice endgames"

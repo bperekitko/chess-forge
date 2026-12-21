@@ -105,10 +105,9 @@ positions use standard FEN. Methodology questions in the
 
 ## Stage 09.6.6 — Adaptive Weaknesses UX
 
-**Approved** — The user rejected the previous Overview and approved the
-organizer-first direction in `ChessForge_Weaknesses_Adaptive_UX_v3.html`
+The user initially approved the organizer-first direction in `ChessForge_Weaknesses_Adaptive_UX_v3.html`
 in the sibling mockups repository. Follow the [mandatory UX standard](UX_PRINCIPLES.md).
-Final acceptance is open.
+The user subsequently rejected the implemented 09.6.6 UX. Final acceptance is withheld and further Weaknesses development is suspended. The implementation and earlier accepted functionality remain available. The following contract records the historical implementation direction.
 
 | Level | Default experience |
 | --- | --- |

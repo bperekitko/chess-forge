@@ -1,0 +1,2347 @@
+{
+  "document_type": "chessforge.training_context",
+  "schema_version": 2,
+  "exported_at": "2026-12-21T12:00:00Z",
+  "profile": {
+    "rating": null
+  },
+  "schedule": {
+    "days": [
+      "wednesday",
+      "friday"
+    ],
+    "session_minutes": 30,
+    "weekly_budget_minutes": 60
+  },
+  "campaign": {
+    "goal": "Practice endgames",
+    "target_date": "2027-01-30",
+    "time_control": "15+10",
+    "id": "60552167-9c65-428c-ab4e-259582fd42ad"
+  },
+  "resources": [
+    {
+      "id": "03319b77-a09e-5b3b-b6d5-993c019e6b30",
+      "name": "Lichess Puzzles",
+      "description": "Solve tactical puzzles from real games and practice selected themes.",
+      "resource_type": "platform",
+      "category": "Tactics",
+      "competency_labels": [],
+      "recommended_level": null,
+      "difficulty": null,
+      "url": "https://lichess.org/training",
+      "reference": null,
+      "access_model": "free",
+      "availability": "available",
+      "access_status": "unknown",
+      "eligibility": "allowed"
+    },
+    {
+      "id": "820585ee-bde8-5a75-837a-7f03c69b051b",
+      "name": "Lichess Practice",
+      "description": "Practice guided checkmates, tactics and endgames on an interactive board.",
+      "resource_type": "platform",
+      "category": "Endgames",
+      "competency_labels": [],
+      "recommended_level": null,
+      "difficulty": null,
+      "url": "https://lichess.org/practice",
+      "reference": null,
+      "access_model": "free",
+      "availability": "available",
+      "access_status": "unknown",
+      "eligibility": "allowed"
+    },
+    {
+      "id": "4a64ad8f-1731-5776-8cee-e10f0ef1fea7",
+      "name": "Chess.com Puzzles",
+      "description": "Solve tactical puzzles. Basic access is limited and Premium expands access.",
+      "resource_type": "platform",
+      "category": "Tactics",
+      "competency_labels": [],
+      "recommended_level": null,
+      "difficulty": null,
+      "url": "https://www.chess.com/puzzles",
+      "reference": null,
+      "access_model": "partial",
+      "availability": "unknown",
+      "access_status": "unknown",
+      "eligibility": "confirmation_required"
+    },
+    {
+      "id": "0010f68c-ea9f-55e1-9627-a3424f21aced",
+      "name": "Chess.com Lessons",
+      "description": "Follow interactive chess lessons. Basic members have a limited selection.",
+      "resource_type": "platform",
+      "category": "General",
+      "competency_labels": [],
+      "recommended_level": null,
+      "difficulty": null,
+      "url": "https://www.chess.com/lessons",
+      "reference": null,
+      "access_model": "partial",
+      "availability": "unknown",
+      "access_status": "unknown",
+      "eligibility": "confirmation_required"
+    },
+    {
+      "id": "f99e6e6b-80c8-569f-ab72-5b1ba9eea279",
+      "name": "ChessTempo",
+      "description": "Train tactics, endgames and openings. Paid memberships expand access.",
+      "resource_type": "platform",
+      "category": "Tactics",
+      "competency_labels": [],
+      "recommended_level": null,
+      "difficulty": null,
+      "url": "https://chesstempo.com/",
+      "reference": null,
+      "access_model": "partial",
+      "availability": "unknown",
+      "access_status": "unknown",
+      "eligibility": "confirmation_required"
+    },
+    {
+      "id": "5f45b312-f09c-5a15-a8f7-dcf4d196eb5e",
+      "name": "Chessable",
+      "description": "Browse interactive courses from Chessable through Chess.com Courses. Includes free starter material and paid courses.",
+      "resource_type": "platform",
+      "category": "General",
+      "competency_labels": [],
+      "recommended_level": null,
+      "difficulty": null,
+      "url": "https://www.chess.com/courses",
+      "reference": null,
+      "access_model": "partial",
+      "availability": "unknown",
+      "access_status": "unknown",
+      "eligibility": "confirmation_required"
+    }
+  ],
+  "exercise_templates": [
+    {
+      "name": "Tactical warm-up",
+      "exercise_type": "time",
+      "minutes": 10,
+      "category": "Tactics",
+      "competency_labels": [],
+      "difficulty": null,
+      "tool": null,
+      "resource_id": "03319b77-a09e-5b3b-b6d5-993c019e6b30",
+      "instructions": "Solve tactical puzzles. Check the opponent's best reply.",
+      "completion_criteria": "",
+      "result_metrics": "",
+      "repetition_rules": "",
+      "id": "a4713d26-e485-4b6a-9b76-856e6ec747ca",
+      "revision": 1,
+      "eligibility": "allowed"
+    },
+    {
+      "name": "Endgame practice",
+      "exercise_type": "time",
+      "minutes": 10,
+      "category": "Endgames",
+      "competency_labels": [],
+      "difficulty": null,
+      "tool": null,
+      "resource_id": "820585ee-bde8-5a75-837a-7f03c69b051b",
+      "instructions": "Choose an endgame and explain the winning or drawing method.",
+      "completion_criteria": "",
+      "result_metrics": "",
+      "repetition_rules": "",
+      "id": "a8c3572c-810b-4ddc-b9e2-12144c7540f7",
+      "revision": 1,
+      "eligibility": "allowed"
+    }
+  ],
+  "active_plan": {
+    "name": "Endgames and calculation",
+    "objective": "",
+    "start_date": "2026-12-07",
+    "end_date": "2026-12-13",
+    "id": "ffb72452-e0e6-404a-b1c5-0297ca01b722",
+    "revision": 1,
+    "rationale": "",
+    "campaign_id": null,
+    "phases": [
+      {
+        "name": "First phase",
+        "objective": "",
+        "start_date": "2026-12-07",
+        "end_date": "2026-12-13"
+      }
+    ]
+  },
+  "training_history": [
+    {
+      "id": "7adccf1b-d9a3-4f4c-8a2f-6d7fa76ba90d",
+      "version_id": "79d04bbb-99de-47c8-9ac8-8677d595e093",
+      "mission_id": "b46968cc-bf07-4763-976c-7205dc13df7f",
+      "day": "2026-12-09",
+      "kind": "regular",
+      "status": "completed",
+      "manual": true,
+      "corrected": true,
+      "budget_minutes": 30,
+      "planned_minutes": 15,
+      "active_ms": 0,
+      "completion_percentage": 50.0,
+      "exercises": [
+        {
+          "exercise_id": "3e20ed71-3b1f-4d0c-a76f-1b31598f28d1",
+          "template_id": null,
+          "name": "Calculation",
+          "exercise_type": "study",
+          "status": "completed",
+          "planned_minutes": 15,
+          "active_ms": 0,
+          "planned_difficulty": null,
+          "difficulty": 3,
+          "result": "5 correct",
+          "notes": "Check for forks. … …"
+        }
+      ]
+    }
+  ],
+  "game_performance": {
+    "status": "ready",
+    "source_results": {
+      "population": 1,
+      "metrics": {
+        "score": {
+          "value": 100.0,
+          "numerator": 1.0,
+          "denominator": 1,
+          "games": 1,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": true,
+          "uncertainty": null
+        },
+        "win": {
+          "value": 100.0,
+          "numerator": 1.0,
+          "denominator": 1,
+          "games": 1,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": true,
+          "uncertainty": null
+        },
+        "draw": {
+          "value": 0.0,
+          "numerator": 0.0,
+          "denominator": 1,
+          "games": 1,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": true,
+          "uncertainty": null
+        },
+        "loss_result": {
+          "value": 0.0,
+          "numerator": 0.0,
+          "denominator": 1,
+          "games": 1,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": true,
+          "uncertainty": null
+        },
+        "time_forfeit": {
+          "value": 0.0,
+          "numerator": 0.0,
+          "denominator": 1,
+          "games": 1,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": true,
+          "uncertainty": null
+        }
+      },
+      "ratings": {}
+    },
+    "selected_cohort_results": {
+      "population": 1,
+      "analyzed_games": 1,
+      "coverage": {
+        "termination_other": 1,
+        "unknown_opponent_gap": 1,
+        "source_decisions": 2,
+        "selected_decisions": 2,
+        "unlabelled_pairs": 1,
+        "verification_selected": 0,
+        "verification_resolved": 0,
+        "verification_unresolved": 0,
+        "verification_pending": 1,
+        "missing_pairs": 1,
+        "unknown_opportunity_eligibility": 1,
+        "conversion_unknown": 1,
+        "recovery_unknown": 1
+      },
+      "metrics": {
+        "loss": {
+          "value": 20.0,
+          "numerator": 400.0,
+          "denominator": 1,
+          "games": 1,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        },
+        "game_weighted_loss": {
+          "value": 20.0,
+          "numerator": 400.0,
+          "denominator": 1,
+          "games": 1,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        },
+        "acpl": {
+          "value": 40.0,
+          "numerator": 40.0,
+          "denominator": 1,
+          "games": 1,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        },
+        "preliminary_major": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        },
+        "concentration": {
+          "value": 100.0,
+          "numerator": 400,
+          "denominator": 1,
+          "games": 1,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "top_moves": 1,
+          "total_loss_units": 400,
+          "no_observed_loss": false,
+          "uncertainty": null
+        },
+        "missed": {
+          "value": 100.0,
+          "numerator": 1.0,
+          "denominator": 1,
+          "games": 1,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": true,
+          "observable_bounds": [
+            100.0,
+            100.0
+          ],
+          "uncertainty": null
+        },
+        "converted": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "observable_bounds": [
+            null,
+            null
+          ],
+          "uncertainty": null
+        },
+        "converted_excluding_endings": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        },
+        "recovered": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "observable_bounds": [
+            null,
+            null
+          ],
+          "uncertainty": null
+        },
+        "recovered_excluding_endings": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        },
+        "recovery_nonloss": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "observable_bounds": [
+            null,
+            null
+          ],
+          "uncertainty": null
+        },
+        "recovery_nonloss_excluding_endings": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        },
+        "score": {
+          "value": 100.0,
+          "numerator": 1.0,
+          "denominator": 1,
+          "games": 1,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": true,
+          "uncertainty": null
+        },
+        "win": {
+          "value": 100.0,
+          "numerator": 1.0,
+          "denominator": 1,
+          "games": 1,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": true,
+          "uncertainty": null
+        },
+        "draw": {
+          "value": 0.0,
+          "numerator": 0.0,
+          "denominator": 1,
+          "games": 1,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": true,
+          "uncertainty": null
+        },
+        "loss_result": {
+          "value": 0.0,
+          "numerator": 0.0,
+          "denominator": 1,
+          "games": 1,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": true,
+          "uncertainty": null
+        },
+        "time_forfeit": {
+          "value": 0.0,
+          "numerator": 0.0,
+          "denominator": 1,
+          "games": 1,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": true,
+          "uncertainty": null
+        },
+        "score_gap_below": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        },
+        "score_gap_even": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        },
+        "score_gap_above": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        },
+        "score_white": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        },
+        "score_white_gap_below": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        },
+        "score_white_gap_even": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        },
+        "score_white_gap_above": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        },
+        "score_black": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        },
+        "score_black_gap_below": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        },
+        "score_black_gap_even": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        },
+        "score_black_gap_above": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "unknown_outcomes": 0,
+          "no_observed_variation": false,
+          "uncertainty": null
+        }
+      },
+      "rating": {
+        "observations": [],
+        "endpoints": null,
+        "delta": null,
+        "missing_rating": 1,
+        "undated_rating": 0
+      },
+      "phase_analytics": {
+        "opening_snapshots": {
+          "10": {
+            "value": null,
+            "numerator": 0,
+            "denominator": 0,
+            "games": 0,
+            "supported": false,
+            "uncertainty": null,
+            "no_observed_variation": false,
+            "interpretation": "No eligible observations.",
+            "training_relevance": null,
+            "position_index": 20,
+            "coverage": {
+              "ended_early": 1
+            }
+          },
+          "15": {
+            "value": null,
+            "numerator": 0,
+            "denominator": 0,
+            "games": 0,
+            "supported": false,
+            "uncertainty": null,
+            "no_observed_variation": false,
+            "interpretation": "No eligible observations.",
+            "training_relevance": null,
+            "position_index": 30,
+            "coverage": {
+              "ended_early": 1
+            }
+          }
+        },
+        "paired_snapshot_change": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0,
+          "games": 0,
+          "supported": false,
+          "uncertainty": null,
+          "no_observed_variation": false,
+          "interpretation": "No eligible observations.",
+          "training_relevance": null
+        },
+        "first_opening_error": {
+          "coverage": {
+            "event": 1,
+            "confirmed_major": 0,
+            "confirmed_forced_loss": 0
+          },
+          "exclusion_reasons": {},
+          "rate": {
+            "value": null,
+            "numerator": 1.0,
+            "denominator": 1,
+            "games": 1,
+            "supported": false,
+            "uncertainty": null,
+            "no_observed_variation": true,
+            "interpretation": "Insufficient evidence for a supported estimate.",
+            "training_relevance": null
+          },
+          "median_full_move": {
+            "value": null,
+            "numerator": null,
+            "denominator": 1,
+            "games": 1,
+            "supported": false,
+            "uncertainty": null,
+            "no_observed_variation": false,
+            "interpretation": "Insufficient evidence for a supported estimate.",
+            "training_relevance": null
+          }
+        },
+        "phases": {
+          "opening": {
+            "coverage": {
+              "decisions": 2,
+              "unlabelled_pairs": 1,
+              "verification_status_pending": 1,
+              "missing_before": 1,
+              "verification_status_missing_label_record": 1
+            },
+            "loss": {
+              "value": null,
+              "numerator": 400.0,
+              "denominator": 1,
+              "games": 1,
+              "supported": false,
+              "uncertainty": null,
+              "no_observed_variation": false,
+              "interpretation": "Insufficient evidence for a supported estimate.",
+              "training_relevance": null
+            },
+            "game_weighted_loss": {
+              "value": null,
+              "numerator": 400.0,
+              "denominator": 1,
+              "games": 1,
+              "supported": false,
+              "uncertainty": null,
+              "no_observed_variation": false,
+              "interpretation": "Insufficient evidence for a supported estimate.",
+              "training_relevance": null
+            },
+            "preliminary_major": {
+              "value": null,
+              "numerator": 0,
+              "denominator": 0,
+              "games": 0,
+              "supported": false,
+              "uncertainty": null,
+              "no_observed_variation": false,
+              "interpretation": "No eligible observations.",
+              "training_relevance": null
+            },
+            "verified_major_by_tier": {},
+            "position_states": {
+              "disadvantaged": {
+                "coverage": {},
+                "loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "game_weighted_loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "preliminary_major": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "verified_major_by_tier": {}
+              },
+              "interior": {
+                "coverage": {
+                  "decisions": 1,
+                  "unlabelled_pairs": 1,
+                  "verification_status_pending": 1
+                },
+                "loss": {
+                  "value": null,
+                  "numerator": 400.0,
+                  "denominator": 1,
+                  "games": 1,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "Insufficient evidence for a supported estimate.",
+                  "training_relevance": null
+                },
+                "game_weighted_loss": {
+                  "value": null,
+                  "numerator": 400.0,
+                  "denominator": 1,
+                  "games": 1,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "Insufficient evidence for a supported estimate.",
+                  "training_relevance": null
+                },
+                "preliminary_major": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "verified_major_by_tier": {}
+              },
+              "advantaged": {
+                "coverage": {},
+                "loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "game_weighted_loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "preliminary_major": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "verified_major_by_tier": {}
+              },
+              "unknown": {
+                "coverage": {
+                  "decisions": 1,
+                  "missing_before": 1,
+                  "verification_status_missing_label_record": 1
+                },
+                "loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "game_weighted_loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "preliminary_major": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "verified_major_by_tier": {}
+              }
+            }
+          },
+          "middlegame": {
+            "coverage": {},
+            "loss": {
+              "value": null,
+              "numerator": 0,
+              "denominator": 0,
+              "games": 0,
+              "supported": false,
+              "uncertainty": null,
+              "no_observed_variation": false,
+              "interpretation": "No eligible observations.",
+              "training_relevance": null
+            },
+            "game_weighted_loss": {
+              "value": null,
+              "numerator": 0,
+              "denominator": 0,
+              "games": 0,
+              "supported": false,
+              "uncertainty": null,
+              "no_observed_variation": false,
+              "interpretation": "No eligible observations.",
+              "training_relevance": null
+            },
+            "preliminary_major": {
+              "value": null,
+              "numerator": 0,
+              "denominator": 0,
+              "games": 0,
+              "supported": false,
+              "uncertainty": null,
+              "no_observed_variation": false,
+              "interpretation": "No eligible observations.",
+              "training_relevance": null
+            },
+            "verified_major_by_tier": {},
+            "position_states": {
+              "disadvantaged": {
+                "coverage": {},
+                "loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "game_weighted_loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "preliminary_major": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "verified_major_by_tier": {}
+              },
+              "interior": {
+                "coverage": {},
+                "loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "game_weighted_loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "preliminary_major": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "verified_major_by_tier": {}
+              },
+              "advantaged": {
+                "coverage": {},
+                "loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "game_weighted_loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "preliminary_major": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "verified_major_by_tier": {}
+              },
+              "unknown": {
+                "coverage": {},
+                "loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "game_weighted_loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "preliminary_major": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "verified_major_by_tier": {}
+              }
+            }
+          },
+          "endgame": {
+            "coverage": {},
+            "loss": {
+              "value": null,
+              "numerator": 0,
+              "denominator": 0,
+              "games": 0,
+              "supported": false,
+              "uncertainty": null,
+              "no_observed_variation": false,
+              "interpretation": "No eligible observations.",
+              "training_relevance": null
+            },
+            "game_weighted_loss": {
+              "value": null,
+              "numerator": 0,
+              "denominator": 0,
+              "games": 0,
+              "supported": false,
+              "uncertainty": null,
+              "no_observed_variation": false,
+              "interpretation": "No eligible observations.",
+              "training_relevance": null
+            },
+            "preliminary_major": {
+              "value": null,
+              "numerator": 0,
+              "denominator": 0,
+              "games": 0,
+              "supported": false,
+              "uncertainty": null,
+              "no_observed_variation": false,
+              "interpretation": "No eligible observations.",
+              "training_relevance": null
+            },
+            "verified_major_by_tier": {},
+            "position_states": {
+              "disadvantaged": {
+                "coverage": {},
+                "loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "game_weighted_loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "preliminary_major": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "verified_major_by_tier": {}
+              },
+              "interior": {
+                "coverage": {},
+                "loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "game_weighted_loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "preliminary_major": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "verified_major_by_tier": {}
+              },
+              "advantaged": {
+                "coverage": {},
+                "loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "game_weighted_loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "preliminary_major": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "verified_major_by_tier": {}
+              },
+              "unknown": {
+                "coverage": {},
+                "loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "game_weighted_loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "preliminary_major": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "verified_major_by_tier": {}
+              }
+            }
+          },
+          "unknown": {
+            "coverage": {},
+            "loss": {
+              "value": null,
+              "numerator": 0,
+              "denominator": 0,
+              "games": 0,
+              "supported": false,
+              "uncertainty": null,
+              "no_observed_variation": false,
+              "interpretation": "No eligible observations.",
+              "training_relevance": null
+            },
+            "game_weighted_loss": {
+              "value": null,
+              "numerator": 0,
+              "denominator": 0,
+              "games": 0,
+              "supported": false,
+              "uncertainty": null,
+              "no_observed_variation": false,
+              "interpretation": "No eligible observations.",
+              "training_relevance": null
+            },
+            "preliminary_major": {
+              "value": null,
+              "numerator": 0,
+              "denominator": 0,
+              "games": 0,
+              "supported": false,
+              "uncertainty": null,
+              "no_observed_variation": false,
+              "interpretation": "No eligible observations.",
+              "training_relevance": null
+            },
+            "verified_major_by_tier": {},
+            "position_states": {
+              "disadvantaged": {
+                "coverage": {},
+                "loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "game_weighted_loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "preliminary_major": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "verified_major_by_tier": {}
+              },
+              "interior": {
+                "coverage": {},
+                "loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "game_weighted_loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "preliminary_major": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "verified_major_by_tier": {}
+              },
+              "advantaged": {
+                "coverage": {},
+                "loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "game_weighted_loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "preliminary_major": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "verified_major_by_tier": {}
+              },
+              "unknown": {
+                "coverage": {},
+                "loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "game_weighted_loss": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "preliminary_major": {
+                  "value": null,
+                  "numerator": 0,
+                  "denominator": 0,
+                  "games": 0,
+                  "supported": false,
+                  "uncertainty": null,
+                  "no_observed_variation": false,
+                  "interpretation": "No eligible observations.",
+                  "training_relevance": null
+                },
+                "verified_major_by_tier": {}
+              }
+            }
+          }
+        },
+        "endgame_material": {
+          "exact": [],
+          "grouped": []
+        }
+      },
+      "time_analytics": {
+        "scope": "rated_standard_chess_com_rapid_10_plus_0",
+        "status": "archive_coverage",
+        "coverage": {
+          "decisions": 2,
+          "known_phase": 2,
+          "critical_selected": 0,
+          "eligible_debits": 1,
+          "debit_with_phase": 1,
+          "debit_with_selected_replay": 1,
+          "debit_with_loss": 0,
+          "debit_with_label": 0,
+          "debit_with_multipv": 0,
+          "debit_with_loss_and_multipv": 0,
+          "debit_with_label_and_multipv": 0,
+          "critical_eligible_debits": 0,
+          "pressure_ambiguous": 0,
+          "debit_band_ambiguous": 0,
+          "archive_games": 1,
+          "outside_archive_games": 0,
+          "games_with_eligible_debits": 1,
+          "full_clock_and_phase_games": 0
+        },
+        "first_exclusions": {
+          "first_for_side": 1
+        },
+        "exclusion_flags": {
+          "first_for_side": 1
+        },
+        "means": {
+          "debit_seconds": {
+            "value": null,
+            "numerator": 3.0,
+            "denominator": 1,
+            "games": 1,
+            "supported": false,
+            "unit": "seconds",
+            "interpretation": "Insufficient support across 1 decisions in 1 games.",
+            "uncertainty": null
+          },
+          "debit_seconds/opening": {
+            "value": null,
+            "numerator": 3.0,
+            "denominator": 1,
+            "games": 1,
+            "supported": false,
+            "unit": "seconds",
+            "interpretation": "Insufficient support across 1 decisions in 1 games.",
+            "uncertainty": null
+          },
+          "debit_seconds/middlegame": {
+            "value": null,
+            "numerator": 0,
+            "denominator": 0,
+            "games": 0,
+            "supported": false,
+            "unit": "seconds",
+            "interpretation": "Insufficient support across 0 decisions in 0 games.",
+            "uncertainty": null
+          },
+          "debit_seconds/endgame": {
+            "value": null,
+            "numerator": 0,
+            "denominator": 0,
+            "games": 0,
+            "supported": false,
+            "unit": "seconds",
+            "interpretation": "Insufficient support across 0 decisions in 0 games.",
+            "uncertainty": null
+          },
+          "debit_seconds/unknown": {
+            "value": null,
+            "numerator": 0,
+            "denominator": 0,
+            "games": 0,
+            "supported": false,
+            "unit": "seconds",
+            "interpretation": "Insufficient support across 0 decisions in 0 games.",
+            "uncertainty": null
+          },
+          "critical_debit_seconds": {
+            "value": null,
+            "numerator": 0,
+            "denominator": 0,
+            "games": 0,
+            "supported": false,
+            "unit": "seconds",
+            "interpretation": "Insufficient support across 0 decisions in 0 games.",
+            "uncertainty": null
+          }
+        },
+        "frequencies": {
+          "pressure": {
+            "value": null,
+            "numerator": 0.0,
+            "denominator": 1,
+            "games": 1,
+            "supported": false,
+            "unit": "percent",
+            "interpretation": "Insufficient support across 1 decisions in 1 games.",
+            "uncertainty": null
+          },
+          "normal": {
+            "value": null,
+            "numerator": 1.0,
+            "denominator": 1,
+            "games": 1,
+            "supported": false,
+            "unit": "percent",
+            "interpretation": "Insufficient support across 1 decisions in 1 games.",
+            "uncertainty": null
+          },
+          "rapid": {
+            "value": null,
+            "numerator": 1.0,
+            "denominator": 1,
+            "games": 1,
+            "supported": false,
+            "unit": "percent",
+            "interpretation": "Insufficient support across 1 decisions in 1 games.",
+            "uncertainty": null
+          },
+          "intermediate": {
+            "value": null,
+            "numerator": 0.0,
+            "denominator": 1,
+            "games": 1,
+            "supported": false,
+            "unit": "percent",
+            "interpretation": "Insufficient support across 1 decisions in 1 games.",
+            "uncertainty": null
+          },
+          "prolonged": {
+            "value": null,
+            "numerator": 0.0,
+            "denominator": 1,
+            "games": 1,
+            "supported": false,
+            "unit": "percent",
+            "interpretation": "Insufficient support across 1 decisions in 1 games.",
+            "uncertainty": null
+          }
+        },
+        "rapid_vs_intermediate": {
+          "overall": {
+            "loss": {
+              "supported": false,
+              "sides": {
+                "rapid": {
+                  "all": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  },
+                  "common": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  }
+                },
+                "intermediate": {
+                  "all": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  },
+                  "common": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  }
+                }
+              },
+              "strata": [],
+              "dropped_strata": 0,
+              "unadjusted": null,
+              "adjusted": null,
+              "uncertainty": null,
+              "interpretation": "Insufficient jointly eligible rapid and intermediate decisions on common support."
+            },
+            "preliminary_major": {
+              "supported": false,
+              "sides": {
+                "rapid": {
+                  "all": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  },
+                  "common": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  }
+                },
+                "intermediate": {
+                  "all": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  },
+                  "common": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  }
+                }
+              },
+              "strata": [],
+              "dropped_strata": 0,
+              "unadjusted": null,
+              "adjusted": null,
+              "uncertainty": null,
+              "interpretation": "Insufficient jointly eligible rapid and intermediate decisions on common support."
+            }
+          },
+          "opening": {
+            "loss": {
+              "supported": false,
+              "sides": {
+                "rapid": {
+                  "all": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  },
+                  "common": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  }
+                },
+                "intermediate": {
+                  "all": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  },
+                  "common": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  }
+                }
+              },
+              "strata": [],
+              "dropped_strata": 0,
+              "unadjusted": null,
+              "adjusted": null,
+              "uncertainty": null,
+              "interpretation": "Insufficient jointly eligible rapid and intermediate decisions on common support."
+            },
+            "preliminary_major": {
+              "supported": false,
+              "sides": {
+                "rapid": {
+                  "all": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  },
+                  "common": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  }
+                },
+                "intermediate": {
+                  "all": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  },
+                  "common": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  }
+                }
+              },
+              "strata": [],
+              "dropped_strata": 0,
+              "unadjusted": null,
+              "adjusted": null,
+              "uncertainty": null,
+              "interpretation": "Insufficient jointly eligible rapid and intermediate decisions on common support."
+            }
+          },
+          "middlegame": {
+            "loss": {
+              "supported": false,
+              "sides": {
+                "rapid": {
+                  "all": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  },
+                  "common": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  }
+                },
+                "intermediate": {
+                  "all": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  },
+                  "common": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  }
+                }
+              },
+              "strata": [],
+              "dropped_strata": 0,
+              "unadjusted": null,
+              "adjusted": null,
+              "uncertainty": null,
+              "interpretation": "Insufficient jointly eligible rapid and intermediate decisions on common support."
+            },
+            "preliminary_major": {
+              "supported": false,
+              "sides": {
+                "rapid": {
+                  "all": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  },
+                  "common": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  }
+                },
+                "intermediate": {
+                  "all": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  },
+                  "common": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  }
+                }
+              },
+              "strata": [],
+              "dropped_strata": 0,
+              "unadjusted": null,
+              "adjusted": null,
+              "uncertainty": null,
+              "interpretation": "Insufficient jointly eligible rapid and intermediate decisions on common support."
+            }
+          },
+          "endgame": {
+            "loss": {
+              "supported": false,
+              "sides": {
+                "rapid": {
+                  "all": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  },
+                  "common": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  }
+                },
+                "intermediate": {
+                  "all": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  },
+                  "common": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  }
+                }
+              },
+              "strata": [],
+              "dropped_strata": 0,
+              "unadjusted": null,
+              "adjusted": null,
+              "uncertainty": null,
+              "interpretation": "Insufficient jointly eligible rapid and intermediate decisions on common support."
+            },
+            "preliminary_major": {
+              "supported": false,
+              "sides": {
+                "rapid": {
+                  "all": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  },
+                  "common": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  }
+                },
+                "intermediate": {
+                  "all": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  },
+                  "common": {
+                    "numerator": 0,
+                    "denominator": 0,
+                    "games": 0,
+                    "value": null,
+                    "supported": false
+                  }
+                }
+              },
+              "strata": [],
+              "dropped_strata": 0,
+              "unadjusted": null,
+              "adjusted": null,
+              "uncertainty": null,
+              "interpretation": "Insufficient jointly eligible rapid and intermediate decisions on common support."
+            }
+          }
+        },
+        "selected_multipv_tiers": {},
+        "multipv_interpretation": "MultiPV comparisons describe selected critical positions with validated stored lines in the stated search tier. Near-best counts refer to the searched alternatives.",
+        "interpretation": "Recorded clock debits describe changes in archived clock readings. Review supporting decisions and their clock and evaluation evidence."
+      }
+    },
+    "weakness_observations": {
+      "coverage": {
+        "games": 1,
+        "compatible_run": 1,
+        "conversion_trigger_unknown": 1,
+        "recovery_trigger_unknown": 1,
+        "source_decisions": 2,
+        "standard_pair": 1,
+        "known_before": 1,
+        "missing_standard_pair": 1,
+        "missing_before": 1,
+        "clock_decisions": 2,
+        "clock_known_phase": 2,
+        "clock_critical_selected": 0,
+        "clock_eligible_debits": 1,
+        "clock_debit_with_phase": 1,
+        "clock_debit_with_selected_replay": 1,
+        "clock_debit_with_loss": 0,
+        "clock_debit_with_label": 0,
+        "clock_debit_with_multipv": 0,
+        "clock_debit_with_loss_and_multipv": 0,
+        "clock_debit_with_label_and_multipv": 0,
+        "clock_critical_eligible_debits": 0,
+        "clock_pressure_ambiguous": 0,
+        "clock_debit_band_ambiguous": 0,
+        "clock_exclusion_first_for_side": 1
+      },
+      "metrics": {
+        "missed_mate_in_one": {
+          "unit": "decision",
+          "severity_unit": "expected_score_pp",
+          "known": 0,
+          "unknown": 0,
+          "success": 0,
+          "errors": 0,
+          "games": 0,
+          "error_games": 0,
+          "supported": false,
+          "rate": null,
+          "rate_bounds": null,
+          "severity_count": 0,
+          "severity": null,
+          "cost": null
+        },
+        "allowed_mate_in_one": {
+          "unit": "decision",
+          "severity_unit": "expected_score_pp",
+          "known": 0,
+          "unknown": 0,
+          "success": 0,
+          "errors": 0,
+          "games": 0,
+          "error_games": 0,
+          "supported": false,
+          "rate": null,
+          "rate_bounds": null,
+          "severity_count": 0,
+          "severity": null,
+          "cost": null
+        },
+        "opening": {
+          "unit": "decision",
+          "severity_unit": "expected_score_pp",
+          "known": 1,
+          "unknown": 1,
+          "success": 0,
+          "errors": 1,
+          "games": 1,
+          "error_games": 1,
+          "supported": false,
+          "rate": null,
+          "rate_bounds": null,
+          "severity_count": 1,
+          "severity": null,
+          "cost": null
+        },
+        "endgame": {
+          "unit": "decision",
+          "severity_unit": "expected_score_pp",
+          "known": 0,
+          "unknown": 0,
+          "success": 0,
+          "errors": 0,
+          "games": 0,
+          "error_games": 0,
+          "supported": false,
+          "rate": null,
+          "rate_bounds": null,
+          "severity_count": 0,
+          "severity": null,
+          "cost": null
+        },
+        "defensive": {
+          "unit": "decision",
+          "severity_unit": "expected_score_pp",
+          "known": 0,
+          "unknown": 0,
+          "success": 0,
+          "errors": 0,
+          "games": 0,
+          "error_games": 0,
+          "supported": false,
+          "rate": null,
+          "rate_bounds": null,
+          "severity_count": 0,
+          "severity": null,
+          "cost": null
+        },
+        "clock_rapid": {
+          "unit": "decision",
+          "severity_unit": "expected_score_pp",
+          "known": 0,
+          "unknown": 0,
+          "success": 0,
+          "errors": 0,
+          "games": 0,
+          "error_games": 0,
+          "supported": false,
+          "rate": null,
+          "rate_bounds": null,
+          "severity_count": 0,
+          "severity": null,
+          "cost": null
+        },
+        "clock_intermediate": {
+          "unit": "decision",
+          "severity_unit": "expected_score_pp",
+          "known": 0,
+          "unknown": 0,
+          "success": 0,
+          "errors": 0,
+          "games": 0,
+          "error_games": 0,
+          "supported": false,
+          "rate": null,
+          "rate_bounds": null,
+          "severity_count": 0,
+          "severity": null,
+          "cost": null
+        },
+        "opening_episode": {
+          "unit": "game",
+          "severity_unit": "failure",
+          "known": 1,
+          "unknown": 0,
+          "success": 0,
+          "errors": 1,
+          "games": 1,
+          "error_games": 1,
+          "supported": false,
+          "rate": null,
+          "rate_bounds": null,
+          "severity_count": 1,
+          "severity": null,
+          "cost": null
+        },
+        "conversion": {
+          "unit": "game",
+          "severity_unit": "failure",
+          "known": 0,
+          "unknown": 0,
+          "success": 0,
+          "errors": 0,
+          "games": 0,
+          "error_games": 0,
+          "supported": false,
+          "rate": null,
+          "rate_bounds": null,
+          "severity_count": 0,
+          "severity": null,
+          "cost": null
+        },
+        "conversion_filtered": {
+          "unit": "game",
+          "severity_unit": "failure",
+          "known": 0,
+          "unknown": 0,
+          "success": 0,
+          "errors": 0,
+          "games": 0,
+          "error_games": 0,
+          "supported": false,
+          "rate": null,
+          "rate_bounds": null,
+          "severity_count": 0,
+          "severity": null,
+          "cost": null
+        },
+        "recovery": {
+          "unit": "game",
+          "severity_unit": "failure",
+          "known": 0,
+          "unknown": 0,
+          "success": 0,
+          "errors": 0,
+          "games": 0,
+          "error_games": 0,
+          "supported": false,
+          "rate": null,
+          "rate_bounds": null,
+          "severity_count": 0,
+          "severity": null,
+          "cost": null
+        },
+        "forfeit": {
+          "unit": "game",
+          "severity_unit": "failure",
+          "known": 1,
+          "unknown": 0,
+          "success": 1,
+          "errors": 0,
+          "games": 1,
+          "error_games": 0,
+          "supported": false,
+          "rate": null,
+          "rate_bounds": null,
+          "severity_count": 0,
+          "severity": null,
+          "cost": null
+        }
+      },
+      "observations": {
+        "missed_mate_in_one": [],
+        "allowed_mate_in_one": [],
+        "opening": [
+          {
+            "game": "1ec214cbd748483e9ad13dae63196d17",
+            "error": true,
+            "severity": 20.0,
+            "ply": 1
+          },
+          {
+            "game": "1ec214cbd748483e9ad13dae63196d17",
+            "error": null,
+            "severity": null,
+            "ply": 3
+          }
+        ],
+        "endgame": [],
+        "defensive": [],
+        "clock_rapid": [],
+        "clock_intermediate": [],
+        "opening_episode": [
+          {
+            "game": "1ec214cbd748483e9ad13dae63196d17",
+            "error": true,
+            "severity": 1,
+            "status": "event",
+            "segment_end": 4,
+            "ply": 1,
+            "full_move": 1,
+            "before": [
+              1400,
+              "e48188a1f82e4bca841ef1b88d990215"
+            ],
+            "after": [
+              1000,
+              "d54cdb9f071c4cdab109a8c618bbac17"
+            ],
+            "verification_status": "pending",
+            "confirmed_major": false,
+            "confirmed_forced_loss": false,
+            "same_root": null
+          }
+        ],
+        "conversion": [],
+        "conversion_filtered": [],
+        "recovery": [],
+        "forfeit": [
+          {
+            "game": "1ec214cbd748483e9ad13dae63196d17",
+            "error": false,
+            "severity": null,
+            "ending": "other",
+            "score": 1.0,
+            "forfeiting_side": null
+          }
+        ]
+      }
+    },
+    "evidence": [
+      {
+        "game_id": "1ec214cb-d748-483e-9ad1-3dae63196d17",
+        "source_id": "f44d5ebb-04f7-4d86-bc6f-e53bd703ad1e",
+        "cohort_id": "25de251c4fe366252e20eb261870c8aa8838895d5dfef48b175e4e7de50b3780",
+        "played_on": "2026-12-01",
+        "color": "white",
+        "result": "1-0",
+        "run_id": "119296b3-4faf-4470-87a7-9230a481091b",
+        "analysis_exclusion": null,
+        "positions": [
+          {
+            "position_id": "e48188a1-f82e-4bca-841e-f1b88d990215",
+            "position_index": 0
+          },
+          {
+            "position_id": "d54cdb9f-071c-4cda-b109-a8c618bbac17",
+            "position_index": 1
+          }
+        ]
+      }
+    ]
+  },
+  "analytical_provenance": {
+    "scope": {
+      "filters": {
+        "player_id": null,
+        "provider": null,
+        "color": null,
+        "rated": null,
+        "time_control": null,
+        "since": null,
+        "until": null,
+        "compare": false,
+        "dashboard": true,
+        "cohort": null,
+        "analysis_profile": null,
+        "attained_depth": null
+      },
+      "period": {
+        "since": null,
+        "until": null,
+        "prior_since": null
+      },
+      "selection": "performance_dashboard"
+    },
+    "selection_exclusions": {},
+    "cohorts": {
+      "25de251c4fe366252e20eb261870c8aa8838895d5dfef48b175e4e7de50b3780": {
+        "dimensions": {
+          "player_id": "58cf46c41f714b1ab20f1b030273f482",
+          "setting": "online",
+          "provider": "chess_com",
+          "category": "rapid",
+          "control": "600",
+          "base_ms": 600000,
+          "increment_ms": 0,
+          "rated": true,
+          "variant": "standard",
+          "start_type": "standard"
+        },
+        "population": 1,
+        "profiles": {
+          "a4326e640c6af6936ffcf54ccd85267f007fe52e44767efd0e4735b91b74518e": {
+            "games": 1,
+            "attained_depths": null,
+            "engine_name": "Stockfish",
+            "engine_version": "19",
+            "engine_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "methodology_version": "analysis-v1",
+            "evaluation_version": "eval-v1",
+            "classification_version": "class-v1",
+            "configuration": {
+              "threads": 2,
+              "hash_mib": 256
+            },
+            "search": {
+              "multipv": 1,
+              "node_limit": null,
+              "requested_depth": 16,
+              "time_ms": null
+            },
+            "search_protocol": "uci-newgame-standard-v1"
+          }
+        }
+      }
+    },
+    "selected_cohort": "25de251c4fe366252e20eb261870c8aa8838895d5dfef48b175e4e7de50b3780",
+    "selected_profile": "a4326e640c6af6936ffcf54ccd85267f007fe52e44767efd0e4735b91b74518e",
+    "attained_depth": null,
+    "performance_method": {
+      "version": "09.5.4-v1",
+      "game_floor": 20,
+      "move_floor": 100,
+      "replicates": 2000,
+      "seed": 9512,
+      "generator": "Python random.Random (MT19937)",
+      "python": "3.12.3",
+      "session_minutes": 60,
+      "concentration_percent": 10,
+      "points_per_expectation": 2000
+    },
+    "weakness_method": {
+      "version": "weakness-observations-v1",
+      "methodology": "09.6.3a / 09.6.2 operational rules approved for 09.6.3b",
+      "expectation_scale": 2000,
+      "versions": {
+        "chess": "2.0.0",
+        "clock": "chess-com-archive-10+0-v1"
+      },
+      "thresholds": {
+        "conversion_before": 0.8,
+        "defense_before": 0.2,
+        "recovery": 0.5
+      },
+      "clock_units": {
+        "debit": "ms",
+        "adjusted_contrast": "expected_score_pp"
+      },
+      "standard_loss_screen_pp": 10.0,
+      "floors": {
+        "games": 20,
+        "decisions": 100
+      }
+    },
+    "verification_tiers": {},
+    "limitations": [
+      "All eligible source outcomes are descriptive. Engine, phase, time and weakness results are scoped to one automatically selected cohort, profile and depth slice.",
+      "Clock debit analytics apply to the approved archived Chess.com Rapid 10+0 scope.",
+      "Evidence coverage and support gates limit interpretation. Weakness observations are descriptive and do not establish causes or training priorities.",
+      "Engine options are omitted for privacy. Profile IDs identify the original configuration, including options."
+    ]
+  }
+}

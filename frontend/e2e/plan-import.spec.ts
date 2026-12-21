@@ -33,6 +33,10 @@ test("exports local context and explicitly approves a previewed file offline", a
     /^chessforge-training-context-\d{4}-\d{2}-\d{2}\.json$/,
   );
   const exported = JSON.parse(await text(await download.createReadStream()));
+  expect(exported.document_type).toBe("chessforge.training_context");
+  expect(exported.schema_version).toBe(2);
+  expect(exported.training_history).toEqual([]);
+  expect(exported.game_performance.status).toBe("empty");
   expect(exported.profile).toEqual({ rating: 1350 });
   expect(exported.schedule.weekly_budget_minutes).toBe(60);
   expect(exported.active_plan).toBeNull();

@@ -64,6 +64,12 @@ The future [Competencies module](SKILL_TREE.md#competencies-module--approved-pro
 
 The basic library, streaks, and structured plan import are part of the released Training Foundation. The extended library remains future work with delivery **TBD**.
 
+## Current priority — Coach-assisted training
+
+**Approved** — Complete the training feedback loop by sharing local training outcomes and verifiable game evidence with a coach, then bringing an agreed plan back through the existing plan import. ChessForge organizes training and tracks its execution.
+
+The authorized next task is [Training Context Export v2](TRAINING_PLAN_IMPORT.md#context-contract). It extends the existing Training download and retains training-plan v1 import. Further Weaknesses work is suspended. The later numbered stages below remain pending separate authorization.
+
 ## Stage 09 Implementation Breakdown — Approved Sequence
 
 | Stage | Focus | Status |
@@ -74,7 +80,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.3 | Analysis Pipeline | Accepted, including 09.3.7. |
 | 09.4 | Game Explorer | Fully accepted, including 09.4.6 and successful [Quality #88](https://github.com/bperekitko/chess-forge/actions/runs/49606457572). |
 | 09.5 | Performance & Time Analytics | **Approved** and closed. See the [acceptance report](PERFORMANCE_ACCEPTANCE_REPORT.md). |
-| 09.6 | Weakness Detection | Sequence **Approved**. [09.6.1 specification](WEAKNESS_SPECIFICATION.md) accepted. [09.6.2 validation](WEAKNESS_VALIDATION_REPORT.md) accepted. [09.6.2b PoC](LICHESS_CLASSIFIER_POC.md) completed. |
+| 09.6 | Weakness Detection | Further development suspended. Previously accepted deliverables and existing functionality remain available. |
 | 09.7 | Training Position Extraction | Awaiting implementation authorization. |
 | 09.8 | Diagnostic Reports | Awaiting implementation authorization. |
 | 09.9 | Stabilization & Release | Awaiting implementation authorization. |
@@ -160,7 +166,7 @@ The basic library, streaks, and structured plan import are part of the released 
 | 09.6.3 | Evidence-Based Training Hypotheses | 09.6.3a methodology is **Approved** and passed [Quality #114](https://github.com/bperekitko/chess-forge/actions/runs/50480646740). 09.6.3b is **Approved** after user acceptance and passing CI Quality on `7f728c2`. 09.6.3c is **Approved** after user acceptance and [CI Quality](https://github.com/bperekitko/chess-forge/actions/runs/50484924894) passed on `0f86ceb`. 09.6.3d is **Approved** after user acceptance and [CI Quality](https://github.com/bperekitko/chess-forge/actions/runs/50489995846) passed on `ef36b11`. 09.6.3e is **Approved** after user acceptance at `de8615c`. |
 | 09.6.4 | UX Mockup | Completed. All five UX references are **Approved**. See the [UX review](WEAKNESSES_UX.md). |
 | 09.6.5 | Dashboard Implementation | **Approved** scope. The structured diagnostic and review workflows were implemented. The user rejected the previous Overview and approved adapting it in 09.6.6. See the [historical implementation notes](WEAKNESSES_UX.md#stage-0965-dashboard-implementation). |
-| 09.6.6 | Adaptive UX and Final Acceptance | **Approved** adaptive v3 direction implemented in Analysis → Weaknesses. Open pending explicit user acceptance. See the [adaptive UX contract](WEAKNESSES_UX.md#stage-0966--adaptive-weaknesses-ux). |
+| 09.6.6 | Adaptive UX and Final Acceptance | Implemented adaptive v3 UX rejected by the user. Final acceptance is withheld and further Weaknesses development is suspended. See the [adaptive UX contract](WEAKNESSES_UX.md#stage-0966--adaptive-weaknesses-ux). |
 
 ### Stage 09.6.3 Proposed Implementation Sequence
 

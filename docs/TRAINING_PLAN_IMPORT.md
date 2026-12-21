@@ -4,13 +4,14 @@ Stage 08.4.3 implements offline file interchange for the Approved MVP workflow. 
 
 ## Files and Workflow
 
-| Document | Version 1 schema | Demonstration fixture |
+| Document | Schema | Demonstration fixture |
 | --- | --- | --- |
-| `chessforge.training_context` | [Context schema](../schemas/training-context-v1.schema.json) | [Example context](../schemas/examples/training-context-v1.json) |
+| `chessforge.training_context` v2 | [Context v2 schema](../schemas/training-context-v2.schema.json) | [Example v2 context](../schemas/examples/training-context-v2.json) |
+| `chessforge.training_context` v1 (historical) | [Context v1 schema](../schemas/training-context-v1.schema.json) | [Example v1 context](../schemas/examples/training-context-v1.json) |
 | `chessforge.training_plan` | [Plan schema](../schemas/training-plan-v1.schema.json) | [Example plan](../schemas/examples/training-plan-v1.json) |
 
 1. In Training, choose **Export Training Context**. ChessForge downloads `chessforge-training-context-YYYY-MM-DD.json` using the UTC export date.
-2. Review the exported file before sharing it. Supply the context, the plan schema and, if useful, the demonstration plan to ChatGPT manually. Save the returned JSON as a local UTF-8 `.json` file.
+2. Review the exported file before sharing it. Share the context and plan schema manually with a coach or ChatGPT. Use the evidence and completed exercises to agree what to practice next. Save the returned JSON as a local UTF-8 `.json` file.
 3. Choose **Import Training Plan**, select the file and choose **Validate and preview**. Review weekly budgets and expand phases, weeks and missions to inspect ordered exercises and resources. Validation lists describe each issue and show its JSON path when available. Choose **Go to approval** and confirm access for each listed exercise assignment.
 4. Choose **Approve and save inactive plan**. The planner opens the new program. Edit or activate it using the existing planner controls. Cancel closes the preview without writing a program.
 
@@ -20,11 +21,19 @@ Stage 08.4.3 implements offline file interchange for the Approved MVP workflow. 
 
 ## Context Contract
 
-The export reads persisted profile, schedule, campaign, library, templates and active plan in one SQLite read transaction. The top-level marker and integer version are `document_type: "chessforge.training_context"` and `schema_version: 1`. The file includes a UTC `exported_at`, optional rating as a nullable value, training weekdays, session minutes and their derived weekly budget. A current campaign includes its UUID, goal, target date and time control. The active plan summary contains UUID, revision, inclusive dates, objective, rationale, phase summaries and its own `campaign_id`. The ID is the saved association, including a campaign that has since been deactivated, and is null for an unassociated plan. Absent current campaign and active plan values are null.
+The current download uses `document_type: "chessforge.training_context"` and integer `schema_version: 2`. It retains every v1 context field. The plan returned for import still uses the separate training-plan v1 contract. The export reads the saved profile, schedule, campaign, library, templates, active plan and training history in one SQLite read transaction. The file includes a UTC `exported_at`, optional rating as a nullable value, training weekdays, session minutes and their derived weekly budget. A current campaign includes its UUID, goal, target date and time control. The active plan summary contains UUID, revision, inclusive dates, objective, rationale, phase summaries and its own `campaign_id`. The ID is the saved association, including a campaign that has since been deactivated, and is null for an unassociated plan. Absent current campaign and active plan values are null.
 
 The resource section includes non-archived library records with UUIDs, descriptive metadata, access model, availability and access status. The template section includes non-archived definitions and their current revisions and linked resource UUIDs. Eligibility is `allowed`, `confirmation_required` or `blocked`. A template's eligibility reflects its currently linked resource and is `allowed` when it has none.
 
 The export includes nullable `url` and `reference` fields for library resources. A URL keeps its public path and recognized material selectors with simple values (`id`, `v`, `list`, `chapter`, `lesson`, `course`, `p`, `page`, `t`, `start`). It drops URL credentials, fragments and other query parameters. URLs in textual references use the same policy. The export redacts common explicit filesystem paths and credential patterns in resource text, and omits the display name, Chess.com username, and unrelated application records. Inspect free-form notes and links before sharing the file. Links that require authentication or rely on removed parameters may need to be opened from the local library.
+
+### Training outcomes and game evidence
+
+- `training_history` lists finalized regular, bonus and manual sessions with the latest saved corrections. It includes the saved session plan and budget, completion percentage, and each exercise's planned minutes, completion status, active milliseconds, planned and reported difficulty, result and notes. Active time excludes pauses and uses the effective saved or manually recorded value. An empty history means there are no finalized sessions. Empty feedback becomes null and recorded zero time stays zero.
+- `game_performance.source_results` contains existing result metrics over the eligible corpus, with ratings grouped by cohort. `selected_cohort_results` contains existing metrics, coverage, Phase Analytics and Time Analytics for the default Performance cohort, analysis profile and attained-depth slice. It uses the unbounded, non-comparison scope, with the established diagnostic exclusions. `weakness_observations` carries descriptive observations, counts and rates for the same selected corpus. Interpret counts, denominators, coverage and support flags together. A null value means unavailable under the source methodology. A zero value represents a measured zero. Clock coverage is limited to the approved archive scope.
+- `analytical_provenance` records scope, available cohorts and profile identities, selection, coverage exclusions, method versions and parameters, verification tiers and limitations. The nested analytical metric names, units and conventions follow the [Performance API](PERFORMANCE_API.md#response-and-evidence) and the [descriptive evidence contract](WEAKNESS_SPECIFICATION.md#evidence--observation-engine--0963b). Both analytical sections derive from the same SQLite snapshot, read separately from the configuration and training snapshot.
+- `game_performance.evidence` lists canonical local game and source IDs, game date, color, result, analysis eligibility, and the selected run and its stored standard position IDs and indexes where available. An observation can refer to a game and ply. UUIDs in native analytics objects can appear in compact form without hyphens. Game IDs open the local Game Viewer at `/analysis/games/{game_id}`, with optional `run` and `ply` query parameters. Position index zero identifies the initial board; subsequent indexes identify the board after that ply. References resolve in the originating local database as long as that evidence is retained.
+- The extension omits game/player names, online game IDs and URLs, raw PGNs, engine options, and history correction logs. Training feedback uses the existing text redaction for URLs, paths and credential patterns. Review notes and other free text before sharing. All calculations run locally at download time, and large local datasets can take longer to export. The file is created by the same Training action and is shared only by the user.
 
 ## Plan Contract and Validation
 
@@ -54,7 +63,7 @@ Use an isolated demonstration profile with Wednesday available for 30 minutes an
 
 | Check | Expected result |
 | --- | --- |
-| Download context | The filename contains the UTC date. The document matches v1 and reflects saved values, current eligibility, and active program metadata. |
+| Download context | The filename contains the UTC date. The document matches context v2 and reflects saved values, current eligibility, and active program metadata. |
 | Preview the example plan | The preview shows a 15-minute mission and a 30-minute weekly budget. The program list remains unchanged. |
 | Cancel a valid preview | The editor closes and no new program appears. |
 | Try a malformed or mismatched file | Errors name the affected field or assignment and approval is unavailable. |
