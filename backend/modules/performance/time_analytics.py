@@ -43,6 +43,8 @@ def collect_clock(
     add: Callable[[str, float], None],
     include_evidence: bool,
     tier_key: Callable[[Any], str],
+    *,
+    include_associations: bool = True,
 ) -> dict[str, Any] | None:
     clock = game.get("clock")
     if clock is None:
@@ -62,7 +64,7 @@ def collect_clock(
         critical = bool(move and move["flags"])
         loss = move["loss"] if move else None
         label = move["label"] if move else None
-        state = position_state(move["before"]) if move else "unknown"
+        state = position_state(move["before"]) if move and include_associations else "unknown"
         tier = move["clock_alternative_tier"] if move else None
         eligible = record["debit_ms"] is not None
         coverage["known_phase"] += phase != "unknown"
@@ -80,7 +82,7 @@ def collect_clock(
             )
         tier_id = None
         bucket = ""
-        if tier is not None and run is not None and move is not None:
+        if include_associations and tier is not None and run is not None and move is not None:
             pid, values, *_ = move["alternatives"]
             best = max(values)
             q = sum(best - value <= NEAR_BEST for value in values)
@@ -269,11 +271,13 @@ def contrast_report(
 
 def window_clock_report(
     samples: list[Any],
-    bootstrap: Callable[..., dict[str, Any]],
+    bootstrap: Callable[..., dict[str, Any]] | None,
     game_floor: int,
     move_floor: int,
     seed: int,
     replicates: int,
+    *,
+    include_associations: bool = True,
 ) -> dict[str, Any]:
     archives = [sample.timing for sample in samples if sample.timing is not None]
     coverage: Counter[str] = Counter()
@@ -311,12 +315,19 @@ def window_clock_report(
             ),
         }
         (means if mean else frequencies)[name] = entry
-    intervals = bootstrap(samples, None, tuple(k for k, m in metrics.items() if m["supported"]))
+    intervals = (
+        bootstrap(samples, None, tuple(k for k, m in metrics.items() if m["supported"]))
+        if bootstrap
+        else {}
+    )
     for key, entry in metrics.items():
         entry["uncertainty"] = intervals.get(key)
     associations = {}
-    ordered_samples = sorted(samples, key=lambda x: (x.game["date"] or "", x.game["id"]))
-    for scope in ("overall", *PHASES[:-1], *sorted(tiers)):
+    scopes = ("overall", *PHASES[:-1], *sorted(tiers)) if include_associations else ()
+    ordered_samples = (
+        sorted(samples, key=lambda x: (x.game["date"] or "", x.game["id"])) if scopes else []
+    )
+    for scope in scopes:
         associations[scope] = {
             metric: contrast_report(
                 [
@@ -351,15 +362,26 @@ def window_clock_report(
         "exclusion_flags": dict(flags),
         "means": means,
         "frequencies": frequencies,
-        "rapid_vs_intermediate": associations,
-        "selected_multipv_tiers": tiers,
-        "multipv_interpretation": (
-            "MultiPV comparisons describe selected critical positions with validated stored lines "
-            "in the stated search tier. Near-best counts refer to the searched alternatives."
+        **(
+            {
+                "rapid_vs_intermediate": associations,
+                "selected_multipv_tiers": tiers,
+                "multipv_interpretation": (
+                    "MultiPV comparisons describe selected critical positions with "
+                    "validated stored lines in the stated search tier. "
+                    "Near-best counts refer to the searched alternatives."
+                ),
+            }
+            if include_associations
+            else {}
         ),
         "interpretation": (
             "Recorded clock debits describe changes in archived clock readings. "
-            "Review supporting decisions and their clock and evaluation evidence."
+            + (
+                " Review supporting decisions and their clock and evaluation evidence."
+                if include_associations
+                else ""
+            )
         ),
     }
 

@@ -1,51 +1,25 @@
 """Privacy-limited projection of the existing local analytical reports."""
 
+import json
 from collections.abc import Callable
-from pathlib import Path
 from typing import Any
 
 from pydantic import JsonValue
-from pydantic_core import to_jsonable_python
 
-from backend.modules.performance.corpus import PerformanceFilters, read_corpus
-from backend.modules.performance.report import performance_report
+from backend.modules.performance.cache import PerformanceCache
+from backend.modules.performance.corpus import PerformanceFilters
 from backend.modules.planner.interchange import AnalyticalProvenance, ExportedPerformance
-from backend.modules.weakness.engine import describe_observations
+from backend.modules.weakness.engine import observation_method
 
 
 def export_analytics(
-    database: Path, redact: Callable[[str], str]
+    cache: PerformanceCache, redact: Callable[[str], str]
 ) -> tuple[ExportedPerformance, AnalyticalProvenance]:
     filters = PerformanceFilters(dashboard=True)
-    corpus = read_corpus(database, filters, include_observation_inputs=True)
-    performance = performance_report(corpus, filters)
-    observation = describe_observations(corpus, filters)
+    body, _ = cache.get_report(filters, coaching=True)
+    performance = json.loads(body)
     selected = performance.get("current")
     source = performance.get("source_results", {}).get("current")
-    weakness = observation["windows"]["current"] if selected is not None else None
-    selected_games = {game["id"]: game for game in corpus["games"]}
-    evidence = []
-    for game in corpus.get("source_games", []):
-        analysis = selected_games.get(game["id"])
-        run = analysis["run"] if analysis is not None else None
-        evidence.append(
-            {
-                "game_id": game["id"],
-                "source_id": game["source"],
-                "cohort_id": game["cohort"],
-                "played_on": game["date"],
-                "color": game["color"],
-                "result": game["result"],
-                "run_id": run["id"] if run else None,
-                "analysis_exclusion": analysis["analysis_exclusion"]
-                if analysis is not None
-                else "outside_selected_cohort",
-                "positions": [
-                    {"position_id": position_id, "position_index": index}
-                    for index, position_id in (run["standard_inventory"] if run else [])
-                ],
-            }
-        )
 
     cohorts: dict[str, Any] = {}
     for key, group in performance["cohorts"].items():
@@ -86,27 +60,12 @@ def export_analytics(
 
     return (
         ExportedPerformance.model_validate(
-            to_jsonable_python(
-                {
-                    "status": performance["status"],
-                    "source_results": {k: v for k, v in source.items() if k != "games"}
-                    if source is not None
-                    else None,
-                    "selected_cohort_results": {
-                        k: v
-                        for k, v in selected.items()
-                        if k not in ("games", "concentration_boundary")
-                    }
-                    if selected is not None
-                    else None,
-                    "weakness_observations": {
-                        k: weakness[k] for k in ("coverage", "metrics", "observations")
-                    }
-                    if weakness is not None
-                    else None,
-                    "evidence": evidence,
-                }
-            )
+            {
+                "status": performance["status"],
+                "source_results": source,
+                "selected_cohort_results": selected,
+                "weakness_observations": performance.get("weakness_observations"),
+            }
         ),
         AnalyticalProvenance(
             scope={
@@ -116,25 +75,27 @@ def export_analytics(
             },
             selection_exclusions=performance["coverage"],
             cohorts=cohorts,
-            selected_cohort=corpus.get("selected_cohort"),
+            selected_cohort=performance.get("selected_cohort"),
             selected_profile=performance["selected_profile"],
-            attained_depth=corpus.get("selected_depth"),
+            attained_depth=performance.get("selected_depth"),
             performance_method={
                 "version": performance["version"],
-                **performance["method"],
+                **{
+                    k: v
+                    for k, v in performance["method"].items()
+                    if k
+                    not in (
+                        "replicates",
+                        "seed",
+                        "generator",
+                        "session_minutes",
+                    )
+                },
+                "resampling": "not_computed",
             },
             weakness_method={
-                key: observation[key]
-                for key in (
-                    "version",
-                    "methodology",
-                    "expectation_scale",
-                    "versions",
-                    "thresholds",
-                    "clock_units",
-                    "standard_loss_screen_pp",
-                    "floors",
-                )
+                **{k: v for k, v in observation_method().items() if k != "clock_units"},
+                "screen": "stored_compatible_moves_and_source_outcomes",
             },
             verification_tiers=verification_tiers,
             limitations=[
@@ -143,6 +104,8 @@ def export_analytics(
                 "Clock debit analytics apply to the approved archived Chess.com Rapid 10+0 scope.",
                 "Evidence coverage and support gates limit interpretation. Weakness observations "
                 "are descriptive and do not establish causes or training priorities.",
+                "The export contains descriptive estimates. It omits resampling intervals, "
+                "adjusted clock contrasts, tactical replay and individual evidence.",
                 "Engine options are omitted for privacy. Profile IDs identify the original "
                 "configuration, including options.",
             ],

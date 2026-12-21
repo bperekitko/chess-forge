@@ -64,7 +64,7 @@ def test_committed_schemas_match_models_and_examples() -> None:
     upgraded = TrainingContextV2.model_validate_json(
         PLAN.with_name("training-context-v2.json").read_bytes()
     )
-    assert upgraded.training_history and upgraded.game_performance.evidence
+    assert upgraded.training_history and upgraded.game_performance.selected_cohort_results
 
 
 @pytest.mark.anyio
@@ -97,7 +97,6 @@ async def test_saved_context_eligibility_and_privacy(tmp_path: Path) -> None:
         assert data.game_performance.weakness_observations is None
         assert data.analytical_provenance.selected_profile is None
         assert data.analytical_provenance.attained_depth is None
-        assert data.game_performance.evidence == []
         # Every v1 field is still present and conforms to its original contract.
         original = {key: result.json()[key] for key in TrainingContext.model_fields}
         TrainingContext.model_validate(original | {"schema_version": 1})

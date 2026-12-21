@@ -234,6 +234,7 @@ def read_corpus(
     prepare: Callable[[dict[str, Any], dict[str, Any]], Any] | None = None,
     defer_replay_at: int | None = None,
     include_observation_inputs: bool = False,
+    include_inventory: bool = True,
     capture: Callable[[Connection], AnalyticsStamp] | None = None,
 ) -> dict[str, Any]:
     groups: dict[str, Any] = {}
@@ -391,6 +392,7 @@ def read_corpus(
                     depth,
                     include_clock=clock_scope,
                     include_review=include_observation_inputs,
+                    include_inventory=include_inventory,
                 )
                 if evidence is None:
                     reason = "invalid_game_history"
@@ -427,6 +429,7 @@ def read_selected_run(
     *,
     include_clock: bool = False,
     include_review: bool = False,
+    include_inventory: bool = True,
 ) -> dict[str, Any] | None:
     if content_key(game["initial_fen"], moves) != run["game_fingerprint"]:
         return None
@@ -473,6 +476,7 @@ def read_selected_run(
             phases=phases,
             include_clock=include_clock,
             include_review=include_review,
+            include_inventory=include_inventory,
         ),
         "plies": len(moves),
     }

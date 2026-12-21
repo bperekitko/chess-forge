@@ -152,6 +152,7 @@ def read_run(
     diagnostic: bool = False,
     include_clock: bool = False,
     include_review: bool = False,
+    include_inventory: bool = True,
     attained_depth: int | None = None,
     phases: list[str] | None = None,
 ) -> dict[str, Any]:
@@ -396,6 +397,8 @@ def read_run(
                 else None,
             }
         )
+    if not include_inventory:
+        return {"id": run["id"], "trace": trace, "phases": phases, "moves": player}
     reuse = {p["id"]: json.loads(p["reuse_origin"]) for p in positions if p["reuse_origin"]}
     return {
         "id": run["id"],

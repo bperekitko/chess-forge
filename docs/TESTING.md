@@ -98,7 +98,7 @@ Stage 08.4.2 verifies transactional plan revisions, stale writes, one active pla
 
 Stage 08.4.3 checks v1 schema generation and sample files, context accuracy and privacy, invalid inputs, stale approvals, assignment-specific checks, transaction rollback, retry receipts and both mission-move regressions. Playwright downloads the context, verifies invalid and cancelled imports, and imports into an isolated demonstration profile with external requests blocked.
 
-Training Context Export v2 adds checks for the generated schema and demonstration fixture, latest corrected training outcomes, source and engine metric parity, descriptive observation and position references, zero versus null, and redaction of feedback and analytical metadata. The same browser workflow downloads v2 and previews and approves a separate plan v1 file.
+Training Context Export v2 adds checks for the generated schema and demonstration fixture, latest corrected training outcomes, source and engine metric parity, aggregate weak points, supported grouped endgames, zero versus null, omission of individual evidence, cache invalidation and redaction of feedback and analytical metadata. The same browser workflow downloads v2 and previews and approves a separate plan v1 file.
 
 The 08.4.3 audit adds direct API and browser checks for destination-specific resource confirmation, plus export regression tests for inactive campaign associations and resource URL/reference privacy.
 

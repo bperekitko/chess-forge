@@ -48,7 +48,7 @@ def plan_transfer_router() -> APIRouter:
         day = data.exported_at.date().isoformat()
         filename = f"chessforge-training-context-{day}.json"
         return Response(
-            data.model_dump_json(by_alias=True, indent=2) + "\n",
+            data.model_dump_json(by_alias=True) + "\n",
             media_type="application/json; charset=utf-8",
             headers={
                 "Content-Disposition": f'attachment; filename="{filename}"',

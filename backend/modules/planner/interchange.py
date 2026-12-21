@@ -173,23 +173,6 @@ class ExportedSession(Model):
     exercises: list[ExportedExecution]
 
 
-class PositionReference(Model):
-    position_id: UUID
-    position_index: int = Field(ge=0)
-
-
-class GameReference(Model):
-    game_id: UUID
-    source_id: UUID
-    cohort_id: str
-    played_on: date | None
-    color: Literal["white", "black"] | None
-    result: str | None
-    run_id: UUID | None
-    analysis_exclusion: str | None
-    positions: list[PositionReference]
-
-
 class ExportedMetric(Model):
     model_config = ConfigDict(extra="allow")
     __pydantic_extra__: dict[str, JsonValue] = Field(init=False)
@@ -201,10 +184,23 @@ class ExportedMetric(Model):
     supported: bool
 
 
+class ExportedRatingPoint(Model):
+    date: date
+    rating: int
+
+
+class ExportedRatingTrend(Model):
+    observation_count: int = Field(ge=0)
+    endpoints: tuple[ExportedRatingPoint, ExportedRatingPoint] | None
+    delta: int | None
+    missing_rating: int = Field(ge=0)
+    undated_rating: int = Field(ge=0)
+
+
 class ExportedSourceResults(Model):
     population: int = Field(ge=0)
     metrics: dict[str, ExportedMetric]
-    ratings: dict[str, JsonValue]
+    ratings: dict[str, ExportedRatingTrend]
 
 
 class ExportedCohortResults(Model):
@@ -212,7 +208,7 @@ class ExportedCohortResults(Model):
     analyzed_games: int = Field(ge=0)
     coverage: dict[str, int]
     metrics: dict[str, ExportedMetric]
-    rating: dict[str, JsonValue]
+    rating: ExportedRatingTrend
     phase_analytics: dict[str, JsonValue]
     time_analytics: dict[str, JsonValue]
 
@@ -220,7 +216,6 @@ class ExportedCohortResults(Model):
 class ExportedObservations(Model):
     coverage: dict[str, int]
     metrics: dict[str, dict[str, JsonValue]]
-    observations: dict[str, list[dict[str, JsonValue]]]
 
 
 class ExportedPerformance(Model):
@@ -232,9 +227,8 @@ class ExportedPerformance(Model):
         description="Existing Performance metrics, coverage, Phase Analytics and Time Analytics."
     )
     weakness_observations: ExportedObservations | None = Field(
-        description="Descriptive counts, rates and observation rows for the selected cohort."
+        description="Descriptive counts and rates for the selected cohort."
     )
-    evidence: list[GameReference]
 
 
 class AnalyticalProvenance(Model):

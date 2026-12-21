@@ -11,7 +11,14 @@ import chess
 from backend.modules.performance.corpus import PerformanceFilters, identifier, read_corpus
 from backend.modules.performance.evidence import SCALE
 from backend.modules.performance.phases import PHASES, material_key, opening_evidence
-from backend.modules.performance.report import GAME_FLOOR, MOVE_FLOOR, REPLICATES, SEED
+from backend.modules.performance.report import (
+    GAME_FLOOR,
+    MOVE_FLOOR,
+    REPLICATES,
+    SEED,
+    GameSample,
+    prepare_game,
+)
 from backend.modules.performance.statistics import (
     ADVANTAGE,
     DISADVANTAGE,
@@ -112,6 +119,8 @@ def episodes(
     own: list[dict[str, Any]],
     items: dict[str, list[dict[str, Any]]],
     coverage: Counter[str],
+    *,
+    include_evidence: bool = True,
 ) -> dict[str, Any]:
     gid = game["id"]
     score, ending = source_score(game), termination(game)
@@ -121,9 +130,11 @@ def episodes(
             gid,
             forfeit if score is not None else None,
             1,
-            ending=ending,
-            score=score,
-            forfeiting_side=forfeiting_side,
+            **(
+                {"ending": ending, "score": score, "forfeiting_side": forfeiting_side}
+                if include_evidence
+                else {}
+            ),
         )
     )
     states = {}
@@ -135,7 +146,7 @@ def episodes(
                 gid,
                 state == "event" if state != "unknown" else None,
                 1,
-                **first,
+                **(first if include_evidence else {}),
             )
         )
     for category, qualifies in (
@@ -148,22 +159,21 @@ def episodes(
         if ply is None:
             continue
         if category == "conversion":
-            crossings = [
-                m["ply"]
-                for m in own
-                if m["ply"] >= ply
-                and m["loss"] is not None
-                and m["before"][0] >= ADVANTAGE > m["after"][0]
-            ]
-            row = observation(
-                gid,
-                score != 1 if score is not None else None,
-                1,
-                ply=ply,
-                score=score,
-                ending=ending,
-                later_crossings=crossings,
-            )
+            details = {}
+            if include_evidence:
+                details = {
+                    "ply": ply,
+                    "score": score,
+                    "ending": ending,
+                    "later_crossings": [
+                        m["ply"]
+                        for m in own
+                        if m["ply"] >= ply
+                        and m["loss"] is not None
+                        and m["before"][0] >= ADVANTAGE > m["after"][0]
+                    ],
+                }
+            row = observation(gid, score != 1 if score is not None else None, 1, **details)
             items[category].append(row)
             if ending not in ("time", "administrative"):
                 items["conversion_filtered"].append(row)
@@ -179,15 +189,51 @@ def episodes(
                     gid,
                     outcome == "no" if outcome != "unknown" else None,
                     1,
-                    ply=ply,
-                    crossing=crossing,
-                    crossing_position=trace.get(crossing),
-                    actor=actor,
-                    gap=gap,
-                    swing_pp=swing * 100 / SCALE if swing is not None else None,
+                    **(
+                        {
+                            "ply": ply,
+                            "crossing": crossing,
+                            "crossing_position": trace.get(crossing),
+                            "actor": actor,
+                            "gap": gap,
+                            "swing_pp": swing * 100 / SCALE if swing is not None else None,
+                        }
+                        if include_evidence
+                        else {}
+                    ),
                 )
             )
     return states
+
+
+def first_nonopening(game: dict[str, Any]) -> int:
+    run = game["run"]
+    return (
+        next((i for i, phase in enumerate(run["phases"]) if phase != "opening"), game["plies"])
+        if run
+        else 0
+    )
+
+
+def descriptive_labels(
+    move: dict[str, Any], opening: bool, clock: dict[str, Any] | None
+) -> list[str]:
+    labels = []
+    if opening:
+        labels.append("opening")
+    if move["phase"] == "endgame":
+        labels.append("endgame")
+    if move["before"] is not None and move["before"][0] <= DISADVANTAGE:
+        labels.append("defensive")
+    if (
+        clock is not None
+        and move["loss"] is not None
+        and clock["debit_ms"] is not None
+        and clock["band"] in ("rapid", "intermediate")
+        and clock["phase"] != "unknown"
+    ):
+        labels.append(f"clock_{clock['band']}")
+    return labels
 
 
 def move_observations(
@@ -200,11 +246,7 @@ def move_observations(
 ) -> dict[int, dict[str, Any]]:
     gid, run = game["id"], game["run"]
     by_ply = {m["ply"]: m for m in run["moves"]} if run else {}
-    first_nonopening = (
-        next((i for i, phase in enumerate(run["phases"]) if phase != "opening"), game["plies"])
-        if run
-        else 0
-    )
+    opening_end = first_nonopening(game)
     clocks = {r["ply"]: r for r in game.get("clock", {}).get("records", ())}
     evidence = {}
     for ply, decision in decisions.items():
@@ -236,28 +278,19 @@ def move_observations(
             event["clock"] = clock
             if loss is not None and clock["band"] == "ambiguous":
                 coverage["clock_joined_debit_band_ambiguous"] += 1
-            if (
-                loss is not None
-                and clock["debit_ms"] is not None
-                and clock["band"] in ("rapid", "intermediate")
-                and clock["phase"] != "unknown"
-            ):
-                labels[f"clock_{clock['band']}"] = error
         if move is not None:
             row = observation(gid, error, loss_pp, ply=ply)
-            if game["start_type"] == "standard" and ply <= first_nonopening:
-                labels["opening"] = error
+            opening = game["start_type"] == "standard" and ply <= opening_end
+            labels.update(dict.fromkeys(descriptive_labels(move, opening, clock), error))
+            if opening:
                 groups[
                     material_key("opening_position", (game["color"], decision["position"]))
                 ].append(row)
             if move["phase"] == "endgame":
-                labels["endgame"] = error
                 material = move["material"]
                 if material is not None:
                     groups[material_key("endgame_exact", material)].append(row)
                     groups[material_key("endgame_group", group_material(material))].append(row)
-            if move["before"] is not None and move["before"][0] <= DISADVANTAGE:
-                labels["defensive"] = error
             if move["phase"] == "middlegame" and loss is not None:
                 review["strategy"].append({"game": gid, "ply": ply, "standard_screen": error})
             pid = move.get("calculation_position")
@@ -358,6 +391,65 @@ def window_observations(games: list[dict[str, Any]], variant: str) -> dict[str, 
     }
 
 
+COACHING_MOVE_METRICS = tuple(name for name in MOVE_METRICS if not name.endswith("_mate_in_one"))
+
+
+def prepare_coaching_game(
+    game: dict[str, Any], dimensions: dict[str, Any], tiers: dict[str, Any]
+) -> GameSample:
+    """Aggregate the existing outcome and compatible-move screens without tactical replay."""
+    items: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    run = game["run"]
+    moves = run["moves"] if run else []
+    episodes(game, moves, items, Counter(), include_evidence=False)
+    opening_end = first_nonopening(game)
+    clocks = {row["ply"]: row for row in game.get("clock", {}).get("records", ())}
+    for move in moves:
+        opening = game["start_type"] == "standard" and move["ply"] <= opening_end
+        labels = descriptive_labels(move, opening, clocks.get(move["ply"]))
+        if labels:
+            loss = move["loss"]
+            row = observation(
+                game["id"],
+                None if loss is None else loss >= SIGNIFICANT,
+                None if loss is None else loss * 100 / SCALE,
+            )
+            for label in labels:
+                items[label].append(row)
+    sample = prepare_game(game, dimensions, tiers, coaching=True)
+    sample.coaching_observations = dict(items)
+    return sample
+
+
+def coaching_observations(samples: list[GameSample]) -> dict[str, Any]:
+    coverage: Counter[str] = Counter()
+    for sample in samples:
+        coverage.update(sample.coverage)
+    return {
+        "coverage": dict(coverage),
+        "metrics": {
+            name: summarize(
+                [row for sample in samples for row in sample.coaching_observations.get(name, ())],
+                "game" if name in GAME_METRICS else "decision",
+            )
+            for name in (*COACHING_MOVE_METRICS, *GAME_METRICS)
+        },
+    }
+
+
+def observation_method() -> dict[str, Any]:
+    return {
+        "version": VERSION,
+        "methodology": "09.6.3a / 09.6.2 operational rules approved for 09.6.3b",
+        "expectation_scale": SCALE,
+        "versions": {"chess": chess.__version__, "clock": "chess-com-archive-10+0-v1"},
+        "thresholds": {"conversion_before": 0.8, "defense_before": 0.2, "recovery": 0.5},
+        "clock_units": {"debit": "ms", "adjusted_contrast": "expected_score_pp"},
+        "standard_loss_screen_pp": SIGNIFICANT * 100 / SCALE,
+        "floors": {"games": GAME_FLOOR, "decisions": MOVE_FLOOR},
+    }
+
+
 def observation_report(database: Path, filters: PerformanceFilters) -> dict[str, Any]:
     """Evaluate the selected cohort and analysis profile in a consistent read-only snapshot."""
     corpus = read_corpus(database, filters, include_observation_inputs=True)
@@ -371,14 +463,7 @@ def describe_observations(corpus: dict[str, Any], filters: PerformanceFilters) -
     profile = corpus["selected_profile"]
     dimensions = group.get("dimensions", {})
     return {
-        "version": VERSION,
-        "methodology": "09.6.3a / 09.6.2 operational rules approved for 09.6.3b",
-        "expectation_scale": SCALE,
-        "versions": {"chess": chess.__version__, "clock": "chess-com-archive-10+0-v1"},
-        "thresholds": {"conversion_before": 0.8, "defense_before": 0.2, "recovery": 0.5},
-        "clock_units": {"debit": "ms", "adjusted_contrast": "expected_score_pp"},
-        "standard_loss_screen_pp": SIGNIFICANT * 100 / SCALE,
-        "floors": {"games": GAME_FLOOR, "decisions": MOVE_FLOOR},
+        **observation_method(),
         "filters": filters.model_dump(mode="json"),
         "cohort": cohort,
         "dimensions": dimensions,

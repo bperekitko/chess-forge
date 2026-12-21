@@ -23,6 +23,7 @@ from backend.modules.performance.corpus import (
     read_game_evidence,
 )
 from backend.modules.performance.parallel import lower_priority, prepare_batch
+from backend.modules.weakness.engine import coaching_observations, prepare_coaching_game
 
 CACHE_BYTES = 32 * 1024 * 1024
 CACHE_ENTRIES = 8
@@ -33,7 +34,7 @@ REPLAY_BATCH_SIZE = 24
 def replay_workers() -> int:
     # Spare a CPU for the app on small machines and cap background replay on larger hosts.
     cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
-    return min(4, max(1, cpus - 1))
+    return min(6, max(1, cpus - 1))
 
 
 class ReportUnavailable(Exception):
@@ -102,15 +103,19 @@ class PerformanceCache:
             self._pool.shutdown()
             self._pool = None
 
-    def _prepare(self, filters: PerformanceFilters, before: AnalyticsStamp) -> dict[str, Any]:
+    def _prepare(
+        self, filters: PerformanceFilters, before: AnalyticsStamp, *, coaching: bool = False
+    ) -> dict[str, Any]:
         tiers: dict[str, Any] = {}
+        prepare = prepare_coaching_game if coaching else report.prepare_game
 
         def serial(*, defer_at: int | None = None) -> dict[str, Any]:
             return read_corpus(
                 self.database,
                 filters,
-                prepare=lambda game, dimensions: report.prepare_game(game, dimensions, tiers),
+                prepare=lambda game, dimensions: prepare(game, dimensions, tiers),
                 defer_replay_at=defer_at,
+                include_inventory=not coaching,
                 capture=lambda db: snapshot_stamp(
                     db, lambda reader: performance_scope(reader, filters), before.epoch
                 ),
@@ -121,7 +126,13 @@ class PerformanceCache:
             captured = corpus["stamp"]
             group = corpus["cohorts"][corpus["selected_cohort"]]
             jobs = (
-                (self.database, list(batch), corpus["selected_depth"], group["dimensions"])
+                (
+                    self.database,
+                    list(batch),
+                    corpus["selected_depth"],
+                    group["dimensions"],
+                    coaching,
+                )
                 for batch in batched(corpus["games"], REPLAY_BATCH_SIZE)
             )
             if self._pool is None:
@@ -134,7 +145,7 @@ class PerformanceCache:
             changed = False
             try:
                 samples = []
-                for wave in batched(jobs, 4 * self._workers):
+                for wave in batched(jobs, 4 * self._workers if coaching else min(4, self._workers)):
                     for batch in self._pool.map(prepare_batch, wave):
                         if batch is None:
                             changed = True
@@ -198,8 +209,10 @@ class PerformanceCache:
         self._bytes += entry.cost
         return True
 
-    def get_report(self, filters: PerformanceFilters) -> tuple[bytes, str]:
-        key = self._key(filters)
+    def get_report(
+        self, filters: PerformanceFilters, *, coaching: bool = False
+    ) -> tuple[bytes, str]:
+        key = f"coaching:{self._key(filters)}" if coaching else self._key(filters)
         with self._lock:
             if entry := self._lookup(key):
                 return entry.body, "hit"
@@ -209,19 +222,21 @@ class PerformanceCache:
                 if entry := self._lookup(key):
                     return entry.body, "hit"
                 before = self._observe(filters)
-            corpus = self._prepare(filters, before)
-            data = report.performance_report(corpus, filters)
+            corpus = self._prepare(filters, before, coaching=coaching)
+            data = report.performance_report(corpus, filters, coaching=coaching)
+            if coaching and data.get("current") is not None:
+                data["weakness_observations"] = coaching_observations(corpus["games"])
             stamp = corpus["stamp"]
             if manifest := data.get("manifest_id"):
                 data["manifest_id"] = identifier((manifest, stamp.signature, stamp.epoch))
             games: dict[str, EvidencePointer] = {}
             for window in ("current", "prior"):
                 if sample := data.get(window):
-                    boundary = sample.pop("concentration_boundary")
-                    for index, game in enumerate(sample["games"]):
+                    boundary = sample.pop("concentration_boundary", None)
+                    for index, game in enumerate(sample.get("games", ())):
                         games[game["id"]] = EvidencePointer(game["run_id"], window, boundary, index)
             for window, sample in data.get("source_results", {}).items():
-                for index, game in enumerate(sample["games"]):
+                for index, game in enumerate(sample.get("games", ())):
                     games.setdefault(game["id"], EvidencePointer(None, window, None, index))
             entry = CachedReport(
                 encode(data),

@@ -169,7 +169,9 @@ def create_app(
             app.state.profile_store = profiles
             app.state.resource_store = resources
             app.state.training_planner = planner
-            app.state.plan_transfer = PlanTransfer(planner, TrainingCalendar(sessions), database)
+            app.state.plan_transfer = PlanTransfer(
+                planner, TrainingCalendar(sessions), performance_cache
+            )
             games = GameStore(engine)
             app.state.analysis_store = AnalysisStore(games, gate)
             app.state.game_sources_revision = uuid4()

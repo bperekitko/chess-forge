@@ -6,7 +6,6 @@ import re
 from collections import OrderedDict, defaultdict
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from pathlib import Path
 from threading import Lock
 from time import monotonic
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -17,6 +16,7 @@ from sqlalchemy.dialects.sqlite import insert
 
 from backend.modules.calendar.service import TrainingCalendar
 from backend.modules.library.models import Resource
+from backend.modules.performance.cache import PerformanceCache
 from backend.modules.planner.context_analytics import export_analytics
 from backend.modules.planner.interchange import (
     Eligibility,
@@ -150,11 +150,11 @@ def export_template(template: Template, resources: dict[UUID, Resource]) -> Expo
 
 class PlanTransfer:
     def __init__(
-        self, planner: TrainingPlanner, calendar: TrainingCalendar, database: Path
+        self, planner: TrainingPlanner, calendar: TrainingCalendar, performance: PerformanceCache
     ) -> None:
         self.planner = planner
         self.calendar = calendar
-        self.database = database
+        self.performance = performance
         self.pending: OrderedDict[UUID, Pending] = OrderedDict()
         self.lock = Lock()
         self.receipts = sa.Table(
@@ -169,7 +169,7 @@ class PlanTransfer:
         with self.planner.engine.connect() as connection:
             context = self._saved_context(connection)
             history = self._export_history(connection)
-        performance, provenance = export_analytics(self.database, export_text)
+        performance, provenance = export_analytics(self.performance, export_text)
         return TrainingContextV2(
             **context.model_dump(exclude={"schema_version"}),
             training_history=history,

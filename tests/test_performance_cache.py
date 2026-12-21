@@ -66,6 +66,28 @@ def test_cache_is_read_only_and_invalidates_commits_filters_method_and_restore(
         engine.dispose()
 
 
+def test_coaching_cache_is_separate_and_invalidates_with_game_changes(tmp_path: Path) -> None:
+    db = tmp_path / "coaching.sqlite3"
+    engine, _, game = setup_database(db)
+    cache = PerformanceCache(db)
+    filters = PerformanceFilters(dashboard=True)
+    try:
+        regular, _ = cache.get_report(filters)
+        compact, status = cache.get_report(filters, coaching=True)
+        assert status == "miss"
+        assert cache.get_report(filters, coaching=True) == (compact, "hit")
+        assert cache.get_report(filters) == (regular, "hit")
+        assert "manifest_id" not in json.loads(compact)
+        assert json.loads(regular)["manifest_id"]
+        with sqlite3.connect(db) as writer:
+            writer.execute("UPDATE game SET included_in_diagnostics=0 WHERE id=?", (game.id.hex,))
+        refreshed, status = cache.get_report(filters, coaching=True)
+        assert status == "miss" and json.loads(refreshed)["status"] == "empty"
+    finally:
+        cache.close()
+        engine.dispose()
+
+
 def test_write_during_calculation_cannot_publish_stale_generation(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -76,9 +98,9 @@ def test_write_during_calculation_cannot_publish_stale_generation(
     original = report.performance_report
 
     def change_after_snapshot(
-        corpus: dict[str, Any], filters: PerformanceFilters
+        corpus: dict[str, Any], filters: PerformanceFilters, *, coaching: bool = False
     ) -> dict[str, Any]:
-        data = original(corpus, filters)
+        data = original(corpus, filters, coaching=coaching)
         with sqlite3.connect(db) as writer:
             writer.execute("UPDATE game SET included_in_diagnostics=0 WHERE id=?", (game.id.hex,))
         return data
@@ -198,13 +220,15 @@ def test_queue_write_during_cold_build_can_publish_matching_evidence(
     (job,) = queue.enqueue([request(game)])
     original = report.performance_report
 
-    def write_telemetry(corpus: dict[str, Any], filters: PerformanceFilters) -> dict[str, Any]:
+    def write_telemetry(
+        corpus: dict[str, Any], filters: PerformanceFilters, *, coaching: bool = False
+    ) -> dict[str, Any]:
         with sqlite3.connect(db) as writer:
             writer.execute(
                 "UPDATE analysis_job SET updated_at_ms=updated_at_ms+1 WHERE run_id=?",
                 (job.run.id.hex,),
             )
-        return original(corpus, filters)
+        return original(corpus, filters, coaching=coaching)
 
     monkeypatch.setattr(report, "performance_report", write_telemetry)
     try:

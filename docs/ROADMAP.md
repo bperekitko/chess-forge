@@ -66,9 +66,9 @@ The basic library, streaks, and structured plan import are part of the released 
 
 ## Current priority — Coach-assisted training
 
-**Approved** — Complete the training feedback loop by sharing local training outcomes and verifiable game evidence with a coach, then bringing an agreed plan back through the existing plan import. ChessForge organizes training and tracks its execution.
+**Approved** — Complete the training feedback loop by sharing local training outcomes and aggregate game analysis with a coach, then bringing an agreed plan back through the existing plan import. ChessForge organizes training and tracks its execution.
 
-The authorized next task is [Training Context Export v2](TRAINING_PLAN_IMPORT.md#context-contract). It extends the existing Training download and retains training-plan v1 import. Further Weaknesses work is suspended. The later numbered stages below remain pending separate authorization.
+[Training Context Export v2](TRAINING_PLAN_IMPORT.md#context-contract) is the current authorized task and awaits acceptance of the compact download. Further Weaknesses work is suspended. Evidence Export is deferred pending demonstrated coaching needs. Guided Training and the later numbered stages remain pending separate authorization.
 
 ## Stage 09 Implementation Breakdown — Approved Sequence
 

@@ -163,8 +163,18 @@ async def recorded_context(database: Path) -> dict[str, Any]:
             == report["source_results"]["current"]["metrics"]
         )
         selected = performance["selected_cohort_results"]
-        for key in ("metrics", "coverage", "phase_analytics", "time_analytics"):
+        for key in ("metrics", "coverage"):
             assert selected[key] == report["current"][key]
+        for key in ("means", "frequencies", "coverage"):
+            assert selected["time_analytics"][key] == report["current"]["time_analytics"][key]
+        opening = selected["phase_analytics"]["phases"]["opening"]
+        expected = report["current"]["phase_analytics"]["phases"]["opening"]
+        for key in ("numerator", "denominator", "value", "supported"):
+            assert opening["loss"][key] == expected["loss"][key]
+        assert selected["phase_analytics"]["endgame_material"] == {"grouped": []}
+        assert selected["rating"]["observation_count"] == 0
+        assert "observations" not in selected["rating"]
+        assert "rapid_vs_intermediate" not in selected["time_analytics"]
         metrics = selected["metrics"]
         assert metrics["loss"]["value"] == pytest.approx(20)
         assert metrics["loss"]["denominator"] == 1
@@ -178,23 +188,21 @@ async def recorded_context(database: Path) -> dict[str, Any]:
         assert metrics["recovered"]["denominator"] == 0
         assert analytical["selected_cohort"] == report["selected_cohort"]
         assert analytical["selected_profile"] == report["selected_profile"]
-        reference = export.game_performance.evidence[0]
-        assert reference.game_id == game.id and reference.run_id == run.id
-        assert [(p.position_index, p.position_id) for p in reference.positions] == [
-            (0, before.id),
-            (1, after.id),
-        ]
+        assert "evidence" not in performance
+        for private_id in (game.id, run.id, before.id, after.id):
+            assert private_id.hex not in response.text and str(private_id) not in response.text
         weakness = performance["weakness_observations"]
-        assert weakness["coverage"]["standard_pair"] == 1
+        assert weakness["coverage"]["selected_decisions"] == 2
         assert weakness["metrics"]["opening"]["known"] == 1
         assert weakness["metrics"]["opening"]["rate"] is None
-        assert weakness["observations"]["opening"][0]["game"] == game.id.hex
-        assert weakness["observations"]["opening"][0]["ply"] == 1
+        assert "observations" not in weakness
+        assert "allowed_mate_in_one" not in weakness["metrics"]
+        assert analytical["performance_method"]["resampling"] == "not_computed"
         return data
 
 
 @pytest.mark.anyio
-async def test_context_exports_corrected_training_and_existing_game_evidence(
+async def test_context_exports_corrected_training_and_aggregate_metrics(
     tmp_path: Path,
 ) -> None:
     await recorded_context(tmp_path / "context.db")

@@ -97,13 +97,14 @@ def opening_evidence(game: dict[str, Any]) -> dict[str, Any]:
     return {"checkpoints": checkpoints, "first_error": first}
 
 
-def quality_strata(move: dict[str, Any]) -> list[str]:
+def quality_strata(move: dict[str, Any], *, include_exact_material: bool = True) -> list[str]:
     phase = move["phase"] or "unknown"
     strata = [phase, f"{phase}/{position_state(move['before'])}"]
     if move["material"] is not None and phase == "endgame":
         exact = move["material"]
-        for kind, counts in (("exact", exact), ("grouped", group_material(exact))):
-            strata.append(material_key(kind, counts))
+        if include_exact_material:
+            strata.append(material_key("exact", exact))
+        strata.append(material_key("grouped", group_material(exact)))
     return strata
 
 
@@ -111,6 +112,8 @@ def collect_quality(
     moves: list[dict[str, Any]],
     source_decisions: int | None,
     add: Callable[[str, float], None],
+    *,
+    include_exact_material: bool = True,
 ) -> dict[str, Counter[str]]:
     coverage: dict[str, Counter[str]] = {}
     if source_decisions and not moves:
@@ -123,7 +126,7 @@ def collect_quality(
             if move["same_root"] is not None and move["status"] == "verified"
             else None
         )
-        for stratum in quality_strata(move):
+        for stratum in quality_strata(move, include_exact_material=include_exact_material):
             prefix = f"phase:{stratum}:"
             counts = coverage.setdefault(stratum, Counter())
             counts["decisions"] += 1
@@ -188,10 +191,12 @@ def collect_opening(opening: dict[str, Any], add: Callable[[str, float], None]) 
 
 def window_report(
     samples: list[Any],
-    bootstrap: Callable[..., dict[str, Any]],
+    bootstrap: Callable[..., dict[str, Any]] | None,
     metric_value: Callable[[str, float, int], float | None],
     game_floor: int,
     move_floor: int,
+    *,
+    coaching: bool = False,
 ) -> dict[str, Any]:
     totals: Counter[str] = Counter()
     units: Counter[str] = Counter()
@@ -234,7 +239,11 @@ def window_report(
         )
         for key in units
     }
-    intervals = bootstrap(samples, None, tuple(sorted(k for k, ok in supported.items() if ok)))
+    intervals = (
+        bootstrap(samples, None, tuple(sorted(k for k, ok in supported.items() if ok)))
+        if bootstrap
+        else {}
+    )
 
     def metric(key: str, review: str | None = None) -> dict[str, Any]:
         enough = supported.get(key, False)
@@ -265,10 +274,13 @@ def window_report(
             "games": games[key],
             "supported": enough,
             "uncertainty": uncertainty,
-            "no_observed_variation": constant_rate
-            or bool(uncertainty and uncertainty["degenerate"]),
+            "no_observed_variation": (
+                (constant_rate if is_rate and units[key] else None)
+                if coaching
+                else constant_rate or bool(uncertainty and uncertainty["degenerate"])
+            ),
             "interpretation": interpretation,
-            "training_relevance": review if enough else None,
+            **({"training_relevance": review if enough else None} if not coaching else {}),
         }
 
     verification: dict[str, list[str]] = {}
@@ -334,8 +346,9 @@ def window_report(
                 {"material": json.loads(key.split("/", 1)[1]), **quality(key)}
                 for key in sorted(counts)
                 if key.startswith(f"{kind}/")
+                and (not coaching or supported.get(f"phase:{key}:loss", False))
             ]
-            for kind in ("exact", "grouped")
+            for kind in (("grouped",) if coaching else ("exact", "grouped"))
         },
     }
 

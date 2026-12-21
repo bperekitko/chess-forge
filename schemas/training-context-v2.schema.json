@@ -165,11 +165,7 @@
           "type": "object"
         },
         "rating": {
-          "additionalProperties": {
-            "$ref": "#/$defs/JsonValue"
-          },
-          "title": "Rating",
-          "type": "object"
+          "$ref": "#/$defs/ExportedRatingTrend"
         },
         "phase_analytics": {
           "additionalProperties": {
@@ -391,25 +387,11 @@
           },
           "title": "Metrics",
           "type": "object"
-        },
-        "observations": {
-          "additionalProperties": {
-            "items": {
-              "additionalProperties": {
-                "$ref": "#/$defs/JsonValue"
-              },
-              "type": "object"
-            },
-            "type": "array"
-          },
-          "title": "Observations",
-          "type": "object"
         }
       },
       "required": [
         "coverage",
-        "metrics",
-        "observations"
+        "metrics"
       ],
       "title": "ExportedObservations",
       "type": "object"
@@ -452,22 +434,14 @@
               "type": "null"
             }
           ],
-          "description": "Descriptive counts, rates and observation rows for the selected cohort."
-        },
-        "evidence": {
-          "items": {
-            "$ref": "#/$defs/GameReference"
-          },
-          "title": "Evidence",
-          "type": "array"
+          "description": "Descriptive counts and rates for the selected cohort."
         }
       },
       "required": [
         "status",
         "source_results",
         "selected_cohort_results",
-        "weakness_observations",
-        "evidence"
+        "weakness_observations"
       ],
       "title": "ExportedPerformance",
       "type": "object"
@@ -491,6 +465,87 @@
         "rating"
       ],
       "title": "ExportedProfile",
+      "type": "object"
+    },
+    "ExportedRatingPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "rating": {
+          "title": "Rating",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "date",
+        "rating"
+      ],
+      "title": "ExportedRatingPoint",
+      "type": "object"
+    },
+    "ExportedRatingTrend": {
+      "additionalProperties": false,
+      "properties": {
+        "observation_count": {
+          "minimum": 0,
+          "title": "Observation Count",
+          "type": "integer"
+        },
+        "endpoints": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/ExportedRatingPoint"
+                },
+                {
+                  "$ref": "#/$defs/ExportedRatingPoint"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Endpoints"
+        },
+        "delta": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delta"
+        },
+        "missing_rating": {
+          "minimum": 0,
+          "title": "Missing Rating",
+          "type": "integer"
+        },
+        "undated_rating": {
+          "minimum": 0,
+          "title": "Undated Rating",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "observation_count",
+        "endpoints",
+        "delta",
+        "missing_rating",
+        "undated_rating"
+      ],
+      "title": "ExportedRatingTrend",
       "type": "object"
     },
     "ExportedResource": {
@@ -813,7 +868,7 @@
         },
         "ratings": {
           "additionalProperties": {
-            "$ref": "#/$defs/JsonValue"
+            "$ref": "#/$defs/ExportedRatingTrend"
           },
           "title": "Ratings",
           "type": "object"
@@ -979,106 +1034,6 @@
       "title": "ExportedTemplate",
       "type": "object"
     },
-    "GameReference": {
-      "additionalProperties": false,
-      "properties": {
-        "game_id": {
-          "format": "uuid",
-          "title": "Game Id",
-          "type": "string"
-        },
-        "source_id": {
-          "format": "uuid",
-          "title": "Source Id",
-          "type": "string"
-        },
-        "cohort_id": {
-          "title": "Cohort Id",
-          "type": "string"
-        },
-        "played_on": {
-          "anyOf": [
-            {
-              "format": "date",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Played On"
-        },
-        "color": {
-          "anyOf": [
-            {
-              "enum": [
-                "white",
-                "black"
-              ],
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Color"
-        },
-        "result": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Result"
-        },
-        "run_id": {
-          "anyOf": [
-            {
-              "format": "uuid",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Run Id"
-        },
-        "analysis_exclusion": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Analysis Exclusion"
-        },
-        "positions": {
-          "items": {
-            "$ref": "#/$defs/PositionReference"
-          },
-          "title": "Positions",
-          "type": "array"
-        }
-      },
-      "required": [
-        "game_id",
-        "source_id",
-        "cohort_id",
-        "played_on",
-        "color",
-        "result",
-        "run_id",
-        "analysis_exclusion",
-        "positions"
-      ],
-      "title": "GameReference",
-      "type": "object"
-    },
     "JsonValue": {},
     "PhaseSummary": {
       "additionalProperties": false,
@@ -1178,27 +1133,6 @@
         "phases"
       ],
       "title": "PlanSummary",
-      "type": "object"
-    },
-    "PositionReference": {
-      "additionalProperties": false,
-      "properties": {
-        "position_id": {
-          "format": "uuid",
-          "title": "Position Id",
-          "type": "string"
-        },
-        "position_index": {
-          "minimum": 0,
-          "title": "Position Index",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "position_id",
-        "position_index"
-      ],
-      "title": "PositionReference",
       "type": "object"
     }
   },

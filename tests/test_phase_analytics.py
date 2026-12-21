@@ -173,6 +173,15 @@ def test_quality_uses_before_phase_and_separate_label_and_group_floors() -> None
     assert all(not row["loss"]["supported"] for row in report["endgame_material"]["exact"])
     (grouped,) = report["endgame_material"]["grouped"]
     assert grouped["loss"]["value"] == 5
+    compact = phase_window_report(
+        samples, None, metric_value, GAME_FLOOR, MOVE_FLOOR, coaching=True
+    )
+    assert set(compact["endgame_material"]) == {"grouped"}
+    assert compact["endgame_material"]["grouped"][0]["loss"]["value"] == 5
+    insufficient = phase_window_report(
+        samples[:-1], None, metric_value, GAME_FLOOR, MOVE_FLOOR, coaching=True
+    )
+    assert insufficient["endgame_material"] == {"grouped": []}
     unknown = report["phases"]["middlegame"]["position_states"]["unknown"]
     assert unknown["coverage"]["missing_before"] == 20
     assert unknown["loss"]["denominator"] == 0
