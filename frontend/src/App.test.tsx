@@ -13,9 +13,17 @@ import { testConfiguration } from "./profile/testConfiguration";
 function withHealth(
   health: () => Promise<Response>,
   configuration = testConfiguration,
+  rapidRating: number | null = null,
 ) {
   vi.stubGlobal("fetch", (path: string, init?: RequestInit) => {
     if (path === "/api/health") return (health as typeof fetch)(path, init);
+    if (path === "/api/configuration/chess-com-rating")
+      return Promise.resolve(
+        Response.json({
+          username: configuration.profile.chess_com_username,
+          rating: rapidRating,
+        }),
+      );
     if (path.startsWith("/api/planner/sessions?"))
       return Promise.resolve(Response.json(null));
     if (path === "/api/planner/calendar/dashboard") {
@@ -159,3 +167,27 @@ test("shows empty history without inventing consistency percentages or rating", 
   expect(screen.queryByText("Monthly consistency")).toBeNull();
   expect(screen.queryByText("Current rating", { selector: "dt" })).toBeNull();
 });
+
+test.each([
+  [1520, "Chess.com Rapid rating", "1520"],
+  [null, "Manual rating", "1400"],
+])(
+  "shows the appropriate Overview rating when Chess.com returns %s",
+  async (rating, label, value) => {
+    withHealth(
+      () => Promise.resolve(Response.json({ status: "ok" })),
+      {
+        ...testConfiguration,
+        profile: {
+          ...testConfiguration.profile,
+          chess_com_username: "alice",
+          rating: 1400,
+        },
+      },
+      rating,
+    );
+    render(<App />);
+    const term = await screen.findByText(label, { selector: "dt" });
+    expect(term.nextElementSibling?.textContent).toBe(value);
+  },
+);

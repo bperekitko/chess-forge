@@ -72,6 +72,46 @@ function useDashboard(visible: boolean) {
   return { data, failed };
 }
 
+function useChessComRating(username: string | null, visible: boolean) {
+  const [result, setResult] = useState<{
+    username: string;
+    rating: number | null;
+  }>();
+
+  useEffect(() => {
+    if (!visible || !username) return;
+    const request = new AbortController();
+    const refresh = async () => {
+      try {
+        const response = await fetch("/api/configuration/chess-com-rating", {
+          cache: "no-store",
+          signal: AbortSignal.any([
+            request.signal,
+            AbortSignal.timeout(20_000),
+          ]),
+        });
+        if (!response.ok) throw new Error("Unable to load Chess.com rating.");
+        const data = (await response.json()) as {
+          username: string | null;
+          rating: number | null;
+        };
+        if (!request.signal.aborted) {
+          setResult({
+            username,
+            rating: data.username === username ? data.rating : null,
+          });
+        }
+      } catch {
+        if (!request.signal.aborted) setResult({ username, rating: null });
+      }
+    };
+    void refresh();
+    return () => request.abort();
+  }, [username, visible]);
+
+  return result?.username === username ? result.rating : undefined;
+}
+
 function Metric({
   label,
   value,
@@ -190,7 +230,11 @@ export function Dashboard({
 }) {
   const { data, failed } = useDashboard(visible);
   const { campaign, profile } = saved;
-  const hasProfileDetails = campaign || profile.rating !== null;
+  const username = profile.chess_com_username;
+  const onlineRating = useChessComRating(username, visible);
+  const hasOnlineRating = onlineRating != null;
+  const showRating = Boolean(username) || profile.rating !== null;
+  const hasProfileDetails = campaign || showRating;
   const hour = new Date().getHours();
   const greeting =
     hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -247,15 +291,25 @@ export function Dashboard({
               </dl>
             </Card>
           )}
-          {profile.rating !== null && (
+          {showRating && (
             <Card className="dashboard-rating-card">
               <h2 className="dashboard-card-title">
                 <Icon name="crown" />
                 Player
               </h2>
               <dl className="dashboard-rating">
-                <dt>Current rating</dt>
-                <dd>{profile.rating}</dd>
+                <dt>
+                  {hasOnlineRating || (username && profile.rating === null)
+                    ? "Chess.com Rapid rating"
+                    : username
+                      ? "Manual rating"
+                      : "Current rating"}
+                </dt>
+                <dd>
+                  {onlineRating ??
+                    profile.rating ??
+                    (onlineRating === undefined ? "Loading…" : "Unavailable")}
+                </dd>
               </dl>
             </Card>
           )}

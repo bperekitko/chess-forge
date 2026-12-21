@@ -17,7 +17,7 @@ Settings edits are debounced by 350 ms and sent one at a time. Any edits made du
 | Target date | Required for an enabled campaign. Accept a valid calendar date in YYYY-MM-DD format, including an existing past date. |
 | Preferred time control | Required for an enabled campaign. Trim surrounding whitespace, then accept 1–40 characters of free text. |
 
-Omitting a campaign supports general chess improvement. The duration range bounds a single day. It does not impose a training budget or methodology. The rating is self-reported, and time control is descriptive text. There are no external account or scheduling checks. Schema rules for training plans and campaign progression belong to later stages.
+Omitting a campaign supports general chess improvement. The duration range bounds a single day. It does not impose a training budget or methodology. The saved rating is self-reported, and time control is descriptive text. Opening Overview with a saved Chess.com profile username fetches the latest Rapid rating available from the public Player Stats API. If the rating is unavailable, Overview uses the saved manual rating when present. The lookup does not modify the local profile or require game import. [Chess.com Player Stats](https://www.chess.com/news/view/published-data-api#pubapi-endpoint-player-stats) Schema rules for training plans and campaign progression belong to later stages.
 
 ## Local REST API
 
@@ -26,6 +26,7 @@ All endpoints are same-origin and retain the existing Host, Origin and Fetch Met
 | Method and path | Behavior |
 | --- | --- |
 | GET `/api/configuration` | Returns `{"configuration": null}` for incomplete setup or a saved configuration including its revision. |
+| GET `/api/configuration/chess-com-rating` | Returns the saved profile username and the Chess.com Rapid rating, or a null rating when unavailable. |
 | POST `/api/configuration` | Accepts `profile`, `schedule` and an optional `campaign` in one transaction. Returns the saved configuration. An identical retry returns the saved values. A different request after completion returns 409. |
 | PUT `/api/configuration` | Accepts the same configuration with the last saved `revision`. Atomically advances the revision and updates the configuration. Returns 409 if the revision is stale. |
 

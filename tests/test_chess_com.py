@@ -926,6 +926,45 @@ async def test_backup_restore_export_include_account_reviews_and_suppression(
 
 
 @pytest.mark.anyio
+async def test_profile_rating_uses_current_rapid_without_changing_configuration(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    api = PubAPI()
+    monkeypatch.setattr("backend.app.ChessComClient", api.client)
+    app = create_app(tmp_path / "rating.db")
+    endpoint = "/api/configuration/chess-com-rating"
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url=ORIGIN) as client,
+    ):
+        assert (await client.get(endpoint)).json() == {"username": None, "rating": None}
+        assert not api.requests
+        setup = payload()
+        setup["profile"] = {
+            "display_name": "Test Player",
+            "chess_com_username": "Alice",
+            "rating": 1400,
+        }
+        saved = await client.post("/api/configuration", json=setup, headers=HEADERS)
+        assert saved.is_success
+        api.override["alice/stats"] = httpx.Response(
+            200,
+            json={
+                "chess_rapid": {"last": {"rating": 1500}, "best": {"rating": 1600}},
+                "chess_blitz": {"last": {"rating": 1300}},
+            },
+        )
+        assert (await client.get(endpoint)).json() == {"username": "Alice", "rating": 1500}
+        api.override["alice/stats"] = httpx.Response(200, json={"chess_blitz": {}})
+        assert (await client.get(endpoint)).json() == {"username": "Alice", "rating": None}
+        api.override["alice/stats"] = httpx.Response(503)
+        assert (await client.get(endpoint)).json() == {"username": "Alice", "rating": None}
+        assert api.paths() == ["alice/stats"] * 3
+        assert (await client.get("/api/configuration")).json()["configuration"] == saved.json()
+
+
+@pytest.mark.anyio
 async def test_loopback_routes_and_offline_startup_keep_training_available(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

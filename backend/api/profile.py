@@ -2,6 +2,7 @@ import logging
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from sqlalchemy.exc import SQLAlchemyError
+from starlette.concurrency import run_in_threadpool
 
 from backend.modules.profile.schema import Configuration, SavedConfiguration, SetupState
 from backend.modules.profile.store import ConfigurationConflict, ProfileStore
@@ -21,6 +22,18 @@ def configuration_router() -> APIRouter:
         except SQLAlchemyError:
             logger.exception("Could not read local configuration")
             raise HTTPException(503, "Unable to load configuration.") from None
+
+    @router.get("/configuration/chess-com-rating")
+    async def chess_com_rating(request: Request, response: Response) -> dict[str, str | int | None]:
+        state = await run_in_threadpool(get_configuration, request, response)
+        name = state.configuration.profile.chess_com_username if state.configuration else None
+        rating = None
+        if name:
+            try:
+                rating = await request.app.state.chess_com.client.rapid_rating(name)
+            except ValueError:
+                logger.info("Chess.com Rapid rating is unavailable")
+        return {"username": name, "rating": rating}
 
     @router.post("/configuration")
     def complete_onboarding(

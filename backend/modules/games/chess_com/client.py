@@ -239,6 +239,14 @@ class ChessComClient:
             raise ProviderError("The Chess.com account is closed.", kind="unavailable")
         return Player(name, identity)
 
+    async def rapid_rating(self, name: str) -> int | None:
+        body = (await self._get(f"{username(name)}/stats", MAX_SMALL_BYTES)).body
+        assert body is not None
+        rapid = body.get("chess_rapid")
+        last = rapid.get("last") if isinstance(rapid, dict) else None
+        rating = last.get("rating") if isinstance(last, dict) else None
+        return rating if type(rating) is int and 1 <= rating <= 9999 else None
+
     async def archive_index(self, name: str, cache: Cache) -> tuple[list[str] | None, Response]:
         name = username(name)
         response = await self._get(f"{name}/games/archives", MAX_SMALL_BYTES, cache)
