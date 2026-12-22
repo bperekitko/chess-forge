@@ -1,10 +1,11 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import Field
+from pydantic import ConfigDict, Field
 
 from backend.modules.planner.models import (
     CalendarDate,
+    GuidedScenario,
     Minutes,
     Model,
     Notes,
@@ -27,6 +28,25 @@ class ExerciseRecord(Model):
     result: Notes = ""
     notes: Notes = ""
     difficulty: Difficulty | None = None
+
+
+GuidedStep = Literal["prepare", "practice", "reflect"]
+FINAL_GUIDED_STEP: GuidedStep = "reflect"
+StepNote = Annotated[str, Field(strict=True, max_length=4000)]
+
+
+class GuidedProgress(Model):
+    model_config = ConfigDict(str_strip_whitespace=False)
+
+    scenario: GuidedScenario
+    version: Literal[1] = 1
+    revision: Revision = 1
+    step: GuidedStep = "prepare"
+    notes: dict[GuidedStep, StepNote] = Field(default_factory=dict, max_length=3)
+
+
+class ExecutionRecord(ExerciseRecord):
+    guided_progress: GuidedProgress | None = None
 
 
 class SessionCommand(Model):
@@ -61,7 +81,7 @@ Command = Annotated[
 ]
 
 
-class Execution(ExerciseRecord):
+class Execution(ExecutionRecord):
     exercise_id: UUID
     definition: ScheduledExercise
     resource_name: str | None

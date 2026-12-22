@@ -1,3 +1,4 @@
+import { GuidedFindings } from "../session/GuidedExercise";
 import { ResetSession } from "../session/TrainingSession";
 import { useLayoutEffect, useRef, useState } from "react";
 import { CalendarDays } from "lucide-react";
@@ -60,6 +61,9 @@ function Outcomes({ session }: { session: Session }) {
               {exercise.status[0].toUpperCase() + exercise.status.slice(1)}
             </span>
           </div>
+          {exercise.guided_progress && (
+            <GuidedFindings progress={exercise.guided_progress} />
+          )}
           {(exercise.result ||
             exercise.notes ||
             exercise.definition.instructions) && (

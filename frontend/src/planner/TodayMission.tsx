@@ -167,7 +167,10 @@ export function TodayMission({
           ...previous.session,
           exercises: previous.session.exercises.map((exercise) =>
             exercise.exercise_id === exerciseId &&
-            exercise.status === "unfinished"
+            exercise.status === "unfinished" &&
+            (!record.guided_progress ||
+              record.guided_progress.revision >=
+                (exercise.guided_progress?.revision ?? 0))
               ? { ...exercise, ...record }
               : exercise,
           ),
@@ -196,7 +199,32 @@ export function TodayMission({
         ) {
           focusRequested.current = "exercise";
         }
-        setSnapshot({ session: result, receivedAt: performance.now() });
+        setSnapshot((previous) => ({
+          receivedAt: performance.now(),
+          session: {
+            ...result,
+            exercises: result.exercises.map((exercise) => {
+              const saved =
+                previous?.session?.id === result.id
+                  ? previous.session.exercises.find(
+                      (item) => item.exercise_id === exercise.exercise_id,
+                    )
+                  : undefined;
+              return saved?.guided_progress &&
+                exercise.guided_progress &&
+                saved.guided_progress.revision >
+                  exercise.guided_progress.revision
+                ? {
+                    ...exercise,
+                    result: saved.result,
+                    notes: saved.notes,
+                    difficulty: saved.difficulty,
+                    guided_progress: saved.guided_progress,
+                  }
+                : exercise;
+            }),
+          },
+        }));
         if (path === "/sessions/bonus") setPreview(undefined);
       } else {
         await plannerRequest<void>(path, { method: "DELETE" });
@@ -216,6 +244,10 @@ export function TodayMission({
   const mission = today?.day === day ? today.mission : null;
   const session = snapshot?.session;
   const active = session?.status === "in_progress" ? session : null;
+  const guidedActive = active?.exercises.some(
+    (exercise) =>
+      exercise.exercise_id === active.current_id && exercise.guided_progress,
+  );
   const bonus = preview?.day === day && visible ? preview : undefined;
   const regularHistoryPending =
     session?.kind === "bonus" &&
@@ -369,6 +401,7 @@ export function TodayMission({
         </>
       )}
       {visible &&
+        !guidedActive &&
         snapshot &&
         bonusTarget &&
         createPortal(

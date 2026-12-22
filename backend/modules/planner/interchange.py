@@ -10,7 +10,7 @@ from pydantic import BeforeValidator, ConfigDict, Field, JsonValue, ValidationEr
 from backend.modules.library.models import AccessModel, AccessStatus, Availability, ResourceType
 from backend.modules.planner.models import (
     CalendarDate,
-    ExerciseDefinition,
+    ExerciseContent,
     ExerciseType,
     Model,
     Name,
@@ -33,7 +33,7 @@ def require_version(value: object) -> object:
 Version = Annotated[Literal[1], BeforeValidator(require_version)]
 
 
-class ImportedExercise(ExerciseDefinition):
+class ImportedExercise(ExerciseContent):
     instructions: Notes
     completion_criteria: Notes
     template_id: UUID | None = None
@@ -104,7 +104,7 @@ class ExportedResource(Model):
     eligibility: Eligibility
 
 
-class ExportedTemplate(ExerciseDefinition):
+class ExportedTemplate(ExerciseContent):
     id: UUID
     revision: Revision
     eligibility: Eligibility

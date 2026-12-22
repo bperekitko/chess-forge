@@ -1,3 +1,4 @@
+import { GuidedExercise, GuidedFindings } from "./GuidedExercise";
 import { useRecordDrafts } from "./recordDrafts";
 import { useTimerSound } from "./timerSound";
 import { useEffect, useRef, useState, type Ref } from "react";
@@ -82,6 +83,7 @@ function CurrentExercise({
   record,
   setRecord,
   savingRecord,
+  recordConflict,
   pendingOtherRecords,
   onExpiration,
 }: {
@@ -97,6 +99,7 @@ function CurrentExercise({
   record: RecordFields;
   setRecord: (record: RecordFields) => void;
   savingRecord: boolean;
+  recordConflict: boolean;
   pendingOtherRecords: boolean;
   onExpiration: () => void;
 }) {
@@ -109,10 +112,58 @@ function CurrentExercise({
     Boolean(record.result || record.notes || record.difficulty),
   );
   const { definition, exercise_id } = exercise;
+  const guided = record.guided_progress;
+  const waitingForGuidedSave = Boolean(guided && savingRecord);
 
   function submit(action: "complete" | "skip" | "finish") {
-    send({ action, exercise_id, record: savingRecord ? record : undefined });
+    send({
+      action,
+      exercise_id,
+      record: savingRecord && !guided ? record : undefined,
+    });
   }
+
+  const guidance = (
+    <div className="session-guidance">
+      {(definition.instructions ||
+        exercise.resource_name ||
+        exercise.resource_reference) && (
+        <div className="planner-stack">
+          {definition.instructions && (
+            <p className="session-text">{definition.instructions}</p>
+          )}
+          {exercise.resource_name && (
+            <p>
+              {exercise.resource_url ? (
+                <a
+                  className="button session-resource"
+                  href={exercise.resource_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Icon name="book" />
+                  {exercise.resource_name}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                  <Icon name="external" />
+                </a>
+              ) : (
+                exercise.resource_name
+              )}
+            </p>
+          )}
+          {exercise.resource_reference && (
+            <p className="session-text">{exercise.resource_reference}</p>
+          )}
+        </div>
+      )}
+      {definition.completion_criteria && (
+        <div>
+          <p className="field-note">Completion criteria</p>
+          <p className="session-text">{definition.completion_criteria}</p>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className="planner-stack">
@@ -208,15 +259,34 @@ function CurrentExercise({
           </h3>
         </div>
       </div>
+      {guided && (
+        <GuidedExercise
+          progress={guided}
+          minutes={exercise.planned_minutes}
+          busy={busy || recordConflict}
+          saving={savingRecord}
+          recordConflict={recordConflict}
+          guidance={guidance}
+          onChange={(guided_progress) =>
+            setRecord({ ...record, guided_progress })
+          }
+          onComplete={() => submit("complete")}
+        />
+      )}
       <div className="planner-actions session-main-actions">
+        {!guided && (
+          <Button
+            variant="primary"
+            disabled={busy}
+            onClick={() => submit("complete")}
+          >
+            <Icon name="check" /> Complete exercise
+          </Button>
+        )}
         <Button
-          variant="primary"
-          disabled={busy}
-          onClick={() => submit("complete")}
+          disabled={busy || waitingForGuidedSave}
+          onClick={() => submit("skip")}
         >
-          <Icon name="check" /> Complete exercise
-        </Button>
-        <Button disabled={busy} onClick={() => submit("skip")}>
           <Icon name="skip" /> Skip exercise
         </Button>
         <Button onClick={onAdjustQueue}>
@@ -230,8 +300,8 @@ function CurrentExercise({
           aria-label="End session early"
         >
           <p>Finish this session with the remaining exercises unfinished?</p>
-          {pendingOtherRecords && (
-            <p>Waiting for other exercise records to be saved.</p>
+          {(pendingOtherRecords || waitingForGuidedSave) && (
+            <p>Waiting for exercise records to be saved.</p>
           )}
           <div className="planner-actions">
             <Button
@@ -242,7 +312,7 @@ function CurrentExercise({
               Keep training
             </Button>
             <Button
-              disabled={busy || pendingOtherRecords}
+              disabled={busy || pendingOtherRecords || waitingForGuidedSave}
               onClick={() => submit("finish")}
             >
               Confirm finish
@@ -250,45 +320,7 @@ function CurrentExercise({
           </div>
         </div>
       )}
-      <div className="session-guidance">
-        {(definition.instructions ||
-          exercise.resource_name ||
-          exercise.resource_reference) && (
-          <div className="planner-stack">
-            {definition.instructions && (
-              <p className="session-text">{definition.instructions}</p>
-            )}
-            {exercise.resource_name && (
-              <p>
-                {exercise.resource_url ? (
-                  <a
-                    className="button session-resource"
-                    href={exercise.resource_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <Icon name="book" />
-                    {exercise.resource_name}
-                    <span className="sr-only"> (opens in a new tab)</span>
-                    <Icon name="external" />
-                  </a>
-                ) : (
-                  exercise.resource_name
-                )}
-              </p>
-            )}
-            {exercise.resource_reference && (
-              <p className="session-text">{exercise.resource_reference}</p>
-            )}
-          </div>
-        )}
-        {definition.completion_criteria && (
-          <div>
-            <p className="field-note">Completion criteria</p>
-            <p className="session-text">{definition.completion_criteria}</p>
-          </div>
-        )}
-      </div>
+      {!guided && guidance}
       <div className="session-disclosures">
         {(definition.result_metrics || definition.repetition_rules) && (
           <details className="session-disclosure">
@@ -317,7 +349,10 @@ function CurrentExercise({
             Result, difficulty and notes
           </Button>
           {showRecord && (
-            <fieldset className="planner-stack" disabled={busy}>
+            <fieldset
+              className="planner-stack"
+              disabled={busy || recordConflict}
+            >
               <legend>Optional exercise record</legend>
               <label className="planner-stack">
                 Result
@@ -433,7 +468,7 @@ function QueueItem({
         </Button>
         {!current && (
           <Button
-            disabled={busy}
+            disabled={busy || Boolean(draft?.guided_progress)}
             onClick={() =>
               send({
                 action: "skip",
@@ -468,7 +503,10 @@ export function TrainingSession({
   onRecordSaved: (exerciseId: string, record: RecordFields) => void;
 }) {
   const queue = useRef<HTMLDetailsElement>(null);
-  const { drafts, warning, edit } = useRecordDrafts(session, onRecordSaved);
+  const { drafts, warning, conflicts, discard, edit } = useRecordDrafts(
+    session,
+    onRecordSaved,
+  );
   const sound = useTimerSound(session.id);
   const { id, running } = session;
   useEffect(() => {
@@ -512,10 +550,12 @@ export function TrainingSession({
               result: current.result,
               notes: current.notes,
               difficulty: current.difficulty,
+              guided_progress: current.guided_progress,
             }
           }
           setRecord={(record) => edit(currentId, record)}
           savingRecord={Boolean(drafts[currentId])}
+          recordConflict={conflicts.includes(currentId)}
           pendingOtherRecords={Object.keys(drafts).some(
             (key) => key !== currentId,
           )}
@@ -529,6 +569,25 @@ export function TrainingSession({
               {warning}
             </p>
           )}
+          {conflicts.map((exerciseId) => (
+            <div key={exerciseId} className="planner-stack">
+              <p className="field-error" role="alert">
+                The record for{" "}
+                {
+                  session.exercises.find(
+                    (item) => item.exercise_id === exerciseId,
+                  )?.definition.name
+                }{" "}
+                changed before this draft could be saved.
+              </p>
+              {drafts[exerciseId]?.guided_progress && (
+                <GuidedFindings progress={drafts[exerciseId].guided_progress} />
+              )}
+              <Button onClick={() => discard(exerciseId)}>
+                Discard draft and use saved progress
+              </Button>
+            </div>
+          ))}
           <details className="session-disclosure" ref={queue}>
             <summary>Adjust remaining exercises</summary>
             <ol className="planner-stack">
@@ -663,6 +722,11 @@ export function SessionSummary({
                             )}{" "}
                             active
                           </p>
+                          {exercise.guided_progress && (
+                            <GuidedFindings
+                              progress={exercise.guided_progress}
+                            />
+                          )}
                           {(exercise.result ||
                             exercise.difficulty ||
                             exercise.notes) && (

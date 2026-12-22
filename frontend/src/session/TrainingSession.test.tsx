@@ -173,3 +173,78 @@ test("restricted audio leaves the visual timer available", async () => {
   expect(screen.getByText(/Timer sound is unavailable/)).toBeTruthy();
   expect(screen.getByRole("timer").textContent).toMatch(/Time left/);
 });
+
+test("guided execution reaches explicit completion and restores an unsaved draft", () => {
+  const guided = {
+    ...session,
+    exercises: [
+      {
+        ...session.exercises[0],
+        guided_progress: {
+          scenario: "guided_practice",
+          version: 1,
+          revision: 1,
+          step: "prepare",
+          notes: {},
+        } as const,
+      },
+    ],
+  };
+  const send = vi.fn();
+  const view = (snapshot: Session = guided) => (
+    <TrainingSession
+      session={snapshot}
+      receivedAt={performance.now()}
+      busy={false}
+      send={send}
+      onRecordSaved={vi.fn()}
+    />
+  );
+  const first = render(view());
+  expect(screen.getByText("Step 1 of 3")).toBeTruthy();
+  expect(
+    screen.getByRole<HTMLButtonElement>("button", { name: "Previous step" })
+      .disabled,
+  ).toBe(true);
+  fireEvent.click(screen.getByText("Step notes (optional)"));
+  fireEvent.change(screen.getByRole("textbox", { name: "Notes for Prepare" }), {
+    target: { value: "Focus on forcing replies." },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+  expect(document.activeElement).toBe(
+    screen.getByRole("heading", { name: "Practice" }),
+  );
+  first.unmount();
+
+  const resumed = render(view());
+  expect(screen.getByText("Step 2 of 3")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+  expect(screen.getByText("Focus on forcing replies.")).toBeTruthy();
+  expect(
+    screen.getByRole<HTMLButtonElement>("button", { name: "Complete exercise" })
+      .disabled,
+  ).toBe(true);
+  expect(send).not.toHaveBeenCalled();
+  resumed.unmount();
+  sessionStorage.clear();
+  render(
+    view({
+      ...guided,
+      exercises: [
+        {
+          ...guided.exercises[0],
+          guided_progress: {
+            ...guided.exercises[0].guided_progress,
+            revision: 2,
+            step: "reflect",
+          },
+        },
+      ],
+    }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Complete exercise" }));
+  expect(send).toHaveBeenCalledWith({
+    action: "complete",
+    exercise_id: "exercise",
+  });
+});

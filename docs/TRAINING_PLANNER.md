@@ -255,3 +255,29 @@ Overview offers an optional bonus when today's published mission is absent or ha
 The generator considers non-archived templates whose original durations fit the remaining budget. A resource must be non-archived and effectively available. Paid and partial-access resources also require explicit ownership or access. Each step selects the least recently completed template by effective local completion date, with uniform random selection within that date. Never-completed templates rank first. Each template can appear once per preview. The generator stops when no remaining template fits, so the preview may use less than the chosen budget. A preview or regeneration writes no training data.
 
 Starting validates the date, budget, current eligibility, template revisions and resource access again in the same transaction that creates the session. A started bonus uses the shared training timer, recovery, records and confirmation-based reset. Finished bonus sessions can be reset from Overview or their Calendar history entry. Completing an optional mission never replaces a regular obligation or changes scheduled-mission statistics.
+
+## Guided Training Stage 1
+
+**Approved** scope. In the exercise template or scheduled exercise editor,
+choose **Guided practice** under **Guided scenario**. Adding a template to a
+mission copies its scenario assignment into the scheduled exercise. The
+scheduled assignment can be edited independently. **Ordinary exercise** is the
+default.
+
+Guided practice uses three steps: Prepare, Practice and Reflect. Supply the
+training task in the exercise's existing instructions and link a resource as
+needed. Today’s Mission opens the assigned scenario automatically when the
+exercise becomes current. The outline and step indicator follow the selected
+step. Suggested step times divide the current exercise allocation in a 1:3:1
+ratio. The exercise timer governs elapsed time, pause, resume and overtime.
+
+Step notes are optional and autosave with step navigation. Reflect shows the
+notes entered so far. **Complete exercise** becomes available on the final
+step after pending edits save. Skip and early finish keep recorded notes and
+the last selected step under their actual exercise outcome. Overview’s session
+summary and Calendar day details show guided progress. See [storage and
+recovery](DATA_MODEL.md#guided-training-stage-1-storage) and the [acceptance
+checklist](TESTING.md#guided-training-stage-1-checks).
+
+**TBD** for later stages: Self-Analysis, Silman position evaluation, Knowledge
+Base access, guided JSON plan interchange and automated reviews.

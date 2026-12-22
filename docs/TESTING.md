@@ -559,3 +559,23 @@ and reanalysis, eligibility changes, source deletion, scope deduplication,
 contradictory observations, validation history, concurrent evidence writes,
 priority races, rejection, transaction rollback, the three-slot limit and
 migration and restore. Local fixtures require no production integration.
+
+## Guided Training Stage 1 checks
+
+Backend integration tests in `tests/test_session.py` cover isolated execution
+progress, stale writes and identical retries, lifecycle transitions, restart,
+history and upgrading a database with legacy exercise records. The TrainingSession
+component test covers step focus, draft restoration and explicit completion.
+The Planner and session Playwright scenarios exercise assignment, step notes,
+keyboard navigation, refresh and the completed session summary using local
+test data.
+
+1. Edit a template, choose **Guided practice**, and add it to a mission alongside
+   an ordinary exercise. Verify the copied assignment in the mission editor.
+2. Start the mission and open **Step notes (optional)**. Write a note, advance
+   with the keyboard, return to the previous step, and refresh. Verify the step
+   and note return. Pause and resume the timer, adjust the duration, and check
+   that the suggested allocation follows the current exercise minutes.
+3. On Reflect, verify the recorded observations. Complete explicitly and
+   check the summary and Calendar details. In another run, skip or end early
+   with a note and verify that the note appears under the actual outcome.

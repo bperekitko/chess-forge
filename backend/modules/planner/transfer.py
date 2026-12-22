@@ -126,7 +126,7 @@ def export_reference(reference: str | None) -> str | None:
 
 
 def export_template(template: Template, resources: dict[UUID, Resource]) -> ExportedTemplate:
-    raw = template.model_dump(exclude={"archived", "built_in"})
+    raw = template.model_dump(exclude={"archived", "built_in", "guided_scenario"})
     for key in (
         "name",
         "category",

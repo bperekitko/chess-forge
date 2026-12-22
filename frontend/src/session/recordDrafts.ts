@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { plannerRequest } from "../planner/plans";
+import { PlannerRequestError, plannerRequest } from "../planner/plans";
 import type { RecordFields, Session } from "./session";
 
 type Drafts = Record<string, RecordFields>;
@@ -20,6 +20,14 @@ export function useRecordDrafts(
   const latest = useRef(drafts);
   const saving = useRef(false);
   const [warning, setWarning] = useState("");
+  const [conflicts, setConflicts] = useState<string[]>([]);
+
+  function discard(exerciseId: string) {
+    const next = { ...latest.current };
+    delete next[exerciseId];
+    store(next);
+    setConflicts((previous) => previous.filter((id) => id !== exerciseId));
+  }
 
   function store(next: Drafts) {
     latest.current = next;
@@ -42,7 +50,7 @@ export function useRecordDrafts(
         const exercise = session.exercises.find(
           (item) => item.exercise_id === exerciseId,
         );
-        if (!exercise) continue;
+        if (!exercise || conflicts.includes(exerciseId)) continue;
         if (exercise.status === "unfinished") {
           try {
             await plannerRequest<void>(
@@ -52,8 +60,38 @@ export function useRecordDrafts(
                 body: record,
               },
             );
-            onSaved(exerciseId, record);
-          } catch {
+            const progress = record.guided_progress;
+            if (progress) {
+              const revision = progress.revision + 1;
+              const newer = latest.current[exerciseId];
+              if (
+                newer !== record &&
+                newer?.guided_progress?.revision === progress.revision
+              ) {
+                store({
+                  ...latest.current,
+                  [exerciseId]: {
+                    ...newer,
+                    guided_progress: { ...newer.guided_progress, revision },
+                  },
+                });
+              }
+              onSaved(exerciseId, {
+                ...record,
+                guided_progress: { ...progress, revision },
+              });
+            } else {
+              onSaved(exerciseId, record);
+            }
+          } catch (error) {
+            if (
+              record.guided_progress &&
+              error instanceof PlannerRequestError &&
+              error.status === 409
+            ) {
+              setConflicts((previous) => [...previous, exerciseId]);
+              continue;
+            }
             setWarning("Could not save the exercise record. Retrying…");
             continue;
           }
@@ -83,6 +121,8 @@ export function useRecordDrafts(
   return {
     drafts,
     warning,
+    conflicts,
+    discard,
     edit(exerciseId: string, record: RecordFields) {
       if (!store({ ...latest.current, [exerciseId]: record })) {
         setWarning(

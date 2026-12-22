@@ -116,7 +116,7 @@ def test_interrupted_write_migration_and_backup_restore(tmp_path: Path) -> None:
     identity, _ = store.save(KEY, PROPOSAL, evidence=(evidence,))
     populated = service.create("manual")
     original = store.history(identity)
-    assert service.export(engine)["schema_revision"] == "0026_weakness_refresh"
+    assert service.export(engine)["schema_revision"] == "0027_guided_training"
     preview = service.prepare(service.location / old.filename, lambda _: None)
     service.restore(preview.token, engine)
     assert store.history(identity) == []

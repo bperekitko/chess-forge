@@ -46,7 +46,7 @@ from backend.modules.planner.models import TrainingPlan
 from backend.modules.profile.schema import Configuration
 from backend.modules.session.models import ExerciseCommand, ExerciseRecord, StartSession
 
-REVISION = "0026_weakness_refresh"
+REVISION = "0027_guided_training"
 PREVIOUS = "0014_engine_resources"
 CONFIG = EngineConfiguration(threads=2, hash_mib=256, options={"UCI_ShowWDL": True})
 SHA = "a" * 64
@@ -584,7 +584,10 @@ def test_additive_upgrade_older_backup_and_downgrade_refusal(tmp_path: Path) -> 
         after = service.export(engine)
         old_tables, new_tables = before["tables"], after["tables"]
         assert isinstance(old_tables, dict) and isinstance(new_tables, dict)
-        for key in old_tables.keys() - {"alembic_version"}:
+        assert new_tables["exercise_execution"] == [
+            row | {"guided_progress": None} for row in old_tables["exercise_execution"]
+        ]
+        for key in old_tables.keys() - {"alembic_version", "exercise_execution"}:
             assert old_tables[key] == new_tables[key]
         store = AnalysisStore(games)
         store.create_run(spec(game))

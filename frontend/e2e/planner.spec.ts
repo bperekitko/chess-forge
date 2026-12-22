@@ -55,6 +55,7 @@ test("builds and activates a weekly program in a separate offline demo database"
   await page
     .getByRole("textbox", { name: "Instructions" })
     .fill("Compare three candidate moves.");
+  await page.getByLabel("Guided scenario").selectOption("guided_practice");
   await page.getByRole("button", { name: "Save template" }).click();
   await expect(
     page.getByText("Candidate moves", { exact: true }),
@@ -83,6 +84,12 @@ test("builds and activates a weekly program in a separate offline demo database"
     .getByRole("combobox", { name: "Exercise template" })
     .selectOption({ label: "Candidate moves" });
   await page.getByRole("button", { name: "Add template exercise" }).click();
+  const candidateScenario = page
+    .getByRole("group", { name: "Exercise 1: Candidate moves" })
+    .getByLabel("Guided scenario");
+  await expect(candidateScenario).toHaveValue("guided_practice");
+  await candidateScenario.selectOption("");
+  await candidateScenario.selectOption("guided_practice");
   await page
     .getByRole("combobox", { name: "Exercise template" })
     .selectOption({ label: "Endgame practice" });
@@ -100,6 +107,11 @@ test("builds and activates a weekly program in a separate offline demo database"
   ).toBeFocused();
   await page.getByRole("button", { name: "Save training plan" }).click();
   await expect(page.getByText("Plan saved.")).toBeVisible();
+  const savedPrograms = await (await request.get("/api/planner/plans")).json();
+  expect(
+    savedPrograms[0].phases[0].weeks[0].missions[0].exercises[1]
+      .guided_scenario,
+  ).toBe("guided_practice");
   await page.getByRole("button", { name: "Back to programs" }).click();
   await page.getByRole("button", { name: "Activate", exact: true }).click();
   await expect(

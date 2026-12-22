@@ -10,7 +10,14 @@ export const exerciseTypes = {
   assessment: "Assessment-based",
 };
 
+export const guidedScenarios = {
+  guided_practice: "Guided practice",
+};
+
+export type GuidedScenario = keyof typeof guidedScenarios;
+
 export type Exercise = {
+  guided_scenario?: GuidedScenario | null;
   name: string;
   exercise_type: keyof typeof exerciseTypes;
   minutes: number;
@@ -160,6 +167,15 @@ export function dateLabel(day: string) {
 
 export const trainingHistoryChanged = "chessforge:training-history-changed";
 
+export class PlannerRequestError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 export async function plannerRequest<T>(
   path: string,
   options?: { method: string; body?: object },
@@ -177,13 +193,18 @@ export async function plannerRequest<T>(
     const problem: { detail?: string | { loc: string[]; msg: string }[] } =
       await response.json();
     const detail = problem.detail;
-    if (typeof detail === "string") throw new Error(detail);
+    if (typeof detail === "string")
+      throw new PlannerRequestError(response.status, detail);
     if (Array.isArray(detail) && detail.length) {
-      throw new Error(
+      throw new PlannerRequestError(
+        response.status,
         `${detail[0].loc.slice(1).join(" → ")}: ${detail[0].msg}`,
       );
     }
-    throw new Error("The Training Planner request failed.");
+    throw new PlannerRequestError(
+      response.status,
+      "The Training Planner request failed.",
+    );
   }
   const result: unknown =
     response.status === 204 ? undefined : await response.json();

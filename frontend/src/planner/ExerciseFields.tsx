@@ -1,5 +1,10 @@
 import type { Resource } from "../library/resources";
-import { exerciseTypes, type Exercise } from "./plans";
+import {
+  exerciseTypes,
+  guidedScenarios,
+  type Exercise,
+  type GuidedScenario,
+} from "./plans";
 
 export function blocked(resource: Resource) {
   return (
@@ -97,6 +102,25 @@ export function ExerciseFields<T extends Exercise>({
           }
         >
           {Object.entries(exerciseTypes).map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Guided scenario
+        <select
+          value={value.guided_scenario ?? ""}
+          onChange={(event) =>
+            update({
+              guided_scenario: (event.target.value ||
+                null) as GuidedScenario | null,
+            })
+          }
+        >
+          <option value="">Ordinary exercise</option>
+          {Object.entries(guidedScenarios).map(([id, label]) => (
             <option key={id} value={id}>
               {label}
             </option>

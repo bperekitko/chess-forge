@@ -1,6 +1,17 @@
-import type { ScheduledExercise } from "../planner/plans";
+import type { GuidedScenario, ScheduledExercise } from "../planner/plans";
+
+export type GuidedStep = "prepare" | "practice" | "reflect";
+
+export type GuidedProgress = {
+  scenario: GuidedScenario;
+  version: 1;
+  revision: number;
+  step: GuidedStep;
+  notes: Partial<Record<GuidedStep, string>>;
+};
 
 export type RecordFields = {
+  guided_progress?: GuidedProgress | null;
   result: string;
   notes: string;
   difficulty: number | null;

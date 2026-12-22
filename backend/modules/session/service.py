@@ -12,11 +12,13 @@ from backend.modules.planner.models import DailyMission
 from backend.modules.planner.rules import InvalidPlan, PlannerConflict
 from backend.modules.planner.service import TrainingPlanner
 from backend.modules.session.models import (
+    FINAL_GUIDED_STEP,
     AdjustExercise,
     Command,
     Execution,
+    ExecutionRecord,
     ExerciseCommand,
-    ExerciseRecord,
+    GuidedProgress,
     MoveExercise,
     Session,
     StartSession,
@@ -82,7 +84,9 @@ class TrainingSessions:
         pending = self._pending(rows)
         current_id = pending[0].exercise_id if pending and row.status == "in_progress" else None
         exercises = [
-            Execution.model_validate({key: item[key] for key in Execution.model_fields})
+            Execution.model_validate(
+                {key: item[key] for key in Execution.model_fields if key in item}
+            )
             for item in rows
         ]
         now = self.clock()
@@ -195,27 +199,33 @@ class TrainingSessions:
                 presence_until_ms=now + PRESENCE_GRACE_MS,
             )
         )
-        executions = []
+        executions: list[dict[str, object]] = []
+        has_guided = any(exercise.guided_scenario for exercise in mission.exercises)
         for index, exercise in enumerate(mission.exercises):
             resource = resources.get(exercise.resource_id) if exercise.resource_id else None
-            executions.append(
-                {
-                    "session_id": session_id,
-                    "exercise_id": exercise.id,
-                    "original_position": index,
-                    "position": index,
-                    "definition": exercise.model_dump(mode="json"),
-                    "resource_name": resource.name if resource else None,
-                    "resource_url": resource.url if resource else None,
-                    "resource_reference": resource.reference if resource else None,
-                    "status": "unfinished",
-                    "planned_minutes": exercise.minutes,
-                    "active_ms": 0,
-                    "result": "",
-                    "notes": "",
-                    "difficulty": None,
-                }
-            )
+            execution: dict[str, object] = {
+                "session_id": session_id,
+                "exercise_id": exercise.id,
+                "original_position": index,
+                "position": index,
+                "definition": exercise.model_dump(mode="json"),
+                "resource_name": resource.name if resource else None,
+                "resource_url": resource.url if resource else None,
+                "resource_reference": resource.reference if resource else None,
+                "status": "unfinished",
+                "planned_minutes": exercise.minutes,
+                "active_ms": 0,
+                "result": "",
+                "notes": "",
+                "difficulty": None,
+            }
+            if has_guided:
+                execution["guided_progress"] = (
+                    GuidedProgress(scenario=exercise.guided_scenario).model_dump(mode="json")
+                    if exercise.guided_scenario
+                    else None
+                )
+            executions.append(execution)
         connection.execute(self.executions.insert(), executions)
         row = connection.execute(table.select().where(table.c.id == session_id)).mappings().one()
         return self._snapshot(connection, row)
@@ -265,6 +275,15 @@ class TrainingSessions:
                     if command.action != "skip" and target != current:
                         raise PlannerConflict("Choose the current exercise.")
                     values = command.record.model_dump() if command.record is not None else {}
+                    progress = target.get("guided_progress")
+                    if (
+                        command.action == "complete"
+                        and progress is not None
+                        and GuidedProgress.model_validate(progress).step != FINAL_GUIDED_STEP
+                    ):
+                        raise InvalidPlan(
+                            "Go to the final guided step before completing the exercise."
+                        )
                     if command.action in {"complete", "skip"}:
                         values["status"] = (
                             "completed" if command.action == "complete" else "skipped"
@@ -338,24 +357,49 @@ class TrainingSessions:
             if result.rowcount != 1:
                 raise PlannerConflict("Only an existing finished session can be reset.")
 
-    def save_record(self, session_id: UUID, exercise_id: UUID, record: ExerciseRecord) -> None:
+    @staticmethod
+    def _record_values(target: RowMapping, record: ExecutionRecord) -> dict[str, object]:
+        values = record.model_dump(mode="json", exclude={"guided_progress"})
+        progress = record.guided_progress
+        if progress is None:
+            return values
+        if target.guided_progress is None:
+            raise InvalidPlan("This exercise has no guided scenario.")
+        saved = GuidedProgress.model_validate(target.guided_progress)
+        if (progress.scenario, progress.version) != (saved.scenario, saved.version):
+            raise InvalidPlan("The guided scenario does not match this execution.")
+        updated = progress.model_copy(update={"revision": progress.revision + 1})
+        if progress.revision != saved.revision:
+            # A request can be retried after its write committed and the response was lost.
+            if updated == saved and all(target[key] == value for key, value in values.items()):
+                return {}
+            raise PlannerConflict("Guided progress changed in another request.")
+        values["guided_progress"] = updated.model_dump(mode="json")
+        return values
+
+    def save_record(self, session_id: UUID, exercise_id: UUID, record: ExecutionRecord) -> None:
         table = self.executions
         with write_transaction(self.engine) as connection:
-            result = connection.execute(
-                table.update()
-                .where(
-                    table.c.session_id == session_id,
-                    table.c.exercise_id == exercise_id,
-                    table.c.status == "unfinished",
-                    sa.exists().where(
-                        self.sessions.c.id == session_id,
-                        self.sessions.c.status == "in_progress",
-                    ),
+            target = (
+                connection.execute(
+                    table.select().where(
+                        table.c.session_id == session_id,
+                        table.c.exercise_id == exercise_id,
+                        table.c.status == "unfinished",
+                        sa.exists().where(
+                            self.sessions.c.id == session_id,
+                            self.sessions.c.status == "in_progress",
+                        ),
+                    )
                 )
-                .values(**record.model_dump())
+                .mappings()
+                .one_or_none()
             )
-            if result.rowcount != 1:
+            if target is None:
                 raise PlannerConflict("The exercise is no longer editable.")
+            values = self._record_values(target, record)
+            if values:
+                self._set_exercise(connection, target, **values)
 
     def recover(self) -> None:
         table = self.sessions

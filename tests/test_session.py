@@ -397,3 +397,121 @@ async def test_migration_preserves_existing_program_and_creates_backup(tmp_path:
     with closing(sqlite3.connect(db)) as connection:
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
         assert connection.execute("SELECT COUNT(*) FROM exercise_execution").fetchone() == (1,)
+
+
+@pytest.mark.anyio
+async def test_guided_progress_is_versioned_per_execution_and_survives_restart(
+    tmp_path: Path,
+) -> None:
+    db = tmp_path / "session.db"
+    clock = Clock()
+    guided = exercise(minutes=1, guided_scenario="guided_practice")
+    async with running_app(db, clock) as (client, service):
+        saved = await seed(client, exercises=[guided, guided, guided, exercise(minutes=1)])
+        scheduled = mission(saved)
+        first, second, third, ordinary = (item["id"] for item in scheduled["exercises"])
+        session = (await start(client, scheduled)).json()
+        assert session["exercises"][0]["definition"]["guided_scenario"] == "guided_practice"
+        base = session["exercises"][0]["guided_progress"]
+        assert base == {
+            "scenario": "guided_practice",
+            "version": 1,
+            "revision": 1,
+            "step": "prepare",
+            "notes": {},
+        }
+        assert session["exercises"][3]["guided_progress"] is None
+        assert (await send(client, session, "complete", exercise_id=first)).status_code == 422
+
+        path = f"{SESSIONS}/{session['id']}/records/"
+        progress = base | {"step": "practice", "notes": {"prepare": "  Compare two moves.\n"}}
+        record = RECORD | {"guided_progress": progress}
+        train(clock, service, session["id"], 61_000)
+        assert (await client.put(path + first, json=record, headers=HEADERS)).status_code == 204
+        assert (await client.put(path + first, json=record, headers=HEADERS)).status_code == 204
+        stale = record | {"guided_progress": progress | {"notes": {"prepare": "stale"}}}
+        assert (await client.put(path + first, json=stale, headers=HEADERS)).status_code == 409
+        invalid = record | {"guided_progress": progress | {"step": "unknown"}}
+        assert (await client.put(path + first, json=invalid, headers=HEADERS)).status_code == 422
+        assert (await client.put(path + ordinary, json=record, headers=HEADERS)).status_code == 422
+
+        session = await status(client)
+        assert session["active_ms"] == 61_000
+        assert session["completion_percentage"] == 0
+        assert session["exercises"][0]["guided_progress"] == progress | {"revision": 2}
+        assert session["exercises"][1]["guided_progress"] == base
+        session = await apply(client, session, "pause")
+        session = await apply(client, session, "move", exercise_id=first, direction="down")
+        assert session["current_id"] == second and not session["running"]
+        session = await apply(client, session, "duration", exercise_id=first, minutes=2)
+        assert session["exercises"][1]["guided_progress"] == progress | {"revision": 2}
+        assert (await client.put(path + second, json=record, headers=HEADERS)).status_code == 204
+        session = await apply(client, session, "skip", exercise_id=second)
+        assert session["exercises"][0]["guided_progress"] == progress | {"revision": 2}
+        assert session["current_id"] == first and session["running"]
+
+    async with running_app(db, clock) as (client, _):
+        session = await status(client)
+        assert not session["running"]
+        assert session["exercises"][1]["guided_progress"] == progress | {"revision": 2}
+        assert session["exercises"][1]["notes"] == RECORD["notes"]
+        final = progress | {"step": "reflect", "revision": 2}
+        assert (
+            await client.put(
+                path + first, json=RECORD | {"guided_progress": final}, headers=HEADERS
+            )
+        ).status_code == 204
+        session = await apply(client, session, "resume")
+        after = await apply(client, session, "complete", exercise_id=first)
+        assert (await send(client, session, "complete", exercise_id=first)).status_code == 409
+        assert after["exercises"][1]["guided_progress"] == final | {"revision": 3}
+        assert (await client.put(path + third, json=record, headers=HEADERS)).status_code == 204
+        done = await apply(client, after, "finish", exercise_id=third)
+        assert done["status"] == "partial"
+        assert done["completion_percentage"] == pytest.approx(100 / 30)
+        assert [row["status"] for row in done["exercises"]] == [
+            "skipped",
+            "completed",
+            "unfinished",
+            "unfinished",
+        ]
+        history = (await client.get(f"/api/planner/calendar/{DAY}")).json()["sessions"]
+        assert history[0]["session"]["exercises"][2]["guided_progress"] == progress | {
+            "revision": 2
+        }
+
+
+@pytest.mark.anyio
+async def test_guided_migration_keeps_legacy_execution_records(tmp_path: Path) -> None:
+    db = tmp_path / "session.db"
+    clock = Clock()
+    async with running_app(db, clock) as (client, _):
+        saved = await seed(client)
+        session = (await start(client, mission(saved))).json()
+        completed = await apply(
+            client, session, "complete", exercise_id=session["current_id"], record=RECORD
+        )
+
+    config = Config(str(PROJECT_ROOT / "alembic.ini"))
+    engine = create_database_engine(db)
+    try:
+        with engine.begin() as connection:
+            config.attributes["connection"] = connection
+            command.downgrade(config, "0026_weakness_refresh")
+            connection.exec_driver_sql(
+                "UPDATE exercise_execution "
+                "SET definition = json_remove(definition, '$.guided_scenario')"
+            )
+            connection.exec_driver_sql(
+                "UPDATE scheduled_exercise "
+                "SET definition = json_remove(definition, '$.guided_scenario')"
+            )
+    finally:
+        engine.dispose()
+
+    async with running_app(db, clock) as (client, _):
+        assert await status(client) == completed
+    with closing(sqlite3.connect(pre_update_snapshot(tmp_path))) as connection:
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
+            "0026_weakness_refresh",
+        )

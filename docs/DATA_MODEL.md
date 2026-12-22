@@ -378,3 +378,27 @@ Rejection records a review without allocating a slot or incrementing the
 generation. ZIP backup, restore and JSON export include the new tables. Old
 snapshots migrate with empty refresh and priority history. Downgrade refuses to
 discard persisted records.
+
+## Guided Training Stage 1 storage
+
+Revision `0027_guided_training` adds nullable `exercise_execution.guided_progress`
+after the existing pre-migration backup. Template and scheduled exercise JSON
+definitions support the nullable `guided_scenario` field. The initial local
+scenario ID is `guided_practice`. Older definitions and execution history
+without guided fields continue to load.
+
+Starting an assigned exercise snapshots the scenario and initializes progress
+for its session/exercise key. The progress document contains the scenario ID,
+scenario version, progress revision, selected step ID and optional notes
+keyed by step ID. The first version uses `prepare`, `practice` and `reflect`.
+The progress revision starts at 1. The existing execution record PUT uses the
+submitted progress revision as its expected revision. A confirmed write
+increments that revision without changing the session revision or timer.
+A retry of an identical already-committed write succeeds. A stale write
+with different content returns a conflict.
+
+Pending drafts use the existing per-session browser session storage. On a
+conflict, the draft remains visible for recovery until the user discards it.
+Only confirmed writes survive closing the tab. Finished history and its
+correction snapshots retain the guided progress alongside ordinary notes.
+JSON plan import and training context export retain their existing formats.

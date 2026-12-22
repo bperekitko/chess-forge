@@ -18,7 +18,7 @@ from backend.modules.session.bonus import (
     GenerateBonus,
     StartBonus,
 )
-from backend.modules.session.models import Command, ExerciseRecord, Session, StartSession
+from backend.modules.session.models import Command, ExecutionRecord, Session, StartSession
 from backend.modules.session.service import TrainingSessions
 
 logger = logging.getLogger(__name__)
@@ -79,7 +79,7 @@ def session_router() -> APIRouter:
 
     @router.put("/{session_id}/records/{exercise_id}", status_code=204)
     def save_record(
-        session_id: UUID, exercise_id: UUID, record: ExerciseRecord, sessions: Sessions
+        session_id: UUID, exercise_id: UUID, record: ExecutionRecord, sessions: Sessions
     ) -> None:
         sessions.save_record(session_id, exercise_id, record)
 

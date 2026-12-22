@@ -20,7 +20,7 @@ class Model(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
-class ExerciseDefinition(Model):
+class ExerciseContent(Model):
     name: Name
     exercise_type: ExerciseType
     minutes: Minutes
@@ -33,6 +33,13 @@ class ExerciseDefinition(Model):
     completion_criteria: Notes = ""
     result_metrics: Notes = ""
     repetition_rules: Notes = ""
+
+
+GuidedScenario = Literal["guided_practice"]
+
+
+class ExerciseDefinition(ExerciseContent):
+    guided_scenario: GuidedScenario | None = None
 
 
 class Template(ExerciseDefinition):

@@ -908,7 +908,7 @@ async def test_backup_restore_export_include_account_reviews_and_suppression(
     backups = BackupService(database)
     engine = service.repo.engine
     exported = backups.export(engine)
-    assert exported["schema_revision"] == "0026_weakness_refresh"
+    assert exported["schema_revision"] == "0027_guided_training"
     tables = exported["tables"]
     assert isinstance(tables, dict)
     for table in (

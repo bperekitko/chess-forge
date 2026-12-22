@@ -72,7 +72,8 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
                       result_metrics: "Number of correct lines.",
                       repetition_rules: "Review missed ideas.",
                     },
-                    ...exercises.slice(1),
+                    exercises[1],
+                    { ...exercises[2], guided_scenario: "guided_practice" },
                   ],
                 },
               ],
@@ -272,6 +273,29 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   await expect(
     page.getByRole("button", { name: "Resume timer" }),
   ).toBeVisible();
+  await expect(page.getByText("Step 1 of 3")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Bonus Mission", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Complete exercise" }),
+  ).toHaveCount(0);
+  await page.getByText("Step notes (optional)").click();
+  await page
+    .getByRole("textbox", { name: "Notes for Prepare" })
+    .fill("Compare forcing replies.");
+  await page.getByRole("button", { name: "Next step" }).press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Practice", exact: true }),
+  ).toBeFocused();
+  await expect(page.getByText("Progress saved", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Step 2 of 3")).toBeVisible();
+  await page.getByRole("button", { name: "Previous step" }).click();
+  await page.getByText("Step notes (optional)").click();
+  await expect(
+    page.getByRole("textbox", { name: "Notes for Prepare" }),
+  ).toHaveValue("Compare forcing replies.");
   await page.getByRole("button", { name: "Resume timer" }).click();
   await page.getByRole("button", { name: "Skip exercise" }).click();
   await expect(
@@ -305,6 +329,8 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   ).toBeVisible();
   await expect(page.getByText("Notes: Save from Library.")).toBeVisible();
   await expect(page.getByText("Difficulty: 4/5")).toBeVisible();
+  await page.getByText("Guided progress · Step 1 of 3").click();
+  await expect(page.getByText("Compare forcing replies.")).toBeVisible();
   await page.getByRole("link", { name: "Calendar" }).click();
   const calendarLabel = new Intl.DateTimeFormat("en-GB", {
     dateStyle: "full",
@@ -364,6 +390,14 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
     page.getByRole("heading", { name: "Recorded session" }),
   ).toBeFocused();
   await expect(page.getByText("Corrected", { exact: true })).toBeVisible();
+  await page
+    .getByText("Guided progress · Step 1 of 3")
+    .filter({ visible: true })
+    .first()
+    .click();
+  await expect(
+    page.getByText("Compare forcing replies.").filter({ visible: true }),
+  ).toBeVisible();
   await page.getByText("Result and notes", { exact: true }).first().click();
   await expect(
     page.getByText("Notes: Corrected from Calendar").filter({ visible: true }),
@@ -424,6 +458,10 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
     await page.getByRole("button", { name: "Complete exercise" }).click();
     await expect(page.getByRole("heading", { name })).toBeVisible();
   }
+  await expect(page.getByText("Step 1 of 3")).toBeVisible();
+  await page.getByRole("button", { name: "Next step" }).click();
+  await page.getByRole("button", { name: "Next step" }).click();
+  await expect(page.getByText("No step notes recorded.")).toBeVisible();
   await page.getByRole("button", { name: "Complete exercise" }).click();
   await expect(metric("Training Streak")).toHaveText(/1\s*training days/);
   await expect(
