@@ -1,54 +1,11 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Button } from "../ui/components";
 import { elapsedLabel, type GuidedProgress, type GuidedStep } from "./session";
-import type { GuidedScenario } from "../planner/plans";
 import "./guidedExercise.css";
 
-type Step = {
-  id: GuidedStep;
-  title: string;
-  objective: string;
-  prompts: string[];
-  weight: number;
-};
+type GuidedDetails = { progress: GuidedProgress; steps: GuidedStep[] };
 
-const scenarios: Record<
-  GuidedScenario,
-  Record<GuidedProgress["version"], readonly Step[]>
-> = {
-  guided_practice: {
-    1: [
-      {
-        id: "prepare",
-        title: "Prepare",
-        objective: "Get the training material ready and choose a focus.",
-        prompts: ["What part of this exercise will you pay attention to?"],
-        weight: 1,
-      },
-      {
-        id: "practice",
-        title: "Practice",
-        objective: "Work through the exercise using its instructions.",
-        prompts: [
-          "Notice where you hesitate or where your approach works well.",
-        ],
-        weight: 3,
-      },
-      {
-        id: "reflect",
-        title: "Reflect",
-        objective: "Choose one takeaway from this exercise.",
-        prompts: [
-          "What would you repeat or change the next time you practice this?",
-        ],
-        weight: 1,
-      },
-    ],
-  },
-};
-
-function Observations({ progress }: { progress: GuidedProgress }) {
-  const steps = scenarios[progress.scenario][progress.version];
+function Observations({ progress, steps }: GuidedDetails) {
   const recorded = steps.filter(({ id }) => progress.notes[id]?.trim());
   return recorded.length ? (
     <dl className="guided-observations">
@@ -64,21 +21,21 @@ function Observations({ progress }: { progress: GuidedProgress }) {
   );
 }
 
-export function GuidedFindings({ progress }: { progress: GuidedProgress }) {
-  const steps = scenarios[progress.scenario][progress.version];
+export function GuidedFindings({ progress, steps }: GuidedDetails) {
   const index = steps.findIndex(({ id }) => id === progress.step);
   return (
     <details className="session-disclosure">
       <summary>
         Guided progress · Step {index + 1} of {steps.length}
       </summary>
-      <Observations progress={progress} />
+      <Observations progress={progress} steps={steps} />
     </details>
   );
 }
 
 export function GuidedExercise({
   progress,
+  steps,
   minutes,
   busy,
   saving,
@@ -86,8 +43,7 @@ export function GuidedExercise({
   onChange,
   onComplete,
   guidance,
-}: {
-  progress: GuidedProgress;
+}: GuidedDetails & {
   minutes: number;
   busy: boolean;
   saving: boolean;
@@ -96,12 +52,17 @@ export function GuidedExercise({
   onComplete: () => void;
   guidance: ReactNode;
 }) {
-  const steps = scenarios[progress.scenario][progress.version];
   const index = steps.findIndex(({ id }) => id === progress.step);
   const step = steps[index];
   const last = index === steps.length - 1;
   const totalWeight = steps.reduce((sum, item) => sum + item.weight, 0);
-  const seconds = (minutes * 60 * step.weight) / totalWeight;
+  const previousWeight = steps
+    .slice(0, index)
+    .reduce((sum, item) => sum + item.weight, 0);
+  const secondsPerWeight = (minutes * 60) / totalWeight;
+  const seconds =
+    Math.round((previousWeight + step.weight) * secondsPerWeight) -
+    Math.round(previousWeight * secondsPerWeight);
   const note = progress.notes[step.id] ?? "";
   const heading = useRef<HTMLHeadingElement>(null);
   const focusStep = useRef(false);
@@ -113,7 +74,7 @@ export function GuidedExercise({
     }
   }, [step.id]);
 
-  function goTo(next: Step) {
+  function goTo(next: GuidedStep) {
     focusStep.current = true;
     onChange({ ...progress, step: next.id });
   }
@@ -151,7 +112,7 @@ export function GuidedExercise({
               <li key={prompt}>{prompt}</li>
             ))}
           </ul>
-          {step.id !== "reflect" && guidance}
+          {step.show_guidance && guidance}
           <details key={step.id} className="session-disclosure">
             <summary>Step notes (optional)</summary>
             <label className="planner-stack">
@@ -170,7 +131,7 @@ export function GuidedExercise({
               />
             </label>
           </details>
-          {last && <Observations progress={progress} />}
+          {last && <Observations progress={progress} steps={steps} />}
         </div>
         <details className="guided-outline" open>
           <summary>Exercise outline</summary>

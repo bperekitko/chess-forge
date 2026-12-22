@@ -1,13 +1,20 @@
 import type { GuidedScenario, ScheduledExercise } from "../planner/plans";
 
-export type GuidedStep = "prepare" | "practice" | "reflect";
+export type GuidedStep = {
+  id: string;
+  title: string;
+  objective: string;
+  prompts: string[];
+  weight: number;
+  show_guidance: boolean;
+};
 
 export type GuidedProgress = {
   scenario: GuidedScenario;
-  version: 1;
+  version: number;
   revision: number;
-  step: GuidedStep;
-  notes: Partial<Record<GuidedStep, string>>;
+  step: string;
+  notes: Partial<Record<string, string>>;
 };
 
 export type RecordFields = {
@@ -19,6 +26,7 @@ export type RecordFields = {
 
 export type Execution = RecordFields & {
   exercise_id: string;
+  guided_steps: GuidedStep[];
   definition: ScheduledExercise;
   resource_name: string | null;
   resource_url: string | null;

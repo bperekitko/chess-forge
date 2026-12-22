@@ -267,9 +267,9 @@ default.
 Guided practice uses three steps: Prepare, Practice and Reflect. Supply the
 training task in the exercise's existing instructions and link a resource as
 needed. Today’s Mission opens the assigned scenario automatically when the
-exercise becomes current. The outline and step indicator follow the selected
-step. Suggested step times divide the current exercise allocation in a 1:3:1
-ratio. The exercise timer governs elapsed time, pause, resume and overtime.
+exercise becomes current and spans the Overview mission row. The outline and
+step indicator follow the selected step. Suggested step times divide the
+current exercise allocation in a 1:3:1 ratio. The exercise timer governs elapsed time, pause, resume and overtime.
 
 Step notes are optional and autosave with step navigation. Reflect shows the
 notes entered so far. **Complete exercise** becomes available on the final

@@ -274,6 +274,13 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
     page.getByRole("button", { name: "Resume timer" }),
   ).toBeVisible();
   await expect(page.getByText("Step 1 of 3")).toBeVisible();
+  const dashboardColumns = () =>
+    page
+      .locator(".dashboard-top")
+      .evaluate(
+        (row) => getComputedStyle(row).gridTemplateColumns.split(" ").length,
+      );
+  expect(await dashboardColumns()).toBe(1);
   await expect(
     page.getByRole("heading", { name: "Bonus Mission", exact: true }),
   ).toHaveCount(0);
@@ -304,6 +311,7 @@ test("runs today's mission, survives refresh and keeps changes inside the sessio
   await expect(
     page.getByRole("heading", { name: "Endgame technique" }),
   ).toBeFocused();
+  expect(await dashboardColumns()).toBe(2);
   const endEarly = page.getByRole("button", { name: "End session early" });
   await endEarly.press("Enter");
   const keepTraining = page.getByRole("button", { name: "Keep training" });

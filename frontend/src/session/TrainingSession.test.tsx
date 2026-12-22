@@ -34,6 +34,7 @@ const session: Session = {
   exercises: [
     {
       exercise_id: "exercise",
+      guided_steps: [],
       definition: {
         ...emptyExercise,
         name: "Calculation",
@@ -180,11 +181,19 @@ test("guided execution reaches explicit completion and restores an unsaved draft
     exercises: [
       {
         ...session.exercises[0],
+        guided_steps: ["inspect", "attempt", "check", "record"].map((id) => ({
+          id,
+          title: id,
+          objective: "Practice the task.",
+          prompts: [],
+          weight: 1,
+          show_guidance: true,
+        })),
         guided_progress: {
           scenario: "guided_practice",
-          version: 1,
+          version: 2,
           revision: 1,
-          step: "prepare",
+          step: "inspect",
           notes: {},
         } as const,
       },
@@ -201,24 +210,30 @@ test("guided execution reaches explicit completion and restores an unsaved draft
     />
   );
   const first = render(view());
-  expect(screen.getByText("Step 1 of 3")).toBeTruthy();
+  expect(screen.getByText("Step 1 of 4")).toBeTruthy();
   expect(
     screen.getByRole<HTMLButtonElement>("button", { name: "Previous step" })
       .disabled,
   ).toBe(true);
   fireEvent.click(screen.getByText("Step notes (optional)"));
-  fireEvent.change(screen.getByRole("textbox", { name: "Notes for Prepare" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "Notes for inspect" }), {
     target: { value: "Focus on forcing replies." },
   });
   fireEvent.click(screen.getByRole("button", { name: "Next step" }));
   expect(document.activeElement).toBe(
-    screen.getByRole("heading", { name: "Practice" }),
+    screen.getByRole("heading", { name: "attempt" }),
   );
   first.unmount();
 
   const resumed = render(view());
-  expect(screen.getByText("Step 2 of 3")).toBeTruthy();
+  expect(screen.getByText("Step 2 of 4")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+  expect(screen.getByText("Step 3 of 4")).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "Complete exercise" }),
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+  expect(screen.getByText("Step 4 of 4")).toBeTruthy();
   expect(screen.getByText("Focus on forcing replies.")).toBeTruthy();
   expect(
     screen.getByRole<HTMLButtonElement>("button", { name: "Complete exercise" })
@@ -236,7 +251,7 @@ test("guided execution reaches explicit completion and restores an unsaved draft
           guided_progress: {
             ...guided.exercises[0].guided_progress,
             revision: 2,
-            step: "reflect",
+            step: "record",
           },
         },
       ],

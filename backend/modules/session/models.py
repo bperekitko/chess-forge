@@ -1,17 +1,17 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import ConfigDict, Field
+from pydantic import Field, computed_field
 
 from backend.modules.planner.models import (
     CalendarDate,
-    GuidedScenario,
     Minutes,
     Model,
     Notes,
     Revision,
     ScheduledExercise,
 )
+from backend.modules.session.guided import GuidedProgress, GuidedStep
 
 SessionKind = Literal["regular", "bonus"]
 SessionStatus = Literal["in_progress", "completed", "partial"]
@@ -28,21 +28,6 @@ class ExerciseRecord(Model):
     result: Notes = ""
     notes: Notes = ""
     difficulty: Difficulty | None = None
-
-
-GuidedStep = Literal["prepare", "practice", "reflect"]
-FINAL_GUIDED_STEP: GuidedStep = "reflect"
-StepNote = Annotated[str, Field(strict=True, max_length=4000)]
-
-
-class GuidedProgress(Model):
-    model_config = ConfigDict(str_strip_whitespace=False)
-
-    scenario: GuidedScenario
-    version: Literal[1] = 1
-    revision: Revision = 1
-    step: GuidedStep = "prepare"
-    notes: dict[GuidedStep, StepNote] = Field(default_factory=dict, max_length=3)
 
 
 class ExecutionRecord(ExerciseRecord):
@@ -91,6 +76,11 @@ class Execution(ExecutionRecord):
     planned_minutes: Minutes
     duration_revision: int
     active_ms: int
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def guided_steps(self) -> tuple[GuidedStep, ...]:
+        return self.guided_progress.steps if self.guided_progress else ()
 
 
 class Session(Model):

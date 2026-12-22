@@ -566,8 +566,11 @@ Backend integration tests in `tests/test_session.py` cover isolated execution
 progress, stale writes and identical retries, lifecycle transitions, restart,
 history and upgrading a database with legacy exercise records. The TrainingSession
 component test covers step focus, draft restoration and explicit completion.
+A four-step test scenario verifies version-specific step IDs, notes and
+completion without changing the shipped scenario.
 The Planner and session Playwright scenarios exercise assignment, step notes,
-keyboard navigation, refresh and the completed session summary using local
+keyboard navigation, refresh, the full-width guided mission and the completed
+session summary using local
 test data.
 
 1. Edit a template, choose **Guided practice**, and add it to a mission alongside

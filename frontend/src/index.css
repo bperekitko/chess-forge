@@ -957,7 +957,7 @@
   gap: var(--space-4);
 }
 
-.dashboard-top {
+.dashboard-top:where(:has(> .dashboard-bonus-slot:not(:empty))) {
   grid-template-columns: minmax(0, 1.84fr) minmax(0, 1fr);
 }
 

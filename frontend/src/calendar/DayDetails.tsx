@@ -62,7 +62,10 @@ function Outcomes({ session }: { session: Session }) {
             </span>
           </div>
           {exercise.guided_progress && (
-            <GuidedFindings progress={exercise.guided_progress} />
+            <GuidedFindings
+              progress={exercise.guided_progress}
+              steps={exercise.guided_steps}
+            />
           )}
           {(exercise.result ||
             exercise.notes ||

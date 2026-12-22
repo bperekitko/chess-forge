@@ -20,6 +20,7 @@ from test_planner import DAY, exercise, mission, plan, save, setup
 from backend.app import create_app
 from backend.core.config import PROJECT_ROOT
 from backend.database.connection import create_database_engine
+from backend.modules.session.guided import GUIDED_SCENARIOS, GuidedStep
 from backend.modules.session.service import PRESENCE_GRACE_MS, TrainingSessions
 
 SESSIONS = "/api/planner/sessions"
@@ -515,3 +516,62 @@ async def test_guided_migration_keeps_legacy_execution_records(tmp_path: Path) -
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
             "0026_weakness_refresh",
         )
+
+
+@pytest.mark.anyio
+async def test_guided_scenario_versions_define_step_order_and_notes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = tmp_path / "session.db"
+    clock = Clock()
+    async with running_app(db, clock) as (client, _):
+        saved = await seed(client, exercises=[exercise(guided_scenario="guided_practice")])
+        scheduled = mission(saved)
+        original = (await start(client, scheduled)).json()
+        original_step_ids = ["prepare", "practice", "reflect"]
+        assert [
+            step["id"] for step in original["exercises"][0]["guided_steps"]
+        ] == original_step_ids
+
+        step_ids = ["inspect", "attempt", "check", "record"]
+        monkeypatch.setitem(
+            GUIDED_SCENARIOS["guided_practice"],
+            2,
+            tuple(
+                GuidedStep(
+                    id=step_id, title=step_id.title(), objective="Practice the task.", weight=1
+                )
+                for step_id in step_ids
+            ),
+        )
+        assert (await status(client))["exercises"][0] == original["exercises"][0]
+        await apply(client, original, "finish", exercise_id=original["current_id"])
+        assert (
+            await client.delete(f"{SESSIONS}/{original['id']}", headers=HEADERS)
+        ).status_code == 204
+
+        session = (await start(client, scheduled)).json()
+        current = session["exercises"][0]
+        assert [step["id"] for step in current["guided_steps"]] == step_ids
+        progress = current["guided_progress"]
+        assert (progress["version"], progress["step"]) == (2, "inspect")
+        path = f"{SESSIONS}/{session['id']}/records/{current['exercise_id']}"
+
+        def record(**fields: Any) -> dict[str, Any]:
+            return {"guided_progress": progress | fields}
+
+        for invalid in [record(step="reflect"), record(notes={"prepare": "Wrong version"})]:
+            assert (await client.put(path, json=invalid, headers=HEADERS)).status_code == 422
+        assert (
+            await client.put(path, json=record(step="check"), headers=HEADERS)
+        ).status_code == 204
+        assert (
+            await send(client, session, "complete", exercise_id=current["exercise_id"])
+        ).status_code == 422
+
+        notes = {step_id: step_id for step_id in step_ids}
+        final = record(step="record", revision=2, notes=notes)
+        assert (await client.put(path, json=final, headers=HEADERS)).status_code == 204
+        done = await apply(client, session, "complete", exercise_id=current["exercise_id"])
+        assert done["status"] == "completed"
+        assert done["exercises"][0]["guided_progress"]["notes"] == notes

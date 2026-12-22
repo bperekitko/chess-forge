@@ -402,3 +402,11 @@ conflict, the draft remains visible for recovery until the user discards it.
 Only confirmed writes survive closing the tab. Finished history and its
 correction snapshots retain the guided progress alongside ordinary notes.
 JSON plan import and training context export retain their existing formats.
+
+The backend scenario registry defines the ordered steps for each version.
+New executions use the latest version. Existing executions resolve their
+saved version, including in Calendar history. The session API derives
+`guided_steps` from the saved scenario and version. Only progress and notes
+are stored. The registry defines the initial and final steps and which note
+keys are accepted, so scenario versions can vary in length and step IDs.
+Retain existing definitions when adding a version.

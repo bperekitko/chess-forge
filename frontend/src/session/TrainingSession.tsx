@@ -262,6 +262,7 @@ function CurrentExercise({
       {guided && (
         <GuidedExercise
           progress={guided}
+          steps={exercise.guided_steps}
           minutes={exercise.planned_minutes}
           busy={busy || recordConflict}
           saving={savingRecord}
@@ -569,25 +570,29 @@ export function TrainingSession({
               {warning}
             </p>
           )}
-          {conflicts.map((exerciseId) => (
-            <div key={exerciseId} className="planner-stack">
-              <p className="field-error" role="alert">
-                The record for{" "}
-                {
-                  session.exercises.find(
-                    (item) => item.exercise_id === exerciseId,
-                  )?.definition.name
-                }{" "}
-                changed before this draft could be saved.
-              </p>
-              {drafts[exerciseId]?.guided_progress && (
-                <GuidedFindings progress={drafts[exerciseId].guided_progress} />
-              )}
-              <Button onClick={() => discard(exerciseId)}>
-                Discard draft and use saved progress
-              </Button>
-            </div>
-          ))}
+          {conflicts.map((exerciseId) => {
+            const exercise = session.exercises.find(
+              (item) => item.exercise_id === exerciseId,
+            );
+            const progress = drafts[exerciseId]?.guided_progress;
+            return (
+              <div key={exerciseId} className="planner-stack">
+                <p className="field-error" role="alert">
+                  The record for {exercise?.definition.name} changed before this
+                  draft could be saved.
+                </p>
+                {exercise && progress && (
+                  <GuidedFindings
+                    progress={progress}
+                    steps={exercise.guided_steps}
+                  />
+                )}
+                <Button onClick={() => discard(exerciseId)}>
+                  Discard draft and use saved progress
+                </Button>
+              </div>
+            );
+          })}
           <details className="session-disclosure" ref={queue}>
             <summary>Adjust remaining exercises</summary>
             <ol className="planner-stack">
@@ -725,6 +730,7 @@ export function SessionSummary({
                           {exercise.guided_progress && (
                             <GuidedFindings
                               progress={exercise.guided_progress}
+                              steps={exercise.guided_steps}
                             />
                           )}
                           {(exercise.result ||

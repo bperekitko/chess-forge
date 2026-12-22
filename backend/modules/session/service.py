@@ -11,14 +11,13 @@ from backend.modules.library.models import Resource
 from backend.modules.planner.models import DailyMission
 from backend.modules.planner.rules import InvalidPlan, PlannerConflict
 from backend.modules.planner.service import TrainingPlanner
+from backend.modules.session.guided import GuidedProgress
 from backend.modules.session.models import (
-    FINAL_GUIDED_STEP,
     AdjustExercise,
     Command,
     Execution,
     ExecutionRecord,
     ExerciseCommand,
-    GuidedProgress,
     MoveExercise,
     Session,
     StartSession,
@@ -221,7 +220,7 @@ class TrainingSessions:
             }
             if has_guided:
                 execution["guided_progress"] = (
-                    GuidedProgress(scenario=exercise.guided_scenario).model_dump(mode="json")
+                    GuidedProgress.start(exercise.guided_scenario).model_dump(mode="json")
                     if exercise.guided_scenario
                     else None
                 )
@@ -275,15 +274,12 @@ class TrainingSessions:
                     if command.action != "skip" and target != current:
                         raise PlannerConflict("Choose the current exercise.")
                     values = command.record.model_dump() if command.record is not None else {}
-                    progress = target.get("guided_progress")
-                    if (
-                        command.action == "complete"
-                        and progress is not None
-                        and GuidedProgress.model_validate(progress).step != FINAL_GUIDED_STEP
-                    ):
-                        raise InvalidPlan(
-                            "Go to the final guided step before completing the exercise."
-                        )
+                    if command.action == "complete" and target.get("guided_progress") is not None:
+                        progress = GuidedProgress.model_validate(target.guided_progress)
+                        if progress.step != progress.steps[-1].id:
+                            raise InvalidPlan(
+                                "Go to the final guided step before completing the exercise."
+                            )
                     if command.action in {"complete", "skip"}:
                         values["status"] = (
                             "completed" if command.action == "complete" else "skipped"

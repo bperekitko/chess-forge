@@ -688,3 +688,7 @@ execution document its own version and optimistic revision so concurrent
 record writes can be checked independently of timer and queue commands.
 Keep guided observations on the execution snapshot so calendar corrections
 can retain them while changing ordinary outcomes.
+
+Use one backend registry for versioned scenario steps. Resolve the saved
+scenario version for active sessions and history. Derive step metadata for
+the frontend from that registry and persist only the execution progress.

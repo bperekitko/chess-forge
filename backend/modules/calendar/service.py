@@ -368,8 +368,10 @@ class TrainingCalendar:
                 manual_id=after.id if manual else None,
                 day=after.day,
                 recorded_at=timestamp,
-                before=before.model_dump(mode="json") if before else None,
-                after=after.model_dump(mode="json"),
+                before=before.model_dump(mode="json", exclude_computed_fields=True)
+                if before
+                else None,
+                after=after.model_dump(mode="json", exclude_computed_fields=True),
             )
             .returning(log.c.id)
         ).scalar_one()
